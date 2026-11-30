@@ -47,6 +47,8 @@ import {openBarber,drawBarber} from './barber';
 import {mountHousingUI,mountHousingTown,mountHouseInterior} from './housingUI';
 import {HOUSES,HOUSING_STALL,houseAtDoor,houseBlocked} from './housingCatalog';
 import {adventureBgm} from './adventure/music';
+import {preloadFloorMechanisms} from './adventure/triggerPanels';
+import {preloadCoveredSiding} from './adventure/coveredSiding';
 import {predictedWorld, movementAccepted, lootSoundForAction} from './responsiveness';
 import {installTownTextInput} from './textInput';
 import {WEAPON_AUDIO,playTownWeaponSound} from './weaponAudio';
@@ -181,6 +183,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   rigReady:Promise<unknown>=Promise.resolve();
   preload(){
    if(this.inDungeon&&this.packet.adventure?.floor===2)preloadSnowArt(this);
+   else if(this.inDungeon&&this.packet.adventure?.floor===1)preloadFloorMechanisms(this);
+   if(this.inDungeon&&(this.packet.adventure?.floor===1||this.packet.adventure?.floor===2))preloadCoveredSiding(this,this.packet.adventure.floor===2);
    this.load.image('online_emotes_v1',EMOTE_ART);preloadEmoteVoices(this);
    this.load.svg('crystal_corner','assets/ui/auth-corner.svg',{width:64,height:64});
    if(!this.inDungeon&&!this.inHouse)preloadGarden(this);
@@ -216,7 +220,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   }
   create(){
    prepareBoots(this);installNpcVoice(this);prepareGloves(this);mountPerformanceTrace(this);const playerEffects=mountPlayerEffects(this);this.playerHitEffects=playerEffects;const elements=mountElementImpacts(this);this.elementImpacts=elements;this.events.once('shutdown',()=>{playerEffects.destroy();elements.destroy();});
-   prepareEmoteArt(this);installEmoteVoice(this);this.musicName='';if(this.inDungeon)Audio.preloadBgm('boss');
+   prepareEmoteArt(this);installEmoteVoice(this);this.musicName='';if(this.inDungeon&&this.packet.adventure?.floor===1)Audio.preloadBgm('boss');
    this.busy=true;this.entryLoading?.update(.98,this.inDungeon?'遺跡と冒険者を準備中…':'町と冒険者を準備中…');
    const loading=this.game.canvas.ownerDocument.getElementById('loading-screen');if(loading)loading.style.display='none';
    this.cameras.main.setZoom(1);if(this.inHouse){this.npcSprites.clear();this.groundSprites=[];this.groundMotions=[];this.groundSignature='';this.trainingBarrel=undefined;if(this.inInn)mountInnInterior(this);else mountHouseInterior(this);this.cursorTile=this.add.rectangle(0,0,TILE,TILE,0xffffff,.12).setStrokeStyle(1,0xffffff,.3).setDepth(34).setVisible(false);}else if(this.inDungeon){this.npcSprites.clear();this.groundSprites=[];this.groundMotions=[];this.groundSignature='';this.trainingBarrel=undefined;this.adventureView=mountAdventureView(this);const adventureView=this.adventureView;this.events.once('shutdown',()=>adventureView.destroy());this.cursorTile=this.add.rectangle(0,0,TILE,TILE,0xffffff,.12).setStrokeStyle(1,0xffffff,.3).setDepth(34).setVisible(false);}else{
@@ -402,7 +406,11 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     a.stepMs=movementStepMs(p.moveStepMs,this.speedPanelActive(p.character_id));
     const first=p.character_id===this.packet.active?.id?confirmedSteps[0]:undefined,last=confirmedSteps[confirmedSteps.length-1];
     const hasRoute=first&&last?.x===p.x&&last.y===p.y&&Math.abs(first.x-a.x)+Math.abs(first.y-a.y)===1;
-    if(!p.railTrip&&(hasRoute||a.x!==p.x||a.y!==p.y)){
+    if(!p.railTrip&&a.body.getData('railRider')){
+     this.tweens.killTweensOf(a.anchor);
+     a.queue=[];a.stepping=false;a.stepTarget=undefined;
+     a.anchor.setPosition(x,y);a.previousX=x;a.previousY=y;a.movingUntil=0;a.weight=0;
+    }else if(!p.railTrip&&(hasRoute||a.x!==p.x||a.y!==p.y)){
      const impact=smash?.applied&&a.knockbackAt!==smash.at&&smash.knockbacks?.some(k=>k.id===p.character_id&&k.x===p.x&&k.y===p.y)&&railNow(this)<smash.at+smash.duration+450;
      if(impact&&smash){
       a.knockbackAt=smash.at;a.fall={kind:'knockback',at:this.time.now,side:p.x<a.x?-1:1};

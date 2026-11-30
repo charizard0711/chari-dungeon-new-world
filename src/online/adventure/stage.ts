@@ -1,3 +1,4 @@
+import {RAIL_ROUTE} from './railRoute';
 import {stationAt,STATIONS} from './stations';
 import type {AdventureSnapshot} from './types';
 /** Shared server coordinates retain encounter progress; clients mount only their current area. */
@@ -19,4 +20,13 @@ export function bossStage(adventure?:{inside:boolean;floor:number;x:number;y:num
 export function inStage(boss:boolean,x:number,y:number){return inBossRoom(x,y)===boss;}
 export const BOARDING_PANELS=STATIONS.map(s=>({id:s.id,x:s.padX,y:s.padY}));
 
-export function stationDecorVisible(x:number,y:number,players:readonly {x:number;y:number}[]){const s=STATIONS.find(s=>x>=s.x-1&&x<s.x+s.w+1&&y>=s.y-2&&y<s.y+s.h+1);return !!s&&players.some(p=>stationAt(p.x,p.y)?.id===s.id);}
+export function stationDecorVisible(x:number,y:number,players:readonly {x:number;y:number}[]){
+ const station=STATIONS.find(s=>{
+  const siding=s.id==='entry'?RAIL_ROUTE[0]:RAIL_ROUTE[RAIL_ROUTE.length-1];
+  return x>=s.x-1&&x<s.x+s.w+1&&y>=s.y-2&&y<s.y+s.h+1
+   ||Math.abs(x-siding.x)<=3&&Math.abs(y-siding.y)<=2;
+ });
+ if(!station)return false;
+ const siding=station.id==='entry'?RAIL_ROUTE[0]:RAIL_ROUTE[RAIL_ROUTE.length-1];
+ return players.some(p=>stationAt(p.x,p.y)?.id===station.id||Math.abs(p.x-siding.x)<=3&&Math.abs(p.y-siding.y)<=2);
+}

@@ -186,6 +186,8 @@ function songGameover(): Song {
 }
 
 const SONGS: Record<BgmName, () => Song> = {
+  snowExplore: songTitle,
+  snowBoss: songFinal,
   halloweenMap: () => SONGS.floor01(),
   halloweenMidboss: () => SONGS.midboss(),
   halloweenBoss: () => SONGS.boss(),

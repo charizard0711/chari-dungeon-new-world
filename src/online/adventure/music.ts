@@ -6,7 +6,10 @@ import {adventureAreaAt, ADVENTURE_MONSTERS} from './layout';
 /** Only the living floor boss changes music; key guardians retain exploration music. */
 export function adventureBgm(adventure?:AdventureState|null):BgmName {
   if(!adventure?.inside)return 'title';
-  if(adventure.floor===2)return inSnowArena(adventure.x,adventure.y)&&['opening','battle'].includes(adventure.snapshot.bossEncounter?.phase??'')?'boss':'floor01';
+  if (adventure.floor===2) {
+    const phase=adventure.snapshot.bossEncounter?.phase;
+    return inSnowArena(adventure.x,adventure.y)&&(phase==='opening'||phase==='battle') ? 'snowBoss' : 'snowExplore';
+  }
   if(adventure.status!=='active'||adventure.snapshot.stairs)return 'floor01';
   if(adventure.snapshot.bossEncounter&&!['opening','battle'].includes(adventure.snapshot.bossEncounter.phase))return 'floor01';
   if(adventure.snapshot.bossEncounter?.phase==='opening'&&adventureAreaAt(adventure.x,adventure.y)?.id==='boss')return 'boss';

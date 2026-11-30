@@ -8,6 +8,8 @@ import Phaser from 'phaser';
 import { BGM_DEFS, SE_DEFS, FILE_BGM_NAMES, BgmName, SeName } from './config';
 import { renderBgm, renderSe } from './synth';
 
+const snowAudioKeys: ReadonlySet<string> = new Set([BGM_DEFS.snowExplore.key, BGM_DEFS.snowBoss.key]);
+
 class AudioManagerImpl {
   private game: Phaser.Game | null = null;
   private currentBgm: Phaser.Sound.BaseSound | null = null;
@@ -85,18 +87,22 @@ class AudioManagerImpl {
   }
 
   preloadBgm(name: BgmName) {
+    if (!this.game || this.game.config.audio.noAudio) return;
     void this.ensure(BGM_DEFS[name].key, () => this.makeBgm(name));
   }
 
   async playBgm(name: BgmName) {
-    if (!this.game) return;
+    if (!this.game || this.game.config.audio.noAudio) return;
     if (this.currentName === name && this.currentBgm?.isPlaying) return;
     const def = BGM_DEFS[name];
     this.currentName = name;
     const ok = await this.ensure(def.key, () => this.makeBgm(name));
-    // 生成待ちの間に別のBGMへ切り替わっていたら何もしない
-    if (!ok || this.currentName !== name) return;
-    this.stopBgmSound();
+    if (!ok) return;
+    if (this.currentName !== name) {
+      if (snowAudioKeys.has(def.key) && this.currentBgm?.key !== def.key) this.game.cache.audio.remove(def.key);
+      return;
+    }
+    this.stopBgmSound(def.key);
     const snd = this.game.sound.add(def.key, {
       loop: def.loop ?? true,
       volume: this.bgmOn ? def.volume * this.bgmVolume : 0
@@ -110,12 +116,14 @@ class AudioManagerImpl {
     this.stopBgmSound();
   }
 
-  private stopBgmSound() {
-    if (this.currentBgm) {
-      this.currentBgm.stop();
-      this.currentBgm.destroy();
-      this.currentBgm = null;
-    }
+  private stopBgmSound(nextKey?: string) {
+    if (!this.currentBgm) return;
+    const key = this.currentBgm.key;
+    this.currentBgm.stop();
+    this.currentBgm.destroy();
+    this.currentBgm = null;
+    // The longer snow tracks can be decoded again from the browser cache on reentry.
+    if (key !== nextKey && snowAudioKeys.has(key)) this.game?.cache.audio.remove(key);
   }
 
   async playSe(name: SeName) {
