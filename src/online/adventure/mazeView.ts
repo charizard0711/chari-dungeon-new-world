@@ -26,7 +26,7 @@ export function mountMazeMechanics(scene:any){
  const buff=scene.add.text(12,75,'',{fontFamily:'Meiryo',fontSize:'14px',color:'#ceffe1',backgroundColor:'#16382ee8',padding:{x:8,y:7}}).setScrollFactor(0).setDepth(2101),notice=scene.add.text(12,125,'',{fontFamily:'Meiryo',fontSize:'13px',color:'#ffe8ad',backgroundColor:'#15202ce0',padding:{x:8,y:7}}).setScrollFactor(0).setDepth(2101);
  let lastBridge='',lastBoss='',initial=true;
  function motor(x:number,y:number){if(Math.abs(scene.player.x-x)+Math.abs(scene.player.y-y)>12)return;const volume=townSoundLevel(scene.registry.get('onlineAudio'),scene.sound.mute,scene.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1','equip');if(volume>0)scene.sound.play('maze_motor',{volume});}
- return {update(){const a=scene.packet.adventure;if(!a||a.floor!==1)return;const s=a.snapshot,bridge=s.bridge??{phase:'down',at:0},boss=s.bossEncounter??{phase:'waiting',at:0};const now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now());
+ return {update(stairsOpen:boolean){const a=scene.packet.adventure;if(!a||a.floor!==1)return;const s=a.snapshot,bridge=s.bridge??{phase:'down',at:0},boss=s.bossEncounter??{phase:'waiting',at:0};const now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now());
   if(!initial&&bridge.phase!==lastBridge)motor(92,39);if(!initial&&boss.phase!==lastBoss&&['opening','returning'].includes(boss.phase))motor(50,7);lastBridge=bridge.phase;lastBoss=boss.phase;initial=false;
   g.clear();bars.clear();if(!bossStage(a)){g.fillStyle(0x030710).fillRect(94*T,36*T,4*T,2*T);
   const raised=bridge.phase==='up'?1:bridge.phase==='rising'?Math.min(1,Math.max(0,(now-bridge.at)/1200)):Math.max(0,1-(now-bridge.at)/800);
@@ -39,6 +39,6 @@ export function mountMazeMechanics(scene:any){
   if(['opening','battle','returning'].includes(phase)){const rear=C.boss.rear;bars.fillStyle(0x342934).fillRect(rear.x*T,rear.y*T,rear.w*T,T);bars.lineStyle(4,0xd3b57d);for(let x=rear.x*T+6;x<(rear.x+rear.w)*T;x+=12)bars.lineBetween(x,rear.y*T,x,(rear.y+1)*T);bars.fillStyle(0x342934).fillRect(49*T,23*T,2*T,T);bars.lineStyle(4,0xd3b57d);for(let x=49*T+6;x<51*T;x+=12)bars.lineBetween(x,23*T,x,24*T);}
   buff.setVisible(false);
   const inBoss=scene.player.x>=41&&scene.player.x<=58&&scene.player.y>=3&&scene.player.y<=24,nearBridge=scene.player.x>=89&&scene.player.x<=104&&scene.player.y>=32&&scene.player.y<=41;
-  notice.setVisible(inBoss||nearBridge).setText(inBoss?(phase==='waiting'?'誰かが光る床を踏むと開始':phase==='opening'?'封印の檻が開く…':phase==='battle'?'ボス戦中：出口は封鎖されています':phase==='returning'?'全滅：守護者が檻へ戻る…':'討伐成功：出口を開放しました'):(bridge.phase==='down'?'別の仲間に右のパネルを踏んでもらおう':bridge.phase==='rising'?'道がせり上がっています…':'道・宝物室に仲間がいる間は道を保持します'));
+  notice.setVisible(inBoss&&(phase!=='cleared'||stairsOpen)||nearBridge).setText(inBoss?(phase==='waiting'?'誰かが光る床を踏むと開始':phase==='opening'?'封印の檻が開く…':phase==='battle'?'ボス戦中：出口は封鎖されています':phase==='returning'?'全滅：守護者が檻へ戻る…':'討伐成功：出口を開放しました'):(bridge.phase==='down'?'別の仲間に右のパネルを踏んでもらおう':bridge.phase==='rising'?'道がせり上がっています…':'道・宝物室に仲間がいる間は道を保持します'));
  },destroy(){panels.destroy();cinematic.destroy();cageOpen.destroy();cageClosed.destroy();g.destroy();bars.destroy();emerging.destroy();buff.destroy();notice.destroy();}};
 }

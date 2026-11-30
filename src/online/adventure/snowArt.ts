@@ -10,6 +10,7 @@ import {drawPanelGloss} from './panelGloss';
 const T=48;
 const CLEAR='#081621';
 const cold=0x91e7ff;
+const FLOOR_ART='assets/online/snow-floor-polish-v1/';
 const snowKeys=['snow_wolf','snow_raven','snow_hare','snow_golem'];
 const usedFrames=Object.entries(frames).filter(([key])=>key!=='strike');
 const facings=['down','left','right','up'];
@@ -24,6 +25,8 @@ export const snowEnemyFrame=(enemy:{key:string;dir?:string})=>{
 };
 
 export function preloadSnowArt(scene:Phaser.Scene){
+ if(!scene.textures.exists('snow_frost_stone'))scene.load.spritesheet('snow_frost_stone',FLOOR_ART+'frost-stone.png',{frameWidth:96,frameHeight:96});
+ if(!scene.textures.exists('snow_slide_panel'))scene.load.image('snow_slide_panel',FLOOR_ART+'slide-panel.png');
  if(!scene.textures.exists('snow_ice_rock'))scene.load.image('snow_ice_rock','assets/online/snow-encounter-v2/ice-rock.png');
  if(!scene.textures.exists('snow_behemoth'))scene.load.spritesheet('snow_behemoth','assets/online/snow-encounter-v2/behemoth.png',{frameWidth:128,frameHeight:128});
  for(const [name] of usedFrames)if(!scene.textures.exists('snow_'+name))scene.load.image('snow_'+name,`assets/online/snow-floor-v1/${name}.webp`);
@@ -37,12 +40,10 @@ function prepareSnowArt(scene:Phaser.Scene){
 }
 function terrainFrame(tile:string,x:number,y:number){
  const variant=(x*19+y*37+x*y)%4;
- if(tile==='I')return 4+variant;
  if(tile==='A')return x>=33&&x<=37?9:8;
  if(tile==='F')return 10;
  if(tile==='C'||tile==='H')return 11;
  if(tile==='V')return 9;
- if(tile==='L')return variant===1?6:4;
  if(SNOW_RAIL_CELLS.has(x+','+(y-1))||SNOW_RAIL_CELLS.has(x+','+(y+1)))return 14;
  if(inSnowStation(x,y))return 14;
  return variant;
@@ -51,26 +52,26 @@ export function drawSnowGround(scene:Phaser.Scene){
  prepareSnowArt(scene);
  const stone=scene.make.image({key:'snow_tiles',frame:'0',add:false}).setOrigin(0).setDisplaySize(T,T);
  const rock=scene.make.image({key:'snow_ice_rock',add:false}).setOrigin(0).setDisplaySize(T,T);
- const edges=scene.add.graphics().setDepth(-4);
- for(let y=0;y<F.height;y++)for(let x=0;x<F.width;x++){
-  const tile=snowTile(x,y);
-  if(tile==='#'||tile==='B')continue;
-  if(snowTile(x,y-1)==='#'){
-   edges.fillStyle(0x09121b,.44).fillRect(x*T,y*T,T,6);
-   edges.fillStyle(0x09121b,.18).fillRect(x*T,y*T+6,T,5);
-  }
-  if(snowTile(x-1,y)==='#')edges.fillStyle(0x09121b,.26).fillRect(x*T,y*T,4,T);
-  if(snowTile(x+1,y)==='#')edges.fillStyle(0x09121b,.26).fillRect((x+1)*T-4,y*T,4,T);
- }
+ const edges=scene.make.graphics({x:0,y:0},false);
  streamTerrain(scene,F.width,F.height,(cx,cy)=>{
   const rt=scene.add.renderTexture(cx*T,cy*T,TERRAIN_CHUNK*T,TERRAIN_CHUNK*T).setOrigin(0).setDepth(-5);
+  edges.clear();
   rt.beginDraw();
   for(let y=cy;y<Math.min(cy+TERRAIN_CHUNK,F.height);y++)for(let x=cx;x<Math.min(cx+TERRAIN_CHUNK,F.width);x++){
    const tile=snowTile(x,y),sx=(x-cx)*T,sy=(y-cy)*T;
    if(tile==='B'||SNOW_RAIL_CELLS.has(x+','+y))continue;
    if(tile!=='#'){
-    stone.setFrame(String(terrainFrame(tile,x,y)));
+    const frame=terrainFrame(tile,x,y);
+    const key=tile==='I'?'snow_slide_panel':frame<4?'snow_frost_stone':'snow_tiles';
+    stone.setTexture(key,tile==='I'?undefined:frame<4?frame:String(frame));
+    stone.setTint(tile==='L'?0xe1f5ff:0xffffff);
     rt.batchDraw(stone,sx,sy);
+    if(tile!=='I'){
+     if(snowTile(x,y-1)==='#')edges.fillStyle(0x09121b,.32).fillRect(sx,sy,T,6)
+      .fillStyle(0x09121b,.15).fillRect(sx,sy+6,T,4);
+     if(snowTile(x-1,y)==='#')edges.fillStyle(0x09121b,.22).fillRect(sx,sy,3,T);
+     if(snowTile(x+1,y)==='#')edges.fillStyle(0x09121b,.22).fillRect(sx+T-3,sy,3,T);
+    }
     continue;
    }
    const north=snowTile(x,y-1)!=='#',south=snowTile(x,y+1)!=='#',west=snowTile(x-1,y)!=='#',east=snowTile(x+1,y)!=='#';
@@ -78,10 +79,11 @@ export function drawSnowGround(scene:Phaser.Scene){
    rock.setFlipX((x+y)%2===0);
    rt.batchDraw(rock,sx,sy);
   }
+  rt.batchDraw(edges,0,0);
   rt.endDraw();
   return rt;
  });
- scene.events.once('shutdown',()=>{stone.destroy();rock.destroy();});
+ scene.events.once('shutdown',()=>{stone.destroy();rock.destroy();edges.destroy();});
 }
 
 export function mountSnowScenery(scene:any){
@@ -105,10 +107,17 @@ export function mountSnowScenery(scene:any){
  let wasIntro=false;
  let lastFX=-Infinity,lastGate:boolean|undefined,wallSource:unknown;
  let lastFootprint={x:-1,y:-1};
+ let skid:{x:number;y:number;dx:number;dy:number;at:number}|undefined;
  let newWallsAt=0,bridgePhase='',bridgeAt=0,bridgePrior=0;
  const bursts:{x:number;y:number;dx:number;dy:number;at:number;color:number}[]=[];
  const isNear=(x:number,y:number,extra=44)=>scene.cameras.main.worldView.contains(x,y)||Math.abs((x/T)-scene.player.x)+Math.abs((y/T)-scene.player.y)<extra/4;
  return {
+  slide(route:readonly {x:number;y:number}[]){
+   const index=route.findIndex(p=>snowTile(p.x,p.y)==='I');
+   const entry=route[index],exit=route[route.length-1];
+   if(!entry||!exit||entry===exit)return;
+   skid={x:(entry.x+.5)*T,y:(entry.y+.75)*T,dx:(exit.x-entry.x)*T,dy:(exit.y-entry.y)*T,at:scene.time.now};
+  },
   area(w:{name?:string;tiles:{x:number;y:number}[];pattern?:number;kind?:string}){
    const at=scene.time.now;
    const color=w.kind==='wind'?0xe3f7ff:w.pattern===2?0xcfa9ff:0x87e9ff;
@@ -130,16 +139,23 @@ export function mountSnowScenery(scene:any){
    }
    if(bursts.length>160)bursts.splice(0,bursts.length-160);
   },
-  update(canSee:(x:number,y:number)=>boolean){
+  update(canSee:(x:number,y:number)=>boolean,stairsOpen:boolean){
    const s=scene.packet.adventure.snapshot,{phase,at}=s.bossEncounter??{phase:'waiting',at:0},t:number=scene.time.now,now=railNow(scene);
    const inArena=inSnowArena(scene.player.x,scene.player.y),intro=phase==='opening'&&inArena;
    scene.bossCinematicActive=intro;
    panels.update(canSee);
-   const progress=Math.max(0,Math.min(1,(now-at)/2400)),step=Math.sin(progress*Math.PI*12);
-   const walkKey=progress<.96&&Math.abs(step)>.43?'snow_behemoth_motion':'snow_behemoth';
-   if(bossBody.texture.key!==walkKey)bossBody.setTexture(walkKey,walkKey==='snow_behemoth'?0:'0');
-   bossBody.setVisible(intro).setPosition((F.boss.x+.5)*T,(F.arena.y+1.15+(F.boss.y-F.arena.y-.2)*progress)*T-Math.abs(step)*3)
-    .setDisplaySize(104*(.62+.38*progress),118*(.62+.38*progress)).setAngle(step*1.6).setAlpha(Math.min(1,progress*5));
+   const progress=intro?Math.max(0,Math.min(1,(now-at)/2400)):0;
+   if(intro){
+    const step=Math.sin(progress*Math.PI*12),walkKey=progress<.96&&Math.abs(step)>.43?'snow_behemoth_motion':'snow_behemoth';
+    if(bossBody.texture.key!==walkKey)bossBody.setTexture(walkKey,walkKey==='snow_behemoth'?0:'0');
+    bossBody.setVisible(true).setPosition((F.boss.x+.5)*T,(F.arena.y+1.15+(F.boss.y-F.arena.y-.2)*progress)*T-Math.abs(step)*3)
+     .setDisplaySize(104*(.62+.38*progress),118*(.62+.38*progress)).setAngle(step*1.6).setAlpha(Math.min(1,progress*5));
+    introPulse.setVisible(progress>.18).setPosition(bossBody.x,bossBody.y-5)
+     .setFrame(String(8+Math.min(3,Math.floor(progress*4)))).setDisplaySize(125+progress*48,53+progress*16);
+   }else if(wasIntro){
+    bossBody.setVisible(false);
+    introPulse.setVisible(false);
+   }
    const camera=scene.cameras.main,center=scene.actors.get(scene.packet.active?.id)?.anchor;
    if(intro&&center){
     scene.cameraFollow?.stop();
@@ -147,9 +163,7 @@ export function mountSnowScenery(scene:any){
     camera.centerOn(bossBody.x*(1-q)+center.x*q,(bossBody.y-36)*(1-q)+center.y*q);
    }else if(wasIntro&&center)scene.cameraFollow?.follow(center);
    wasIntro=intro;
-   introPulse.setVisible(intro&&progress>.18).setPosition(bossBody.x,bossBody.y-5)
-    .setFrame(String(8+Math.min(3,Math.floor(progress*4)))).setDisplaySize(125+progress*48,53+progress*16);
-   introText.setVisible(inArena&&phase!=='battle').setText(phase==='opening'?'氷鐘が鳴り、氷晶王ベヒーモスが現れる…':phase==='cleared'?'討伐成功　地下への階段が開きました':'誰かが光る床を踏むと戦闘開始');
+   introText.setVisible(inArena&&(phase==='cleared'?stairsOpen:phase!=='battle')).setText(phase==='opening'?'氷鐘が鳴り、氷晶王ベヒーモスが現れる…':phase==='cleared'?'討伐成功　地下への階段が開きました':'誰かが光る床を踏むと戦闘開始');
    for(const {p,img} of props)img.setVisible((p.id!=='snow_bell'||!s.stairs)&&canSee(p.x,p.y));
    titles.forEach((label,i)=>{const a=F.areas[i];label.setVisible(canSee(Math.floor(a.x+a.w/2),a.y+1));});
    const gateOpen=!!s.snowGateOpen;
@@ -217,7 +231,7 @@ export function mountSnowScenery(scene:any){
    }
    if(!inArena&&W>0&&H>0){
     const wind=F.wind.some(p=>canSee(p.x,p.y));
-    for(let i=0;i<(wind?34:23);i++){
+    for(let i=0;i<(wind?24:12);i++){
      const speed=wind?.1:.022,x=v.x+((W+i*131+(t*speed*(1+i%3))%W)%W),y=v.y+((i*73+t*(.026+i%4*.006))%H);
      if(canSee(Math.floor(x/T),Math.floor(y/T)))particles.fillStyle(i%3?0xcfe7ff:0xffffff,.22+i%4*.08).fillCircle(x,y,i%9===0?2:1);
     }
@@ -225,6 +239,20 @@ export function mountSnowScenery(scene:any){
      const p=F.wind[i%F.wind.length];if(!canSee(p.x,p.y))continue;
      const d=(t*.13+i*19)%75,x=(p.x+.1)*T+d*.55,y=p.y*T+10+i*3.5;
      particles.lineStyle(1,i%2?0xb5e6f5:0xe4f9ff,.3).lineBetween(x-20,y+4,x,y);
+    }
+   }
+   const px=scene.player.x,py=scene.player.y;
+   for(let y=py-2;y<=py+2;y++)for(let x=px-2;x<=px+2;x++){
+    if(snowTile(x,y)==='I'&&canSee(x,y))drawPanelGloss(lights,x*T,y*T,t,(x*17+y*7)%31/31);
+   }
+   if(skid){
+    const age=(t-skid.at)/370;
+    if(age>=1)skid=undefined;
+    else{
+     const span=Math.min(1,age*3),ox=skid.dy===0?0:4,oy=skid.dx===0?0:4;
+     flash.lineStyle(2,0xc4f9ff,(1-age)*.8);
+     for(const side of [-1,1])flash.lineBetween(skid.x+ox*side,skid.y+oy*side,
+      skid.x+skid.dx*span+ox*side,skid.y+skid.dy*span+oy*side);
     }
    }
    const actor=scene.actors.get(scene.packet.active?.id),foot=snowTile(scene.player.x,scene.player.y),trip=scene.packet.adventure.railTrip;

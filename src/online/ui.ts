@@ -5,6 +5,7 @@ import { online, onlineConfigured, town, type TownState } from './api';
 import './online.css';
 import './lobby.css';
 import './authCard.css';
+import './characterSelection.css';
 import {openOnlineSettings} from './release';
 import {Audio} from '../audio/manager';
 import { captchaSiteKey, mountCaptcha } from '../ranking/captcha';
@@ -54,17 +55,52 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
   };
   const characters=(state:WorldState)=>{
     currentCharacters=state;shell('キャラクター選択','characters');notice.textContent='';content.append(node('p','サーバー1 · はじまりの町　／　キャラクターは2体まで'),notice);
-    let selected=state.characters[0]?.id;const slots=node('div');slots.className='online-character-grid';const cards:HTMLElement[]=[];
-    const confirm=button('決定　 ›',()=>{if(selected)void run(()=>enter(selected!));else createCharacter(state);});confirm.classList.add('lobby-confirm');
-    const select=(id:string)=>{selected=id;cards.forEach(c=>{const on=c.dataset.character===id;c.classList.toggle('selected',on);c.querySelector('button[data-select]')?.setAttribute('aria-pressed',String(on));});finishLobbyButton(confirm,'決定','confirm');};
+    let selected=state.characters[0]?.id;
+    const slots=node('div');slots.className='online-character-grid';
+    const cards:HTMLElement[]=[];
+    const select=(id:string)=>{
+      selected=id;
+      for(const card of cards){
+        const on=card.dataset.character===id;
+        card.classList.toggle('selected',on);
+        card.querySelector('button[data-select]')?.setAttribute('aria-pressed',String(on));
+      }
+    };
     for(let slot=1;slot<=2;slot++){
-      const character=state.characters.find(c=>c.slot===slot),card=node('section');card.className='online-character-card';card.append(node('h3',`キャラクター ${slot}`));cards.push(card);
+      const character=state.characters.find(c=>c.slot===slot),card=node('section');
+      card.className='online-character-card';
+      const corners=node('span');corners.className='character-corners';corners.setAttribute('aria-hidden','true');
       const stage=node('div');stage.className='lobby-character-stage';
-      if(character){card.dataset.character=character.id;const pick=button('',()=>select(character.id));pick.className='lobby-portrait-button';pick.dataset.select='true';pick.setAttribute('aria-label',character.name+'を選択');pick.append(mountCharacterPreview(scene,character));stage.append(pick);card.append(stage,node('strong',character.name),node('p',character.gender==='male'?'男 · レベル1':'女 · レベル1'));const enterButton=button('町へ入場　 ›',()=>{select(character.id);void run(()=>enter(character.id));});card.append(enterButton);card.addEventListener('click',()=>select(character.id));const check=node('span','');check.className='lobby-selected-mark';check.setAttribute('aria-hidden','true');card.append(check);}
-      else{stage.append(node('span','＋'));stage.classList.add('empty');card.classList.add('empty-card');card.append(stage,node('p','空きスロット'),button('＋ キャラクター作成',()=>createCharacter(state)));}
-      slots.append(card);
+      card.append(corners,node('h3',`キャラクター ${slot}`),stage);
+      if(character){
+        card.dataset.character=character.id;
+        const pick=button('',()=>select(character.id));
+        pick.className='lobby-portrait-button';pick.dataset.select='true';
+        pick.setAttribute('aria-label',character.name+'を選択');
+        pick.append(mountCharacterPreview(scene,character));stage.append(pick);
+        const info=node('p',`${character.gender==='male'?'男':'女'} · レベル${character.level??1}`);
+        const highlight=node('span');highlight.className='lobby-selected-mark';highlight.setAttribute('aria-hidden','true');
+        card.append(node('strong',character.name),info,highlight);
+        card.addEventListener('click',event=>{if(!(event.target as Element).closest('button'))select(character.id);});
+      }else{
+        stage.append(node('span','＋'));
+        stage.classList.add('empty');card.classList.add('empty-card');
+        card.append(node('p','空きスロット'),button('＋ キャラクター作成',()=>createCharacter(state)));
+      }
+      cards.push(card);slots.append(card);
     }
-    content.append(slots);const logout=button('↪ ログアウト',()=>void run(async()=>{await online?.auth.signOut();currentCharacters=undefined;auth();}));logout.classList.add('lobby-logout');content.append(logout,confirm);if(selected)select(selected);else finishLobbyButton(confirm,'キャラクター作成','confirm');
+    const actions=node('footer');actions.className='character-actions';
+    const logout=button('↪ ログアウト',()=>void run(async()=>{await online?.auth.signOut();currentCharacters=undefined;auth();}));
+    logout.classList.remove('lobby-art-button');
+    logout.classList.add('lobby-logout');
+    const label=selected?'町へ入場':'キャラクター作成';
+    const enterTown=button('',()=>{const id=selected;if(id)void run(()=>enter(id));else createCharacter(state);});
+    enterTown.className='character-enter';
+    const gem=node('span','◆');gem.className='character-key';gem.setAttribute('aria-hidden','true');
+    const arrow=node('span','›');arrow.className='character-arrow';arrow.setAttribute('aria-hidden','true');
+    enterTown.append(gem,node('span',label),arrow);
+    actions.append(logout,enterTown);content.append(slots,actions);
+    if(selected)select(selected);
   };
   const createCharacter=(state:WorldState)=>{
     shell('キャラクター作成','create');content.append(node('p','男女と冒険者名を決めて、町へ出発しましょう。'));

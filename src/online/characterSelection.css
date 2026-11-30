@@ -1,0 +1,208 @@
+.online-screen.zero-lobby[data-view=characters] {
+  overflow: auto;
+  background:
+    radial-gradient(ellipse at 50% 53%, #0612286b, transparent 62%),
+    url('/assets/new-world/lobby-night-v2.png') center / cover;
+  font-family: 'Yu Gothic UI', Meiryo, sans-serif;
+}
+.zero-lobby[data-view=characters] .lobby-header {
+  height: 76px;
+  min-height: 76px;
+  background: linear-gradient(180deg, #050d1cee, #0b172bd1);
+  border-bottom-color: #42556a;
+}
+.zero-lobby[data-view=characters] .lobby-home { max-width: 245px }
+.zero-lobby[data-view=characters] .lobby-home img { top: 2px; height: 83px; width: 86% }
+.zero-lobby[data-view=characters] nav {
+  position: absolute;
+  inset: 0 0 0 0;
+  max-width: none;
+  pointer-events: none;
+}
+.zero-lobby[data-view=characters] nav button { pointer-events: auto; padding-inline: 24px; font-size: 15px; letter-spacing: .04em }
+.zero-lobby[data-view=characters] nav button[aria-current=page] { color: #a9edff; border-bottom-color: #92e9fa }
+.zero-lobby[data-view=characters] nav button[aria-current=page]::after { color: #b8f3ff; font-size: 11px; bottom: -7px }
+.zero-lobby[data-view=characters] .lobby-content { padding: clamp(30px, 5.3cqh, 56px) 18px 30px; gap: 0; flex: none }
+.zero-lobby[data-view=characters] .lobby-heading { width: min(570px, 88%) }
+.zero-lobby[data-view=characters] .lobby-heading h2 {
+  font: 600 clamp(26px, 4cqw, 48px) / 1.35 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+  letter-spacing: .11em;
+  text-shadow: 0 2px 12px #030917, 0 0 24px #9bccfa38;
+  margin: 7px 0 12px;
+}
+.zero-lobby[data-view=characters] .lobby-heading::before {
+  left: 50%; top: -3px;
+  transform: translateX(-50%);
+  font-size: 22px; color: #9bdff7;
+}
+.zero-lobby[data-view=characters] .lobby-heading > div { gap: 10px; color: #a0deef; font-size: 10px }
+.zero-lobby[data-view=characters] .lobby-content > p:not(.lobby-notice) { color: #becbde; font-size: 13px; margin: 11px 0 19px }
+.zero-lobby[data-view=characters] .online-character-grid {
+  width: min(660px, 95%);
+  margin: 0;
+  gap: 20px;
+}
+.zero-lobby[data-view=characters] .online-character-card {
+  --edge: #7186a0;
+  --corners: #91a6bf;
+  --cut: 15px;
+  --shape: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut),
+    100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%,
+    0 calc(100% - var(--cut)), 0 var(--cut));
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  min-height: clamp(290px, 37.5cqh, 325px);
+  padding: 21px 18px 22px;
+  justify-content: flex-start;
+  gap: 3px;
+  background: transparent;
+  box-shadow: none;
+}
+.zero-lobby[data-view=characters] .online-character-card::before,
+.zero-lobby[data-view=characters] .online-character-card::after {
+  display: block; content: ''; position: absolute; inset: 0; width: auto; height: auto;
+  clip-path: var(--shape); pointer-events: none; border: 0; border-radius: 0; box-shadow: none;
+  z-index: -2;
+}
+.zero-lobby[data-view=characters] .online-character-card::before {
+  background: linear-gradient(140deg, #d1def1, var(--edge) 19%, #35475d 55%, var(--edge) 81%, #becbe0);
+}
+.zero-lobby[data-view=characters] .online-character-card::after {
+  inset: 1px;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 47%, #20375280, transparent 62%),
+    linear-gradient(150deg, #111f34, #081422 66%, #162339);
+}
+.zero-lobby[data-view=characters] .online-character-card.selected {
+  --edge: #79d6ed;
+  --corners: #cbf8ff;
+  border: 0; box-shadow: none;
+  filter: drop-shadow(0 0 12px #64d9fa29);
+}
+.zero-lobby[data-view=characters] .online-character-card.selected::after {
+  inset: 1px;
+  height: auto; width: auto; box-shadow: none;
+  background: radial-gradient(ellipse at 50% 48%, #254e7080, transparent 67%),
+    linear-gradient(150deg, #183048, #0c1b2e 70%, #19394d);
+}
+.character-corners {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid color-mix(in srgb, var(--edge) 38%, transparent);
+  clip-path: var(--shape);
+  pointer-events: none;
+}
+.character-corners::before, .character-corners::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 37%, var(--corners) 38% 42%, transparent 43% 55%, var(--edge) 57% 59%, transparent 60%) top left / 33px 33px no-repeat;
+}
+.character-corners::after { transform: rotate(180deg) }
+.zero-lobby[data-view=characters] .online-character-card h3 { font-size: 12px; font-weight: 600; letter-spacing: .12em; margin: 0; color: #a9bfd6 }
+.zero-lobby[data-view=characters] .online-character-card .lobby-selected-mark {
+  inset: 0 auto auto 50%;
+  transform: translateX(-50%);
+  width: 52px; height: 2px; border: 0; box-shadow: 0 0 16px #76e7ff;
+  background: linear-gradient(90deg, transparent, #d4f8ff, transparent); border-radius: 0;
+}
+.zero-lobby[data-view=characters] .lobby-selected-mark::before, .zero-lobby[data-view=characters] .lobby-selected-mark::after { display: none }
+.zero-lobby[data-view=characters] .lobby-character-stage {
+  height: clamp(171px, 25cqh, 223px);
+  min-height: 0;
+  margin: 0;
+}
+.zero-lobby[data-view=characters] .lobby-character-stage::before {
+  width: min(71%, 185px); height: auto; aspect-ratio: 1; translate: 0 -5%;
+  border: 1px solid #526e8d55;
+  background: radial-gradient(circle, transparent 59%, #6886aa44 60%, transparent 61%),
+    repeating-conic-gradient(#587a9b2c 0deg 1deg, transparent 1deg 30deg);
+  mask: radial-gradient(circle, transparent 49%, #000 70%);
+  box-shadow: inset 0 0 0 7px #84b3d60f;
+}
+.zero-lobby[data-view=characters] .lobby-character-stage::after {
+  width: 72%; height: 29px; bottom: -1%;
+  border: 3px double #8db5d278;
+  background: radial-gradient(ellipse, #72b9e45b, #4b87b21a 56%, transparent 75%);
+  box-shadow: 0 0 24px #78bdf333, inset 0 0 15px #bce2ff19;
+}
+.zero-lobby[data-view=characters] .online-character-card.selected .lobby-character-stage::after {
+  border-color: #90dff3c4;
+  background: radial-gradient(ellipse, #91ddf67a, #69c8f02b 55%, transparent 74%);
+  box-shadow: 0 0 22px #7ddbf447, inset 0 0 17px #b6f3ff42;
+}
+.zero-lobby[data-view=characters] .online-character-preview,
+.zero-lobby[data-view=characters] .online-character-preview canvas {
+  width: clamp(144px, 21cqh, 190px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.zero-lobby[data-view=characters] .online-character-card strong {
+  border-top: 1px solid #789bb44a;
+  width: 84%; text-align: center; padding-top: 11px;
+  font-size: clamp(18px, 2.6cqh, 24px); color: #edf7ff; font-weight: 650; line-height: 1.2;
+}
+.zero-lobby[data-view=characters] .online-character-card p { margin: 6px 0 0; color: #b2c5db; font-size: 13px }
+.zero-lobby[data-view=characters] .online-character-card[data-character] { cursor: pointer }
+.zero-lobby[data-view=characters] .online-character-card:focus-within {
+  outline: 2px solid #a9eeff;
+  outline-offset: 3px;
+}
+.zero-lobby[data-view=characters] .character-actions {
+  display: grid;
+  grid-template-columns: 1fr min(290px, 62%) 1fr;
+  align-items: center;
+  width: min(660px, 95%);
+  gap: 10px;
+  margin-top: 22px;
+}
+.zero-lobby[data-view=characters] .character-actions .lobby-logout {
+  grid-column: 1;
+  width: min(145px, 100%);
+  height: 45px;
+  margin: 0;
+  opacity: .9;
+  border-radius: 8px;
+  border: 1px solid #9cb0ca60;
+  background: #071321bc;
+  box-shadow: inset 0 1px 0 #c0d4ef17;
+  padding: 0 5px;
+}
+.zero-lobby[data-view=characters] .character-actions .lobby-logout .lobby-button-caption { font-size: 13px; gap: 5px }
+.zero-lobby[data-view=characters] .lobby-logout .lobby-button-art { display: none }
+.zero-lobby[data-view=characters] .character-actions .lobby-logout .lobby-button-icon { width: 17px; height: 17px }
+.zero-lobby[data-view=characters] .character-enter {
+  grid-column: 2;
+  display: flex; align-items: center; justify-content: center; gap: 17px;
+  width: 100%; height: 72px;
+  font-size: 22px; font-weight: 700; letter-spacing: .08em;
+  padding: 0 22px;
+  background: url('/assets/ui/lobby-buttons/confirm.svg') center / 100% 100% no-repeat;
+  border: 0; box-shadow: none;
+  text-shadow: 0 2px 4px #10152d;
+  filter: drop-shadow(0 0 10px #82addc40);
+}
+.zero-lobby[data-view=characters] .character-enter:hover { background: url('/assets/ui/lobby-buttons/confirm.svg') center / 100% 100% no-repeat; filter: brightness(1.18) }
+.character-key { color: #e4d7ff; font-size: 10px }
+.character-arrow { color: #deeffd; font-size: 26px; font-weight: 400 }
+.zero-lobby[data-view=characters] .lobby-notice:not(:empty) { position: absolute; bottom: -2px; font-size: 12px }
+@container (max-width: 630px) {
+  .zero-lobby[data-view=characters] .lobby-header { height: 65px; min-height: 65px }
+  .zero-lobby[data-view=characters] .lobby-home { width: 26%; z-index: 1 }
+  .zero-lobby[data-view=characters] .lobby-home img { height: 65px }
+  .zero-lobby[data-view=characters] nav { left: 25%; justify-content: space-evenly }
+  .zero-lobby[data-view=characters] nav button { font-size: 10px; letter-spacing: 0; padding: 0 5px }
+  .zero-lobby[data-view=characters] .lobby-content { padding: 28px 12px }
+  .zero-lobby[data-view=characters] .online-character-grid { width: 100%; gap: 10px }
+  .zero-lobby[data-view=characters] .online-character-card { padding: 16px 6px; min-height: 236px }
+  .zero-lobby[data-view=characters] .lobby-character-stage { height: 152px }
+  .zero-lobby[data-view=characters] .lobby-character-stage::after { bottom: 0 }
+  .zero-lobby[data-view=characters] .online-character-preview,
+  .zero-lobby[data-view=characters] .online-character-preview canvas { width: min(100%, 130px) }
+  .zero-lobby[data-view=characters] .character-actions { grid-template-columns: 1fr min(230px, 60%) 1fr; width: 100%; gap: 0 }
+  .zero-lobby[data-view=characters] .character-actions .lobby-logout { min-width: 0; }
+  .zero-lobby[data-view=characters] .character-actions .lobby-logout .lobby-button-caption { font-size: 10px }
+  .zero-lobby[data-view=characters] .character-actions .lobby-logout .lobby-button-icon { display: none }
+  .zero-lobby[data-view=characters] .character-enter { height: 64px; font-size: 17px; gap: 8px; padding: 0 8px }
+}
