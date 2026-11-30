@@ -23,6 +23,7 @@ import {townPath} from '../gridPath';
 import {SNOW_FLOOR, SNOW_RAIL_CELLS, NEXT_CHAMBER, NEXT_CHAMBER_PROPS, nextChamberGround, inSnowArena, inSnowStation, snowBarrier, snowTile} from './snowLayout';
 import {drawSnowGround,mountSnowScenery,snowEnemyFrame} from './snowArt';
 import {drawContinuousWalls} from './continuousWalls';
+import {mountDungeonSign} from './dungeonSign';
 import {mountDungeonLights,propLight} from './dungeonLights';
 const MOB_FRAMES:Record<string,{sheet:string;row:number}>={m_jelly:{sheet:'a',row:0},m_bat:{sheet:'a',row:3},m_moss:{sheet:'b',row:0},m_ghost:{sheet:'b',row:3},m_spider:{sheet:'c',row:0},m_guard:{sheet:'c',row:3},m_wisp:{sheet:'d',row:0},m_mush:{sheet:'d',row:3}};
 const ATLAS:Record<string,string>={arch:'adventure_arch_v2',detail:'adventure_detail_v2',old:'adventure_props',npc:'online_npcs_v1'};
@@ -52,10 +53,17 @@ export function mountAdventureView(scene:any){
  const mechanisms=floor===1?mountMazeMechanics(scene):undefined;const railway=(floor===2||floor===1&&!arena)?mountRailStations(scene):undefined;const snow=floor===2?mountSnowScenery(scene):undefined;prepareRailArt(scene);
  if(floor===1){
   for(const b of BRIDGES.filter(b=>belongs(b.x,b.y)))scene.add.image((b.x+b.w/2)*T,(b.y+b.h/2)*T,'adventure_bridges_v3',b.vertical?0:1).setDisplaySize((b.w+(b.vertical?.55:0))*T,(b.h+(b.vertical?0:.55))*T).setDepth(-1.9);
-  for(const a of ADVENTURE_AREAS.filter(a=>belongs(a.x+a.w/2,a.y+a.h/2)))scene.add.text((a.x+a.w/2)*T,(a.y+a.h-1.4)*T,`${a.label}  ${a.name}`,{fontFamily:'Meiryo',fontSize:'25px',color:'#f5e1ab',backgroundColor:'#041118cd',padding:{x:12,y:6}}).setOrigin(.5,0).setDepth(70);
+  for(const a of ADVENTURE_AREAS.filter(a=>belongs(a.x+a.w/2,a.y+a.h/2))){
+   const name=a.label?`${a.label}  ${a.name}`:a.name;
+   mountDungeonSign(scene,(a.x+a.w/2)*T,(a.y+a.h-1.1)*T,name).setVisible(true);
+  }
   for(const p of SCENERY.filter(p=>belongs(p.x,p.y)))scene.add.image((p.x+.5)*T,(p.y+1)*T,ATLAS[p.atlas],p.frame).setOrigin(.5,1).setDisplaySize(p.w*T,p.h*T).setDepth(p.ground?-1.8:p.y+.65);
   for(const g of C.gates.filter(g=>belongs(g.x,g.y))){const p=g.visual;gates.set(g.id,scene.add.image((p.x+.5)*T,(p.y+1)*T,'adventure_props',2).setOrigin(.5,1).setDisplaySize(p.w*T,p.h*T).setDepth(p.y+.7));}
- }else if(floor===3){scene.add.text(6*T,2*T,'第3層への入口',{fontFamily:'Meiryo',fontSize:'23px',color:'#ffe4a1'}).setOrigin(.5);scene.add.text(6*T,3.2*T,'この先は今後追加予定です。\n入口クリスタルから町や到達済みの層へ移動できます。',{fontFamily:'Meiryo',fontSize:'14px',color:'#bdd6de',align:'center'}).setOrigin(.5);}
+ }else if(floor===3){
+  mountDungeonSign(scene,NEXT_CHAMBER.width*T/2,2.6*T,'第3層への入口',{
+   message:'この先は今後追加予定です。\n入口クリスタルから町や到達済みの層へ移動できます。',
+  }).setVisible(true);
+ }
  const lightAnchors=floor===1
   ? SCENERY.filter(p=>p.atlas==='detail'&&p.frame===4&&belongs(p.x,p.y)).map(p=>propLight(p,.715,.445,10,'lamp'))
   : floor===2

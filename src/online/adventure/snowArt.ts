@@ -88,7 +88,7 @@ export function drawSnowGround(scene:Phaser.Scene){
 export function mountSnowScenery(scene:any){
  const panels=mountEffectPanels(scene);
  const props=F.props.filter(p=>p.kind==='decor').map(p=>({p,img:scene.add.image((p.x+.5)*T,(p.y+1)*T,'snow_props',String(p.frame)).setOrigin(.5,1).setDisplaySize(p.w!*T,p.h!*T).setDepth(p.y+.75)}));
- const titles=F.areas.map(a=>mountDungeonSign(scene,(a.x+a.w/2)*T,(a.y+1.65)*T,a.name,{winter:true}));
+ const titles=F.areas.map(a=>mountDungeonSign(scene,(a.x+a.w/2)*T,(a.y+1.65)*T,a.name));
  const {bridge}=F, links=Array.from({length:bridge.w},(_,i)=>scene.add.image((bridge.x+i+.5)*T,(bridge.y+.5)*T,'snow_props','8').setDisplaySize(T+1,T).setDepth(-1.1));
  const gates=F.gateTiles.filter((p,i)=>i===0||p.y!==F.gateTiles[i-1].y).map(p=>({p,
   sprite:scene.add.image((p.x+1)*T,(p.y+1)*T,'snow_props','4').setOrigin(.5,1).setDisplaySize(T*2.25,T*2.05).setDepth(p.y+.8)

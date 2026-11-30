@@ -1,3 +1,4 @@
+import {IS_MOBILE} from '../../layout';
 import {createRailAudio} from './railAudio';
 import {mountDungeonSign} from './dungeonSign';
 import {drawPanelGloss} from './panelGloss';
@@ -41,8 +42,10 @@ export function mountRailStations(scene:any){
    .setOrigin(.5,1).setDisplaySize(winter?103:132,winter?72:92).setDepth(s.y+.9);
   // The snow entrance sign sits beside the return crystal, clear of its art.
   const besideCrystal=winter&&s.id==='entry';
-  const sign=mountDungeonSign(scene,(s.x+(besideCrystal?-1.5:.5))*T,(s.y-(besideCrystal?.28:.75))*T,s.label,
-   {winter,fare:winter?SNOW_FLOOR.railway.fare:500});
+  const offsetX=besideCrystal?(IS_MOBILE?-.45:-1.5):.5;
+  const offsetY=besideCrystal?.28:.75;
+  const sign=mountDungeonSign(scene,(s.x+offsetX)*T,(s.y-offsetY)*T,s.label,
+   {fare:winter?SNOW_FLOOR.railway.fare:500,pointer:besideCrystal?'right':'center'});
   objects.push(gate,sign);
   return {s,gate,sign,opened:false};
  });
@@ -56,7 +59,7 @@ export function mountRailStations(scene:any){
   const open=!!a.railGates?.[s.id];
   const visible=canSee(s.x,s.y)||canSee(s.x+1,s.y);
   sign.setVisible(visible);
-  if(visible)sign.setMessage(open?'光るパネルを踏んで乗車':a.railUnlocked?'改札をクリックして開く':'ボス戦に参加すると解放');
+  if(visible)sign.setMessage(open?'光るパネルを踏んで乗車':a.railUnlocked?(IS_MOBILE?'改札をタップして開く':'改札をクリックして開く'):'ボス戦に参加すると解放');
   if(open!==g.opened){
    g.opened=open;
    gate.setFrame(winter?(open?'5':'4'):(open?'open':'closed')).setDisplaySize(winter?103:132,winter?72:92);

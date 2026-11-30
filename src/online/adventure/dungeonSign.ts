@@ -1,65 +1,94 @@
 import type Phaser from 'phaser';
 
-type SignOptions = {winter: boolean; fare?: number};
+type SignOptions = {fare?: number; message?: string; pointer?: 'center' | 'right'};
 
-/** A world-space plate that redraws only when the station instructions change. */
-export function mountDungeonSign(scene: Phaser.Scene, x: number, y: number, name: string, {winter, fare}: SignOptions) {
+/** A brass world-space sign that redraws only when its instructions change. */
+export function mountDungeonSign(scene: Phaser.Scene, x: number, y: number, name: string,
+ {fare, message: initialMessage, pointer = 'center'}: SignOptions = {}) {
  const plate = scene.add.graphics();
+ const station = fare !== undefined;
  const title = scene.add.text(0, 0, name, {
   fontFamily: '"Yu Gothic", Meiryo, sans-serif',
   fontSize: '15px',
   fontStyle: 'bold',
-  color: '#f3f6ed',
+  color: '#fff0cc',
  }).setOrigin(.5);
- const station = fare !== undefined;
  const price = station ? scene.add.text(0, 0, `${fare}G`, {
   fontFamily: 'Meiryo, sans-serif',
   fontSize: '12px',
   fontStyle: 'bold',
-  color: '#ffda96',
+  color: '#ffd185',
  }).setOrigin(0, .5) : undefined;
- const detail = station ? scene.add.text(0, 0, '', {
+ const detail = station || initialMessage ? scene.add.text(0, 0, '', {
   fontFamily: 'Meiryo, sans-serif',
   fontSize: '12px',
-  color: '#cadde7',
+  color: '#efdfc1',
+  align: 'center',
+  lineSpacing: 3,
  }).setOrigin(.5) : undefined;
- const root = scene.add.container(x, y, [plate, title, ...(price && detail ? [price, detail] : [])])
-  .setDepth(72).setName('dungeon-sign-' + name).setVisible(false);
- const accent = winter ? 0x9cd8ec : 0xe4c283;
- const top = station ? -51 : -15;
- const height = station ? 45 : 30;
+ const root = scene.add.container(x, y, [plate, title]);
+ if (price) root.add(price);
+ if (detail) root.add(detail);
+ root.setDepth(72).setName('dungeon-sign-' + name).setVisible(false);
  let lastMessage: string | undefined;
+ let halfWidth = 0;
 
  function draw(message: string) {
   if (message === lastMessage) return;
   lastMessage = message;
   detail?.setText(message);
-  const rowWidth = title.width + (price ? price.width + 19 : 0);
-  const width = Math.ceil(Math.max(rowWidth + 30, (detail?.width ?? 0) + 24));
-  const left = -width / 2;
+  const titleRow = title.width + (price ? price.width + 31 : 0);
+  const width = Math.ceil(Math.max(titleRow + 28, (detail?.width ?? 0) + 26));
+  const height = detail ? Math.max(46, 31 + detail.height) : 29;
+  halfWidth = width / 2;
+  const left = -halfWidth;
+  const top = station ? -height - 6 : -height / 2;
+
   plate.clear()
-   .fillStyle(0x00050c, .42).fillRoundedRect(left - 1, top + 2, width + 2, height + 1, 6)
-   .fillStyle(winter ? 0x101f2e : 0x201f21, .97).fillRoundedRect(left, top, width, height, 5)
-   .lineStyle(1, accent, .68).strokeRoundedRect(left, top, width, height, 5)
-   .lineStyle(1, accent, .27).lineBetween(left + 8, top + 2, -left - 8, top + 2);
-  if (price && detail) {
-   const separator = -rowWidth / 2 + title.width + 9;
-   title.setPosition(-rowWidth / 2 + title.width / 2, top + 13);
-   price.setPosition(separator + 10, top + 13);
-   detail.setPosition(0, top + 32);
-   plate.lineStyle(1, accent, .46).lineBetween(separator, top + 7, separator, top + 19);
-   plate.lineStyle(1, accent, .22).lineBetween(left + 9, top + 23, -left - 9, top + 23);
-  } else {
-   for (const x of [left + 8, -left - 8]) {
-    plate.fillStyle(accent, .9).fillTriangle(x, -3, x - 2, 0, x + 2, 0)
-     .fillTriangle(x, 3, x - 2, 0, x + 2, 0);
+   .fillStyle(0x060907, .55).fillRoundedRect(left, top + 2, width, height + 2, 5)
+   .fillStyle(0x172822, .98).fillRoundedRect(left, top, width, height, 4)
+   .fillStyle(0x31413a).fillRoundedRect(left + 2, top + 2, width - 4, 6, 2)
+   .lineStyle(2, 0xca9957).strokeRoundedRect(left, top, width, height, 4)
+   .lineStyle(1, 0x73512e).strokeRoundedRect(left + 2, top + 2, width - 4, height - 4, 2)
+   .lineStyle(1, 0xffdb9a, .85).lineBetween(left + 5, top + 1, -left - 5, top + 1);
+
+  for (const pin of [left + 7, -left - 7]) {
+   const pinY = detail ? top + 7 : 0;
+   plate.fillStyle(0x5b3d21).fillCircle(pin, pinY + .6, 2.2)
+    .fillStyle(0xd4a35f).fillCircle(pin, pinY, 1.7)
+    .fillStyle(0xffdb8d).fillCircle(pin - .5, pinY - .6, .7);
+  }
+
+  if (detail) {
+   const headingY = top + 13;
+   title.setPosition(price ? -titleRow / 2 + 20 + title.width / 2 : 0, headingY);
+   detail.setPosition(0, top + 25 + detail.height / 2);
+   plate.lineStyle(1, 0xb38a52, .48).lineBetween(left + 10, top + 23, -left - 10, top + 23);
+   if (price) {
+    price.setPosition(titleRow / 2 - price.width, headingY);
+    const railX = -titleRow / 2 + 7;
+    plate.lineStyle(1.15, 0xf3c679)
+     .strokeRoundedRect(railX - 5, headingY - 6, 10, 10, 2)
+     .lineBetween(railX - 5, headingY - 1, railX + 5, headingY - 1)
+     .lineBetween(railX - 2, headingY + 4, railX - 4, headingY + 7)
+     .lineBetween(railX + 2, headingY + 4, railX + 4, headingY + 7)
+     .fillStyle(0xf3c679).fillCircle(railX - 2.3, headingY + 1.5, .65)
+     .fillCircle(railX + 2.3, headingY + 1.5, .65);
+    const tip = pointer === 'right' ? -left - 15 : 0;
+    plate.fillTriangle(tip - 5, -7, tip + 5, -7, tip, -1);
    }
   }
  }
 
- draw('');
+ draw(initialMessage ?? '');
  return {
-  setVisible(visible: boolean) {root.setVisible(visible);},
+  setVisible(visible: boolean) {
+   root.setVisible(visible);
+   if (!visible || !station) return;
+   const view = scene.cameras.main.worldView;
+   const margin = halfWidth + 6;
+   if (view.width >= margin * 2) root.x = Math.max(view.left + margin, Math.min(x, view.right - margin));
+  },
   setMessage: draw,
   destroy() {root.destroy();},
  };
