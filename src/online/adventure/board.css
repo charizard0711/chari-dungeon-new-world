@@ -1,1 +1,122 @@
-.adventure-board{pointer-events:auto;position:absolute;inset:45px 45px 50px;background:linear-gradient(135deg,#142831f9,#071019fc);border:2px solid #b19a66;border-radius:10px;display:flex;flex-direction:column;box-shadow:0 0 0 100px #0009;overflow:hidden}.adventure-board header{display:flex;align-items:center;padding:12px 20px;border-bottom:1px solid #7c704e;gap:20px}.adventure-board h2{flex:1;margin:0;color:#ecd59b;font-size:22px}.adventure-board button{padding:9px 16px}.adventure-board-body{overflow:auto;padding:15px 22px;scrollbar-width:thin;scrollbar-color:#ac9c6b #0b1922;display:flex;flex-direction:column;gap:14px}.adventure-preview{width:440px;max-width:100%;height:170px;align-self:center;image-rendering:pixelated;border:1px solid #425e67;background:#08131c}.adventure-board h3{color:#e4c483;font-size:16px;margin:5px 0 10px}.adventure-board p{color:#abc4c9;font-size:13px;line-height:1.7;margin:5px 0}.adventure-create{display:flex;gap:10px;flex-wrap:wrap}.adventure-create h3{flex-basis:100%}.adventure-create input{flex:1}.adventure-create button{color:#ffe5a0}.adventure-room-row{display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1px solid #3d5259}.adventure-room-row strong{flex:1}.adventure-room-row input{max-width:160px}.adventure-checkpoints{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.adventure-current{border:1px solid #536d70;border-radius:7px;padding:14px}.adventure-board footer{padding:10px 20px;border-top:1px solid #5b5d48;color:#c8bb90;font-size:12px;min-height:34px}.town-equipment-ui.mobile .adventure-board{inset:12px 6px}.town-equipment-ui.mobile .adventure-board h2{font-size:15px}.town-equipment-ui.mobile .adventure-board header{padding:8px}.town-equipment-ui.mobile .adventure-board-body{padding:9px}.town-equipment-ui.mobile .adventure-create{flex-direction:column}.town-equipment-ui.mobile .adventure-room-row{flex-wrap:wrap}.town-equipment-ui.mobile .adventure-board button{font-size:11px;padding:8px}.town-equipment-ui.mobile .adventure-preview{height:auto}.town-equipment-ui.mobile .adventure-board footer{font-size:10px;padding:8px}
+
+.adventure-board {
+ pointer-events:auto; position:absolute; inset:45px 45px 50px; display:flex; flex-direction:column;
+ box-sizing:border-box; overflow:hidden; color:#eff6ff;
+ border:1px solid #859fad; border-radius:5px; background:#0b1521; box-shadow:0 20px 68px #000b;
+}
+.adventure-board[hidden], .adventure-board [hidden] {display:none}
+.adventure-board>header {display:flex; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:1px solid #5c7486}
+.adventure-board h2 {margin:0; font-size:22px}
+.adventure-board-body {
+ display:flex; flex-direction:column; min-height:0; overflow:auto; padding:0 22px 22px; gap:16px;
+ scrollbar-width:thin; background:radial-gradient(ellipse at 15% 0,#16304870,transparent 62%);
+}
+.adventure-board h3 {margin:0; font-weight:700; line-height:1.22; color:#f4f8ff}
+.adventure-board p, .adventure-board small {margin:0; color:#c3d4e4; font-size:13px; line-height:1.5}
+.adventure-board button, .adventure-board select, .adventure-board input {
+ box-sizing:border-box; min-width:0; max-width:100%; padding:9px 13px; min-height:36px; font:inherit; font-size:13px;
+}
+.adventure-board button:focus-visible {outline:2px solid #c9f4ff; outline-offset:2px}
+.adventure-board footer {padding:10px 22px; border-top:1px solid #7599ac55; color:#ffdfad; font-size:13px; background:#0d1723}
+.board-tabs {display:flex; gap:8px; border-bottom:1px solid #7aa1ba5c; flex:none}
+body.zero-unified-modals .adventure-board .board-tabs button.board-tab:not(:disabled) {
+ min-width:155px; padding:13px 17px;
+ border:0!important; border-radius:0!important; background:transparent!important; box-shadow:none;
+ font-weight:700; color:#bacce2!important; position:relative;
+}
+body.zero-unified-modals .adventure-board .board-tabs button.board-tab[aria-pressed=true] {
+ color:#d6fbff!important; box-shadow:inset 0 -3px #55e4f7;
+ background:linear-gradient(0deg,#42d8ff2a,transparent)!important;
+}
+body.zero-unified-modals .adventure-board .board-tabs button.board-tab[data-tab=list][aria-pressed=true] {
+ color:#f1deff!important; box-shadow:inset 0 -3px #c690ff;
+ background:linear-gradient(0deg,#a269ed36,transparent)!important;
+}
+.board-columns {display:grid; grid-template-columns:minmax(0,2.35fr) minmax(0,1fr); gap:16px; align-items:start}
+.board-main {display:grid; gap:12px; min-width:0}
+.adventure-board [data-floor="1"] {--floor-art:url('/assets/online/adventure-board-v1/floor-1.jpg'); --floor-ink:#ffc275}
+.adventure-board [data-floor="2"] {--floor-art:url('/assets/online/adventure-board-v1/floor-2.jpg'); --floor-ink:#88eeff}
+.adventure-board [data-floor="3"] {--floor-art:url('/assets/online/adventure-board-v1/floor-3.jpg'); --floor-ink:#d4b0ff}
+.board-hero {
+ background:linear-gradient(90deg,#06111fe8,#071523ba 38%,#0e1b3333 76%),var(--floor-art) 70% center/cover;
+ border:1px solid var(--floor-ink); border-radius:8px;
+ box-shadow:inset 0 0 0 3px #0005,0 6px 17px #0005;
+ min-height:284px; display:flex; align-items:end;
+}
+.board-hero-content {padding:20px; width:100%; box-sizing:border-box; display:grid; justify-items:start; gap:9px}
+.board-hero h3 {
+ font:700 clamp(22px,2.6vw,36px)/1.15 'Yu Mincho',Meiryo,serif;
+ text-shadow:0 2px 6px #000; color:#f6fbff!important; overflow-wrap:anywhere;
+}
+.board-hero .board-adventure-name {color:#e0e9f7; overflow-wrap:anywhere}
+.board-floor-tag {
+ color:var(--floor-ink); font-weight:800; padding:3px 8px; font-size:14px; border-radius:3px;
+ background:#07101cd9; border:1px solid color-mix(in srgb,var(--floor-ink) 60%,transparent);
+}
+.board-hero-actions {display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:5px}
+body.zero-unified-modals .town-equipment-ui .adventure-board button.board-primary:not(:disabled) {
+ min-height:43px; padding-inline:17px; font-size:15px; font-weight:800;
+ border:1px solid #ffda91!important; color:#2c1804!important;
+ background:linear-gradient(#ffe5a9,#f6b956)!important;
+ box-shadow:inset 0 0 0 2px #c7791f8f,0 0 13px #ffc35c55;
+}
+body.zero-unified-modals .town-equipment-ui .adventure-board button.board-primary:not(:disabled):hover {filter:brightness(1.09)}
+.board-floor-strip {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+.board-floor {
+ min-height:91px; overflow:hidden; border:1px solid color-mix(in srgb,var(--floor-ink) 59%,#26394b);
+ background:linear-gradient(90deg,#0714235e,#07101ce8 77%),var(--floor-art) 78% center/cover;
+ border-radius:6px; color:var(--floor-ink); display:flex; align-items:stretch;
+}
+.board-floor[data-state=selected] {border-color:var(--floor-ink); box-shadow:0 0 10px color-mix(in srgb,var(--floor-ink) 40%,transparent)}
+.board-floor[data-state=locked] {filter:saturate(.64); color:#c4b7d7}
+.board-floor-caption {display:grid; align-content:center; gap:4px; width:100%; padding:8px 9px; text-align:right; text-shadow:0 2px 4px #000}
+.board-floor-caption strong {font-size:16px; color:#fff; line-height:1.2}
+.board-floor-caption span {font-size:12px; font-weight:700}
+body.zero-unified-modals .adventure-board .board-floor button.board-floor-choice:not(:disabled) {
+ width:100%; padding:0; border:0!important; background:#07111a2b!important; color:inherit!important; border-radius:0!important;
+}
+body.zero-unified-modals .adventure-board .board-floor button.board-floor-choice:hover {background:#1c374d66!important}
+.board-recruit,.board-guest {
+ padding:16px; border:1px solid #856baa; border-radius:8px;
+ background:radial-gradient(ellipse at top right,#50337655,transparent 62%),#101c2b;
+ display:grid; gap:11px; min-width:0;
+}
+.board-recruit h3,.board-guest h3 {font-size:18px; overflow-wrap:anywhere}
+.board-recruit strong {font-size:21px; color:#f2dcff}
+.board-purpose {
+ justify-self:start; align-self:start; color:#ead1ff; background:#302346; border:1px solid #9777b6;
+ border-radius:4px; font-size:12px; font-weight:700; padding:3px 7px;
+}
+.board-recruit-form,.board-room-settings {display:grid; gap:7px; min-width:0}
+.board-room-settings {padding-top:8px; border-top:1px solid #866da456}
+body.zero-unified-modals .town-equipment-ui .adventure-board button.board-recruit-button:not(:disabled),
+body.zero-unified-modals .town-equipment-ui .adventure-board button.board-join:not(:disabled) {
+ background:linear-gradient(#59447b,#352b52)!important; border-color:#c7a7ef!important; color:#f6ecff!important; font-weight:700;
+}
+body.zero-unified-modals .adventure-board button.board-settings:not(:disabled) {
+ background:transparent!important; border-color:transparent!important; text-decoration:underline; text-underline-offset:4px;
+}
+body.zero-unified-modals .adventure-board button.board-danger:not(:disabled) {border-color:#ea9caa!important;color:#ffd9df!important;background:#492633!important}
+.board-create {width:min(100%,270px); display:grid; gap:8px}
+.board-guest-actions {display:flex; gap:6px; flex-wrap:wrap}
+.board-listings {display:grid; gap:10px}
+.board-listing {
+ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:13px 15px;
+ border:1px solid #778ea5; border-radius:7px;
+ background:linear-gradient(90deg,#081422fa 24%,#100f20c2 76%,#0a1525e9),var(--floor-art) 66% center/cover;
+}
+.board-listing-content {min-width:0; display:grid; align-content:center; gap:5px; overflow-wrap:anywhere}
+.board-listing h3 {font-size:18px}
+.board-listing-controls {display:flex; gap:8px; flex-wrap:wrap}
+.board-listing-controls input {width:130px}
+.board-hint {padding:8px}
+.board-empty {padding:27px 14px; text-align:center; background:#0a1623; border:1px solid #6890af55; border-radius:7px}
+.town-equipment-ui.mobile .adventure-board {inset:12px 6px}
+.town-equipment-ui.mobile .adventure-board-body {padding:0 10px 12px; gap:12px}
+.town-equipment-ui.mobile .board-columns {grid-template-columns:minmax(0,1fr);gap:12px}
+.town-equipment-ui.mobile .board-hero {min-height:259px}
+.town-equipment-ui.mobile .board-hero-content {padding:14px}
+.town-equipment-ui.mobile .board-hero h3 {font-size:24px}
+.town-equipment-ui.mobile .board-floor {min-height:78px}
+body.zero-unified-modals .town-equipment-ui.mobile .adventure-board .board-tabs button.board-tab:not(:disabled) {min-width:0; flex:1; padding:12px 5px}
+.town-equipment-ui.mobile .adventure-board footer {padding:8px 10px}
