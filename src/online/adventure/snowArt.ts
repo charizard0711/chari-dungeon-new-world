@@ -1,14 +1,14 @@
 import type Phaser from 'phaser';
 import frames from './snowFrames.json';
 import encounterFrames from './snowEncounterFrames.json';
-import {SNOW_FLOOR as F, SNOW_RAIL_CELLS, inSnowArena, inSnowStation, snowTile} from './snowLayout';
+import {SNOW_FLOOR as F, SNOW_RAIL_CELLS, inSnowArena, inSnowStation, snowTile, snowWallSurface} from './snowLayout';
 import {streamTerrain,TERRAIN_CHUNK} from './terrainChunks';
 import {railNow} from './railway';
 import {mountEffectPanels} from './effectPanels';
 import {drawPanelGloss} from './panelGloss';
+import {mountDungeonSign} from './dungeonSign';
 
 const T=48;
-const CLEAR='#081621';
 const cold=0x91e7ff;
 const FLOOR_ART='assets/online/snow-floor-polish-v1/';
 const snowKeys=['snow_wolf','snow_raven','snow_hare','snow_golem'];
@@ -74,8 +74,7 @@ export function drawSnowGround(scene:Phaser.Scene){
     }
     continue;
    }
-   const north=snowTile(x,y-1)!=='#',south=snowTile(x,y+1)!=='#',west=snowTile(x-1,y)!=='#',east=snowTile(x+1,y)!=='#';
-   if(!(north||south||west||east||snowTile(x-1,y+1)!=='#'||snowTile(x+1,y+1)!=='#'))continue;
+   if(!snowWallSurface(x,y))continue;
    rock.setFlipX((x+y)%2===0);
    rt.batchDraw(rock,sx,sy);
   }
@@ -89,7 +88,7 @@ export function drawSnowGround(scene:Phaser.Scene){
 export function mountSnowScenery(scene:any){
  const panels=mountEffectPanels(scene);
  const props=F.props.filter(p=>p.kind==='decor').map(p=>({p,img:scene.add.image((p.x+.5)*T,(p.y+1)*T,'snow_props',String(p.frame)).setOrigin(.5,1).setDisplaySize(p.w!*T,p.h!*T).setDepth(p.y+.75)}));
- const titles=F.areas.map(a=>scene.add.text((a.x+a.w/2)*T,(a.y+1.2)*T,a.name,{fontFamily:'Meiryo',fontSize:'16px',color:'#deeff9',stroke:CLEAR,strokeThickness:5}).setOrigin(.5).setDepth(72));
+ const titles=F.areas.map(a=>mountDungeonSign(scene,(a.x+a.w/2)*T,(a.y+1.65)*T,a.name,{winter:true}));
  const {bridge}=F, links=Array.from({length:bridge.w},(_,i)=>scene.add.image((bridge.x+i+.5)*T,(bridge.y+.5)*T,'snow_props','8').setDisplaySize(T+1,T).setDepth(-1.1));
  const gates=F.gateTiles.filter((p,i)=>i===0||p.y!==F.gateTiles[i-1].y).map(p=>({p,
   sprite:scene.add.image((p.x+1)*T,(p.y+1)*T,'snow_props','4').setOrigin(.5,1).setDisplaySize(T*2.25,T*2.05).setDepth(p.y+.8)

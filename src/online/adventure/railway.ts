@@ -1,4 +1,5 @@
 import {createRailAudio} from './railAudio';
+import {mountDungeonSign} from './dungeonSign';
 import {drawPanelGloss} from './panelGloss';
 import {mountStationArchitecture,STATIONS,prepareStationArt} from './stations';
 import {BOARDING_PANELS} from './stage';
@@ -35,12 +36,33 @@ export function mountRailStations(scene:any){
  const stations=(winter?SNOW_FLOOR.railway.stations:STATIONS).map(s=>({id:s.id,x:s.gateX,y:s.gateY,label:s.name}));
  const pads=(winter?snowRailPanels:BOARDING_PANELS).map(p=>{const g=scene.add.graphics().setDepth(-.8),text=scene.add.text((p.x+.5)*T,(p.y+.5)*T,'乗車',{fontFamily:'Meiryo',fontSize:'12px',fontStyle:'bold',color:'#efffff',stroke:'#082b36',strokeThickness:3}).setOrigin(.5).setDepth(-.7);objects.push(g,text);return{p,g,text};});
  const gateTexture=scene.textures.get('rail_gate_v5');if(!gateTexture.has('closed')){const img=gateTexture.getSourceImage(),c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d')!;ctx.drawImage(img,0,0);const alpha=ctx.getImageData(0,0,c.width,c.height).data;for(let i=0;i<2;i++){const start=Math.round(i*c.width/2),end=Math.round((i+1)*c.width/2);let l=end,r=start,t=c.height,b=0;for(let y=0;y<c.height;y++)for(let x=start;x<end;x++)if(alpha[(y*c.width+x)*4+3]>160){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}gateTexture.add(i?'open':'closed',0,l,t,r-l+1,b-t+1);}}
- const gates=stations.map(s=>{const gate=scene.add.image((s.x+.5)*T,(s.y+1)*T,winter?'snow_rail':'rail_gate_v5',winter?'4':'closed').setOrigin(.5,1).setDisplaySize(winter?103:132,winter?72:92).setDepth(s.y+.9);const text=scene.add.text((s.x+.5)*T,(s.y-1)*T,'',{fontFamily:'Meiryo',fontSize:'12px',align:'center',color:'#a9f2e8',stroke:'#06121b',strokeThickness:4}).setOrigin(.5,1).setDepth(s.y+2);objects.push(gate,text);return{s,gate,text,opened:false};});
+ const gates=stations.map(s=>{
+  const gate=scene.add.image((s.x+.5)*T,(s.y+1)*T,winter?'snow_rail':'rail_gate_v5',winter?'4':'closed')
+   .setOrigin(.5,1).setDisplaySize(winter?103:132,winter?72:92).setDepth(s.y+.9);
+  // The snow entrance sign sits beside the return crystal, clear of its art.
+  const besideCrystal=winter&&s.id==='entry';
+  const sign=mountDungeonSign(scene,(s.x+(besideCrystal?-1.5:.5))*T,(s.y-(besideCrystal?.28:.75))*T,s.label,
+   {winter,fare:winter?SNOW_FLOOR.railway.fare:500});
+  objects.push(gate,sign);
+  return {s,gate,sign,opened:false};
+ });
  const status=scene.add.text(20,160,'',{fontFamily:'Meiryo',fontSize:'14px',color:'#e8dba6',backgroundColor:'#07121bcc',padding:{x:8,y:6}}).setScrollFactor(0).setDepth(2102);objects.push(status);
  return{update(canSee:(x:number,y:number)=>boolean){const a=scene.packet.adventure;
  for(const {p,g,text}of pads){
   const show=canSee(p.x,p.y);g.setVisible(show);text.setVisible(show);
-  if(!show)continue;const open=!!a.railGates?.[p.id],pulse=.3+Math.sin(scene.time.now*.004)*.12;g.clear().fillStyle(open?0x42f4d9:0x5d8ca7,open?pulse:.16).fillRoundedRect(p.x*T+3,p.y*T+3,T-6,T-6,5).lineStyle(2,open?0xb1fff4:0x6e9bb3,.95).strokeRoundedRect(p.x*T+4,p.y*T+4,T-8,T-8,5);if(open)drawPanelGloss(g,p.x*T+4,p.y*T+4,scene.time.now,.65,T-8);text.setAlpha(open?1:.65);}for(const g of gates){const{s,text,gate}=g,open=!!a.railGates?.[s.id],visible=canSee(s.x,s.y);text.setVisible(visible);if(visible)text.setText(`${s.label} · 500G\n${open?'光るパネルを踏んで乗車':a.railUnlocked?'クリックで改札を開く':'ボス戦に参加すると解放'}`);if(open!==g.opened){g.opened=open;gate.setFrame(winter?(open?'5':'4'):(open?'open':'closed')).setDisplaySize(winter?103:132,winter?72:92);scene.tweens.add({targets:gate,alpha:{from:.6,to:1},duration:300});}}
+  if(!show)continue;const open=!!a.railGates?.[p.id],pulse=.3+Math.sin(scene.time.now*.004)*.12;g.clear().fillStyle(open?0x42f4d9:0x5d8ca7,open?pulse:.16).fillRoundedRect(p.x*T+3,p.y*T+3,T-6,T-6,5).lineStyle(2,open?0xb1fff4:0x6e9bb3,.95).strokeRoundedRect(p.x*T+4,p.y*T+4,T-8,T-8,5);if(open)drawPanelGloss(g,p.x*T+4,p.y*T+4,scene.time.now,.65,T-8);text.setAlpha(open?1:.65);}
+ for(const g of gates){
+  const {s,sign,gate}=g;
+  const open=!!a.railGates?.[s.id];
+  const visible=canSee(s.x,s.y)||canSee(s.x+1,s.y);
+  sign.setVisible(visible);
+  if(visible)sign.setMessage(open?'光るパネルを踏んで乗車':a.railUnlocked?'改札をクリックして開く':'ボス戦に参加すると解放');
+  if(open!==g.opened){
+   g.opened=open;
+   gate.setFrame(winter?(open?'5':'4'):(open?'open':'closed')).setDisplaySize(winter?103:132,winter?72:92);
+   scene.tweens.add({targets:gate,alpha:{from:.6,to:1},duration:300});
+  }
+ }
  const trip=a.railTrip;audio.update(trip,railNow(scene));status.setVisible(!!trip);if(trip){const p=railPose(trip,railNow(scene),floor);status.setText(`魔導列車 · ${trip.reverse?(winter?'白嶺・入口駅':'入口駅'):(winter?'氷鐘堂・裏口駅':'ボス前駅')}へ\n${Math.round(p.progress*100)}% · 運賃500G`);}
  },destroy(){audio.destroy();architecture?.destroy();objects.forEach(o=>o.destroy());}};
 }

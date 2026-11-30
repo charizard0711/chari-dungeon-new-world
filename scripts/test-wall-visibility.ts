@@ -1,3 +1,4 @@
+import {SNOW_FLOOR,snowTile,snowWallSurface} from '../src/online/adventure/snowLayout';
 import assert from 'node:assert/strict';
 import {partyCanSee,terrainVisibility}from '../src/online/adventure/visibility';
 const ground=(x:number,y:number)=>x===4||x===5;
@@ -15,4 +16,19 @@ const terrain=terrainVisibility(10,10,sight,rooms);assert(terrain(4,4));assert(!
 // A second ally still contributes their own floor and adjoining wall visibility.
 const party=(x:number,y:number)=>partyCanSee(x,y,[{x:4,y:2},{x:5,y:9}],3,(x,y)=>!ground(x,y));
 const shared=terrainVisibility(12,13,party,ground);assert(shared(3,11));assert(shared(6,11));
-console.log('PASS symmetric corridor walls, unchanged floor/entity sight, no wall propagation, shared ally sight');
+// Reproduce all four convex corners of the snow hearth from the room side.
+// Only the touching walkable tile is in sight, with the viewport edge at the corner.
+const h=SNOW_FLOOR.areas.find(area=>area.id==='hearth')!;
+const snowGround=(x:number,y:number)=>snowTile(x,y)!=='#';
+for(const dx of [-1,1])for(const dy of [-1,1]){
+ const x=dx<0?h.x:h.x+h.w-1,y=dy<0?h.y:h.y+h.h-1;
+ const wx=x+dx,wy=y+dy;
+ assert(snowWallSurface(wx,wy),'the diagonal rock is drawn at each room corner');
+ const direct=(px:number,py:number)=>px===x&&py===y;
+ const clipped=terrainVisibility(SNOW_FLOOR.width,SNOW_FLOOR.height,direct,snowGround,{x:wx,y:wy,r:wx,b:wy});
+ assert(clipped(wx,wy),'the room corner stays visible at a viewport boundary');
+ assert(!clipped(wx+dx,wy+dy),'the reveal stops at the surface');
+ assert(!clipped(x-dx,y-dy),'the corner reveal does not expose additional floor');
+}
+assert(!snowWallSurface(0,0),'solid off-map rock is not drawn');
+console.log('PASS snow-room corners, symmetric corridor walls, unchanged floor/entity sight, no wall propagation, shared ally sight');

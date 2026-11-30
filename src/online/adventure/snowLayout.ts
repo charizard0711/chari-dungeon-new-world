@@ -1,5 +1,6 @@
 import plan from './floor2-snow.json';
 import type {AdventureSnapshot} from './types';
+import {WALL_SURFACE_NEIGHBORS} from './visibility';
 
 export const SNOW_FLOOR=plan;
 export const NEXT_CHAMBER_PROPS=[{id:'entry_crystal',kind:'portal',x:5,y:6,frame:14,size:86}];
@@ -12,6 +13,9 @@ export const snowPropAt=(x:number,y:number)=>propGrid.get(layoutKey(x,y));
 export const inSnowStation=(x:number,y:number)=>plan.railway.stations.some(s=>x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h);
 export const inSnowArena=(x:number,y:number)=>x>=plan.arena.x&&x<plan.arena.x+plan.arena.w&&y>=plan.arena.y&&y<plan.arena.y+plan.arena.h;
 export const snowTile=(x:number,y:number)=>plan.rows[y]?.[x]??'#';
+export function snowWallSurface(x:number,y:number){
+ return snowTile(x,y)==='#'&&WALL_SURFACE_NEIGHBORS.some(([dx,dy])=>snowTile(x+dx,y+dy)!=='#');
+}
 export function snowBarrier(x:number,y:number,s?:Partial<AdventureSnapshot>){
  if(snowTile(x,y)==='#')return true;
  if(!s?.snowGateOpen&&gateGrid.has(layoutKey(x,y)))return true;
