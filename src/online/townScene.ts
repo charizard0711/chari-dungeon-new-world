@@ -6,6 +6,7 @@ import {mountFloorRoster} from './floorHud';
 import {mountPerformanceTrace} from './performanceTrace';
 import {backgroundRetryDelay} from './requestTiming';
 import {combatSyncInterval,worldSyncInterval} from './syncCadence';
+import {mergeTownLive,townLive} from './townLive';
 import {actionSoundVolume} from './actionAudio';
 import {playRecallEffect} from './adventure/recallEffect';
 import {preloadBoots,prepareBoots,preloadGloves,prepareGloves} from './bootsArt';
@@ -67,14 +68,14 @@ import {playPaintedSkill,skillImpactTime} from '../skillEffects';
 import {chatBubbleText} from './chatBubble';
 import { ELEMENT_INFO, makeItem } from '../data';
 import { ITEM_CATALOG, ITEM_CATALOG_CODE } from '../itemCatalog';
-import type {ItemKind,Weapon,Shield} from '../types';
+import type {Item,ItemKind,Weapon,Shield} from '../types';
 import {celestialAuraColor,createCelestialAura,type CelestialAuraColor} from './celestialAura';
 import {EquipmentRenderer} from '../equipmentRenderer';
 import {groundLootPose,walkoverDrop} from './groundLoot';
 import {townPath,type TownTile} from './gridPath';
 import { versionedPlayerAssetPath,playerFrameIndex, playerSheetKey,makePlayerArmor,isPlayerArmor } from '../playerAppearance';
 import { IS_MOBILE, MAP_X,MAP_Y,MAP_W,MAP_H,GAME_W,GAME_H } from '../layout';
-import { world, type WorldState, type WorldPlayer } from './worldApi';
+import { world, type OnlineCharacter, type WorldState, type WorldPlayer } from './worldApi';
 import { TOWN_COLUMNS,TOWN_ROWS,TOWN_MIN_X,TOWN_MIN_Y,TOWN_MAX_X,TOWN_MAX_Y,TOWN_TILE as TILE,TOWN_TREES,TOWN_LAMPS,TRAINING_TARGET,townBlocked } from './townLayout';
 import {entryMessageId,messagesAfterEntry,playTownSound} from './presentation';
 import {mountTownLoading,type TownLoading} from './townLoading';
@@ -173,7 +174,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   chat?:ReturnType<typeof mountTownChat>;pollTimer?:ReturnType<typeof setInterval>;requestBusy=false;pollBusy=false;requestRevision=0;generation=0;lastMove=0;destination?:{x:number;y:number};hud:any;cursors:any;movementKeys?:ReturnType<typeof installMovementKeys>;
   get playerArmor(){return this.player.armor?.key??'leather';}
   constructor(){super('OnlineTownScene');}
-  init(data:{state:WorldState;preview?:boolean;entryLoading?:TownLoading;deathReady?:()=>void}){if(this.entryLoading&&this.entryLoading!==data.entryLoading)this.entryLoading.destroy();this.deathReady=data.deathReady;this.entryLoading=data.deathReady?undefined:data.entryLoading??mountTownLoading(this as Phaser.Scene,data.state.adventure?.inside?`${data.state.adventure.name}へ`:undefined);this.chatAfterId=entryMessageId(data.state.messages);this.preview=!!data.preview&&(import.meta as any).env.DEV&&location.hostname==='localhost';this.packet=data.state;this.levelCueCharacter=data.state.active?.id;this.levelCueLevel=data.state.active?.level??1;this.deathPlaying=!!data.deathReady;this.deathReveal=!!data.deathReady;this.remoteDeaths={...data.state.adventure?.snapshot.deaths};this.deathRevision=data.state.adventure?.snapshot.deaths?.[data.state.active?.id??'']??0;this.entryLoading?.setDestination(this.inHouse?`${this.packet.house!.ownerName}の家へ`:this.inDungeon?(bossStage(this.packet.adventure)?'結晶門の守護者 · ボスエリアへ':`${this.packet.adventure?.name} · 第${this.packet.adventure?.floor}層へ`):'はじまりの町へ',this.inDungeon);this.tapTarget=undefined;this.moveQueue=[];this.moveSending=false;this.lastMotionReplyAt=0;this.motionPause=false;this.attackPending=false;this.lastMoveSent=0;this.confirmedPacket=data.state;this.playerSignature='';this.adventureBoardPending=false;this.sceneWorld=this.worldKind;this.housingModal=false;this.hoverHousing=undefined;this.housePending=undefined;this.sceneFloor=this.packet.adventure?.floor??1;this.transitioning=false;this.adventureView=undefined;this.adventureHover=undefined;this.generation++;this.gameEnded=false;this.requestBusy=false;this.pollBusy=false;this.actors=new Map();this.destination=undefined;this.lastMove=0;this.logHistory=[];this.adventureHistory=[];this.lastBubbleId=undefined;this.lastHitId=undefined;this.bubbles.clear();this.autoPickupIgnored=new Set();this.attackTarget=false;this.lastAttackAttempt=-1000;this.attackVisualUntil=0;this.combatImpactUntil=0;this.skillArmed=false;this.player=new Player();this.player.onlineEquipmentRules=true;this.player.weapons=[makeWeapon('w_iron_dagger',[])];this.player.armors[0].trait=undefined;this.syncPlayer();}
+  init(data:{state:WorldState;preview?:boolean;entryLoading?:TownLoading;deathReady?:()=>void}){if(this.entryLoading&&this.entryLoading!==data.entryLoading)this.entryLoading.destroy();this.deathReady=data.deathReady;this.entryLoading=data.deathReady?undefined:data.entryLoading??mountTownLoading(this as Phaser.Scene,data.state.adventure?.inside?`${data.state.adventure.name}へ`:undefined);this.chatAfterId=entryMessageId(data.state.messages);this.preview=!!data.preview&&(import.meta as any).env.DEV&&location.hostname==='localhost';this.packet=data.state;this.levelCueCharacter=data.state.active?.id;this.levelCueLevel=data.state.active?.level??1;this.deathPlaying=!!data.deathReady;this.deathReveal=!!data.deathReady;this.remoteDeaths={...data.state.adventure?.snapshot.deaths};this.deathRevision=data.state.adventure?.snapshot.deaths?.[data.state.active?.id??'']??0;this.entryLoading?.setDestination(this.inHouse?`${this.packet.house!.ownerName}の家へ`:this.inDungeon?(bossStage(this.packet.adventure)?'結晶門の守護者 · ボスエリアへ':`${this.packet.adventure?.name} · 第${this.packet.adventure?.floor}層へ`):'はじまりの町へ',this.inDungeon);this.tapTarget=undefined;this.moveQueue=[];this.moveSending=false;this.lastMotionReplyAt=0;this.motionPause=false;this.attackPending=false;this.lastMoveSent=0;this.confirmedPacket=data.state;this.playerSignature='';this.inventorySignature='';this.lastPlayerEquipment=undefined;this.adventureBoardPending=false;this.sceneWorld=this.worldKind;this.housingModal=false;this.hoverHousing=undefined;this.housePending=undefined;this.sceneFloor=this.packet.adventure?.floor??1;this.transitioning=false;this.adventureView=undefined;this.adventureHover=undefined;this.generation++;this.gameEnded=false;this.requestBusy=false;this.pollBusy=false;this.actors=new Map();this.destination=undefined;this.lastMove=0;this.logHistory=[];this.adventureHistory=[];this.lastBubbleId=undefined;this.lastHitId=undefined;this.bubbles.clear();this.autoPickupIgnored=new Set();this.attackTarget=false;this.lastAttackAttempt=-1000;this.attackVisualUntil=0;this.combatImpactUntil=0;this.skillArmed=false;this.player=new Player();this.player.onlineEquipmentRules=true;this.player.weapons=[makeWeapon('w_iron_dagger',[])];this.player.armors[0].trait=undefined;this.syncPlayer();}
   rigReady:Promise<unknown>=Promise.resolve();
   preload(){
    if(this.inDungeon&&this.packet.adventure?.floor===2)preloadSnowArt(this);
@@ -244,20 +245,32 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.combatPulseBusy=false;
    this.lastWorldSnapshotAt=performance.now();
    let pollAfter=0,pulseAfter=0,pollFailures=0,pulseFailures=0;
+   let supportsTownLive=true;
    this.pollTimer=setInterval(async()=>{
     const now=performance.now();
     const elapsed=now-this.lastWorldSnapshotAt;
-    const interval=worldSyncInterval(this.inDungeon,elapsed);
+    const liveTown=supportsTownLive&&!this.inDungeon&&!this.inHouse&&this.packet.active?.location==='town';
+    const liveOnly=liveTown&&elapsed<4000;
+    const interval=liveTown?650:worldSyncInterval(this.inDungeon,elapsed);
     if(this.deathPlaying||this.preview||this.moveSending||this.requestBusy||this.pollBusy||
-       this.combatPulseBusy||!this.scene.isActive()||document.hidden||now<pollAfter||elapsed<(this.inDungeon?3000:800))return;
+       this.combatPulseBusy||!this.scene.isActive()||document.hidden||now<pollAfter||
+       elapsed<(liveTown?650:this.inDungeon?3000:800))return;
     this.pollBusy=true;
     const revision=this.requestRevision;
     pollAfter=now+interval;
     try{
-     const response=await world('poll');
+     const current=this.confirmedPacket??this.packet;
+     let response:WorldState|undefined;
+     if(liveOnly){
+      const live=await townLive(this.lastBubbleId??0,this.lastHitId??0);
+      if(generation!==this.generation)return;
+      if(live===undefined){supportsTownLive=false;pollAfter=0;return;}
+      response=mergeTownLive(current,live);
+     }else response=await world('poll');
      if(generation!==this.generation)return;
      pollFailures=0;
-     if(revision!==this.requestRevision||this.requestBusy)return;
+     if(!response||revision!==this.requestRevision||this.requestBusy)return;
+     if(!liveOnly&&liveTown)this.lastWorldSnapshotAt=performance.now();
      const state=reconcileWorldMetadata(response,this.confirmedPacket);
      playPanelChanges(this as Phaser.Scene,this.confirmedPacket,state);
      this.sharedTurnFeedback(this.confirmedPacket,state);
@@ -310,7 +323,16 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   approachWarehouse(){if(this.busy||this.hud?.overlayMode!=='none'||this.requestBusy)return;if(canInteract(this.player,WAREHOUSE_DOOR)){this.stopClickPath();void this.action('warehouse_enter').then(()=>this.hud?.townUI?.refresh()).catch(e=>this.log(e.message));}else{this.warehousePending=true;this.destination={x:WAREHOUSE_DOOR.x,y:WAREHOUSE_DOOR.y+1};}}
   async tryInteract(n:TownInteraction){if(this.busy||this.hud?.overlayMode!=='none'||this.requestBusy)return;if(n.id==='warehouse'){this.approachWarehouse();return;}if(!canInteract(this.player,n)){this.log('近づいてクリックしてください。');return;}this.stopClickPath();if(n.id==='inn'){try{await this.action('inn_enter');}catch(e){this.log((e as Error).message);}return;}if(n.id==='barber'){playNpcVoice(this,'barber');openBarber(this);return;}if(n.id==='market'||n.id==='lottery'){playNpcVoice(this,n.id);openCommerce(this,n.id);return;}if(n.id!=='gacha'){try{await this.action('npc_talk',{id:n.id});}catch(e){this.log((e as Error).message);return;}}playNpcVoice(this,n.id);if(n.id==='guide')this.hud.townUI?.openGuide();else this.hud.townUI?.open(n.id==='gacha'?'gacha':'shop');}
   private inventorySignature='';
-  syncPlayer(){const c=this.packet.active;if(!c)return;const level=c.level??1;if(this.levelCueCharacter===c.id&&level>this.levelCueLevel){this.log('レベルアップ！ Lv.'+level);this.hud?.showLevelUp?.(level);}this.levelCueCharacter=c.id;this.levelCueLevel=level;this.player.level=level;this.player.exp=c.exp??0;this.player.expNext=20;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;const buff=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.fountainBuffs?.[c.id]??1:1;const pb=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.panelBuffs?.[c.id]??{}:{};this.player.panelAttackRate=(pb.attack_up?.rate??1)*(pb.attack_down?.rate??1);this.player.panelDefenceRate=(pb.defense_up?.rate??1)*(pb.defense_down?.rate??1);this.player.fountainBlessingFloor=buff>1?1:null;this.player.fountainBlessingPower=buff as 1.1|1.5;this.player.hp=c.hp;this.player.gold=c.gold??0;const sig=JSON.stringify([c.id,c.name,c.gender,c.gear,c.equipment,c.instances,c.inventory,c.catalogUnlocked]);if(sig===this.playerSignature){this.hud?.refreshSkillButton?.();return;}this.playerSignature=sig;this.player.gold=c.gold??0;this.player.bootsDefBonus=c.gear.boots?BOOTS_DEFS.find(b=>b.key===baseEquipmentKey(c.gear.boots_key))?.defBonus??0:0;this.player.necklace=c.gear.necklace?NECKLACE_DEFS.find(n=>n.key===baseEquipmentKey(c.gear.necklace_key))??null:null;this.player.name=c.name;this.playerGender=c.gender;this.player.hp=c.hp;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;
+  private lastPlayerEquipment?:OnlineCharacter;
+  private supportsTownWalk=true;
+  syncPlayer(){const c=this.packet.active;if(!c)return;const level=c.level??1;if(this.levelCueCharacter===c.id&&level>this.levelCueLevel){this.log('レベルアップ！ Lv.'+level);this.hud?.showLevelUp?.(level);}this.levelCueCharacter=c.id;this.levelCueLevel=level;this.player.level=level;this.player.exp=c.exp??0;this.player.expNext=20;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;const buff=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.fountainBuffs?.[c.id]??1:1;const pb=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.panelBuffs?.[c.id]??{}:{};this.player.panelAttackRate=(pb.attack_up?.rate??1)*(pb.attack_down?.rate??1);this.player.panelDefenceRate=(pb.defense_up?.rate??1)*(pb.defense_down?.rate??1);this.player.fountainBlessingFloor=buff>1?1:null;this.player.fountainBlessingPower=buff as 1.1|1.5;this.player.hp=c.hp;this.player.gold=c.gold??0;const last=this.lastPlayerEquipment;
+   this.lastPlayerEquipment=c;
+   if(!this.preview&&last?.id===c.id&&last.name===c.name&&last.gender===c.gender&&
+      last.gear===c.gear&&last.equipment===c.equipment&&last.instances===c.instances&&
+      last.inventory===c.inventory&&last.catalogUnlocked===c.catalogUnlocked){
+    this.hud?.refreshSkillButton?.();return;
+   }
+   const sig=JSON.stringify([c.id,c.name,c.gender,c.gear,c.equipment,c.instances,c.inventory,c.catalogUnlocked]);if(sig===this.playerSignature){this.hud?.refreshSkillButton?.();return;}this.playerSignature=sig;this.player.gold=c.gold??0;this.player.bootsDefBonus=c.gear.boots?BOOTS_DEFS.find(b=>b.key===baseEquipmentKey(c.gear.boots_key))?.defBonus??0:0;this.player.necklace=c.gear.necklace?NECKLACE_DEFS.find(n=>n.key===baseEquipmentKey(c.gear.necklace_key))??null:null;this.player.name=c.name;this.playerGender=c.gender;this.player.hp=c.hp;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;
    this.player.onlineVariantHp=equippedExtraHp(c.gear);
    const equipment=c.equipment??{weapon:['w_iron_dagger'],armor:['leather'],shield:[]};
    this.player.weapons=equipment.weapon.map((id,i)=>{const w=makeWeapon(id.replace(/^star_/,''),[]);w.variantRolled=true;w.dur=c.instances?.weapon?.[i]?.dur??w.dur;if(id.startsWith('star_')){w.starred=true;w.name+='★';}return w;});
@@ -323,7 +345,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const inventorySignature=JSON.stringify(c.inventory);
    if(inventorySignature!==this.inventorySignature){
     this.inventorySignature=inventorySignature;this.player.inventory=[];
-    for(const [kind,count]of Object.entries(c.inventory))if(ITEM_CATALOG.some(e=>e.category==='item'&&e.key===kind))for(let i=0;i<count;i++)this.player.inventory.push(makeItem(kind as ItemKind));
+    // The server inventory owns quantities. The legacy HUD needs one item per kind.
+    for(const [kind,count]of Object.entries(c.inventory)){
+     if(count>0&&ITEM_CATALOG.some(e=>e.category==='item'&&e.key===kind))this.player.inventory.push(makeItem(kind as ItemKind));
+    }
    }
    this.events.emit('refresh');
   }
@@ -457,7 +482,21 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     else if(action==='drop_item'){if(!c.inventory.potion)throw Error('落とせるアイテムがありません。');c.inventory.potion--;this.packet.drops??=[];this.packet.drops.push({id:crypto.randomUUID(),kind:'potion',x:me.x,y:me.y});}
     else if(action==='pickup_item'){const item=this.packet.drops?.find(d=>d.id===payload.drop_id);if(!item||Math.abs(item.x-me.x)+Math.abs(item.y-me.y)>1)throw Error('アイテムの近くまで移動してください。');this.packet.drops=this.packet.drops!.filter(d=>d.id!==item.id);if(item.category&&item.category!=='item'){c.equipment??={weapon:['w_iron_dagger'],armor:['leather'],shield:[]};c.equipment[item.category as 'weapon'|'armor'|'shield'].push(item.category==='armor'?item.kind.slice(6):item.kind);}else c.inventory.potion++;}
     apply(this.packet);return;
-   }const state=await world(action,payload);if(gen===this.generation){this.lastWorldSnapshotAt=performance.now();apply(state);}}catch(error){loading?.destroy();if(gen===this.generation){this.drawPlayers();}throw error;}finally{if(gen===this.generation)this.requestBusy=false;}}
+   }
+   if(this.supportsTownWalk&&!this.inDungeon&&!this.inHouse&&this.packet.active?.location==='town'&&
+      performance.now()-this.lastWorldSnapshotAt<4000&&(action==='move'||action==='walk_batch')){
+    const current=this.confirmedPacket??this.packet;
+    const steps=(action==='walk_batch'?payload.steps:[payload]) as {x:number;y:number}[];
+    const live=await townLive(this.lastBubbleId??0,this.lastHitId??0,steps);
+    if(gen!==this.generation)return;
+    if(live){
+     const state=mergeTownLive(current,live);
+     if(!state)throw Error('現在地を同期しています。');
+     apply(state);return;
+    }
+    this.supportsTownWalk=false;
+   }
+   const state=await world(action,payload);if(gen===this.generation){this.lastWorldSnapshotAt=performance.now();apply(state);}}catch(error){loading?.destroy();if(gen===this.generation){this.drawPlayers();}throw error;}finally{if(gen===this.generation)this.requestBusy=false;}}
   updateCursorTile(){const p=this.input.activePointer;const valid=this.input.isOver&&!p.wasTouch&&this.hud?.overlayMode==='none'&&p.x>=MAP_X&&p.x<MAP_X+MAP_W&&p.y>=MAP_Y&&p.y<MAP_Y+MAP_H;if(!valid){this.cursorTile?.setVisible(false);return;}const point=this.cameras.main.getWorldPoint(p.x,p.y);const x=Math.floor(point.x/TILE),y=Math.floor(point.y/TILE);this.cursorTile?.setPosition((x+.5)*TILE,(y+.5)*TILE).setVisible(!this.blocked(x,y));}
   tapTarget?:TapTarget;
   get adventureProps(){return this.packet.adventure?.floor===2?SNOW_FLOOR.props:this.packet.adventure?.floor===3?NEXT_CHAMBER_PROPS:ADVENTURE_PROPS;}
@@ -565,6 +604,11 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   packetRefreshing=false;
   townUI?:ReturnType<typeof mountTownEquipmentUI>;
   modernModals?:ReturnType<typeof mountRedesignedModals>;
+  stackInventory(inventory:Item[]){
+   const counts=this.gs.packet.active?.inventory;
+   const groups:{kind:ItemKind;item:Item;count:number;firstIndex:number}[]=super.stackInventory(inventory);
+   return groups.map(group=>({...group,count:counts?.[group.kind]??0}));
+  }
   create(){super.create();this.modernModals=mountRedesignedModals(this);this.events.once('shutdown',()=>this.modernModals?.destroy());this.townUI=mountTownEquipmentUI(this,this.gs);this.inboxUI=mountInbox(this);this.floorRoster=mountFloorRoster(this.game.canvas,id=>void this.townUI?.inspectPlayer(id,true));this.events.once('shutdown',()=>this.floorRoster?.destroy());this.events.once('shutdown',()=>this.inboxUI?.destroy());this.events.once('shutdown',()=>this.townUI?.destroy());}
   rebuildItems(){this.itemContainer?.removeAll(true);this.townUI?.refresh();}
   refresh(){this.packetRefreshing=true;try{super.refresh();}finally{this.packetRefreshing=false;}this.townUI?.refresh();this.hpBar?.setData('resource-key',null);crystalRefresh(this);}
