@@ -1,4 +1,5 @@
 import {mountEffectPanels} from './effectPanels';
+import {drawPanelGloss} from './panelGloss';
 import {mountBossCinematic} from './bossCinematic';
 import {bossStage,inStage} from './stage';
 import {streamTerrain,TERRAIN_CHUNK} from './terrainChunks';
@@ -30,8 +31,8 @@ export function mountMazeMechanics(scene:any){
   g.clear();bars.clear();if(!bossStage(a)){g.fillStyle(0x030710).fillRect(94*T,36*T,4*T,2*T);
   const raised=bridge.phase==='up'?1:bridge.phase==='rising'?Math.min(1,Math.max(0,(now-bridge.at)/1200)):Math.max(0,1-(now-bridge.at)/800);
   if(raised>0)for(let y=36;y<=37;y++)for(let x=94;x<=97;x++){g.fillStyle(0x65777c,raised).fillRect(x*T+2,y*T+(1-raised)*T+2,T-4,(T-4)*raised).lineStyle(2,0xc0a66c,raised).strokeRect(x*T+2,y*T+(1-raised)*T+2,T-4,(T-4)*raised);}
-  g.fillStyle(bridge.phase==='down'?0x354759:0x5ddcca).fillRect(92*T+5,39*T+5,T-10,T-10).lineStyle(3,0xf1d48b).strokeRect(92*T+5,39*T+5,T-10,T-10);
-  }const arena=bossStage(a);const phase=boss.phase;cinematic.update();panels.update();if(arena&&phase==='waiting'){const x=47*T,y=15*T;g.fillStyle(0x5ddedb,.25+Math.sin(scene.time.now*.005)*.12).fillRect(x+3,y+3,T-6,T-6).lineStyle(2,0xa1fff1).strokeRect(x+3,y+3,T-6,T-6);}
+  g.fillStyle(bridge.phase==='down'?0x354759:0x5ddcca).fillRect(92*T+5,39*T+5,T-10,T-10).lineStyle(3,0xf1d48b).strokeRect(92*T+5,39*T+5,T-10,T-10);drawPanelGloss(g,92*T+5,39*T+5,scene.time.now,.3,T-10);
+  }const arena=bossStage(a);const phase=boss.phase;cinematic.update();panels.update();if(arena&&phase==='waiting'){const x=47*T,y=15*T;g.fillStyle(0x5ddedb,.25+Math.sin(scene.time.now*.005)*.12).fillRect(x+3,y+3,T-6,T-6).lineStyle(2,0xa1fff1).strokeRect(x+3,y+3,T-6,T-6);drawPanelGloss(g,x+3,y+3,scene.time.now,.6,T-6);}
   const opening=phase==='opening'?Math.min(1,(now-boss.at)/1600):phase==='returning'?1-Math.min(1,(now-boss.at)/1600):['battle','cleared'].includes(phase)?1:0;
   cageClosed.setVisible(arena&&phase!=='cleared').setAlpha(1-opening);cageOpen.setVisible(arena&&phase!=='cleared').setAlpha(opening);
   emerging.setVisible(arena&&phase==='returning');if(emerging.visible)emerging.setPosition(50.5*T,(5+Math.max(0,Math.min(1,phase==='opening'?(now-boss.at-900)/1700:1-(now-boss.at)/1800))*5)*T);

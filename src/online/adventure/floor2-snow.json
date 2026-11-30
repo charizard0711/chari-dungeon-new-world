@@ -16,7 +16,7 @@
     "########################AAAAAAAAAAAAAAAAAAAAAA##########################",
     "########################AAAAAAAAAAAAAAAAAAAAAA##########################",
     "########################AAAAAAAAAAAAAAAAAAAAAA##########################",
-    "########################AAAAAAAAAAAAAAAAAAAAAA##########################",
+    "########################AAAAAAAAAAAAAA####AAAA##########################",
     "########################AAAAAAAAAAAAAAAAAAAAAA##########################",
     "########################AAAAAAAAAAAAAAAAAAAAAA##########################",
     "########################AAAAAAAAAAAAAAAAAAAAAA##########################",
@@ -126,7 +126,12 @@
     {"id": "snow_rail_entry","kind": "rail","x": 34,"y": 70,"w": 1.6,"h": 1.45,"frame": 4},
     {"id": "snow_board_entry","kind": "rail_board","x": 40,"y": 74},
     {"id": "snow_rail_boss","kind": "rail","x": 42,"y": 9,"w": 1.6,"h": 1.45,"frame": 4},
-    {"id": "snow_board_boss","kind": "rail_board","x": 46,"y": 5}
+    {"id": "snow_board_boss","kind": "rail_board","x": 46,"y": 5},
+    {"id": "snow_chest_7","kind": "chest","x": 13,"y": 43,"chestType": "common","size": 43},
+    {"id": "snow_chest_8","kind": "chest","x": 10,"y": 28,"chestType": "common","size": 43},
+    {"id": "snow_chest_9","kind": "chest","x": 29,"y": 36,"chestType": "common","size": 43},
+    {"id": "snow_chest_10","kind": "chest","x": 27,"y": 14,"chestType": "common","size": 43},
+    {"id": "snow_chest_11","kind": "chest","x": 63,"y": 55,"chestType": "common","size": 43}
   ],
   "enemies": [
     {"id": "snow-wolf-0","key": "snow_wolf","name": "霜牙ウルフ","x": 28,"y": 47,"max": 37,"hp": 37,"atk": 11,"moveIntervalMs": 290,"attackIntervalMs": 1100,"dir": "down","def": 2},
@@ -150,15 +155,15 @@
   ],
   "boss": {
     "id": "glacio",
-    "key": "snow_glacio",
-    "name": "氷鐘の騎士グラシオ",
+    "key": "snow_behemoth",
+    "name": "氷晶王ベヒーモス",
     "x": 35,
     "y": 15,
     "max": 420,
     "hp": 420,
     "atk": 20,
-    "moveIntervalMs": 490,
-    "attackIntervalMs": 1750,
+    "moveIntervalMs": 245,
+    "attackIntervalMs": 1500,
     "dir": "down",
     "boss": true,
     "def": 3
@@ -228,5 +233,24 @@
     ],
     "fare": 500,
     "duration": 20000
-  }
+  },
+  "bossSquad": [
+    {"id": "snow-guard-1","key": "snow_retainer","name": "氷晶の近衛","x": 32,"y": 18,"max": 88,"hp": 88,"atk": 12,"dir": "down","moveIntervalMs": 270,"attackIntervalMs": 1250,"retainer": true,"def": 2},
+    {"id": "snow-guard-2","key": "snow_retainer","name": "氷晶の近衛","x": 35,"y": 19,"max": 100,"hp": 100,"atk": 12,"dir": "down","moveIntervalMs": 310,"attackIntervalMs": 1180,"retainer": true,"def": 2},
+    {"id": "snow-guard-3","key": "snow_retainer","name": "氷晶の近衛","x": 38,"y": 18,"max": 82,"hp": 82,"atk": 11,"dir": "down","moveIntervalMs": 250,"attackIntervalMs": 1300,"retainer": true,"def": 2},
+    {"id": "snow-healer","key": "snow_healer","name": "霜衣の癒術師","x": 39,"y": 12,"max": 72,"hp": 72,"atk": 0,"dir": "down","moveIntervalMs": 450,"attackIntervalMs": 1500,"retainer": true,"healer": true,"def": 1}
+  ],
+  "effectPanels": [
+    {"id": "snow_panel_entry_heal","kind": "heal","x": 33,"y": 66},
+    {"id": "snow_panel_pine_heal","kind": "heal","x": 39,"y": 50},
+    {"id": "snow_panel_wind_heal","kind": "heal","x": 12,"y": 50},
+    {"id": "snow_panel_lake_heal","kind": "heal","x": 50,"y": 54},
+    {"id": "snow_panel_forge_heal","kind": "heal","x": 17,"y": 34},
+    {"id": "snow_panel_vault_heal","kind": "heal","x": 54,"y": 33},
+    {"id": "snow_panel_north_heal","kind": "heal","x": 32,"y": 33},
+    {"id": "snow_panel_arena_heal","kind": "heal","x": 40,"y": 22},
+    {"id": "snow_panel_arena_attack","kind": "attack_up","x": 28,"y": 21},
+    {"id": "snow_panel_arena_defense","kind": "defense_up","x": 43,"y": 21},
+    {"id": "snow_panel_north_speed","kind": "speed_up","x": 35,"y": 33}
+  ]
 }

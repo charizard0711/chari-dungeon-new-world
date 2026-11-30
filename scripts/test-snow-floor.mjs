@@ -44,6 +44,15 @@ try{
   assert.equal(jumped.adventure.snapshot.enemies.length,layout.enemies.length);
   assert.equal(jumped.adventure.exploration.tiles.length,Math.ceil(layout.width*layout.height/8)*2);
  }
+ const entryPanel=layout.effectPanels.find(p=>p.id==='snow_panel_entry_heal');
+ await place(0,entryPanel.x,entryPanel.y+1);
+ await db.query('update online_characters set hp=35 where id=$1',[ids[0]]);
+ const healedByPanel=await walk(0,[entryPanel]);
+ assert(healedByPanel.hp>35);
+ assert(healedByPanel.snapshot.panelHealUsed[ids[0]].includes(entryPanel.id));
+ await place(0,entryPanel.x,entryPanel.y+1);
+ await db.query('update online_characters set hp=50 where id=$1',[ids[0]]);
+ assert.equal((await walk(0,[entryPanel])).hp,50,'a used panel cannot heal twice');
  const idle=layout.enemies.map(e=>({...e,nextMoveAt:frozen,nextAreaAt:frozen,nextAttackAt:frozen}));
  await set({enemies:idle});
  await place(0,50,49);
@@ -96,6 +105,34 @@ try{
  assert.equal(await query('select count(*)::int v from online_room_rail_unlocks where room_id=$1 and floor=2',[rid]),1);
  assert.equal(await query('select online_snow_blocked_at(34,25,online_snow_state($1)) v',[rid]),true);
  const boss=(await state()).enemies.find(e=>e.id===layout.boss.id);
+ assert.equal(boss.key,'snow_behemoth');
+ assert.equal(boss.moveIntervalMs,245);
+ const squad=(await state()).enemies.filter(e=>e.retainer);
+ assert.equal(squad.length,4);
+ assert.equal(squad.filter(e=>!e.healer).length,3);
+ const healer=squad.find(e=>e.healer);
+ const blockingWall=layout.rows[healer.y+2][healer.x];
+ assert.equal(blockingWall,'#','healer starts behind an actual wall');
+ await place(0,healer.x-1,healer.y);
+ await set({enemies:[...idle,{...boss,hp:250,nextMoveAt:frozen,nextAttackAt:frozen,nextAreaAt:frozen},healer]});
+ let healing=await pulse();
+ assert.equal(healing.snapshot.snowHealing.x,healer.x);
+ const ownerHp=healing.hp;
+ await set({snowHealing:{...healing.snapshot.snowHealing,endsAt:Date.now()-1}});
+ healing=await pulse();
+ assert.equal(healing.snapshot.enemies.find(e=>e.id===boss.id).hp,275);
+ assert.equal(healing.hp,ownerHp,'healer deals no damage even at melee range');
+ assert.deepEqual(healing.snapshot.enemies.find(e=>e.id===healer.id),healer,'healer remains in its nook');
+ await set({snowHealing:{...healing.snapshot.snowHealed,endsAt:Date.now()-1},
+  enemies:[...idle,{...boss,hp:220,nextMoveAt:frozen,nextAttackAt:frozen,nextAreaAt:frozen},{...healer,hp:0}]});
+ healing=await pulse();
+ assert.equal(healing.snapshot.enemies.find(e=>e.id===boss.id).hp,220,'defeating the healer interrupts its cast');
+ const attackPanel=layout.effectPanels.find(p=>p.kind==='attack_up');
+ await place(0,attackPanel.x,attackPanel.y+1);
+ const buffed=await walk(0,[attackPanel]);
+ assert(buffed.snapshot.panelBuffUsed[ids[0]].includes(attackPanel.id));
+ assert.equal(Number(await query("select online_panel_rate($1,'attack') v",[ids[0]])),1.2);
+ assert.equal(Number(await query("select online_panel_rate($1,'attack') v",[ids[1]])),1);
  const footprints=[];
  for(const pattern of [0,1,2]){
   await place(0,35,18);

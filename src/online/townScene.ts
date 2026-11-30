@@ -97,7 +97,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   combatPulseTimer?:ReturnType<typeof setInterval>;combatPulseBusy=false;lastWorldSnapshotAt=0;
   get playerAttackMs(){return this.packet.active?.attackCooldownMs??Math.round(attackTiming(this.player.weapon?.weaponType).cooldown*1.15);}
   get moveStepMs(){return movementStepMs(this.packet?.active?.moveStepMs,this.speedPanelActive(this.packet?.active?.id));}
-  speedPanelActive(id?:string){const a=this.packet?.adventure;return !!(id&&a?.inside&&a.floor===1&&(a.snapshot.speedPanelUntil?.[id]??0)>railNow(this));}
+  speedPanelActive(id?:string){const a=this.packet?.adventure;return !!(id&&a?.inside&&a.floor<=2&&(a.snapshot.speedPanelUntil?.[id]??0)>railNow(this));}
   lastMotionReplyAt=0;motionPause=false;attackPending=false;motionSession=crypto.randomUUID();motionSequence=0;
   lastBatchAccepted=1;
   get confirmedDungeonWalk(){return this.inDungeon&&!this.preview;}

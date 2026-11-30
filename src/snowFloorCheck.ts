@@ -7,7 +7,7 @@ if((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV&&new URLSearchParam
   id:'preview-snow-floor',name:'白嶺の氷鐘堂',creator:true,status:'active',inside:true,floor:2,...snow.spawn,railUnlocked:true,
   railGates:{entry:false,boss:false},railTrip:null,members:[],
   snapshot:{version:1,enemies:structuredClone(snow.enemies),keys:[],opened:[],discovered:['depth2'],tick:0,seq:0,telegraphs:[],events:[],stairs:false,trapDisabled:false,messages:[],
-   goldChests:['snow_chest_6'],snowGateOpen:true,bridge:{phase:'down',at:0},bossEncounter:{phase:'waiting',at:0},iceWalls:[]}
+   goldChests:['snow_chest_6'],effectPanels:snow.effectPanels,snowGateOpen:true,bridge:{phase:'down',at:0},bossEncounter:{phase:'waiting',at:0},iceWalls:[]}
  };
  const character={id:'qa',slot:1,name:'冒険者',gender:'male',level:8,hp:105,gold:2000,inventory:{potion:4,warp:2},gear:{weapon:true,weapon_key:'w_iron_dagger',armor:true,armor_key:'leather'},equipment:{weapon:['w_iron_dagger'],armor:['leather'],shield:[]}};
  const actor={character_id:'qa',name:character.name,gender:'male',...snow.spawn,dir:'down',armor:'leather',weapon:'w_iron_dagger'};
@@ -54,13 +54,32 @@ if((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV&&new URLSearchParam
  button('ボス登場',()=>{
   const {snapshot}=state().adventure;
   snapshot.bossEncounter={phase:'opening',at:Date.now()};
-  snapshot.enemies=snapshot.enemies.filter((e:any)=>e.id!==snow.boss.id);
+  snapshot.enemies=snapshot.enemies.filter((e:any)=>e.id!==snow.boss.id&&!e.retainer);
   relocate(35,18);
   setTimeout(()=>{
    const live=state().adventure.snapshot;
    live.bossEncounter={phase:'battle',at:Date.now()};
-   live.enemies=[...live.enemies,{...snow.boss}];town.adventureView?.sync();
+   live.enemies=[...live.enemies,{...snow.boss},...structuredClone(snow.bossSquad)];town.adventureView?.sync();
   },2400);
+ });
+ button('回復役の詠唱',()=>{
+  const p=state(),a=p.adventure,s=a.snapshot,now=Date.now();
+  const mage=snow.bossSquad.find(e=>e.healer)!;
+  const boss={...snow.boss,hp:270};
+  s.enemies=[...snow.enemies,boss,...structuredClone(snow.bossSquad)];
+  s.bossEncounter={phase:'battle',at:now};p.serverTime=now;p.clockReceivedAt=performance.now();
+  delete s.snowHealing;
+  relocate(38,12);
+  setTimeout(()=>{
+   const startedAt=Date.now();
+   s.snowHealing={x:mage.x,y:mage.y,startedAt,endsAt:startedAt+1150};
+   setTimeout(()=>{
+    delete s.snowHealing;
+    boss.hp=295;
+    s.snowHealed={x:boss.x,y:boss.y,at:Date.now(),amount:25};
+    town.adventureView?.sync();
+   },1150);
+  },650);
  });
  let pattern=0;
  button('ボスの範囲攻撃',()=>{
