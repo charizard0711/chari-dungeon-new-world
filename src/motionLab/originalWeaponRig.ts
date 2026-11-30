@@ -1,4 +1,4 @@
-import {coloredBootFrame,wornGearColor,coloredArmorFrame,coloredArmorSleeve} from './wornGear';
+import {coloredBootFrame,wornGearColor,wornGearFinish} from './wornGear';
 import {verticalAttack} from './verticalAttack';
 import {rangedPose,drawVerticalRanged} from './verticalRanged';
 import {shieldBack} from './shieldBack';
@@ -71,7 +71,7 @@ export function parseLimbParts(image:HTMLImageElement):LimbParts{
   const out=document.createElement('canvas');out.width=x1-x0+1;out.height=y1-y0+1;out.getContext('2d')!.drawImage(c,sx+x0,sy+y0,out.width,out.height,0,0,out.width,out.height);parts.push(out);
  }return parts;
 }
-export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:LimbParts,weapon:HTMLImageElement,type:string,directional:boolean,dir:Facing,t:number,attack:boolean,walk:boolean,magnify:number,debug:boolean,options:{grip?:Point;basis?:number;height?:number;verticalArt?:boolean;verticalFrames?:HTMLCanvasElement[];shield?:HTMLImageElement|HTMLCanvasElement;variantArmor?:boolean;variantNecklace?:boolean;seated?:boolean;gloves?:string;boots?:string;externalWeapon?:boolean}={}){
+export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:LimbParts,weapon:HTMLImageElement,type:string,directional:boolean,dir:Facing,t:number,attack:boolean,walk:boolean,magnify:number,debug:boolean,options:{grip?:Point;basis?:number;height?:number;verticalArt?:boolean;verticalFrames?:HTMLCanvasElement[];shield?:HTMLImageElement|HTMLCanvasElement;variantNecklace?:string;seated?:boolean;gloves?:string;boots?:string;externalWeapon?:boolean}={}){
  const row=ROW[dir],phase=Math.min(7,Math.floor(t*8)),scale=body.scale;
  const f=attack&&body.attackFrames?body.attackFrames[row*8+phase]:
   body.frames[row*8+(walk?Math.floor(t*8)%8:attack?[0,0,2,2,4,4,2,0][phase]:0)];
@@ -90,32 +90,29 @@ export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:Limb
   g.save();g.translate(...at);if(type==='bow'){if(dir!=='left')g.scale(-1,1);if(options.basis!==undefined)g.rotate(-Math.PI/2-config.basis);if(!profile)g.scale(.55,1);}else if(type==='handgun'&&dir==='left'){g.scale(-1,1);g.rotate(Math.PI-a-config.basis);}else{g.rotate(a-config.basis);if(!profile&&type==='lance')g.scale(1,.8);}
   g.drawImage(weapon,0,sourceY,sw,sh,-config.grip[0]*sw*s,-config.grip[1]*sh*s,sw*s,sh*s);g.restore();};
  const segment=(a:Point,b:Point,img:HTMLCanvasElement,width:number)=>{g.save();g.translate(...a);g.rotate(Math.atan2(b[1]-a[1],b[0]-a[0])-Math.PI/2);g.drawImage(img,-width/2,-1,width,Math.hypot(b[0]-a[0],b[1]-a[1])+2);g.restore();};
- const arm=(s:Point,h:Point,far:boolean)=>{const elbow=solveElbow(s,h,Math.sign(h[0]-s[0])||side);g.save();segment(s,elbow,options.variantArmor?coloredArmorSleeve(parts[row]):parts[row],3.8);segment(elbow,h,options.variantArmor?coloredArmorSleeve(parts[4+row]):parts[4+row],3.2);g.restore();if(debug){g.strokeStyle=far?'#ffb87b':'#78e8d5';g.lineWidth=.5;g.beginPath();g.moveTo(...s);g.lineTo(...elbow);g.lineTo(...h);g.stroke();}};
- const handMaterial=wornGearColor(options.gloves),bootMaterial=wornGearColor(options.boots);
+ const arm=(s:Point,h:Point,far:boolean)=>{const elbow=solveElbow(s,h,Math.sign(h[0]-s[0])||side);g.save();segment(s,elbow,parts[row],3.8);segment(elbow,h,parts[4+row],3.2);g.restore();if(debug){g.strokeStyle=far?'#ffb87b':'#78e8d5';g.lineWidth=.5;g.beginPath();g.moveTo(...s);g.lineTo(...elbow);g.lineTo(...h);g.stroke();}};
+ const gloveFinish=wornGearFinish(options.gloves),handMaterial=gloveFinish?.dye??wornGearColor(options.gloves);
+ const bootKey=options.boots,necklace=wornGearFinish(options.variantNecklace);
  const fittedGlove=(h:Point,shoulder:Point)=>{
   const elbow=solveElbow(shoulder,h,Math.sign(h[0]-shoulder[0])||side);
   const [r,green,b]=handMaterial!;
   g.save();g.translate(...h);g.rotate(Math.atan2(h[1]-elbow[1],h[0]-elbow[0])-Math.PI/2);
   g.fillStyle='#262027';g.fillRect(-2.2,-2.8,4.4,3.9);
   g.fillStyle=`rgb(${r},${green},${b})`;g.fillRect(-1.8,-2.45,3.6,3.75);
-  g.fillStyle='rgba(255,245,218,.55)';g.fillRect(-1.8,-2.4,3.6,.65);
+  g.fillStyle=gloveFinish?`rgb(${gloveFinish.trim.join(',')})`:'rgba(255,245,218,.55)';g.fillRect(-1.8,-2.4,3.6,.65);
   g.fillStyle='rgba(24,15,25,.42)';g.fillRect(.8,-1.65,1,2.5);
   g.restore();
  };
  const drawBody=(v:typeof f)=>{
   const x=-v.root[0]*scale,y=-v.root[1]*scale;
   g.drawImage(body.image,v.sx,v.sy,v.cw,v.ch,x,y,v.cw*scale,v.ch*scale);
-  if(options.variantArmor){
-   const armor=coloredArmorFrame(body,v);
-   g.drawImage(armor.canvas,x,y+armor.top*scale,armor.canvas.width*scale,armor.canvas.height*scale);
-  }
-  if(options.variantNecklace&&dir!=='up'){
+  if(necklace&&dir!=='up'){
    const charmX=profile?side*3:0;
-   g.fillStyle='#d95cf8';g.fillRect(charmX-1.6,-25.6,3.2,3.1);
-   g.fillStyle='#8effe8';g.fillRect(charmX-.75,-25,1.5,1.6);
+   g.fillStyle=`rgb(${necklace.trim.join(',')})`;g.fillRect(charmX-1.6,-25.6,3.2,3.1);
+   g.fillStyle=`rgb(${necklace.dye.join(',')})`;g.fillRect(charmX-.75,-25,1.5,1.6);
   }
-  if(bootMaterial){
-   const boots=coloredBootFrame(body,v,bootMaterial);
+  if(bootKey&&(wornGearFinish(bootKey)||wornGearColor(bootKey))){
+   const boots=coloredBootFrame(body,v,bootKey);
    g.drawImage(boots,x,y+(v.ch-boots.height)*scale,boots.width*scale,boots.height*scale);
   }
  };

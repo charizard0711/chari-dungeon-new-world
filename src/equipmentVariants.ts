@@ -5,36 +5,83 @@ export const isEquipmentVariant=(key?:string|null)=>!!key?.startsWith('star_');
 const newSlots=['armor','shield','gloves','boots','necklace'] as const;
 type VariantSlot=typeof newSlots[number];
 type RGB=readonly [number,number,number];
-type Palette=readonly [RGB,RGB,RGB];
-const palettes:Record<VariantSlot,Palette>={
- armor:[[79,14,124],[247,52,153],[255,220,91]],
- shield:[[9,74,92],[20,223,184],[227,255,99]],
- gloves:[[93,12,69],[243,57,78],[255,201,83]],
- boots:[[53,25,132],[140,70,255],[112,250,255]],
- necklace:[[83,20,148],[233,67,205],[117,255,228]],
+// Each finish defines the dyed material, metal and trim separately.
+type Finish={dye:RGB;metal:RGB;trim:RGB};
+const finishes={
+ teal:{dye:[31,168,154],metal:[129,163,188],trim:[239,154,75]},
+ ivory:{dye:[203,72,86],metal:[219,227,222],trim:[232,175,74]},
+ violet:{dye:[137,107,236],metal:[139,183,206],trim:[105,236,186]},
+ sapphire:{dye:[57,124,224],metal:[147,178,215],trim:[238,183,83]},
+ jade:{dye:[39,194,106],metal:[167,194,185],trim:[248,205,104]},
+ ember:{dye:[217,79,70],metal:[130,146,184],trim:[117,219,241]},
+ royal:{dye:[174,61,121],metal:[116,155,210],trim:[229,187,110]},
+ orchid:{dye:[144,75,204],metal:[201,121,84],trim:[188,225,92]},
+ amber:{dye:[222,144,40],metal:[135,156,184],trim:[93,218,231]},
+ verdigris:{dye:[58,153,93],metal:[97,108,131],trim:[225,169,83]},
+ moonstone:{dye:[159,57,129],metal:[102,144,168],trim:[102,231,211]},
+} satisfies Record<string,Finish>;
+type FinishKey=keyof typeof finishes;
+const outfitFinishes:Record<string,FinishKey>={
+ leather:'teal',chain:'ivory',plate:'violet',arcane:'moonstone',dragon:'verdigris',
+ dawn:'royal',aqua:'ember',crimson:'jade',pumpkin:'orchid',pumpkin_knight:'jade',pumpkin_witch:'amber',
+};
+const gloveFinishes:Record<string,FinishKey>={
+ leather:'sapphire',chain:'teal',plate:'amber',arcane:'jade',dragon:'royal',
+ dawn:'violet',aqua:'ember',crimson:'jade',pumpkin_knight:'ivory',pumpkin_witch:'amber',
+};
+const accessoryFinishes:Record<string,FinishKey>={
+ n_amber:'sapphire',n_jade:'royal',n_sapphire:'amber',n_amethyst:'jade',
+ n_ruby:'teal',n_opal:'violet',n_celestial:'ember',
+ s_iron_round:'ember',s_mirror_silver:'sapphire',s_thorn_guard:'orchid',s_chrono_guard:'jade',s_seraph_guard:'royal',
+ s_flame_aegis:'violet',s_tidal_aegis:'ivory',s_storm_aegis:'teal',s_frost_aegis:'amber',
+ s_oak_guard:'teal',s_scout_guard:'sapphire',s_steel_bastion:'amber',s_pilgrim_guard:'royal',
+ s_duelist_guard:'jade',s_watchman_guard:'ember',s_sun_guard:'sapphire',s_moon_guard:'amber',
+ s_requiem_guard:'ivory',s_prism_guard:'violet',s_ember_guard:'teal',s_pearl_guard:'royal',
+ s_thunder_crown:'sapphire',s_glacier_guard:'amber',s_arcadia_guard:'jade',
 };
 export function variantSlot(key:string):VariantSlot|undefined{
  const base=baseEquipmentKey(key);
  return base.startsWith('s_')?'shield':base.startsWith('n_')?'necklace':newSlots.find(slot=>base.startsWith(slot+'_'));
 }
-export const variantPalette=(slot:VariantSlot)=>palettes[slot];
+export function variantFinish(slot:VariantSlot,key:string):Finish{
+ const base=baseEquipmentKey(key);
+ const outfit=base.replace(/^(armor|boots|gloves)_/,'');
+ const selected=slot==='gloves'?gloveFinishes[outfit]:
+  slot==='armor'||slot==='boots'?outfitFinishes[outfit]:accessoryFinishes[base];
+ if(selected)return finishes[selected];
+ if(base.startsWith('s_light_'))return finishes.royal;
+ if(base.startsWith('s_dark_'))return finishes.amber;
+ return finishes.teal;
+}
 export function equipmentCatalogKey(slot:string,key:string){
  return (slot==='armor'?'armor_':'')+baseEquipmentKey(key);
 }
 export function equippedExtraHp(gear:Record<string,unknown>){
  return 50*newSlots.filter(slot=>gear[slot]===true&&isEquipmentVariant(String(gear[slot+'_key']??''))).length;
 }
-/** Recolors the original shading and keeps every original alpha value. */
-export function paintVariant(pixels:ImageData,slot:VariantSlot){
- const [shadow,main,light]=palettes[slot],d=pixels.data,w=pixels.width,h=pixels.height;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const i=(y*w+x)*4;if(d[i+3]===0)continue;
-  const value=(Math.max(d[i],d[i+1],d[i+2])*.58+(d[i]*.25+d[i+1]*.58+d[i+2]*.17)*.42)/255;
-  const split=.49+.12*Math.sin(5*x/w+4*y/h);
-  const a=value<split?shadow:main,b=value<split?main:light;
-  const t=value<split?value/split:(value-split)/(1-split);
-  for(let channel=0;channel<3;channel++)d[i+channel]=a[channel]+(b[channel]-a[channel])*t;
- }
+/** Keeps the authored highlights, engraved detail and alpha for each material. */
+export function variantPainter(slot:VariantSlot,key:string){
+ const {dye,metal,trim}=variantFinish(slot,key);
+ const clothInWarmShadows=/^(leather|chain|plate|arcane|dawn)$/.test(baseEquipmentKey(key).replace(/^(armor|boots|gloves)_/,''));
+ const clamp=(value:number)=>Math.min(1,Math.max(0,value));
+ return (d:Uint8ClampedArray,i:number)=>{
+  if(!d[i+3])return;
+  const r=d[i],g=d[i+1],b=d[i+2],max=Math.max(r,g,b),chroma=max-Math.min(r,g,b);
+  const trimWeight=clamp(Math.min(r-g*1.05,g-b*1.09,g-(clothInWarmShadows?104:62),g*1.93-r)/22);
+  const dyeWeight=Math.max(clamp((chroma-max*.14)/20),clamp((93-max)/27));
+  const light=(max*.57+(r*.24+g*.64+b*.12)*.43)/255;
+  const shade=.16+light*.94;
+  const gleam=clamp((light-.52)/.48)*(.42-.14*dyeWeight);
+  for(let c=0;c<3;c++){
+   const ground=metal[c]+(dye[c]-metal[c])*dyeWeight;
+   const material=ground+(trim[c]-ground)*trimWeight;
+   d[i+c]=material*shade+(255-material)*gleam;
+  }
+ };
+}
+export function paintVariant(pixels:ImageData,slot:VariantSlot,key:string){
+ const paint=variantPainter(slot,key);
+ for(let i=0;i<pixels.data.length;i+=4)paint(pixels.data,i);
 }
 
 export function ensureEquipmentVariantTexture(scene:Phaser.Scene,key:string){
@@ -48,6 +95,6 @@ export function ensureEquipmentVariantTexture(scene:Phaser.Scene,key:string){
  canvas.width=128;canvas.height=128;
  const g=canvas.getContext('2d')!;
  g.drawImage(source,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,0,0,128,128);
- const pixels=g.getImageData(0,0,128,128);paintVariant(pixels,slot);g.putImageData(pixels,0,0);
+ const pixels=g.getImageData(0,0,128,128);paintVariant(pixels,slot,key);g.putImageData(pixels,0,0);
  scene.textures.addCanvas(key,canvas);
 }

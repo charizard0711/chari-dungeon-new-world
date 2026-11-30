@@ -24,19 +24,23 @@ export function mountRedesignedModals(h:any){
  function open(next:typeof mode){if(pending)return;pause();previousFocus=document.activeElement as HTMLElement;h.gs.stopClickPath?.();h.gs.clearMoveInput?.();h.overlay?.setVisible(false);mode=next;page=0;selected='';filter='all';host.hidden=false;h.overlayMode=next==='settings'||next==='super'?'modernSettings':'modernCodex';h.townUI?.refresh();render();panel?.querySelector<HTMLButtonElement>('button')?.focus();}
  function section(title:string){const box=el('section','','redesign-section');box.append(el('h3',translate(title)));return box;}
  function settings(){
-  const box=shell('設定'),body=el('div','','redesign-settings-body'),left=el('div','','redesign-settings-left'),sound=section('音声'),language=section('言語');
+  const box=shell('設定'),body=el('div','','redesign-settings-body'),sound=section('音声'),language=section('言語');
+  const profile=section('プロフィール');
+  profile.classList.add('redesign-profile');
+  const profileAction=el('div','','redesign-profile-action');
+  profileAction.append(el('p',translate('所持している装備から、フレンド欄に表示するアイコンを選べます。')),
+   button('フレンドアイコンを変更',()=>{close();h.townUI?.openFriendIcon();},'accent'));
+  profile.append(profileAction);
   for(const [kind,label]of [['bgm','音楽'],['se','効果音']]as const){
    const row=el('div','','redesign-volume'),title=el('span',translate(label)),toggle=button('',()=>{}),minus=button('−',()=>{}),plus=button('＋',()=>{}),slider=el('input'),value=el('output');slider.type='range';slider.min='0';slider.max='1';slider.step='.05';slider.setAttribute('aria-label',label+'音量');toggle.setAttribute('aria-label',label+'の切り替え');minus.setAttribute('aria-label',label+'音量を下げる');plus.setAttribute('aria-label',label+'音量を上げる');
    const sync=()=>{const volume=kind==='bgm'?Audio.bgmVolume:Audio.seVolume,on=kind==='bgm'?Audio.bgmOn:Audio.seOn;slider.value=String(volume);value.textContent=Math.round(volume*100)+'%';slider.style.setProperty('--fill',value.textContent);toggle.textContent=on?'入':'切';toggle.setAttribute('aria-pressed',String(on));};
    const set=(v:number)=>{if(kind==='bgm')Audio.setBgmVolume(v);else Audio.setSeVolume(v);sync();};slider.oninput=()=>set(Number(slider.value));minus.onclick=()=>set(Number(slider.value)-.05);plus.onclick=()=>set(Number(slider.value)+.05);toggle.onclick=()=>{kind==='bgm'?Audio.toggleBgm():Audio.toggleSe();sync();};sync();row.append(title,toggle,minus,slider,value,plus);sound.append(row);
   }
-  const choices=el('div','','redesign-languages');for(const id of LANGUAGES){const b=button(LANGUAGE_NAMES[id],()=>{setLanguage(id);settings();});b.setAttribute('aria-pressed',String(getLanguage()===id));choices.append(b);}language.append(choices);const credits=el('a','音声クレジット');credits.href='assets/online/npc-voices-v1/credits.html';credits.target='_blank';credits.rel='noopener';sound.append(credits);left.append(sound,language);
-  const profile=section('プロフィール');
-  profile.append(button('フレンドアイコン設定',()=>{close();h.townUI?.openFriendIcon();}));
-  left.append(profile);
-  body.append(left);
+  const choices=el('div','','redesign-languages');for(const id of LANGUAGES){const b=button(LANGUAGE_NAMES[id],()=>{setLanguage(id);settings();});b.setAttribute('aria-pressed',String(getLanguage()===id));choices.append(b);}language.append(choices);
+  body.append(profile,sound,language);
   if(h.gs.packet.superAccount){
    const tools=section('SUPER');
+   tools.classList.add('redesign-operator');
    tools.append(button('専用操作',()=>{mode='super';superActions();},'accent'));
    body.append(tools);
   }

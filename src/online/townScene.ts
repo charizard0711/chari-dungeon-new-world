@@ -492,10 +492,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const depth=a.anchor.y/TILE+.2;a.shadow.setPosition(a.anchor.x,a.anchor.y+27);if(a.shadow.depth!==depth-.03)a.shadow.setDepth(depth-.03);
     a.leftFoot.setPosition(a.anchor.x-7,a.anchor.y+28+pose.footOffset).setAlpha(pose.leftFoot);if(a.leftFoot.depth!==depth-.02)a.leftFoot.setDepth(depth-.02);
     a.rightFoot.setPosition(a.anchor.x+7,a.anchor.y+28-pose.footOffset).setAlpha(pose.rightFoot);if(a.rightFoot.depth!==depth-.02)a.rightFoot.setDepth(depth-.02);
-    a.body.setData('walkPhase',pose.phase);if(a.body.depth!==depth)a.body.setDepth(depth);a.body.setData('hairColor',appearance?.hair_color??'brown');
-    const gear=actorId===this.packet.active?.id?this.packet.active?.gear:undefined;
-    a.body.setData('variantArmor',gear?!!gear.armor&&isEquipmentVariant(gear.armor_key):isEquipmentVariant(appearance?.armor));
-    a.body.setData('variantNecklace',gear?!!gear.necklace&&isEquipmentVariant(gear.necklace_key):isEquipmentVariant(appearance?.necklace));
+    const local=actorId===this.packet.active?.id?this.packet.active:undefined,gear=local?.gear;
+    a.body.setData('walkPhase',pose.phase);if(a.body.depth!==depth)a.body.setDepth(depth);a.body.setData('hairColor',local?.hair_color??appearance?.hair_color??'brown');
+    const armorKey=gear?(gear.armor?gear.armor_key:null):appearance?.armor;
+    const necklaceKey=gear?(gear.necklace?gear.necklace_key:null):appearance?.necklace;
+    a.body.setData('variantArmor',isEquipmentVariant(armorKey)?armorKey:undefined);
+    a.body.setData('variantNecklace',isEquipmentVariant(necklaceKey)?necklaceKey:undefined);
     a.body.setData('wornGloves',gear?(gear.gloves?gear.gloves_key:null):appearance?.gloves);
     a.body.setData('wornBoots',gear?(gear.boots?gear.boots_key:null):appearance?.boots);
     const gender=appearance?.gender??'male';
