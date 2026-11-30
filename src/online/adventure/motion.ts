@@ -1,7 +1,7 @@
 import {online}from '../api';
 import {boundedRequest,recordRequest}from '../requestTiming';
 import type {CombatPulse}from './realtimePulse';
-export interface MotionReply extends CombatPulse{ack:{sequence:number;accepted:number;stopped:boolean;retryAfterMs:number};}
+export interface MotionReply extends CombatPulse{ack:{sequence:number;accepted:number;stopped:boolean;retryAfterMs:number;route?:{x:number;y:number}[]};}
 export async function dungeonWalk(payload:{session:string;sequence:number;roomId:string;floor:number;steps:{x:number;y:number}[]}):Promise<MotionReply>{
  if(!online)throw Error('オンラインに接続できません。');const client=online,start=performance.now();let failures=0;
  for(;;){try{const{data,error}=await boundedRequest(signal=>client.rpc('online_dungeon_walk',{payload}).abortSignal(signal),2500);if(error)throw Error(error.message);

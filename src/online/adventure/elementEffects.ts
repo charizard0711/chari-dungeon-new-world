@@ -9,7 +9,7 @@ const shades:Record<Element,number>={fire:0xffd475,thunder:0xfffcdf,water:0xcbf6
 const cue=(element:Element)=>'element_impact_'+element;
 export function enemyAttackElement(enemy?:{key:string;element?:Element|null}){
  if(!enemy||enemy.element===null)return undefined;
- return enemy.element??monsterColors.get(enemy.key);
+ return enemy.element??(enemy.key.startsWith('snow_')?'ice':monsterColors.get(enemy.key));
 }
 export function preloadElementImpacts(scene:Phaser.Scene){
  for(const e of elements)if(!scene.cache.audio.exists(cue(e)))scene.load.audio(cue(e),`assets/online/action-audio-v1/element-hit-${e}.wav`);

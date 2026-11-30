@@ -4,7 +4,8 @@ import {VESPER_ART} from './vesperArt';
 import {terrainFrame} from './scenery';
 import {BOSS_STAB_PATH,actionSoundVolume,playBossStab}from '../actionAudio';
 export const BOSS_INTRO_MS=14000,SMASH_MS=3800,SMASH_IMPACT_MS=1800;
-export function bossCinematicLocked(a:any,_now:number){const b=a?.snapshot?.bossEncounter;return bossStage(a)&&b?.phase==='opening';}
+import {inSnowArena} from './snowLayout';
+export function bossCinematicLocked(a:any,_now:number){const b=a?.snapshot?.bossEncounter;return (bossStage(a)||a?.floor===2&&inSnowArena(a.x,a.y))&&b?.phase==='opening';}
 export function preloadBossCinematic(scene:any){if(!scene.textures.exists('crystal_pit'))scene.load.image('crystal_pit_source','assets/online/combat-fx-v2/crystal-pit.png');scene.load.audio('boss_sword_stab',BOSS_STAB_PATH);scene.load.audio('boss_last_groan','assets/online/action-audio-v1/boss-last-groan.wav');if(!scene.textures.exists('boss_stage_stairs'))scene.load.image('boss_stage_stairs','assets/terrain/boss-entrances/boss-descent.png');for(const key of ['walk','attack'])if(!scene.textures.exists('boss_intro_'+key))scene.load.image('boss_intro_'+key,`assets/online/boss-intro-demo-v2/${key}.png`);}
 const clamp=(n:number)=>Math.max(0,Math.min(1,n)),ease=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};
 const poses=[...frames.walk,...frames.attack];

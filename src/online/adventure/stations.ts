@@ -1,4 +1,4 @@
-import {ADVENTURE_CONFIG as C} from './layout';
+import {MAP_A as C} from './mapAConfig';
 export const STATIONS=C.railway.stations;
 export function stationAt(x:number,y:number){return STATIONS.find(s=>x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h);}
 export function prepareStationArt(scene:any){const texture=scene.textures.get('station_modules_v4');if(texture.has('part-0'))return;const img=texture.getSourceImage();const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;const ctx=canvas.getContext('2d')!;ctx.drawImage(img,0,0);const pixels=ctx.getImageData(0,0,img.width,img.height).data;

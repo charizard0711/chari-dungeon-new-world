@@ -1,7 +1,7 @@
 import {createFriendPanel} from './friendPanel';
 import {friendIcons,type FriendIcons} from './friendIcons';
 import {attachFloorTooltip,floorItemEffects} from './floorHud';
-import {explored,mapFloorColor,mapStationHidden,markPreviewMap} from './adventure/exploration';
+import {adventureMapSize,explored,mapFloorColor,mapStationHidden,markPreviewMap} from './adventure/exploration';
 import {quickSlots,shortcutDrop} from './quickSlots';
 import {emoteById,emoteArt} from './emotes';
 import {attackTiming} from './adventure/combatProfiles';
@@ -12,7 +12,7 @@ import type {CharacterSkill} from './worldApi';
 import {renderGuildPanel,type GuildDraft} from './guildUI';
 import {inspectionActions} from './socialActions';
 import type {PlayerInspection} from './worldApi';
-import {ADVENTURE_CONFIG,adventureBlocked} from './adventure/layout';
+import {adventureBlocked} from './adventure/layout';
 import {TOWN_COLUMNS,TOWN_ROWS,TOWN_MIN_X,TOWN_MIN_Y,townBlocked} from './townLayout';
 import {HOUSES,houseBlocked} from './housingCatalog';
 import {partySightRadius} from './adventure/visibility';
@@ -265,19 +265,19 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  const pinScope='room';let mapZoom=.45,mapScroll={x:0,y:0},mapCenter=true;
  function renderMap(){
   const previous=body.querySelector<HTMLElement>('.town-map-viewport');if(previous)mapScroll={x:previous.scrollLeft,y:previous.scrollTop};body.replaceChildren();markPreviewMap(gs);
-  const dungeon=!!gs.inDungeon,house=gs.packet.house,a=gs.packet.adventure,floor=a?.floor??1,ox=dungeon||house?0:TOWN_MIN_X,oy=dungeon||house?0:TOWN_MIN_Y,cols=house?house.width:dungeon?(floor===2?13:ADVENTURE_CONFIG.width):TOWN_COLUMNS,rows=house?house.height:dungeon?(floor===2?11:ADVENTURE_CONFIG.height):TOWN_ROWS;
+  const dungeon=!!gs.inDungeon,house=gs.packet.house,a=gs.packet.adventure,floor=a?.floor??1, size=adventureMapSize(floor),ox=dungeon||house?0:TOWN_MIN_X,oy=dungeon||house?0:TOWN_MIN_Y,cols=house?house.width:dungeon?size.w:TOWN_COLUMNS,rows=house?house.height:dungeon?size.h:TOWN_ROWS;
   const viewport=node('div');viewport.className='town-map-viewport';viewport.setAttribute('aria-label','地図：ホイールで拡大縮小、スクロールで移動');const map=node('canvas');map.className='town-party-map';map.width=cols*10;map.height=rows*10;map.setAttribute('aria-label','探索済みの地形と仲間の位置');const ctx=map.getContext('2d')!;
   const resize=()=>{map.style.width=map.width*mapZoom+'px';map.style.height=map.height*mapZoom+'px';};resize();viewport.append(map);
   const zoom=(factor:number,px=viewport.clientWidth/2,py=viewport.clientHeight/2)=>{const old=mapZoom;mapZoom=Math.max(.2,Math.min(3,mapZoom*factor));const x=(viewport.scrollLeft+px)/old,y=(viewport.scrollTop+py)/old;resize();viewport.scrollLeft=x*mapZoom-px;viewport.scrollTop=y*mapZoom-py;};
   viewport.addEventListener('wheel',event=>{if(event.ctrlKey||Math.abs(event.deltaY)>=Math.abs(event.deltaX)){event.preventDefault();const r=viewport.getBoundingClientRect();zoom(event.deltaY<0?1.15:1/1.15,(event.clientX-r.left)*viewport.clientWidth/r.width,(event.clientY-r.top)*viewport.clientHeight/r.height);}},{passive:false});
-  map.oncontextmenu=event=>{event.preventDefault();if(!dungeon)return;const r=map.getBoundingClientRect(),x=Math.floor((event.clientX-r.left)/r.width*cols)+ox,y=Math.floor((event.clientY-r.top)/r.height*rows)+oy;if(x<ox||y<oy||x>=ox+cols||y>=oy+rows||floor===1&&mapStationHidden(x,y))return;void run(async()=>{await gs.action('map_pin',{scope:pinScope,x,y});say('ピンを共有しました（30秒間）');renderMap();});};
+  map.oncontextmenu=event=>{event.preventDefault();if(!dungeon)return;const r=map.getBoundingClientRect(),x=Math.floor((event.clientX-r.left)/r.width*cols)+ox,y=Math.floor((event.clientY-r.top)/r.height*rows)+oy;if(x<ox||y<oy||x>=ox+cols||y>=oy+rows||mapStationHidden(x,y,floor))return;void run(async()=>{await gs.action('map_pin',{scope:pinScope,x,y});say('ピンを共有しました（30秒間）');renderMap();});};
   ctx.fillStyle='#15191c';ctx.fillRect(0,0,map.width,map.height);for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const wx=x+ox,wy=y+oy;if(dungeon&&!explored(a?.exploration,wx,wy,floor))continue;const walk=house?!houseBlocked(wx,wy,house):dungeon?!adventureBlocked(wx,wy,{...a?.snapshot,railGates:a?.railGates,floor}):!townBlocked(wx,wy);ctx.fillStyle=walk?dungeon?mapFloorColor(wx,wy,floor):'#747a80':'#34383c';ctx.fillRect(x*10+1,y*10+1,8,8);}
   if(!dungeon&&!house)for(const h of HOUSES){ctx.fillStyle=gs.packet.houses?.some((p:any)=>p.id===h.id&&p.mine)?'#f2ca61':'#a97858';ctx.fillRect((h.x-ox)*10,(h.y-oy)*10,h.w*10,h.h*10);}
-  for(const p of gs.packet.players){if(dungeon&&floor===1&&mapStationHidden(p.x,p.y))continue;ctx.fillStyle=p.character_id===character()?.id?'#ffe290':'#60ebdc';ctx.beginPath();ctx.arc((p.x-ox+.5)*10,(p.y-oy+.5)*10,6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#061015';ctx.stroke();ctx.font='bold 19px sans-serif';ctx.lineWidth=3;ctx.strokeText(p.name,(p.x-ox+.5)*10+7,(p.y-oy+.5)*10);ctx.fillStyle='#fff';ctx.fillText(p.name,(p.x-ox+.5)*10+7,(p.y-oy+.5)*10);}
-  for(const pin of gs.packet.mapPins??[]){if(pin.scope!=='room'||pin.floor!==floor||dungeon&&floor===1&&mapStationHidden(pin.x,pin.y))continue;const x=(pin.x-ox+.5)*10,y=(pin.y-oy+.5)*10;ctx.fillStyle='#ff9f43';ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x-6,y-5);ctx.lineTo(x+6,y-5);ctx.closePath();ctx.fill();}
+  for(const p of gs.packet.players){if(dungeon&&mapStationHidden(p.x,p.y,floor))continue;ctx.fillStyle=p.character_id===character()?.id?'#ffe290':'#60ebdc';ctx.beginPath();ctx.arc((p.x-ox+.5)*10,(p.y-oy+.5)*10,6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#061015';ctx.stroke();ctx.font='bold 19px sans-serif';ctx.lineWidth=3;ctx.strokeText(p.name,(p.x-ox+.5)*10+7,(p.y-oy+.5)*10);ctx.fillStyle='#fff';ctx.fillText(p.name,(p.x-ox+.5)*10+7,(p.y-oy+.5)*10);}
+  for(const pin of gs.packet.mapPins??[]){if(pin.scope!=='room'||pin.floor!==floor||dungeon&&mapStationHidden(pin.x,pin.y,floor))continue;const x=(pin.x-ox+.5)*10,y=(pin.y-oy+.5)*10;ctx.fillStyle='#ff9f43';ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x-6,y-5);ctx.lineTo(x+6,y-5);ctx.closePath();ctx.fill();}
   const legend=node('div');legend.className='town-map-legend';const controls=node('div');for(const [label,factor]of [['−',1/1.3],['＋',1.3]]as const){const b=node('button',label);b.setAttribute('aria-label',factor>1?'地図を拡大':'地図を縮小');b.onclick=()=>zoom(factor);controls.append(b);}legend.append(controls,node('p','ホイール：拡大・縮小／スクロールバー：移動'));
   if(dungeon){legend.append(node('p','橙：部屋ピン'),node('p','赤：ボス部屋　紫：中ボス部屋'),node('p','自分・味方が歩いた場所を共有。駅は地図に表示しません。'));}
-  legend.append(node('p',house?`${house.ownerName}の家`:dungeon?`第${floor}層 · 探索マップ`:'はじまりの町'),node('p','● 金：自分　● 水色：味方'));for(const p of gs.packet.players)legend.append(node('p',`${p.character_id===character()?.id?'★':'●'} ${p.name}${dungeon&&floor===1&&mapStationHidden(p.x,p.y)?'（駅）':` (${p.x}, ${p.y})`}`));body.append(viewport,legend);if(mapCenter){viewport.scrollLeft=Math.max(0,(gs.player.x-ox+.5)*10*mapZoom-viewport.clientWidth/2);viewport.scrollTop=Math.max(0,(gs.player.y-oy+.5)*10*mapZoom-viewport.clientHeight/2);mapCenter=false;}else{viewport.scrollLeft=mapScroll.x;viewport.scrollTop=mapScroll.y;}
+  legend.append(node('p',house?`${house.ownerName}の家`:dungeon?`第${floor}層 · 探索マップ`:'はじまりの町'),node('p','● 金：自分　● 水色：味方'));for(const p of gs.packet.players)legend.append(node('p',`${p.character_id===character()?.id?'★':'●'} ${p.name}${dungeon&&mapStationHidden(p.x,p.y,floor)?'（駅）':` (${p.x}, ${p.y})`}`));body.append(viewport,legend);if(mapCenter){viewport.scrollLeft=Math.max(0,(gs.player.x-ox+.5)*10*mapZoom-viewport.clientWidth/2);viewport.scrollTop=Math.max(0,(gs.player.y-oy+.5)*10*mapZoom-viewport.clientHeight/2);mapCenter=false;}else{viewport.scrollLeft=mapScroll.x;viewport.scrollTop=mapScroll.y;}
   footer.textContent=dungeon?'右クリックでピンを共有。未探索の場所は、仲間と歩いて明らかにできます。':'ホイールで拡大縮小できます。';
  }
  function openMap(){mapScroll={x:0,y:0};mapCenter=true;if(auxiliaryPanel('map','マップ · 味方の位置')){renderMap();refresh();}}
