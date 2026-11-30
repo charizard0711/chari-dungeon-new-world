@@ -3,6 +3,8 @@ import type {AdventureSnapshot} from './types';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
 
 export const SNOW_FLOOR=plan;
+export const NEXT_CHAMBER={width:13,height:11};
+export const nextChamberGround=(x:number,y:number)=>x>=1&&x<NEXT_CHAMBER.width-1&&y>=1&&y<NEXT_CHAMBER.height-1;
 export const NEXT_CHAMBER_PROPS=[{id:'entry_crystal',kind:'portal',x:5,y:6,frame:14,size:86}];
 export const snowRailPanels=plan.railway.stations.map(p=>({id:p.id,x:p.padX,y:p.padY}));
 export const SNOW_RAIL_CELLS=new Set(plan.railway.route.map(p=>p.x+','+p.y));

@@ -1,3 +1,5 @@
+import {WALL_SURFACE_NEIGHBORS} from './visibility';
+
 export const WALL_MATERIAL_KEY = 'maze_stone_wall';
 export const WALL_MATERIAL_PATH = 'assets/online/maze-stone-v2/masonry.webp';
 
@@ -16,12 +18,7 @@ export function createWallGrid({width, height, ground, exclude}: WallLayout): Ce
   const occupied = Array.from({length: height}, (_, y) =>
     Array.from({length: width}, (_, x) => {
       if (ground(x, y) || exclude?.(x, y)) return false;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          if (ground(x + dx, y + dy)) return true;
-        }
-      }
-      return false;
+      return WALL_SURFACE_NEIGHBORS.some(([dx, dy]) => ground(x + dx, y + dy));
     }),
   );
   return (x, y) => occupied[y]?.[x] ?? false;
@@ -42,10 +39,10 @@ function materialPattern(ctx: CanvasRenderingContext2D, atlas: CanvasImageSource
 
 /** Paint a stationary, world-aligned wall chunk. Each pixel belongs to a single chunk. */
 export function createMasonryPainter(ctx: CanvasRenderingContext2D, atlas: CanvasImageSource,
-  wall: CellTest, ground: CellTest, fountain: {x: number;y: number}) {
+  wall: CellTest, ground: CellTest, fountain?: {x: number;y: number}) {
   const top = materialPattern(ctx, atlas, '#778269d9', 0, 288, 96);
   const face = materialPattern(ctx, atlas, '#39483fdd', 96, 192, 22, CAP_INSET, TILE - CAP_INSET);
-  const lightX = (fountain.x + .5) * TILE, lightY = (fountain.y + .5) * TILE;
+  const lightX = ((fountain?.x ?? 0) + .5) * TILE, lightY = ((fountain?.y ?? 0) + .5) * TILE;
   const lightRadius = TILE * 5;
   const n = CAP_INSET;
 
@@ -85,7 +82,7 @@ export function createMasonryPainter(ctx: CanvasRenderingContext2D, atlas: Canva
     ctx.save();
     ctx.translate(-startX * TILE, -startY * TILE);
     let reflection: CanvasGradient | undefined;
-    if (startX*TILE < lightX+lightRadius && (startX+width)*TILE > lightX-lightRadius &&
+    if (fountain && startX*TILE < lightX+lightRadius && (startX+width)*TILE > lightX-lightRadius &&
         startY*TILE < lightY+lightRadius && (startY+height)*TILE > lightY-lightRadius) {
       reflection = ctx.createRadialGradient(lightX,lightY,0,lightX,lightY,lightRadius);
       reflection.addColorStop(0,'#58dfc567');

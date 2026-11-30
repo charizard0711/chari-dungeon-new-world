@@ -1,3 +1,6 @@
+import {masonryLayout} from '../src/online/adventure/continuousWalls';
+import {createWallGrid} from '../src/online/adventure/wallMasonry';
+import {ADVENTURE_CONFIG} from '../src/online/adventure/layout';
 import {SNOW_FLOOR,snowTile,snowWallSurface} from '../src/online/adventure/snowLayout';
 import assert from 'node:assert/strict';
 import {partyCanSee,terrainVisibility}from '../src/online/adventure/visibility';
@@ -32,3 +35,42 @@ for(const dx of [-1,1])for(const dy of [-1,1]){
 }
 assert(!snowWallSurface(0,0),'solid off-map rock is not drawn');
 console.log('PASS snow-room corners, symmetric corridor walls, unchanged floor/entity sight, no wall propagation, shared ally sight');
+
+const arena = masonryLayout('arena'), arenaWall = createWallGrid(arena);
+const maze = masonryLayout('maze'), mazeWall = createWallGrid(maze);
+const {boss} = ADVENTURE_CONFIG;
+const east = boss.x+boss.w;
+for(let y=boss.y-1;y<=boss.y+boss.h;y++){
+ assert(arenaWall(east,y),`the east arena edge is drawn at ${east},${y}`);
+}
+for(const [x,y] of [[53,3],[56,3],[48,22],[51,22]]){
+ assert(mazeWall(x,y),'the inactive boss floor no longer leaves a gap at the portal');
+ assert(arena.ground(x,y)&&!arenaWall(x,y),'the same tile stays clear inside the arena');
+}
+for(const [x,y] of [[boss.exit.x,boss.exit.y-1],[boss.exit.x,boss.exit.y],
+ [boss.rear.x,boss.rear.y],[boss.rear.x,boss.rear.y+1]]){
+ assert(!arenaWall(x,y)&&!mazeWall(x,y),'both portals stay open in the wall mesh');
+}
+const chamber=masonryLayout('next-chamber'), chamberWall=createWallGrid(chamber);
+const floorLayouts = [
+ [maze,mazeWall],[arena,arenaWall],[chamber,chamberWall],
+ [{width:SNOW_FLOOR.width,height:SNOW_FLOOR.height,ground:snowGround},snowWallSurface],
+] as const;
+let checked=0;
+for(const [layout,wall] of floorLayouts){
+ const {width,height,ground}=layout;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  if(!wall(x,y))continue;
+  assert(!ground(x,y),'masonry never covers the walkable tile');
+  const bounds={x,y,r:x,b:y};
+  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]){
+   const fx=x+dx,fy=y+dy;
+   if(!ground(fx,fy))continue;
+   const visible=terrainVisibility(width,height,(px,py)=>px===fx&&py===fy,ground,bounds);
+   assert(visible(x,y),`visible ground reveals an adjoining wall at ${x},${y}`);
+   checked++;
+  }
+ }
+}
+for(const x of [0,chamber.width-1])for(const y of [0,chamber.height-1])assert(chamberWall(x,y));
+console.log(`PASS ${checked} wall-to-floor connections across the maze, arena, snow floor and next chamber`);

@@ -1,23 +1,23 @@
 import {mountEffectPanels} from './effectPanels';
 import {drawPanelGloss} from './panelGloss';
 import {mountBossCinematic} from './bossCinematic';
-import {bossStage,inStage} from './stage';
+import {bossStage} from './stage';
 import {streamTerrain,TERRAIN_CHUNK} from './terrainChunks';
 import {drawContinuousWalls} from './continuousWalls';
-import {ADVENTURE_CONFIG as C} from './layout';
+import {ADVENTURE_CONFIG as C,mazeStageGround} from './layout';
 import {terrainFrame} from './scenery';
 import {townSoundLevel} from '../presentation';
 const T=48;
 export function drawMazeGround(scene:any){
  const floor=scene.make.image({x:0,y:0,key:'maze_floor',add:false}).setOrigin(0).setDisplaySize(T,T);
- const arena=bossStage(scene.packet.adventure);const ground=(x:number,y:number)=>inStage(arena,x,y)&&C.rows[y]?.[x]==='.';
+ const arena=bossStage(scene.packet.adventure);
  streamTerrain(scene,C.width,C.height,(cx,cy)=>{
  const rt=scene.add.renderTexture(cx*T,cy*T,TERRAIN_CHUNK*T,TERRAIN_CHUNK*T).setOrigin(0).setDepth(-5);
  rt.beginDraw();for(let y=cy;y<Math.min(cy+TERRAIN_CHUNK,C.height);y++)for(let x=cx;x<Math.min(cx+TERRAIN_CHUNK,C.width);x++){
  if(x>=94&&x<=97&&y>=36&&y<=37)continue;
- if(ground(x,y)){floor.setFrame(terrainFrame(undefined,x,y));rt.batchDraw(floor,(x-cx)*T,(y-cy)*T);}}
+ if(mazeStageGround(arena,x,y)){floor.setFrame(terrainFrame(undefined,x,y));rt.batchDraw(floor,(x-cx)*T,(y-cy)*T);}}
  rt.endDraw();return rt;});
- scene.events.once('shutdown',()=>floor.destroy());drawContinuousWalls(scene);const a=C.boss.approach,g=scene.add.graphics().setDepth(-4.8);g.lineStyle(2,0xd8b56d,.9).lineBetween(a.x*T+5,a.y*T+2,a.x*T+5,(a.y+a.h)*T-2).lineBetween((a.x+a.w)*T-5,a.y*T+2,(a.x+a.w)*T-5,(a.y+a.h)*T-2);for(let y=a.y;y<a.y+a.h;y++)g.lineStyle(1,0xf2d38f,.7).strokeRect(a.x*T+11,y*T+10,a.w*T-22,T-20);
+ scene.events.once('shutdown',()=>floor.destroy());drawContinuousWalls(scene,arena?'arena':'maze');const a=C.boss.approach,g=scene.add.graphics().setDepth(-4.8);g.lineStyle(2,0xd8b56d,.9).lineBetween(a.x*T+5,a.y*T+2,a.x*T+5,(a.y+a.h)*T-2).lineBetween((a.x+a.w)*T-5,a.y*T+2,(a.x+a.w)*T-5,(a.y+a.h)*T-2);for(let y=a.y;y<a.y+a.h;y++)g.lineStyle(1,0xf2d38f,.7).strokeRect(a.x*T+11,y*T+10,a.w*T-22,T-20);
 }
 export function mountMazeMechanics(scene:any){
  const cinematic=mountBossCinematic(scene),panels=mountEffectPanels(scene);
