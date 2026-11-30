@@ -98,17 +98,29 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   speedPanelActive(id?:string){const a=this.packet?.adventure;return !!(id&&a?.inside&&a.floor===1&&(a.snapshot.speedPanelUntil?.[id]??0)>railNow(this));}
   lastMotionReplyAt=0;motionPause=false;attackPending=false;motionSession=crypto.randomUUID();motionSequence=0;
   lastBatchAccepted=1;
+  get confirmedDungeonWalk(){return this.inDungeon&&!this.preview;}
+  get walkOrigin(){return this.confirmedDungeonWalk?this.moveQueue[this.moveQueue.length-1]??this.player:this.player;}
   async queueMove(x:number,y:number){
    if(this.motionPause)return;
    if(bossCinematicLocked(this.packet.adventure,railNow(this))){this.stopClickPath();this.clearMoveInput();return;}
    if(this.packet.adventure?.railTrip)return;
    if(this.bossPlanning){try{await this.action('move',{x,y});}catch(e){this.log((e as Error).message);}return;}
-   if(this.moveQueue.length>=(this.inDungeon&&!this.preview?6:3))return;
-   const gen=this.generation;this.moveQueue.push({x,y});this.packet=predictedWorld(this.confirmedPacket??this.packet,this.moveQueue);this.drawPlayers();
+   const confirmedWalk=this.confirmedDungeonWalk;
+   if(this.moveQueue.length>=(confirmedWalk?6:3))return;
+   const gen=this.generation;this.moveQueue.push({x,y});
+   if(!confirmedWalk){this.packet=predictedWorld(this.confirmedPacket??this.packet,this.moveQueue);this.drawPlayers();}
    if(this.moveSending)return;this.moveSending=true;
+   if(confirmedWalk){
+    this.requestRevision++;
+    const actor=this.actors.get(this.packet.active?.id??'');
+    if(actor&&!actor.stepping){
+     actor.dir=x!==this.player.x?(x>this.player.x?'right':'left'):(y>this.player.y?'down':'up');
+     actor.movingUntil=this.time.now+Math.min(90,this.moveStepMs);
+    }
+   }
    try{while(this.moveQueue.length&&gen===this.generation){
-    if(this.inDungeon&&!this.preview){
-     if(this.motionPause){this.moveQueue=[];this.packet=this.confirmedPacket??this.packet;this.syncPlayer();this.drawPlayers();break;}
+    if(confirmedWalk){
+     if(this.motionPause)break;
      if(this.requestBusy){await new Promise(r=>setTimeout(r,16));continue;}
      const a=this.confirmedPacket?.adventure;if(!a?.inside)break;
      const steps=this.moveQueue.slice(0,3),reply=await dungeonWalk({session:this.motionSession,sequence:++this.motionSequence,roomId:a.id,floor:a.floor,steps});
@@ -116,7 +128,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      this.lastMotionReplyAt=performance.now();this.moveQueue.splice(0,reply.ack.accepted);
      const merged=mergeCombatPulse(this.confirmedPacket??this.packet,reply);if(merged){playPanelChanges(this as Phaser.Scene,this.confirmedPacket,merged);this.confirmedPacket=merged;}
      if(reply.ack.stopped||this.motionPause||this.confirmedPacket?.adventure?.railTrip)this.moveQueue=[];
-     this.packet=predictedWorld(this.confirmedPacket??this.packet,this.moveQueue);this.syncPlayer();this.drawPlayers();
+     if(merged){
+      this.packet=merged;this.syncPlayer();this.drawPlayers(steps.slice(0,reply.ack.accepted));
+     }
      if(reply.ack.stopped||this.motionPause){this.destination=undefined;break;}
      if(reply.ack.retryAfterMs>0)await new Promise(r=>setTimeout(r,reply.ack.retryAfterMs));
      continue;
@@ -127,7 +141,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const send=()=>this.action(batched?'walk_batch':'move',batched?{steps:batch}:{...batch[0]});this.lastMoveSent=Date.now();
     try{await send();}catch(e){if(gen!==this.generation||!/(移動が速すぎます|少し待ってください)/.test((e as Error).message))throw e;await new Promise(resolve=>setTimeout(resolve,this.moveStepMs));if(gen!==this.generation)break;this.lastMoveSent=Date.now();await send();}
     this.moveQueue.splice(0,batched?Math.max(1,this.lastBatchAccepted):1);
-   }}catch(e){if(gen===this.generation){this.motionSession=crypto.randomUUID();this.motionSequence=0;this.moveQueue=[];this.destination=undefined;if(this.confirmedPacket){this.packet=this.confirmedPacket;this.syncPlayer();const a=this.actors.get(this.packet.active?.id??'');if(a){this.tweens.killTweensOf(a.anchor);a.queue=[];a.stepping=false;a.stepTarget=undefined;}this.drawPlayers();}this.log((e as Error).message);}}
+   }}catch(e){if(gen===this.generation){this.motionSession=crypto.randomUUID();this.motionSequence=0;this.moveQueue=[];this.destination=undefined;if(!confirmedWalk&&this.confirmedPacket){this.packet=this.confirmedPacket;this.syncPlayer();const a=this.actors.get(this.packet.active?.id??'');if(a){this.tweens.killTweensOf(a.anchor);a.queue=[];a.stepping=false;a.stepTarget=undefined;}this.drawPlayers();}this.log((e as Error).message);}}
    finally{if(gen===this.generation){this.moveSending=false;this.moveQueue=[];}}
   }
   adventureView?:ReturnType<typeof mountAdventureView>;adventureHover?:string;sceneWorld='town';sceneFloor=1;transitioning=false;
@@ -245,7 +259,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      playPanelChanges(this as Phaser.Scene,this.confirmedPacket,state);
      this.sharedTurnFeedback(this.confirmedPacket,state);
      this.confirmedPacket=state;
-     this.packet=predictedWorld(state,this.moveQueue);
+     this.packet=this.confirmedDungeonWalk?state:predictedWorld(state,this.moveQueue);
      this.syncPlayer();this.drawPlayers();
     }catch(error){
      if(generation!==this.generation||(error as Error).name==='DeferredPoll')return;
@@ -271,7 +285,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      playPanelChanges(this as Phaser.Scene,this.confirmedPacket,merged);
      this.confirmedPacket=merged;
      if(bossCinematicLocked(merged.adventure,railNow(this))||(merged.adventure?.snapshot.deaths?.[merged.active!.id]??0)>this.deathRevision)this.moveQueue=[];
-     this.packet=predictedWorld(merged,this.moveQueue);
+     this.packet=merged;
      this.syncPlayer();this.drawPlayers();
     }catch{
      if(generation===this.generation)pulseAfter=performance.now()+backgroundRetryDelay(++pulseFailures,320,2400);
@@ -337,7 +351,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     this.drawPlayers();this.update(this.time.now);this.cameras.main.preRender();this.deathReveal=false;
    },()=>{this.deathPlaying=false;this.busy=false;this.log('ダンジョンの入口で目を覚ましました。');this.drawPlayers();});
   }
-  drawPlayers(){
+  drawPlayers(confirmedSteps:readonly TownTile[]=[]){
    const death=this.packet.adventure?.snapshot.deaths?.[this.packet.active?.id??'']??0;if(this.inDungeon&&death>this.deathRevision&&!this.deathPlaying){this.deathRevision=death;this.playDeathReturn();return;}if(this.deathPlaying&&!this.deathReveal)return;
    if(this.worldKind!==this.sceneWorld||(this.inDungeon&&(this.packet.adventure?.floor??1)!==this.sceneFloor)){this.transitioning=true;this.scene.restart({state:this.packet,preview:this.preview});return;}
 
@@ -355,13 +369,16 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    for(const p of visiblePlayers){let a=this.actors.get(p.character_id);if(a?.fall?.kind==='death'&&this.time.now-a.fall.at<850)continue;const x=(p.x+.5)*TILE,y=(p.y+.45)*TILE;
     if(!a){const renderer=new EquipmentRenderer(this as Phaser.Scene);const anchor=this.add.zone(x,y,1,1);const shadow=this.add.ellipse(x,y+27,25,7,0x000000,.22);const leftFoot=this.add.ellipse(x-7,y+28,12,4,0x000000,.17);const rightFoot=this.add.ellipse(x+7,y+28,12,4,0x000000,.17);const armor=baseEquipmentKey(p.armor);const body=this.add.image(x,y,playerSheetKey(p.gender,isPlayerArmor(armor)?armor:'leather'),playerFrameIndex(p.dir,'idle')).setDisplaySize(64,64).setInteractive();body.on('pointerdown',(pointer:any,_x:any,_y:any,event:any)=>{if(this.inDungeon||this.inHouse||!(pointer.rightButtonDown()||isPrimaryAction(pointer))||p.character_id===this.packet.active?.id||this.busy||this.hud?.overlayMode!=='none')return;event?.stopPropagation();this.stopClickPath();if(isPrimaryAction(pointer))startTapAction(this,{x:this.packet.players.find(v=>v.character_id===p.character_id)?.x??p.x,y:this.packet.players.find(v=>v.character_id===p.character_id)?.y??p.y,reach:3,run:()=>void this.hud?.townUI?.inspectPlayer(p.character_id)});else void this.hud?.townUI?.inspectPlayer(p.character_id);});const label=this.add.text(x,y+30,p.name,{fontFamily:'Meiryo',fontSize:'12px',color:'#fff0c6',stroke:'#07130b',strokeThickness:3}).setOrigin(.5).setDepth(95);a={guildFlag:this.add.image(x,y,'guild_flag_1').setDisplaySize(14,16).setDepth(95).setVisible(false),renderer,body,anchor,shadow,leftFoot,rightFoot,label,x:p.x,y:p.y,dir:p.dir,movingUntil:0,animation:new PlayerAnimation(),lastSnapshotAt:this.time.now,distance:0,weight:0,lastPoseTime:this.time.now,previousX:x,previousY:y,attackUntil:0,attackStarted:0,attackWindup:58,projectileLaunched:false,weapon:null,shield:null,queue:[],stepping:false,lastFacing:p.dir};this.actors.set(p.character_id,a);}
     a.stepMs=movementStepMs(p.moveStepMs,this.speedPanelActive(p.character_id));
-    if(!p.railTrip&&(a.x!==p.x||a.y!==p.y)){
+    const first=p.character_id===this.packet.active?.id?confirmedSteps[0]:undefined,last=confirmedSteps[confirmedSteps.length-1];
+    const hasRoute=first&&last?.x===p.x&&last.y===p.y&&Math.abs(first.x-a.x)+Math.abs(first.y-a.y)===1;
+    if(!p.railTrip&&(hasRoute||a.x!==p.x||a.y!==p.y)){
      const impact=smash?.applied&&a.knockbackAt!==smash.at&&smash.knockbacks?.some(k=>k.id===p.character_id&&k.x===p.x&&k.y===p.y)&&railNow(this)<smash.at+smash.duration+450;
      if(impact&&smash){
       a.knockbackAt=smash.at;a.fall={kind:'knockback',at:this.time.now,side:p.x<a.x?-1:1};
       a.attackUntil=0;a.queue=[];a.stepping=false;a.stepTarget=undefined;this.tweens.killTweensOf(a.anchor);
       this.tweens.add({targets:a.anchor,x,y,duration:195,ease:'Quad.easeOut'});
-     }else this.moveActor(a,p,TOWN_STEP_MS);
+     }else if(hasRoute){a.movingUntil=0;a.queue.push(...confirmedSteps);this.advanceActor(a);}
+     else this.moveActor(a,p);
     }
     a.weapon=p.character_id===this.packet.active?.id?this.player.weapon:this.visualWeapon(p.weapon===undefined?'w_iron_dagger':p.weapon);a.shield=p.character_id===this.packet.active?.id?this.player.shield:p.shield?{...makeShield(baseEquipmentKey(p.shield)),starred:isEquipmentVariant(p.shield)}:null;
     const armor=p.character_id===this.packet.active?.id?this.playerArmor:baseEquipmentKey(p.armor);a.auraColor=celestialAuraColor(armor);if(a.auraColor){a.aura??=createCelestialAura(this);}else if(a.aura){a.aura.destroy();a.aura=undefined;}const texture=playerSheetKey(p.gender,isPlayerArmor(armor)?armor:'leather');requestEquipmentArt(texture);if(a.body.texture.key!==texture)a.body.setTexture(texture,playerFrameIndex(p.dir,a.animation.sample(this.time.now))).setDisplaySize(64,64);a.body.setDepth(p.y+.8);if(!a.stepping)a.dir=p.dir;a.lastFacing=p.dir;a.x=p.x;a.y=p.y;a.lastSnapshotAt=this.time.now;
@@ -399,8 +416,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   }
   projectileOrigin(a:any){const rig=a.renderer.characterRig.image,point=originalMuzzle(a.weapon.weaponType,a.dir,Math.min(1,(this.time.now-a.attackStarted)/(268*Number(a.body.getData('attackRate')??1)))),scale=rig.visible?rig.scaleX*2:a.body.displayWidth/43.52;return {x:(rig.visible?rig.x:a.body.x)+point[0]*scale,y:(rig.visible?rig.y:a.body.y+a.body.displayHeight*.41)+point[1]*scale,depth:a.body.depth+(a.dir==='up'?-.01:.3)};}
   visualWeapon(id:string|null){if(!id)return null;const weapon=makeWeapon(id.replace(/^star_/,''),[]);weapon.starred=id.startsWith('star_');return weapon;}
-  occupiedByOther(x:number,y:number){if(this.bossPlanning)return false;return this.packet.players.some(p=>p.character_id!==this.packet.active?.id&&p.x===x&&p.y===y);}
-  moveActor(a:any,p:{x:number;y:number;dir:WorldPlayer['dir']},_duration:number){if(this.inDungeon&&Math.abs(a.x-p.x)+Math.abs(a.y-p.y)>4){this.tweens.killTweensOf(a.anchor);a.anchor.setPosition((p.x+.5)*TILE,(p.y+.45)*TILE);a.previousX=a.anchor.x;a.previousY=a.anchor.y;a.queue=[];a.stepping=false;a.stepTarget=undefined;a.x=p.x;a.y=p.y;a.dir=p.dir;a.lastFacing=p.dir;return;}const start=a.stepTarget??{x:Math.round(a.anchor.x/TILE-.5),y:Math.round(a.anchor.y/TILE-.45)};a.queue=townPath(start,p,this.packet.players.filter(other=>this.actors.get(other.character_id)!==a),(x,y)=>this.blocked(x,y));a.x=p.x;a.y=p.y;a.lastFacing=p.dir;this.advanceActor(a);}
+  occupiedByOther(x:number,y:number){return !this.inDungeon&&this.packet.players.some(p=>p.character_id!==this.packet.active?.id&&p.x===x&&p.y===y);}
+  moveActor(a:any,p:{x:number;y:number;dir:WorldPlayer['dir']}){if(this.inDungeon&&Math.abs(a.x-p.x)+Math.abs(a.y-p.y)>4){this.tweens.killTweensOf(a.anchor);a.anchor.setPosition((p.x+.5)*TILE,(p.y+.45)*TILE);a.previousX=a.anchor.x;a.previousY=a.anchor.y;a.queue=[];a.stepping=false;a.stepTarget=undefined;a.x=p.x;a.y=p.y;a.dir=p.dir;a.lastFacing=p.dir;return;}const start=a.stepTarget??{x:Math.round(a.anchor.x/TILE-.5),y:Math.round(a.anchor.y/TILE-.45)};a.queue=townPath(start,p,this.inDungeon?[]:this.packet.players.filter(other=>this.actors.get(other.character_id)!==a),(x,y)=>this.blocked(x,y));a.x=p.x;a.y=p.y;a.lastFacing=p.dir;this.advanceActor(a);}
   advanceActor(a:any){if(a.stepping||!a.queue.length)return;const tile=a.queue.shift()!;a.stepTarget=tile;a.stepping=true;const dx=(tile.x+.5)*TILE-a.anchor.x,dy=(tile.y+.45)*TILE-a.anchor.y;a.dir=Math.abs(dx)>.1?(dx>0?'right':'left'):(dy>0?'down':'up');a.animation.play('walk1',this.time.now);this.tweens.add({targets:a.anchor,x:(tile.x+.5)*TILE,y:(tile.y+.45)*TILE,duration:a.stepMs??this.moveStepMs,ease:'Linear',onComplete:()=>{a.stepping=false;a.stepTarget=undefined;if(this.actors.get(this.packet.active?.id??'')===a)playTownSound(this as Phaser.Scene,'step');if(a.queue.length)this.advanceActor(a);else a.dir=a.lastFacing;}});}
   groundItemInfo(item:{kind:string;category?:string;amount?:number}){if(item.kind==='gold')return {name:`${item.amount??0} G`,texture:'coin'};const key=baseEquipmentKey(item.kind);const entry=ITEM_CATALOG.find(e=>e.key===key);return {name:(entry?.name??item.kind)+(item.kind.startsWith('star_')?'★':''),texture:entry?equipmentIconTexture((item.kind.startsWith('star_')?'star_':'')+entry.textureKey,this):'ui_nav_inventory'};}
   ensureDropArt(key:string){requestEquipmentArt(key);}
@@ -491,21 +508,37 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(bossCinematicLocked(this.packet.adventure,railNow(this))){this.stopClickPath();this.clearMoveInput();return;}
    if(this.packet.adventure?.railTrip)return;
    if(this.inDungeon&&(this.spaceKey?.isDown||this.input.activePointer.rightButtonDown())){const point=this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y),dx=point.x/TILE-.5-this.player.x,dy=point.y/TILE-.5-this.player.y;const dir=this.spaceKey?.isDown?this.player.dir:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';void this.performAttack(dir as WorldPlayer['dir']);}
-   if(this.motionPause||(this.requestBusy&&!this.moveSending)||this.moveQueue.length>=(this.inDungeon&&!this.preview?6:3)||time-this.lastMove<this.moveStepMs||this.hud?.overlayMode!=='none'||this.busy||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName??''))return;
-   const self=this.actors.get(this.packet.active?.id??'');if(self?.stepping||self?.queue.length)return;
+   if(this.motionPause||(this.requestBusy&&!this.moveSending)||this.moveQueue.length>=(this.confirmedDungeonWalk?6:3)||time-this.lastMove<this.moveStepMs||this.hud?.overlayMode!=='none'||this.busy||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName??''))return;
+   const self=this.actors.get(this.packet.active?.id??''),buffered=this.confirmedDungeonWalk&&this.moveQueue.length>0;
+   const stillWalking=!!self?.stepping||!!self?.queue.length;
+   if(this.confirmedDungeonWalk?(self?.queue.length??0)>2:stillWalking)return;
    if(!this.inDungeon&&!this.moveSending&&!this.requestBusy&&this.warehousePending&&this.player.x===WAREHOUSE_DOOR.x&&this.player.y===WAREHOUSE_DOOR.y+1){this.warehousePending=false;this.approachWarehouse();return;}
    if(!this.inDungeon&&this.spaceKey?.isDown)this.queueTraining();if(!this.inDungeon&&this.attackTarget)this.tryTraining();if((this.requestBusy&&!this.moveSending)||this.attackTarget&&!this.destination||time<(this.actors.get(this.packet.active?.id??'')?.attackStarted??-1000)+80)return;
    if(this.pickupTarget&&!this.packet.drops?.some(d=>d.id===this.pickupTarget)){this.pickupTarget=undefined;this.destination=undefined;}
-   const loot=walkoverDrop(this.packet.drops??[],this.player,this.autoPickupIgnored);if(loot){if(this.moveSending)return;this.pickupTarget=undefined;void this.action('pickup_item',{drop_id:loot.id}).then(()=>this.log(this.groundItemInfo(loot).name+'を拾いました。')).catch(e=>{this.autoPickupIgnored.add(loot.id);this.log(e.message);});return;}
+   const loot=walkoverDrop(this.packet.drops??[],this.player,this.autoPickupIgnored);if(loot){if(this.moveSending||stillWalking)return;this.pickupTarget=undefined;void this.action('pickup_item',{drop_id:loot.id}).then(()=>this.log(this.groundItemInfo(loot).name+'を拾いました。')).catch(e=>{this.autoPickupIgnored.add(loot.id);this.log(e.message);});return;}
 
    let dir=this.touchDir??this.movementKeys?.direction()??null;
    if(dir){this.tapTarget=undefined;this.destination=undefined;this.pickupTarget=undefined;this.attackTarget=false;}
-   else if(this.destination){const dx=this.destination.x-this.player.x,dy=this.destination.y-this.player.y;if(!dx&&!dy)this.destination=undefined;else dir=this.pathStep(this.destination.x,this.destination.y);}
-   if(!dir)return;const x=this.player.x+(dir==='left'?-1:dir==='right'?1:0),y=this.player.y+(dir==='up'?-1:dir==='down'?1:0);this.lastMove=time;if(!this.inHouse&&!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y){this.queueTraining();this.tryTraining();return;}if(this.tryHousingCell(x,y))return;if(this.enemyAt(x,y)){void this.performAttack(dir as WorldPlayer['dir']);return;}if(this.inDungeon){const prop=(this.packet.adventure?.floor===2?[{id:'entry_crystal',kind:'crystal',x:5,y:6}]:ADVENTURE_PROPS).find(p=>p.x===x&&p.y===y&&(p.id!=='stairs'||this.packet.adventure?.snapshot.stairs)&&!(p.kind==='rail'&&this.packet.adventure?.railGates?.[p.id==='rail_entry'?'entry':'boss']));if(prop){this.interactAdventure(prop.id);return;}}else if(!this.inHouse){const npc=interactionAt(x,y);if(npc){void this.tryInteract(npc);return;}if(x===3&&y===9){this.approachAdventureBoard();return;}}if(this.blocked(x,y)||this.occupiedByOther(x,y))return;
+   else if(this.destination){const dx=this.destination.x-this.walkOrigin.x,dy=this.destination.y-this.walkOrigin.y;if(!dx&&!dy){if(!buffered)this.destination=undefined;}else dir=this.pathStep(this.destination.x,this.destination.y);}
+   if(!dir)return;
+   const origin=this.walkOrigin,x=origin.x+(dir==='left'?-1:dir==='right'?1:0),y=origin.y+(dir==='up'?-1:dir==='down'?1:0);
+   const enemy=this.enemyAt(x,y);
+   const prop=this.inDungeon?(this.packet.adventure?.floor===2?[{id:'entry_crystal',kind:'crystal',x:5,y:6}]:ADVENTURE_PROPS).find(p=>p.x===x&&p.y===y&&(p.id!=='stairs'||this.packet.adventure?.snapshot.stairs)&&!(p.kind==='rail'&&this.packet.adventure?.railGates?.[p.id==='rail_entry'?'entry':'boss'])):undefined;
+   if((buffered||stillWalking)&&(enemy||prop))return;
+   this.lastMove=time;
+   if(!this.inHouse&&!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y){this.queueTraining();this.tryTraining();return;}
+   if(this.tryHousingCell(x,y))return;
+   if(enemy){void this.performAttack(dir as WorldPlayer['dir']);return;}
+   if(prop){this.interactAdventure(prop.id);return;}
+   if(!this.inDungeon&&!this.inHouse){
+    const npc=interactionAt(x,y);if(npc){void this.tryInteract(npc);return;}
+    if(x===3&&y===9){this.approachAdventureBoard();return;}
+   }
+   if(this.blocked(x,y)||this.occupiedByOther(x,y))return;
    void this.queueMove(x,y);
   }
   interactAdventure(id:string){if(this.packet.adventure?.snapshot.personalChests?.[this.packet.active?.id??'']?.includes(id))return;if(this.requestBusy||this.hud?.overlayMode!=='none')return;this.stopClickPath();void this.action('interact',{id}).then(()=>{if(id==='entry_crystal')this.hud?.townUI?.openBoard();else if(ADVENTURE_PROPS.find(p=>p.id===id)?.kind==='chest'){this.log('宝箱を開けました。');void Audio.playSe('chest');}}).catch(e=>this.log(e.message));}
-  pathStep(tx:number,ty:number){const occupied=this.bossPlanning?[]:this.packet.players.filter(p=>p.character_id!==this.packet.active?.id);const path=townPath(this.player,{x:tx,y:ty},[...occupied,...(this.inDungeon?this.packet.adventure!.snapshot.enemies.filter(e=>e.hp>0):[])],(x,y)=>this.blocked(x,y));const next=path[0];if(!next){this.destination=undefined;return null;}return next.x>this.player.x?'right':next.x<this.player.x?'left':next.y>this.player.y?'down':'up';}
+  pathStep(tx:number,ty:number){const origin=this.walkOrigin,occupied=this.inDungeon?this.packet.adventure!.snapshot.enemies.filter(e=>e.hp>0):this.packet.players.filter(p=>p.character_id!==this.packet.active?.id);const next=townPath(origin,{x:tx,y:ty},occupied,(x,y)=>this.blocked(x,y))[0];if(!next){this.destination=undefined;return null;}return next.x>origin.x?'right':next.x<origin.x?'left':next.y>origin.y?'down':'up';}
   log(msg:string,type='sys'){this.logHistory.push({msg,type});if(this.logHistory.length>20)this.logHistory.shift();this.adventureHistory.push({msg,type,floor:0,turn:0});if(this.adventureHistory.length>20)this.adventureHistory.shift();this.chat?.notice(msg);this.events.emit('log',{msg,type});}
   floorHasGate(){return false;}clearMoveInput(){this.movementKeys?.clear();this.touchDir=null;this.heldDir=null;}stopClickPath(){this.destination=undefined;this.attackTarget=false;this.tapTarget=undefined;}setBoostTier(){}showDynamiteRangePreview(){}showSkillRangePreview(show=false){this.skillPreview?.clear();const type=this.player.weapon?.weaponType;if(!(show||this.skillArmed)||!type||this.hud?.overlayMode!=='none')return;const p=this.input.activePointer,point=this.cameras.main.getWorldPoint(p.x,p.y),dx=Math.floor(point.x/TILE)-this.player.x,dy=Math.floor(point.y/TILE)-this.player.y,dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):dy?(dy>0?'down':'up'):this.player.dir;const plan=planSkill(type,this.player,dir,{blocked:(x,y)=>this.blocked(x,y)&&!(!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y),enemyAt:(x,y)=>this.enemyAt(x,y)??null,canHit:()=>true});for(const tile of plan.tiles)this.skillPreview.fillStyle(weaponSkill(type)!.color,.18).fillRect(tile.x*TILE,tile.y*TILE,TILE,TILE).lineStyle(1,weaponSkill(type)!.color,.75).strokeRect(tile.x*TILE,tile.y*TILE,TILE,TILE);}useWeaponSkill(){if(this.inHouse)return;if(this.busy||this.hud?.overlayMode!=='none'||!this.player.weapon)return;if(this.skillStepsRemaining>0){this.log(`スキルはあと${this.skillStepsRemaining}歩で使えます。`);return;}this.skillArmed=!this.skillArmed;this.log(this.skillArmed?`${weaponSkill(this.player.weapon.weaponType)!.name}を選択。右クリックで発動します。`:'スキル選択を解除しました。');}saveRun(){return true;}
   equipWeapon(index:number){const w=this.player.weapons[index];if(w)void this.action('equip',{slot:'weapon',equipped:true,key:(w.starred?'star_':'')+w.key}).catch(e=>this.log(e.message));}

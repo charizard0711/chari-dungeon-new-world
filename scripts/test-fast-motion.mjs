@@ -4,7 +4,50 @@ const place=async(i,x,y)=>{await db.query('update online_adventure_members set x
 await place(0,49,77);await place(1,49,75);await db.query("update online_adventure_rooms set snapshot=jsonb_set(snapshot,'{enemies}','[]')where id=$1",[rid]);let s=await walk([{x:50,y:77},{x:51,y:77},{x:52,y:77}]);assert.equal(s.ack.accepted,3);assert.equal(s.x,52);assert.equal(s.skillStepsRemaining,0);
 const repeat=await walk([{x:50,y:77},{x:51,y:77},{x:52,y:77}],{sequence:seq});seq--;assert.deepEqual(repeat.ack,s.ack);assert.equal(repeat.x,52,'same input never reapplies');s=await walk([{x:51,y:77}]);assert.equal(s.ack.accepted,0);assert(s.ack.retryAfterMs>0,'server-clock rate limit');
 await place(0,49,77);s=await walk([{x:50,y:77},{x:80,y:77}]);assert.equal(s.ack.accepted,1);assert(s.ack.stopped);assert.equal(s.x,50,'cannot teleport via a batch');
-await place(0,49,77);await place(1,50,77);s=await walk([{x:50,y:77}]);assert.equal(s.ack.accepted,0);assert(s.ack.stopped,'players cannot overlap');await place(1,49,75);
+await place(0,49,77);await place(1,50,77);
+s=await walk([{x:50,y:77}]);assert.equal(s.ack.accepted,1);assert(!s.ack.stopped);
+assert.deepEqual(s.positions.map(({x,y})=>[x,y]),[[50,77],[50,77]],'teammates can share a tile');
+await place(0,49,77);
+s=await rpc('move',{x:50,y:77});assert.equal(s.adventure.x,50,'ordinary dungeon RPC also permits teammates');
+await place(1,49,75);
+const now=Date.now(),frozen=9999999999999;
+const mob={id:'contested',key:'m_jelly',x:51,y:77,hp:100,max:100,atk:0,nextMoveAt:0,nextAttackAt:frozen,nextAreaAt:frozen};
+const setCombat=async(enemies,telegraphs=[],age=150)=>{
+ await db.query("update online_adventure_rooms set snapshot=snapshot||jsonb_build_object('enemies',$2::jsonb,'telegraphs',$3::jsonb,'realtimeAt',online_adventure_now_ms()-$4::int)where id=$1",[rid,JSON.stringify(enemies),JSON.stringify(telegraphs),age]);
+};
+await place(0,49,77);await setCombat([mob]);
+s=await walk([{x:50,y:77}]);assert.equal(s.ack.accepted,0);assert(s.ack.stopped);assert.equal(s.x,49);
+assert.equal(s.snapshot.enemies[0].x,50,'an enemy that arrived first holds the square');
+await setCombat([{...mob,nextMoveAt:frozen}],[],0);await place(0,49,77);
+s=await walk([{x:50,y:77}]);assert.equal(s.x,50);assert.equal(s.ack.accepted,1);
+await setCombat([{...mob,nextAttackAt:0}]);
+s=(await db.query('select online_combat_pulse()s')).rows[0].s;
+assert.deepEqual([s.x,s.snapshot.enemies[0].x],[50,51],'enemies cannot step onto an adventurer who owns the square');
+// Resolve an expired cast even during the usual 110ms tick interval.
+const cast={source:mob.id,resolvesAt:now-1,damage:20,tiles:[{x:49,y:77}]};
+await place(0,49,77);await place(1,49,77);await db.exec('update online_characters set hp=100');
+await setCombat([{...mob,nextMoveAt:frozen}],[cast],0);
+s=await walk([{x:50,y:77}]);assert.equal(s.x,50);assert(s.hp<100);assert.equal(s.snapshot.telegraphs.length,0);
+assert((await db.query('select hp from online_characters where id=$1',[ids[1]])).rows[0].hp<100,'an expired cast hits both characters on its tile');
+await place(0,49,77);await place(1,49,75);await db.exec('update online_characters set hp=100');
+await setCombat([{...mob,nextMoveAt:frozen}],[{...cast,resolvesAt:frozen}],0);
+s=await walk([{x:50,y:77}]);assert.equal(s.x,50);assert.equal(s.hp,100);
+const stillScheduled=s.snapshot.telegraphs[0];assert(stillScheduled);
+await setCombat([{...mob,nextMoveAt:frozen}],[{...stillScheduled,resolvesAt:now-1}],0);
+s=(await db.query('select online_combat_pulse()s')).rows[0].s;
+assert.equal(s.hp,100,'the accepted move dodges a later cast');
+await place(0,49,76);
+const rear={...mob,id:'rear',x:51,y:76,dir:'left'},front={...mob,id:'front',x:50,y:76,nextMoveAt:frozen};
+await setCombat([rear,front]);
+let frame=(await db.query('select snapshot from online_adventure_rooms where id=$1',[rid])).rows[0].snapshot;
+const stepRear=async()=>(await db.query("select online_enemy_step_cached($1,'rear',$2,$3,(select data from online_adventure_config where id='floor1')) s",[rid,ids[0],JSON.stringify(frame)])).rows[0].s;
+frame=await stepRear();
+assert.equal(frame.enemies[0].x,51);
+assert.equal(Math.abs(frame.enemies[0].y-76),1,'rear enemy takes one lateral step around a blocker');
+const side=frame.enemies[0].y;
+frame=await stepRear();
+assert.deepEqual([frame.enemies[0].x,frame.enemies[0].y],[50,side],'the rear enemy continues around the blocker');
+await setCombat([]);
 await db.query("update online_adventure_rooms set snapshot=jsonb_set(snapshot,'{effectPanels}','[{\"id\":\"test-heal\",\"kind\":\"heal\",\"x\":50,\"y\":77},{\"id\":\"test-paralysis\",\"kind\":\"paralysis\",\"x\":51,\"y\":77}]')where id=$1",[rid]);await db.query('update online_characters set hp=40 where id=$1',[ids[0]]);await place(0,49,77);s=await walk([{x:50,y:77},{x:51,y:77},{x:52,y:77}]);assert.equal(s.hp,65);assert.equal(s.x,51);assert.equal(s.ack.accepted,2);assert(s.ack.stopped);assert.equal(s.snapshot.panelParalysis[ids[0]],0);assert(s.snapshot.panelShocks[ids[0]]);
 await place(0,49,77);await db.query("update online_adventure_rooms set snapshot=jsonb_set(snapshot,'{webs}','[{\"x\":50,\"y\":77}]')where id=$1",[rid]);s=await walk([{x:50,y:77},{x:49,y:77}]);assert.equal(s.x,50);assert(s.ack.stopped);assert.equal(s.snapshot.roots[ids[0]],0,'web costs one buffered step');
 await place(0,50,77);await db.query("update online_adventure_rooms set snapshot=jsonb_set(snapshot,'{roots}',jsonb_build_object($2::text,1))where id=$1",[rid,ids[0]]);s=await walk([{x:49,y:77}]);assert.equal(s.x,50);assert(s.ack.stopped);assert.equal(s.snapshot.roots[ids[0]],0);
@@ -12,5 +55,5 @@ await place(0,49,77);s=await walk([{x:50,y:77}],{roomId:users[0]}).catch(e=>e);a
 await place(0,49,77);await db.query("insert into online_adventure_loot(room_id,floor,x,y,kind,category)values($1,1,49,77,'potion','item')",[rid]);s=await walk([{x:49,y:76}]);assert.equal(s.drops[0].kind,'potion');await place(0,49,77);const picked=await rpc('pickup_item',{drop_id:s.drops[0].id});assert.equal(picked.drops.length,0);assert.equal((await db.query('select online_combat_pulse()s')).rows[0].s.drops.length,0);
 await place(0,47,16);await place(1,49,15);const idle=await rpc('poll');assert.equal(idle.adventure.snapshot.bossEncounter.phase,'waiting','the former second pad does not start the boss');assert.equal(idle.adventure.snapshot.bossEncounter.padCount,1);s=await walk([{x:47,y:15},{x:47,y:14}]);assert.equal(s.x,47);assert.equal(s.y,15);assert.equal(s.snapshot.bossEncounter.phase,'opening');assert.deepEqual([...s.snapshot.bossEncounter.participants].sort(),[...ids].sort());assert.equal(s.ack.accepted,1);assert(s.ack.stopped);
 assert.equal((await db.query("select has_function_privilege('anon','online_dungeon_walk(jsonb)','execute')ok")).rows[0].ok,false);assert.equal((await db.query("select has_table_privilege('authenticated','online_motion_channels','select')ok")).rows[0].ok,false);
-console.log('PASS fast movement: authoritative batching, receipt replay, server pacing, partial collision, player exclusion, heal/paralysis/roots, room scope, cinematic lock and permissions');
+console.log('PASS fast movement: teammate overlap, enemy and player priority, cast deadlines, pacing, partial batches, panels, room scope and cinematic lock');
 }catch(e){console.error(e.message,(e.where??'').slice(0,220));process.exitCode=1;}finally{if(db)await db.close();}
