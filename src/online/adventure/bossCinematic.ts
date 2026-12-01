@@ -5,7 +5,8 @@ import {terrainFrame} from './scenery';
 import {BOSS_STAB_PATH,playBossStab}from '../actionAudio';
 export const BOSS_INTRO_MS=14000,SMASH_MS=3800,SMASH_IMPACT_MS=1800;
 import {inSnowArena} from './snowLayout';
-export function bossCinematicLocked(a:any,_now:number){const b=a?.snapshot?.bossEncounter;return (bossStage(a)||a?.floor===2&&inSnowArena(a.x,a.y))&&b?.phase==='opening';}
+import {inMagmaArena} from './magmaLayout';
+export function bossCinematicLocked(a:any,_now:number){const b=a?.snapshot?.bossEncounter;return (bossStage(a)||a?.floor===2&&inSnowArena(a.x,a.y)||a?.floor===3&&inMagmaArena(a.x,a.y))&&b?.phase==='opening';}
 export function preloadBossStairsArt(scene:Phaser.Scene){
  if(!scene.textures.exists('boss_stage_stairs'))scene.load.image('boss_stage_stairs','assets/terrain/boss-entrances/boss-descent.png');
 }

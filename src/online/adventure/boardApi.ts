@@ -20,6 +20,7 @@ export interface OwnAdventure {
  remaining:number;
  available:number;
  recruiting:boolean;
+ completed?:boolean;
  locked:boolean;
 }
 export interface BoardGuest {

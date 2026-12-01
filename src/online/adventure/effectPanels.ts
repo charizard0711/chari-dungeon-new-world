@@ -27,7 +27,7 @@ export function mountEffectPanels(scene:any){
  const fit=()=>{const r=scene.game.canvas.getBoundingClientRect();Object.assign(root.style,{left:r.left+(MAP_X+8)*r.width/GAME_W+'px',top:r.top+(MAP_Y+8)*r.height/GAME_H+'px',transform:`scale(${r.width/GAME_W},${r.height/GAME_H})`});};const resize=new ResizeObserver(fit);resize.observe(scene.game.canvas);window.addEventListener('resize',fit);fit();
  const show=(text:string)=>{tooltip.textContent=text;tooltip.hidden=false;};
  let disposed=false;const destroy=()=>{if(disposed)return;disposed=true;for(const o of images.values())o.destroy();electric.destroy();gloss.destroy();resize.disconnect();window.removeEventListener('resize',fit);root.remove();};scene.events.once('shutdown',destroy);
- return {update(canSee?:(x:number,y:number)=>boolean){const a=scene.packet.adventure,s=a?.snapshot,cid=scene.packet.active?.id;if(!a||a.floor>2||!cid)return;const now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now()),used=s.panelHealUsed?.[cid]??[];
+ return {update(canSee?:(x:number,y:number)=>boolean){const a=scene.packet.adventure,s=a?.snapshot,cid=scene.packet.active?.id;if(!a||a.floor>3||!cid)return;const now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now()),used=s.panelHealUsed?.[cid]??[];
   const invincibility=Math.max(0,Math.ceil(((scene.packet.active?.invulnerableUntil??0)-now)/1000));
   const speedUntil=s.speedPanelUntil?.[cid]??0,speedLeft=Math.max(0,Math.ceil((speedUntil-now)/1000));
   const buffSources=new Set(Object.values(s.panelBuffs?.[cid]??{} as Record<string,{source:string}>).map(b=>(b as {source:string}).source));

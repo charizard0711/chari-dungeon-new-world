@@ -72,11 +72,11 @@ export function mountRedesignedModals(h:any){
   const box=shell('専用操作'),body=el('div','','redesign-super-actions'),status=el('p','','redesign-status');
   status.role='status';
   const back=button('設定へ戻る',()=>{mode='settings';settings();});
-  const canWarp=()=>{const a=h.gs.packet.adventure;return a?.inside&&(a.floor===1||a.floor===2);};
+  const canWarp=()=>{const a=h.gs.packet.adventure;return a?.inside&&(a.floor>=1&&a.floor<=3);};
   const warp=button('ボスにテレポート',()=>void run(true));
   const items=button('アイテム取得',()=>void run(false),'accent');
   warp.disabled=!canWarp();
-  if(warp.disabled)status.textContent=translate('ボスへのテレポートは第1層・第2層のダンジョン内で使用できます。');
+  if(warp.disabled)status.textContent=translate('ボスへのテレポートは第1〜3層のダンジョン内で使用できます。');
   async function run(teleport:boolean){
    if(pending||!h.gs.packet.superAccount)return;
    pending=true;items.disabled=warp.disabled=back.disabled=true;status.textContent=translate('処理中…');
