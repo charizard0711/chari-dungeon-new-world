@@ -18,7 +18,7 @@ export function adventureBgm(adventure?:AdventureState|null):BgmName {
   }
   if(adventure.floor===4){
     const phase=adventure.snapshot.bossEncounter?.phase;
-    return inStormArena(adventure.x,adventure.y)&&(phase==='opening'||phase==='battle')?'boss':'floor01';
+    return inStormArena(adventure.x,adventure.y)&&(phase==='opening'||phase==='battle')?'stormBoss':'stormExplore';
   }
   if(adventure.status!=='active'||adventure.snapshot.stairs)return 'floor01';
   if(adventure.snapshot.bossEncounter&&!['opening','battle'].includes(adventure.snapshot.bossEncounter.phase))return 'floor01';

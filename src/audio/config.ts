@@ -27,6 +27,8 @@ export const BGM_DEFS = {
   snowBoss: { key: 'bgm_snow_boss', path: 'assets/audio/floor02-behemoth-suno-v1.mp3', volume: 0.44, loop: true },
   magmaExplore: { key: 'bgm_magma_explore', path: 'assets/audio/floor03-ashlight-suno-v1.mp3', volume: 0.45, loop: true },
   magmaBoss: { key: 'bgm_magma_boss', path: 'assets/audio/floor03-ignion-suno-v1.mp3', volume: 0.44, loop: true },
+  stormExplore: { key: 'bgm_storm_explore', path: 'assets/audio/floor04-skybridge-suno-v1.mp3', volume: 0.45, loop: true },
+  stormBoss: { key: 'bgm_storm_boss', path: 'assets/audio/floor04-volgar-suno-v1.mp3', volume: 0.44, loop: true },
   halloweenMap: { key: 'bgm_halloween_map', path: 'assets/audio/halloween-v1/map_01.wav', volume: 0.46, loop: true },
   halloweenMidboss: { key: 'bgm_halloween_midboss', path: 'assets/audio/halloween-v1/mid_01.wav', volume: 0.40, loop: true },
   halloweenBoss: { key: 'bgm_halloween_boss', path: 'assets/audio/halloween-v1/boss_01.wav', volume: 0.42, loop: true },
@@ -39,7 +41,7 @@ export const BGM_DEFS = {
 
 export type BgmName = keyof typeof BGM_DEFS;
 // 配置済みの圧縮BGM。タイトル・ジングルは未配置のため内蔵音を使う。
-export const FILE_BGM_NAMES: readonly BgmName[] = ['title', 'floor01', 'midboss', 'boss', 'snowExplore', 'snowBoss', 'magmaExplore', 'magmaBoss', 'halloweenMap', 'halloweenMidboss', 'halloweenBoss', 'halloweenGolden'];
+export const FILE_BGM_NAMES: readonly BgmName[] = ['title', 'floor01', 'midboss', 'boss', 'snowExplore', 'snowBoss', 'magmaExplore', 'magmaBoss', 'stormExplore', 'stormBoss', 'halloweenMap', 'halloweenMidboss', 'halloweenBoss', 'halloweenGolden'];
 
 // 階層 → BGMトラックのマッピング
 export function bgmForFloor(_floor: number): BgmName {

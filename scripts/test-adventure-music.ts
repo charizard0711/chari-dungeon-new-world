@@ -48,19 +48,24 @@ assert.equal(BGM_DEFS.magmaExplore.path,'assets/audio/floor03-ashlight-suno-v1.m
 assert.equal(BGM_DEFS.magmaBoss.path,'assets/audio/floor03-ignion-suno-v1.mp3');
 assert.ok(FILE_BGM_NAMES.includes('magmaExplore')&&FILE_BGM_NAMES.includes('magmaBoss'));
 const storm={inside:true,status:'active',floor:4,...STORM_FLOOR.spawn,snapshot:{enemies:[],bossEncounter:{phase:'waiting',at:0}}} as unknown as AdventureState;
-assert.equal(adventureBgm(storm),'floor01');
+assert.equal(adventureBgm(storm),'stormExplore');
 Object.assign(storm,STORM_FLOOR.bossPad);
-assert.equal(adventureBgm(storm),'floor01');
+assert.equal(adventureBgm(storm),'stormExplore','waiting at the thunderbird panel keeps the exploration theme');
 storm.snapshot.bossEncounter!.phase='opening';
-assert.equal(adventureBgm(storm),'boss');
+assert.equal(adventureBgm(storm),'stormBoss');
 storm.snapshot.bossEncounter!.phase='battle';
-assert.equal(adventureBgm(storm),'boss');
+assert.equal(adventureBgm(storm),'stormBoss');
 Object.assign(storm,STORM_FLOOR.spawn);
-assert.equal(adventureBgm(storm),'floor01','the storm boss music is limited to the local arena');
+assert.equal(adventureBgm(storm),'stormExplore','the storm boss music is limited to the local arena');
 Object.assign(storm,STORM_FLOOR.bossPad);
 storm.snapshot.bossEncounter!.phase='cleared';
-assert.equal(adventureBgm(storm),'floor01');
-for(const name of ['boss','floor01','snowExplore','snowBoss','magmaExplore','magmaBoss'] as const){
+assert.equal(adventureBgm(storm),'stormExplore','clearing the thunderbird restores the exploration theme');
+storm.inside=false;
+assert.equal(adventureBgm(storm),'title','returning from floor four restores the title theme');
+assert.equal(BGM_DEFS.stormExplore.path,'assets/audio/floor04-skybridge-suno-v1.mp3');
+assert.equal(BGM_DEFS.stormBoss.path,'assets/audio/floor04-volgar-suno-v1.mp3');
+assert.ok(FILE_BGM_NAMES.includes('stormExplore')&&FILE_BGM_NAMES.includes('stormBoss'));
+for(const name of ['boss','floor01','snowExplore','snowBoss','magmaExplore','magmaBoss','stormExplore','stormBoss'] as const){
  const asset=fs.readFileSync('public/'+BGM_DEFS[name].path);
  assert.ok(asset.length>1_000_000,`${name} selected audio is packaged`);
  assert.ok(asset.subarray(0,3).toString()==='ID3'||asset[0]===0xff,`${name} MP3 header`);
