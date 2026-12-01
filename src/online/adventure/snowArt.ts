@@ -8,6 +8,7 @@ import {mountEffectPanels} from './effectPanels';
 import {drawPanelGloss} from './panelGloss';
 import {mountRisingBridge,mountTriggerPanel} from './triggerPanels';
 import {mountDungeonSign} from './dungeonSign';
+import {preloadBossStairsArt} from './bossCinematic';
 
 const T=48;
 const cold=0x91e7ff;
@@ -26,6 +27,7 @@ export const snowEnemyFrame=(enemy:{key:string;dir?:string})=>{
 };
 
 export function preloadSnowArt(scene:Phaser.Scene){
+ preloadBossStairsArt(scene);
  if(!scene.textures.exists('snow_frost_stone'))scene.load.spritesheet('snow_frost_stone',FLOOR_ART+'frost-stone.png',{frameWidth:96,frameHeight:96});
  if(!scene.textures.exists('snow_slide_panel'))scene.load.image('snow_slide_panel',FLOOR_ART+'slide-panel.png');
  if(!scene.textures.exists('snow_ice_rock'))scene.load.image('snow_ice_rock','assets/online/snow-encounter-v2/ice-rock.png');

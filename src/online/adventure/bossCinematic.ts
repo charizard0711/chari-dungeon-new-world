@@ -1,3 +1,4 @@
+import type Phaser from 'phaser';
 import frames from '../../bossIntroFrames.json';
 import {bossStage} from './stage';
 import {terrainFrame} from './scenery';
@@ -5,7 +6,10 @@ import {BOSS_STAB_PATH,playBossStab}from '../actionAudio';
 export const BOSS_INTRO_MS=14000,SMASH_MS=3800,SMASH_IMPACT_MS=1800;
 import {inSnowArena} from './snowLayout';
 export function bossCinematicLocked(a:any,_now:number){const b=a?.snapshot?.bossEncounter;return (bossStage(a)||a?.floor===2&&inSnowArena(a.x,a.y))&&b?.phase==='opening';}
-export function preloadBossCinematic(scene:any){if(!scene.textures.exists('crystal_pit'))scene.load.image('crystal_pit_source','assets/online/combat-fx-v2/crystal-pit.png');scene.load.audio('boss_sword_stab',BOSS_STAB_PATH);if(!scene.textures.exists('boss_stage_stairs'))scene.load.image('boss_stage_stairs','assets/terrain/boss-entrances/boss-descent.png');for(const key of ['walk','attack'])if(!scene.textures.exists('boss_intro_'+key))scene.load.image('boss_intro_'+key,`assets/online/boss-intro-demo-v2/${key}.png`);}
+export function preloadBossStairsArt(scene:Phaser.Scene){
+ if(!scene.textures.exists('boss_stage_stairs'))scene.load.image('boss_stage_stairs','assets/terrain/boss-entrances/boss-descent.png');
+}
+export function preloadBossCinematic(scene:any){if(!scene.textures.exists('crystal_pit'))scene.load.image('crystal_pit_source','assets/online/combat-fx-v2/crystal-pit.png');scene.load.audio('boss_sword_stab',BOSS_STAB_PATH);preloadBossStairsArt(scene);for(const key of ['walk','attack'])if(!scene.textures.exists('boss_intro_'+key))scene.load.image('boss_intro_'+key,`assets/online/boss-intro-demo-v2/${key}.png`);}
 const clamp=(n:number)=>Math.max(0,Math.min(1,n)),ease=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};
 const poses=[...frames.walk,...frames.attack];
 /** Fracture the existing map texture at its original size; no decorative slab is added. */
