@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {adventureBgm} from '../src/online/adventure/music';
-import {BGM_DEFS} from '../src/audio/config';
+import {BGM_DEFS,FILE_BGM_NAMES} from '../src/audio/config';
 import {ADVENTURE_MONSTERS} from '../src/online/adventure/layout';
+import {MAGMA_FLOOR} from '../src/online/adventure/magmaLayout';
 import type {AdventureState} from '../src/online/adventure/types';
 
 const floorBoss=ADVENTURE_MONSTERS.find(e=>e.boss)!;
@@ -29,9 +30,25 @@ snow.y=65;
 assert.equal(adventureBgm(snow),'snowExplore','an active boss elsewhere does not change the music');
 snow.y=18;snow.snapshot.bossEncounter!.phase='cleared';
 assert.equal(adventureBgm(snow),'snowExplore','clearing the boss restores the snow theme');
-for(const name of ['boss','floor01','snowExplore','snowBoss'] as const){
+const magma={inside:true,status:'active',floor:3,...MAGMA_FLOOR.spawn,snapshot:{enemies:[],bossEncounter:{phase:'waiting',at:0}}} as unknown as AdventureState;
+assert.equal(adventureBgm(magma),'magmaExplore');
+Object.assign(magma,MAGMA_FLOOR.bossPad);
+assert.equal(adventureBgm(magma),'magmaExplore','waiting at the dragon panel keeps the exploration theme');
+magma.snapshot.bossEncounter!.phase='opening';
+assert.equal(adventureBgm(magma),'magmaBoss');
+magma.snapshot.bossEncounter!.phase='battle';
+assert.equal(adventureBgm(magma),'magmaBoss');
+Object.assign(magma,MAGMA_FLOOR.spawn);
+assert.equal(adventureBgm(magma),'magmaExplore','an active dragon elsewhere on the floor does not change the music');
+Object.assign(magma,MAGMA_FLOOR.bossPad);
+magma.snapshot.bossEncounter!.phase='cleared';
+assert.equal(adventureBgm(magma),'magmaExplore','clearing the dragon restores the exploration theme');
+assert.equal(BGM_DEFS.magmaExplore.path,'assets/audio/floor03-ashlight-suno-v1.mp3');
+assert.equal(BGM_DEFS.magmaBoss.path,'assets/audio/floor03-ignion-suno-v1.mp3');
+assert.ok(FILE_BGM_NAMES.includes('magmaExplore')&&FILE_BGM_NAMES.includes('magmaBoss'));
+for(const name of ['boss','floor01','snowExplore','snowBoss','magmaExplore','magmaBoss'] as const){
  const asset=fs.readFileSync('public/'+BGM_DEFS[name].path);
  assert.ok(asset.length>1_000_000,`${name} selected audio is packaged`);
  assert.ok(asset.subarray(0,3).toString()==='ID3'||asset[0]===0xff,`${name} MP3 header`);
 }
-console.log('PASS: town, exploration, key guardians, floor boss entry/exit, shared boss death, clear and return music; packaged MP3. No audio played.');
+console.log('PASS: town and floors 1–3 music routing, local boss phases, clear and return music; packaged MP3. No audio played.');

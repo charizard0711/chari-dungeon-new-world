@@ -13,7 +13,7 @@ export function adventureBgm(adventure?:AdventureState|null):BgmName {
   }
   if(adventure.floor===3){
     const phase=adventure.snapshot.bossEncounter?.phase;
-    return inMagmaArena(adventure.x,adventure.y)&&(phase==='opening'||phase==='battle')?'boss':'floor01';
+    return inMagmaArena(adventure.x,adventure.y)&&(phase==='opening'||phase==='battle')?'magmaBoss':'magmaExplore';
   }
   if(adventure.status!=='active'||adventure.snapshot.stairs)return 'floor01';
   if(adventure.snapshot.bossEncounter&&!['opening','battle'].includes(adventure.snapshot.bossEncounter.phase))return 'floor01';

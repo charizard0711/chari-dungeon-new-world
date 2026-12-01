@@ -8,7 +8,10 @@ import Phaser from 'phaser';
 import { BGM_DEFS, SE_DEFS, FILE_BGM_NAMES, BgmName, SeName } from './config';
 import { renderBgm, renderSe } from './synth';
 
-const snowAudioKeys: ReadonlySet<string> = new Set([BGM_DEFS.snowExplore.key, BGM_DEFS.snowBoss.key]);
+const floorAudioKeys: ReadonlySet<string> = new Set([
+  BGM_DEFS.snowExplore.key, BGM_DEFS.snowBoss.key,
+  BGM_DEFS.magmaExplore.key, BGM_DEFS.magmaBoss.key,
+]);
 
 class AudioManagerImpl {
   private game: Phaser.Game | null = null;
@@ -99,7 +102,7 @@ class AudioManagerImpl {
     const ok = await this.ensure(def.key, () => this.makeBgm(name));
     if (!ok) return;
     if (this.currentName !== name) {
-      if (snowAudioKeys.has(def.key) && this.currentBgm?.key !== def.key) this.game.cache.audio.remove(def.key);
+      if (floorAudioKeys.has(def.key) && this.currentBgm?.key !== def.key) this.game.cache.audio.remove(def.key);
       return;
     }
     this.stopBgmSound(def.key);
@@ -122,8 +125,8 @@ class AudioManagerImpl {
     this.currentBgm.stop();
     this.currentBgm.destroy();
     this.currentBgm = null;
-    // The longer snow tracks can be decoded again from the browser cache on reentry.
-    if (key !== nextKey && snowAudioKeys.has(key)) this.game?.cache.audio.remove(key);
+    // The longer floor tracks can be decoded again from the browser cache on reentry.
+    if (key !== nextKey && floorAudioKeys.has(key)) this.game?.cache.audio.remove(key);
   }
 
   async playSe(name: SeName) {
