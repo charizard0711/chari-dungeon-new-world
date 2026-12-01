@@ -24,7 +24,7 @@ export function panelSoundsForChange(before:WorldState|undefined,after:WorldStat
   if(buff&&(!previous||buff.source!==previous.source||landing?.id===buff.source))result.push(kind);
  }
  // The server updates shock time when consuming the lost turn too; that is not another activation.
- if((next.panelParalysis?.[cid]??0)>(old.panelParalysis?.[cid]??0)||landing?.kind==='paralysis'&&(next.panelParalysis?.[cid]??0)>0)result.push('paralysis');
+ if((next.panelParalysis?.[cid]??0)>(old.panelParalysis?.[cid]??0)||landing?.kind==='paralysis'&&(next.panelParalysis?.[cid]??0)>0||(next.stormShocks?.[cid]??0)>(old.stormShocks?.[cid]??0))result.push('paralysis');
  return result;
 }
 

@@ -27,7 +27,7 @@ export function mountEffectPanels(scene:any){
  const fit=()=>{const r=scene.game.canvas.getBoundingClientRect();Object.assign(root.style,{left:r.left+(MAP_X+8)*r.width/GAME_W+'px',top:r.top+(MAP_Y+8)*r.height/GAME_H+'px',transform:`scale(${r.width/GAME_W},${r.height/GAME_H})`});};const resize=new ResizeObserver(fit);resize.observe(scene.game.canvas);window.addEventListener('resize',fit);fit();
  const show=(text:string)=>{tooltip.textContent=text;tooltip.hidden=false;};
  let disposed=false;const destroy=()=>{if(disposed)return;disposed=true;for(const o of images.values())o.destroy();electric.destroy();gloss.destroy();resize.disconnect();window.removeEventListener('resize',fit);root.remove();};scene.events.once('shutdown',destroy);
- return {update(canSee?:(x:number,y:number)=>boolean){const a=scene.packet.adventure,s=a?.snapshot,cid=scene.packet.active?.id;if(!a||a.floor>3||!cid)return;const now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now()),used=s.panelHealUsed?.[cid]??[];
+ return {update(canSee?:(x:number,y:number)=>boolean){const a=scene.packet.adventure,s=a?.snapshot,cid=scene.packet.active?.id;if(!a||a.floor>4||!cid)return;const now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now()),used=s.panelHealUsed?.[cid]??[];
   const invincibility=Math.max(0,Math.ceil(((scene.packet.active?.invulnerableUntil??0)-now)/1000));
   const speedUntil=s.speedPanelUntil?.[cid]??0,speedLeft=Math.max(0,Math.ceil((speedUntil-now)/1000));
   const buffSources=new Set(Object.values(s.panelBuffs?.[cid]??{} as Record<string,{source:string}>).map(b=>(b as {source:string}).source));
@@ -49,6 +49,6 @@ export function mountEffectPanels(scene:any){
    if(invincibility>0)add('クロワッサンの無敵：残り'+invincibility+'秒',undefined,'✦');
    if(stun>0)add(names.paralysis,urls.paralysis);if(light>0)add(`壁越しの光：あと${light}ターン。壁の向こうと透明な敵が見えます。`,undefined,'☀');
   }
-  electric.clear();for(const player of scene.packet.players){const shock=s.panelShocks?.[player.character_id]??0;if(!(s.panelParalysis?.[player.character_id]>0||now-shock<850))continue;const actor=scene.actors.get(player.character_id);if(!actor)continue;const x=actor.anchor.x,y=actor.anchor.y;for(const side of [-1,1]){const jitter=Math.sin(now*.032+side)*3;electric.lineStyle(2,0xffdf62,.9).beginPath().moveTo(x+side*12,y-35).lineTo(x+side*(18+jitter),y-20).lineTo(x+side*9,y-21).lineTo(x+side*(17-jitter),y-4).strokePath();}}
+  electric.clear();for(const player of scene.packet.players){const shock=Math.max(s.panelShocks?.[player.character_id]??0,s.stormShocks?.[player.character_id]??0);if(!(s.panelParalysis?.[player.character_id]>0||now-shock<850))continue;const actor=scene.actors.get(player.character_id);if(!actor)continue;const x=actor.anchor.x,y=actor.anchor.y;for(const side of [-1,1]){const jitter=Math.sin(now*.032+side)*3;electric.lineStyle(2,0xffdf62,.9).beginPath().moveTo(x+side*12,y-35).lineTo(x+side*(18+jitter),y-20).lineTo(x+side*9,y-21).lineTo(x+side*(17-jitter),y-4).strokePath();}}
  },destroy};
 }

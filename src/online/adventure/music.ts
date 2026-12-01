@@ -2,6 +2,7 @@ import type {BgmName} from '../../audio/config';
 import type {AdventureState} from './types';
 import {inSnowArena} from './snowLayout';
 import {inMagmaArena} from './magmaLayout';
+import {inStormArena} from './stormLayout';
 import {adventureAreaAt, ADVENTURE_MONSTERS} from './layout';
 
 /** Only the living floor boss changes music; key guardians retain exploration music. */
@@ -14,6 +15,10 @@ export function adventureBgm(adventure?:AdventureState|null):BgmName {
   if(adventure.floor===3){
     const phase=adventure.snapshot.bossEncounter?.phase;
     return inMagmaArena(adventure.x,adventure.y)&&(phase==='opening'||phase==='battle')?'magmaBoss':'magmaExplore';
+  }
+  if(adventure.floor===4){
+    const phase=adventure.snapshot.bossEncounter?.phase;
+    return inStormArena(adventure.x,adventure.y)&&(phase==='opening'||phase==='battle')?'boss':'floor01';
   }
   if(adventure.status!=='active'||adventure.snapshot.stairs)return 'floor01';
   if(adventure.snapshot.bossEncounter&&!['opening','battle'].includes(adventure.snapshot.bossEncounter.phase))return 'floor01';

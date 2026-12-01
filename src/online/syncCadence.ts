@@ -4,12 +4,12 @@ import type {AdventureState} from './adventure/types';
 export function combatSyncInterval(adventure:AdventureState|undefined|null){
  if(!adventure?.inside)return 0;
  if(adventure.railTrip)return 320;
- if(adventure.floor>3)return 480;
+ if(adventure.floor>4)return 480;
  const {snapshot,x,y}=adventure;
  if(snapshot.telegraphs?.length||snapshot.bossEncounter?.smash&&!snapshot.bossEncounter.smash.applied)return 160;
  const boss=bossStage(adventure);
  const nearby=snapshot.enemies.some(enemy=>
-  enemy.hp>0&&(adventure.floor===3||inStage(boss,enemy.x,enemy.y))&&Math.abs(enemy.x-x)+Math.abs(enemy.y-y)<=10
+  enemy.hp>0&&(adventure.floor>=3||inStage(boss,enemy.x,enemy.y))&&Math.abs(enemy.x-x)+Math.abs(enemy.y-y)<=10
  );
  return nearby?160:480;
 }

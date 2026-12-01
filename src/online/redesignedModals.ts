@@ -72,7 +72,7 @@ export function mountRedesignedModals(h:any){
   const box=shell('専用操作'),body=el('div','','redesign-super-actions'),status=el('p','','redesign-status');
   status.role='status';
   const back=button('設定へ戻る',()=>{mode='settings';settings();});
-  const canWarp=()=>{const a=h.gs.packet.adventure;return a?.inside&&(a.floor>=1&&a.floor<=3);};
+  const canWarp=()=>{const a=h.gs.packet.adventure;return a?.inside&&(a.floor>=1&&a.floor<=4);};
   const warp=button('ボスにテレポート',()=>void run(true));
   const items=button('アイテム取得',()=>void run(false),'accent');
   warp.disabled=!canWarp();

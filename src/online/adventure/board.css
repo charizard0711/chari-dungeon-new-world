@@ -37,6 +37,7 @@ body.zero-unified-modals .adventure-board .board-tabs button.board-tab[data-tab=
 .adventure-board [data-floor="1"] {--floor-art:url('/assets/online/adventure-board-v1/floor-1.jpg'); --floor-ink:#ffc275}
 .adventure-board [data-floor="2"] {--floor-art:url('/assets/online/adventure-board-v1/floor-2.jpg'); --floor-ink:#88eeff}
 .adventure-board [data-floor="3"] {--floor-art:url('/assets/online/adventure-board-v1/floor-3.jpg'); --floor-ink:#d4b0ff}
+.adventure-board [data-floor="4"] {--floor-art:url('/assets/online/adventure-board-v1/floor-4.jpg'); --floor-ink:#acefeb}
 .board-hero {
  background:linear-gradient(90deg,#06111fe8,#071523ba 38%,#0e1b3333 76%),var(--floor-art) 70% center/cover;
  border:1px solid var(--floor-ink); border-radius:8px;
@@ -61,7 +62,7 @@ body.zero-unified-modals .town-equipment-ui .adventure-board button.board-primar
  box-shadow:inset 0 0 0 2px #c7791f8f,0 0 13px #ffc35c55;
 }
 body.zero-unified-modals .town-equipment-ui .adventure-board button.board-primary:not(:disabled):hover {filter:brightness(1.09)}
-.board-floor-strip {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+.board-floor-strip {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px}
 .board-floor {
  min-height:91px; overflow:hidden; border:1px solid color-mix(in srgb,var(--floor-ink) 59%,#26394b);
  background:linear-gradient(90deg,#0714235e,#07101ce8 77%),var(--floor-art) 78% center/cover;
@@ -117,6 +118,7 @@ body.zero-unified-modals .adventure-board button.board-danger:not(:disabled) {bo
 .town-equipment-ui.mobile .board-hero {min-height:259px}
 .town-equipment-ui.mobile .board-hero-content {padding:14px}
 .town-equipment-ui.mobile .board-hero h3 {font-size:24px}
+.town-equipment-ui.mobile .board-floor-strip {grid-template-columns:repeat(2,minmax(0,1fr))}
 .town-equipment-ui.mobile .board-floor {min-height:78px}
 body.zero-unified-modals .town-equipment-ui.mobile .adventure-board .board-tabs button.board-tab:not(:disabled) {min-width:0; flex:1; padding:12px 5px}
 .town-equipment-ui.mobile .adventure-board footer {padding:8px 10px}

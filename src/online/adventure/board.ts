@@ -2,7 +2,7 @@
 import {loadAdventureBoard,type AdventureBoardState,type BoardGuest,type BoardListing,type OwnAdventure,type RecruitGoal} from './boardApi';
 import './board.css';
 
-const FLOORS=['精霊樹と結晶門の遺跡','白嶺の氷鐘堂','熔冠の火炉迷宮'];
+const FLOORS=['精霊樹と結晶門の遺跡','白嶺の氷鐘堂','熔冠の火炉迷宮','雷雲の天空楼'];
 const GOALS:Record<RecruitGoal,string>={explore:'迷路探索',treasure:'宝箱探し',boss:'ボス討伐'};
 const node=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>{
  const n=document.createElement(tag);
@@ -72,7 +72,7 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
  }
  function floorStrip(maxFloor:number,choice:number,completed=false){
   const list=node('div','','board-floor-strip');
-  for(let floor=1;floor<=3;floor++){
+  for(let floor=1;floor<=FLOORS.length;floor++){
    const unlocked=floor<=maxFloor,selected=floor===choice;
    const card=node('div','','board-floor');
    card.dataset.floor=String(floor);card.dataset.state=selected?'selected':unlocked?'available':'locked';
@@ -144,8 +144,9 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
   for(const [value,label] of Object.entries(GOALS)){const option=node('option',label);option.value=value;goal.append(option);}
   goal.value=recruitGoal;goal.onchange=()=>recruitGoal=goal.value as RecruitGoal;
   const floors=node('select');floors.setAttribute('aria-label','募集する階層');floors.disabled=busy;
-  for(let floor=1;floor<=Math.min(3,own.maxFloor);floor++){const option=node('option',`第${floor}層`);option.value=String(floor);floors.append(option);}
-  floors.value=String(recruitFloor||Math.min(3,own.maxFloor));floors.onchange=()=>recruitFloor=Number(floors.value);
+  const maxFloor=Math.min(FLOORS.length,own.maxFloor);
+  for(let floor=1;floor<=maxFloor;floor++){const option=node('option',`第${floor}層`);option.value=String(floor);floors.append(option);}
+  floors.value=String(recruitFloor||maxFloor);floors.onchange=()=>recruitFloor=Number(floors.value);
   const slots=node('select');slots.setAttribute('aria-label','募集人数');slots.disabled=busy||own.available===0;
   for(let count=1;count<=own.available;count++){const option=node('option',`あと${count}人`);option.value=String(count);slots.append(option);}
   slots.value=String(Math.min(vacancies,own.available));slots.onchange=()=>vacancies=Number(slots.value);
@@ -165,7 +166,7 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
    return section;
   }
   if(own.completed){
-   section.append(node('p','炎のドラゴンを討伐しました。'));
+   section.append(node('p','第4層のボスを討伐しました。'));
   }else if(own.goal){
    section.append(node('span',own.recruiting?'募集中':own.remaining===0?'満員':'受付を一時停止中','board-purpose'),
     node('p',`第${own.floor}層 · ${GOALS[own.goal]}`),node('strong',`あと${own.remaining}人`),
