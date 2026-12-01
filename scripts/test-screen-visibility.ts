@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {partyCanSee,partySightRadius,enemyVisible,terrainVisibility} from '../src/online/adventure/visibility';
+import {partyCanSee,partySightRadius,enemyVisible,eclipseLightAt} from '../src/online/adventure/visibility';
 const player=[{x:5,y:5,character_id:'a'}],wall=(x:number,y:number)=>x===9;
 assert.equal(partySightRadius({}),Infinity);
 assert.ok(partyCanSee(5,40,player,Infinity,wall));
@@ -11,4 +11,10 @@ assert.ok(!enemyVisible(true,player,{}));assert.ok(enemyVisible(true,player,{lig
 assert.ok(partyCanSee(12,5,[...player,{x:13,y:5,character_id:'b'}],Infinity,wall));
 const closed=(x:number,y:number)=>x===0||y===0||x===20||y===20;
 for(let y=1;y<20;y++)for(let x=1;x<20;x++)assert.ok(partyCanSee(x,y,player,Infinity,closed));
-console.log('PASS: screen-range LOS, visible wall surfaces, opaque walls, whole open rooms, shared sight, 5-turn lantern expiration and hidden-enemy reveal.');
+const braziers=[{x:12,y:5}];
+assert.ok(eclipseLightAt(5,5,player,braziers),'the occupant remains visible');
+assert.ok(eclipseLightAt(8,8,player,braziers),'three surrounding cells stay lit');
+assert.ok(!eclipseLightAt(8,9,player,braziers),'distant terrain dims in the eclipse');
+assert.ok(eclipseLightAt(12,5,player,braziers),'the brazier remains a light target');
+assert.ok(!partyCanSee(12,5,player,Infinity,wall),'ordinary walls still conceal that brazier');
+console.log('PASS: screen-range LOS, visible walls, whole rooms, shared lantern and Eclipse visibility footprint.');

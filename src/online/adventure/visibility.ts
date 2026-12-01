@@ -11,6 +11,12 @@ export function partyCanSee(x:number,y:number,allies:SightSource[],radius=Infini
 export function partySightRadius(_snapshot:unknown){return Infinity;}
 export function enemyVisible(hidden:boolean,allies:SightSource[],state:SightState={}){return !hidden||partyHasLight(allies,state);}
 
+/** Eclipse keeps each player and nearby tiles lit and marks reachable brazier targets. */
+export function eclipseLightAt(x:number,y:number,allies:readonly SightSource[],braziers:readonly SightSource[]){
+ return allies.some(p=>Math.max(Math.abs(p.x-x),Math.abs(p.y-y))<=3)
+  ||braziers.some(p=>p.x===x&&p.y===y);
+}
+
 export const WALL_SURFACE_NEIGHBORS = [
  [-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],
 ] as const;

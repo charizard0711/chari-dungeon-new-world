@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Chari Dungeon: ZERO | 第5層プレビュー</title>
+ <link rel="icon" href="/assets/new-world/logo-silver-v2.png">
+ <link rel="stylesheet" href="/src/style.css">
+ <script>
+  const params=new URLSearchParams(location.search);
+  if(params.get('mute')!=='1'){
+   params.set('mute','1');
+   location.replace(location.pathname+'?'+params);
+  }
+ </script>
+</head>
+<body>
+ <div id="app"><div id="game-container"></div></div>
+ <script type="module" src="/src/darkFloorCheck.ts"></script>
+</body>
+</html>

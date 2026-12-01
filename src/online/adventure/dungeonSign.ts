@@ -1,10 +1,10 @@
 import type Phaser from 'phaser';
 
-type SignOptions = {fare?: number; message?: string; pointer?: 'center' | 'right'};
+type SignOptions = {fare?: number; message?: string; pointer?: 'center' | 'right'; depth?: number};
 
 /** A brass world-space sign that redraws only when its instructions change. */
 export function mountDungeonSign(scene: Phaser.Scene, x: number, y: number, name: string,
- {fare, message: initialMessage, pointer = 'center'}: SignOptions = {}) {
+ {fare, message: initialMessage, pointer = 'center', depth = 72}: SignOptions = {}) {
  const plate = scene.add.graphics();
  const station = fare !== undefined;
  const title = scene.add.text(0, 0, name, {
@@ -29,7 +29,7 @@ export function mountDungeonSign(scene: Phaser.Scene, x: number, y: number, name
  const root = scene.add.container(x, y, [plate, title]);
  if (price) root.add(price);
  if (detail) root.add(detail);
- root.setDepth(72).setName('dungeon-sign-' + name).setVisible(false);
+ root.setDepth(depth).setName('dungeon-sign-' + name).setVisible(false);
  let lastMessage: string | undefined;
  let halfWidth = 0;
 

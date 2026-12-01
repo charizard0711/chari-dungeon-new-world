@@ -5,6 +5,7 @@ import {BGM_DEFS,FILE_BGM_NAMES} from '../src/audio/config';
 import {ADVENTURE_MONSTERS} from '../src/online/adventure/layout';
 import {MAGMA_FLOOR} from '../src/online/adventure/magmaLayout';
 import {STORM_FLOOR} from '../src/online/adventure/stormLayout';
+import {DARK_FLOOR} from '../src/online/adventure/darkLayout';
 import type {AdventureState} from '../src/online/adventure/types';
 
 const floorBoss=ADVENTURE_MONSTERS.find(e=>e.boss)!;
@@ -65,9 +66,22 @@ assert.equal(adventureBgm(storm),'title','returning from floor four restores the
 assert.equal(BGM_DEFS.stormExplore.path,'assets/audio/floor04-skybridge-suno-v1.mp3');
 assert.equal(BGM_DEFS.stormBoss.path,'assets/audio/floor04-volgar-suno-v1.mp3');
 assert.ok(FILE_BGM_NAMES.includes('stormExplore')&&FILE_BGM_NAMES.includes('stormBoss'));
+const dark={inside:true,status:'active',floor:5,...DARK_FLOOR.spawn,snapshot:{enemies:[],bossEncounter:{phase:'waiting',at:0}}} as unknown as AdventureState;
+assert.equal(adventureBgm(dark),'floor01');
+Object.assign(dark,DARK_FLOOR.bossPad);
+assert.equal(adventureBgm(dark),'floor01');
+dark.snapshot.bossEncounter!.phase='opening';
+assert.equal(adventureBgm(dark),'boss');
+dark.snapshot.bossEncounter!.phase='battle';
+assert.equal(adventureBgm(dark),'boss');
+Object.assign(dark,DARK_FLOOR.spawn);
+assert.equal(adventureBgm(dark),'floor01','a battle elsewhere does not change the floor theme');
+dark.snapshot.bossEncounter!.phase='cleared';
+Object.assign(dark,DARK_FLOOR.bossPad);
+assert.equal(adventureBgm(dark),'floor01');
 for(const name of ['boss','floor01','snowExplore','snowBoss','magmaExplore','magmaBoss','stormExplore','stormBoss'] as const){
  const asset=fs.readFileSync('public/'+BGM_DEFS[name].path);
  assert.ok(asset.length>1_000_000,`${name} selected audio is packaged`);
  assert.ok(asset.subarray(0,3).toString()==='ID3'||asset[0]===0xff,`${name} MP3 header`);
 }
-console.log('PASS: town and floors 1–4 music routing, local boss phases, clear and return music; packaged MP3. No audio played.');
+console.log('PASS: town and floors 1–5 music routing, local boss phases, clear and return music; packaged MP3. No audio played.');

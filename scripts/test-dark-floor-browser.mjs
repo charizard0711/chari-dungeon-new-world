@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+
+const [port = '5325', screenshots] = process.argv.slice(2);
+const url = 'http://localhost:' + port + '/dark-floor-check.html?mute=1';
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const errors = [];
+
+async function open(options) {
+  const page = await browser.newPage(options);
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', response => {
+    if (response.status() >= 400 && response.url().startsWith(new URL(url).origin)) errors.push(response.url());
+  });
+  await page.goto(url);
+  await page.waitForFunction(() => {
+    const scene = window.__game?.scene.keys.OnlineTownScene;
+    return scene?.packet?.adventure?.floor === 5 && scene.preview && scene.adventureView && scene.game.config.audio.noAudio;
+  });
+  return page;
+}
+
+async function show(page, name) {
+  await page.getByRole('button', { name, exact: true }).click();
+}
+
+async function capture(page, file) {
+  if (!screenshots) return;
+  const nav = page.locator('nav[aria-label="黒蝕の王廟プレビュー"]');
+  await nav.evaluate(element => element.style.display = 'none');
+  await page.screenshot({ path: join(screenshots, file + '.png') });
+  await nav.evaluate(element => element.style.display = 'flex');
+}
+
+async function opening(page) {
+  await show(page, 'ダークロード登場');
+  await page.waitForFunction(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const boss = scene.children.getByName('dark-lord-ceremony');
+    if (!boss?.visible || boss.alpha < .85) return false;
+    const bounds = boss.getBounds();
+    const visible = scene.cameras.main.worldView;
+    return boss.displayHeight >= 134 && bounds.top >= visible.top && bounds.bottom <= visible.bottom &&
+      bounds.left >= visible.left && bounds.right <= visible.right;
+  });
+}
+
+try {
+  if (screenshots) await mkdir(screenshots, { recursive: true });
+  const desktop = await open({ viewport: { width: 1440, height: 960 } });
+  for (const [name, file, x, y] of [
+    ['深淵の渡り廊下', 'abyss', 35, 46],
+    ['黒廟の番人', 'warden', 22, 38],
+    ['西の封灯', 'seal', 13, 25],
+  ]) {
+    await show(desktop, name);
+    await desktop.waitForFunction(({ x, y }) => {
+      const scene = window.__game.scene.keys.OnlineTownScene;
+      return scene.player.x === x && scene.player.y === y && scene.adventureView;
+    }, { x, y });
+    await capture(desktop, file);
+  }
+  await opening(desktop);
+  await capture(desktop, 'entrance');
+  await desktop.waitForFunction(() => window.__game.scene.keys.OnlineTownScene.packet.adventure.snapshot.bossEncounter.phase === 'battle');
+
+  for (const [pattern, name] of ['闇刃の薙ぎ払い', '黒十字斬り', '影紋爆発', '黒蝕'].entries()) {
+    await show(desktop, name);
+    await desktop.waitForFunction(pattern => {
+      const scene = window.__game.scene.keys.OnlineTownScene;
+      return scene.packet.adventure.snapshot.telegraphs.some(warning => warning.pattern === pattern);
+    }, pattern);
+    if (pattern === 3) {
+      await desktop.waitForFunction(() => {
+        const scene = window.__game.scene.keys.OnlineTownScene;
+        const warning = scene.packet.adventure.snapshot.telegraphs[0];
+        const markers = scene.children.getByName('dark-eclipse-markers');
+        return warning?.kind === 'eclipse' && warning.tiles.length === 0 && warning.safeTiles.length > 0 &&
+          markers?.commandBuffer.length > 0;
+      });
+      await capture(desktop, 'eclipse-tell');
+    }
+    await desktop.waitForFunction(() => {
+      const scene = window.__game.scene.keys.OnlineTownScene;
+      return scene.children.getByName('dark-combat-effects')?.commandBuffer.length > 100;
+    });
+    await capture(desktop, 'attack-' + pattern);
+    if (pattern === 3) {
+      await desktop.waitForFunction(() => {
+        const scene = window.__game.scene.keys.OnlineTownScene;
+        return scene.children.getByName('dark-eclipse-markers')?.commandBuffer.length === 0;
+      });
+    }
+  }
+  await show(desktop, '討伐後');
+  await desktop.waitForFunction(() => {
+    const lord = window.__game.scene.keys.OnlineTownScene.children.getByName('dark-lord-ceremony');
+    return lord?.visible && lord.texture.key === 'dark-enemy-kneel';
+  });
+  await capture(desktop, 'kneel');
+  await desktop.waitForFunction(() => window.__game.scene.keys.OnlineTownScene.children.list.some(
+    object => object.visible && object.input?.enabled && object.texture?.key === 'boss_stage_stairs'));
+
+  const stats = await desktop.evaluate(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const objects = scene.children.list;
+    return {
+      chunks: objects.filter(object => object.name === 'dark-terrain-chunk').length,
+      effects: objects.filter(object => object.name === 'dark-combat-effects').length,
+      missing: objects.flatMap(object => object.type === 'Container' ? object.list : [object])
+        .filter(object => object.visible && object.texture?.key === '__MISSING').length,
+    };
+  });
+  assert.equal(stats.missing, 0);
+  assert.equal(stats.effects, 1);
+  assert.ok(stats.chunks > 0 && stats.chunks <= 16, 'Unexpected terrain chunk count ' + stats.chunks);
+  const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2, hasTouch: true });
+  await opening(phone);
+  await capture(phone, 'mobile-entrance');
+  assert.deepEqual(errors, []);
+  console.log('PASS F5 rendered terrain, four attacks, Eclipse safety, kneel and stairs, desktop and mobile intro', stats);
+} finally {
+  await browser.close();
+}
