@@ -1,4 +1,5 @@
 begin;
+set local lock_timeout = '5s';
 
 -- Storm combat and per-character pickups are stored separately from earlier floor saves.
 create table public.online_adventure_storm (
@@ -637,13 +638,15 @@ begin
     d:=replace(d,'amount int:=case when boss and floor_no=3 then 500',
      'amount int:=case when boss and floor_no=4 then 650 when boss and floor_no=3 then 500');
    when 'online_world_adventures' then
-    hook:=$old$if member.floor=3 then
-      s:=online_magma_state(member.room_id);$old$;
-    d:=replace(d,hook,$new$if member.floor=4 then
+    -- Attack loads its snapshot on a new line. The inline wait branch is patched separately.
+    hook:=$regex$\mif member[.]floor=3 then$regex$||chr(10)||
+      $regex$[[:blank:]]*s:=online_magma_state[(]member[.]room_id[)];$regex$;
+    if d !~ hook then raise exception 'Storm attack snapshot hook missing';end if;
+    d:=regexp_replace(d,hook,$new$if member.floor=4 then
       s:=online_storm_state(member.room_id);
       if s#>>'{bossEncounter,phase}'='opening' and online_magma_in_area(online_storm_plan()->'arena',member.x,member.y)
       then raise exception '登場演出中は行動できません。';end if;
-     els$new$||hook);
+     els\&$new$);
     d:=replace(d,'if member.floor=3 then s:=online_magma_state(member.room_id);end if;',
      'if member.floor=4 then s:=online_storm_state(member.room_id);elsif member.floor=3 then s:=online_magma_state(member.room_id);end if;');
     d:=replace(d,'if member.floor=3 then s:=online_magma_after_kill(s,enemy,online_adventure_now_ms());end if;',
