@@ -1,4 +1,5 @@
 begin;
+set local lock_timeout = '5s';
 
 -- Floor 1 holds the shared checkpoints. Floor 3 stores only its own combat state.
 create table public.online_adventure_magma (
@@ -716,10 +717,16 @@ end$migration$;
 alter table public.online_adventure_rooms drop constraint online_adventure_rooms_recruit_floor_check;
 alter table public.online_adventure_rooms add constraint online_adventure_rooms_recruit_floor_check check(recruit_floor between 1 and 3);
 
--- The previous checkpoint used the tiny preview chamber. Move those saved
--- coordinates once and discard only its incompatible exploration bitmap.
+-- Move occupants of the previous preview chamber to the new entrance.
+-- Preserve their old exploration bytes in the private, room-scoped map row.
 update public.online_adventure_members set x=33,y=46,dir='down' where floor=3 and x between 1 and 11 and y between 1 and 9;
-delete from public.online_adventure_maps where floor=3 and length(tiles)=18;
+alter table public.online_adventure_maps add column legacy_preview_tiles bytea;
+update public.online_adventure_maps
+set legacy_preview_tiles=tiles,
+    tiles=decode(repeat('00', (((public.online_magma_plan()->>'width')::int
+          *(public.online_magma_plan()->>'height')::int)+7)/8),'hex'),
+    revision=revision+1
+where floor=3 and length(tiles)=18;
 
 do $$declare f record;begin
  for f in select oid::regprocedure as signature from pg_proc

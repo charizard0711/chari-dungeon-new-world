@@ -48,7 +48,7 @@ try{
   snapshot=snapshot||'{"stairs":true,"discovered":["entry","depth2","depth3"]}'::jsonb where id=$1`,[room]);
  const first=await query('select snapshot v from online_adventure_rooms where id=$1',[room]);
  await db.query('update online_adventure_members set floor=3,x=5,y=8 where room_id=$1',[room]);
- await db.query("insert into online_adventure_maps(room_id,floor,tiles) values($1,3,decode(repeat('00',18),'hex'))",[room]);
+ await db.query("insert into online_adventure_maps(room_id,floor,tiles) values($1,3,decode('01'||repeat('00',17),'hex'))",[room]);
  await db.exec(readFileSync(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8'));
  assert.deepEqual(await query('select online_magma_plan() v'),layout,'server and client share the full layout');
  assert.equal(await query('select has_function_privilege(\'authenticated\',\'online_magma_enter(uuid)\',\'execute\') v'),false);
@@ -58,7 +58,9 @@ try{
  assert.deepEqual([resumed.adventure.x,resumed.adventure.y],[layout.spawn.x,layout.spawn.y]);
  assert.equal(resumed.adventure.snapshot.enemies.length,layout.enemies.length);
  assert.equal(resumed.adventure.snapshot.magmaGateOpen,false);
- assert.equal(await query('select count(*)::int v from online_adventure_maps where room_id=$1 and floor=3',[room]),0,'legacy preview bitmap is discarded');
+ const migratedMap=(await db.query("select encode(legacy_preview_tiles,'hex') as legacy,encode(tiles,'hex') as current from online_adventure_maps where room_id=$1 and floor=3",[room])).rows[0];
+ assert.equal(migratedMap.legacy,'01'+'00'.repeat(17),'legacy preview bitmap is preserved');
+ assert.equal(migratedMap.current,'00'.repeat(Math.ceil(layout.width*layout.height/8)),'new maze starts unexplored');
 
  await act(0,'room_return');
  await db.query('update online_presence set x=4,y=10 where user_id=$1',[users[0]]);
