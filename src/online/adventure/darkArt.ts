@@ -8,8 +8,15 @@ import {streamTerrain, TERRAIN_CHUNK} from './terrainChunks';
 
 const TILE = 48;
 const PATH = 'assets/online/dark-floor-v1/';
+const OBJECTS = 'assets/online/dark-objects-v2/';
 const SIGN_DEPTH = 1002;
 const sheets = {floor: 64, rock: 64, face: 64, abyss: 48, sigil: 48};
+const objectImages = {
+ 'dark-seal': 'seal', 'dark-brazier': 'brazier', dark_hearth: 'hearth',
+ 'dark-lantern': 'lantern', 'dark-statue': 'statue', 'dark-pillar': 'pillar',
+ 'dark-gate-arch': 'arch', 'dark-gate-doors': 'doors', 'dark-throne': 'throne',
+ 'dark-start-pad': 'start-pad',
+};
 
 export function preloadDarkArt(scene: Phaser.Scene) {
  for (const [name, size] of Object.entries(sheets)) {
@@ -17,6 +24,12 @@ export function preloadDarkArt(scene: Phaser.Scene) {
   if (!scene.textures.exists(key)) scene.load.spritesheet(key, PATH + name + '.webp', {frameWidth: size, frameHeight: size});
  }
  if (!scene.textures.exists('dark_fog')) scene.load.image('dark_fog', PATH + 'fog.webp');
+ for (const [key, name] of Object.entries(objectImages)) {
+  if (!scene.textures.exists(key)) scene.load.image(key, OBJECTS + name + '.webp');
+ }
+ if (!scene.textures.exists('dark-safe-flame')) {
+  scene.load.spritesheet('dark-safe-flame', OBJECTS + 'safe-flame.webp', {frameWidth: 64, frameHeight: 64});
+ }
 }
 
 export function darkPropArt(prop: {kind: string; chestType?: string}): {key: string; frame?: number; alpha?: number} {
@@ -157,166 +170,12 @@ function rune(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, c
   .fillStyle(color, alpha).fillCircle(x, y + r * .15, r * .22);
 }
 
-function texture(scene: Phaser.Scene, name: string, width: number, height: number, draw: (g: Phaser.GameObjects.Graphics) => void) {
- if (scene.textures.exists(name)) return;
+function prepareDarkHitArea(scene: Phaser.Scene) {
+ if (scene.textures.exists('dark_prop_hit')) return;
  const g = scene.add.graphics();
- draw(g);
- g.generateTexture(name, width, height);
+ g.fillStyle(0xffffff).fillRect(0, 0, 12, 12);
+ g.generateTexture('dark_prop_hit', 12, 12);
  g.destroy();
-}
-
-function jewel(g: Phaser.GameObjects.Graphics, x: number, y: number, size: number, light: number) {
- g.fillStyle(light, .17).fillCircle(x, y, size * 1.43)
-  .fillStyle(0x181323).fillCircle(x, y, size + 2).lineStyle(1, 0xac8a67).strokeCircle(x, y, size + 2)
-  .fillStyle(light, .72).fillTriangle(x, y - size, x + size * .78, y, x, y + size)
-  .fillStyle(light).fillTriangle(x, y - size, x - size * .78, y, x, y + size)
-  .fillStyle(0xf8eef9, .87).fillTriangle(x, y - size + 2, x - size * .51, y - 1, x + 1, y - 2);
-}
-
-function flame(g: Phaser.GameObjects.Graphics, x: number, y: number, size: number, color: number) {
- g.fillStyle(color, .12).fillEllipse(x, y - size * .2, size * 2.1, size * 2.2);
- g.fillStyle(color).beginPath().moveTo(x, y - size).lineTo(x + size * .17, y - size * .36)
-  .lineTo(x + size * .42, y - size * .58).lineTo(x + size * .56, y - size * .18)
-  .lineTo(x + size * .48, y + size * .35).lineTo(x + size * .16, y + size * .5)
-  .lineTo(x - size * .36, y + size * .39).lineTo(x - size * .51, y + size * .1)
-  .lineTo(x - size * .35, y - size * .42).lineTo(x - size * .13, y - size * .2).closePath().fillPath();
- g.fillStyle(0xffeff2, .85).fillTriangle(x, y - size * .39, x - size * .25, y + size * .34, x + size * .27, y + size * .17);
-}
-
-function cup(g: Phaser.GameObjects.Graphics, x: number, y: number, width: number) {
- g.fillStyle(0x110d1a, .73).fillEllipse(x, y + 23, width * 1.26, 13);
- g.fillStyle(0x29222a).fillEllipse(x, y + 19, width * .84, 17)
-  .lineStyle(1, 0x926d55).strokeEllipse(x, y + 17, width * .81, 12)
-  .fillStyle(0x47404b).fillRoundedRect(x - 6, y + 3, 12, 15, 3);
- g.fillStyle(0x302535).fillEllipse(x, y + 6, width, 16);
- g.fillStyle(0x171222).fillEllipse(x, y + 2, width - 4, 13)
-  .lineStyle(2, 0xa88766).strokeEllipse(x, y + 2, width - 3, 13)
-  .lineStyle(1, 0xe6c4a4, .56).lineBetween(x - width * .36, y - 2, x + width * .28, y - 2);
-}
-
-function prepareDarkScenery(scene: Phaser.Scene) {
- texture(scene, 'dark_prop_hit', 12, 12, g => {g.fillStyle(0xffffff).fillRect(0, 0, 12, 12);});
- const colors = {locked: 0x807487, ready: 0xe9a965, active: 0xcbb2f0};
- for (const [state, light] of Object.entries(colors)) {
-  texture(scene, 'dark-seal-' + state, 72, 91, g => {
-   g.fillStyle(0x07050d, .66).fillEllipse(36, 80, 69, 16);
-   g.fillStyle(0x231d27).fillRoundedRect(10, 67, 52, 16, 4)
-    .fillStyle(0x49404a).fillRoundedRect(13, 63, 46, 15, 4).lineStyle(2, 0xa98463).strokeRoundedRect(13, 63, 46, 15, 4);
-   g.fillStyle(0x302939).beginPath().moveTo(17, 66).lineTo(17, 30).lineTo(36, 9)
-    .lineTo(55, 30).lineTo(55, 66).closePath().fillPath();
-   g.lineStyle(2, 0xa9896d).beginPath().moveTo(17, 65).lineTo(17, 30).lineTo(36, 9)
-    .lineTo(55, 30).lineTo(55, 65).strokePath();
-   g.fillStyle(0x191622).fillRoundedRect(22, 31, 28, 32, 5)
-    .lineStyle(1, 0x70504b).strokeRoundedRect(22, 31, 28, 32, 5);
-   jewel(g, 36, 40, 11, light);
-   rune(g, 36, 61, 4.7, light);
-   g.lineStyle(1, 0xe7c5a6, .66).lineBetween(19, 29, 36, 12).lineBetween(15, 67, 53, 67);
-  });
- }
- for (const lit of [false, true]) {
-  texture(scene, 'dark-brazier-' + (lit ? 'lit' : 'cold'), 68, 76, g => {
-   cup(g, 34, 43, 48);
-   if (lit) flame(g, 34, 29, 25, 0x90edd1);
-   else g.fillStyle(0x543843, .84).fillEllipse(34, 43, 25, 6)
-    .fillStyle(0xb9908d, .62).fillCircle(33, 42, 2).fillCircle(39, 43, 1.7);
-   rune(g, 34, 57, 4, lit ? 0xc7ffeb : 0xb99c9c);
-  });
- }
- texture(scene, 'dark_hearth', 86, 86, g => {
-  cup(g, 43, 51, 62);
-  cup(g, 15, 57, 16);
-  cup(g, 71, 57, 16);
-  flame(g, 43, 31, 24, 0x94c9eb);
-  rune(g, 43, 62, 5, 0xcbd9f5);
- });
- texture(scene, 'dark-pillar', 64, 97, g => {
-  g.fillStyle(0x060510, .72).fillEllipse(32, 85, 57, 15)
-   .fillStyle(0x292532).fillRoundedRect(8, 70, 48, 17, 4)
-   .fillStyle(0x49414e).fillRoundedRect(13, 67, 38, 13, 3)
-   .fillStyle(0x4b4354).fillRoundedRect(20, 13, 25, 61, 3)
-   .fillStyle(0x282333).fillRoundedRect(35, 14, 10, 60, 2)
-   .fillStyle(0x524650).fillRoundedRect(15, 11, 35, 13, 4);
-  for (let y = 23; y < 69; y += 17) g.lineStyle(1, 0x211f29, .9).lineBetween(20, y, 45, y);
-  g.lineStyle(1, 0xa7969e, .86).lineBetween(22, 24, 22, 64).lineBetween(16, 13, 46, 13)
-   .lineBetween(14, 68, 47, 68);
-  rune(g, 32, 44, 5, 0xc7a9bb, .55);
- });
- texture(scene, 'dark-lantern', 59, 95, g => {
-  const x = 28;
-  g.fillStyle(0x060510, .7).fillEllipse(x, 85, 51, 12)
-   .fillStyle(0x211a24).fillRoundedRect(12, 76, 32, 9, 3)
-   .fillStyle(0x5b4945).fillRoundedRect(22, 20, 9, 57, 3)
-   .lineStyle(1, 0xb68f64).lineBetween(25, 23, 25, 73)
-   .fillStyle(0x382c37).fillRoundedRect(15, 9, 26, 29, 5)
-   .lineStyle(2, 0xb18d66).strokeRoundedRect(15, 9, 26, 29, 5);
-  flame(g, x, 23, 13, 0xe8ac74);
-  g.lineStyle(1, 0x956b61).lineBetween(19, 9, 19, 37).lineBetween(36, 9, 36, 37);
- });
- texture(scene, 'dark-statue', 77, 114, g => {
-  g.fillStyle(0x07050d, .65).fillEllipse(39, 100, 68, 17);
-  g.fillStyle(0x352e38).fillRoundedRect(13, 90, 51, 14, 4).lineStyle(2, 0x62515a).strokeRoundedRect(13, 90, 51, 14, 4);
-  g.fillStyle(0x2a2735).beginPath().moveTo(13, 88).lineTo(22, 51).lineTo(27, 34).lineTo(50, 34)
-   .lineTo(57, 51).lineTo(62, 88).closePath().fillPath();
-  g.fillStyle(0x5c535d).fillTriangle(17, 87, 27, 37, 34, 88);
-  g.fillStyle(0x16121e).fillTriangle(60, 88, 49, 41, 44, 89);
-  g.fillStyle(0x4c444f).fillTriangle(24, 40, 39, 13, 53, 42);
-  g.fillStyle(0x14101c).fillRoundedRect(30, 29, 17, 16, 5);
-  g.lineStyle(1, 0x8c747e).lineBetween(26, 38, 39, 15).lineBetween(24, 49, 18, 77);
-  jewel(g, 39, 56, 4, 0xc4a4cd);
-  g.lineStyle(3, 0x6d6267).lineBetween(54, 47, 50, 90).lineBetween(46, 58, 60, 59);
- });
- texture(scene, 'dark-throne', 156, 141, g => {
-  g.fillStyle(0x080611, .66).fillEllipse(78, 124, 139, 20);
-  g.fillStyle(0x171221).fillRoundedRect(15, 107, 126, 20, 4)
-   .fillStyle(0x38313e).fillRoundedRect(26, 95, 104, 24, 4)
-   .lineStyle(2, 0x7f6359).strokeRoundedRect(26, 95, 104, 24, 4);
-  g.fillStyle(0x332c3d).beginPath().moveTo(38, 99).lineTo(38, 33).lineTo(52, 31).lineTo(78, 9)
-   .lineTo(105, 31).lineTo(118, 33).lineTo(118, 99).closePath().fillPath();
-  g.lineStyle(2, 0xb09276).beginPath().moveTo(39, 98).lineTo(39, 33).lineTo(54, 31).lineTo(78, 9)
-   .lineTo(104, 31).lineTo(117, 33).lineTo(117, 98).strokePath();
-  g.fillStyle(0x351a2d).fillRoundedRect(54, 37, 49, 62, 14)
-   .lineStyle(2, 0x6c4354).strokeRoundedRect(54, 37, 49, 62, 14);
-  g.fillStyle(0x6b324e, .74).fillRoundedRect(57, 73, 41, 19, 5);
-  for (const x of [30, 111]) {
-   g.fillStyle(0x4a3c49).fillRoundedRect(x, 73, 15, 33, 5).lineStyle(2, 0x8f736b).strokeRoundedRect(x, 73, 15, 33, 5);
-  }
-  jewel(g, 78, 29, 9, 0xbb8fbd);
-  rune(g, 78, 61, 10, 0xbb90b9, .65);
- });
- texture(scene, 'dark-gate-arch', 180, 115, g => {
-  g.fillStyle(0x080712, .7).fillEllipse(90, 107, 172, 14);
-  for (const x of [7, 139]) {
-   g.fillStyle(0x22202c).fillRoundedRect(x, 27, 34, 76, 5)
-    .fillStyle(0x4e4355).fillRoundedRect(x + 4, 28, 26, 68, 4)
-    .lineStyle(2, 0x9a7c6d).strokeRoundedRect(x + 4, 28, 26, 68, 4);
-   for (let y = 42; y <= 82; y += 12) g.lineStyle(1, 0x2a202d).lineBetween(x + 5, y, x + 28, y);
-   jewel(g, x + 17, 57, 6, 0xc5a5cd);
-  }
-  g.fillStyle(0x342b3b).beginPath().moveTo(11, 38).lineTo(42, 25).lineTo(90, 6).lineTo(138, 25)
-   .lineTo(169, 38).lineTo(141, 54).lineTo(90, 33).lineTo(39, 54).closePath().fillPath();
-  g.lineStyle(3, 0xab8774).beginPath().moveTo(11, 38).lineTo(42, 25).lineTo(90, 6)
-   .lineTo(138, 25).lineTo(169, 38).strokePath();
-  g.lineStyle(2, 0x8a647f).beginPath().moveTo(23, 42).lineTo(43, 34).lineTo(90, 14)
-   .lineTo(137, 34).lineTo(157, 42).strokePath();
-  jewel(g, 90, 25, 10, 0xc6a4cd);
- });
- texture(scene, 'dark-gate-doors', 124, 59, g => {
-  g.fillStyle(0x1b1625).fillRoundedRect(1, 1, 122, 57, 4)
-   .lineStyle(2, 0x916e5e).strokeRoundedRect(2, 2, 120, 56, 4);
-  for (let x = 9; x < 120; x += 14) {
-   g.lineStyle(4, 0x544653).lineBetween(x, 5, x, 54).lineStyle(1, 0x9b827e).lineBetween(x - 1, 5, x - 1, 53);
-  }
-  g.lineStyle(2, 0x624b68).lineBetween(7, 11, 62, 49).lineBetween(62, 49, 119, 11);
-  jewel(g, 62, 30, 11, 0xc89ec5);
- });
- texture(scene, 'dark-start-pad', 48, 48, g => {
-  g.fillStyle(0x21162b).fillRoundedRect(3, 3, 42, 42, 6)
-   .lineStyle(2, 0xd2a781).strokeRoundedRect(3, 3, 42, 42, 6)
-   .lineStyle(1, 0xd8aacd, .8).strokeCircle(24, 24, 16)
-   .fillStyle(0xdb9abf, .16).fillCircle(24, 24, 14);
-  rune(g, 24, 24, 11, 0xf3d0e8);
-  for (const x of [9, 39]) for (const y of [9, 39]) g.fillStyle(0xedc9a4).fillCircle(x, y, 1.3);
- });
 }
 
 type DarkScene = Phaser.Scene & {packet: {
@@ -326,8 +185,13 @@ type DarkScene = Phaser.Scene & {packet: {
 }};
 type Point = {x: number; y: number};
 const propSize: Record<string, readonly [number, number]> = {
- pillar: [57, 89], lantern: [51, 80], statue: [61, 90], throne: [148, 127],
+ pillar: [57, 89], lantern: [53, 84], statue: [64, 93], throne: [151, 134],
 };
+const sealTint = {locked: 0xb4a7b8, ready: 0xffebcc, active: 0xf0e4ff};
+
+function fitProp(image: Phaser.GameObjects.Image, maxWidth: number, maxHeight: number) {
+ return image.setScale(Math.min(maxWidth / image.width, maxHeight / image.height));
+}
 
 function safetyMark(g: Phaser.GameObjects.Graphics, x: number, y: number, glow: number) {
  const centerX = (x + .5) * TILE, centerY = (y + .5) * TILE;
@@ -349,7 +213,7 @@ function shadowWisp(g: Phaser.GameObjects.Graphics, x: number, y: number, age: n
 }
 
 export function mountDarkScenery(scene: DarkScene) {
- prepareDarkScenery(scene);
+ prepareDarkHitArea(scene);
  const titleSigns = floor.areas.filter(area => area.id !== 'gate').map(area => {
   const x = area.sign.x + .5, y = area.sign.y + .15;
   const message = area.id === 'entry' ? '黒廟の番人を倒し、三つの封印を解く' : undefined;
@@ -357,33 +221,38 @@ export function mountDarkScenery(scene: DarkScene) {
  });
  const decor = floor.decor.map(prop => {
   const [width, height] = propSize[prop.art] ?? propSize.pillar;
-  const view = scene.add.image((prop.x + .5) * TILE, (prop.y + 1) * TILE, 'dark-' + prop.art)
-   .setOrigin(.5, 1).setDisplaySize(width, height).setDepth(prop.y + .66).setVisible(false);
+  const view = fitProp(scene.add.image((prop.x + .5) * TILE, (prop.y + 1) * TILE, 'dark-' + prop.art), width, height)
+   .setOrigin(.5, 1).setDepth(prop.y + .66).setVisible(false);
   return {prop, view};
  });
  const directions = ['西', '東', '北'];
  const seals = floor.seals.map((p, index) => {
   const x = (p.x + .5) * TILE, y = (p.y + 1) * TILE;
-  const view = scene.add.image(x, y, 'dark-seal-locked').setOrigin(.5, 1).setDepth(p.y + .71).setVisible(false).setName(p.id);
-  const sign = mountDungeonSign(scene, index === 2 ? x + 84 : x, y - 94, directions[index] + 'の封印', {
+  const view = fitProp(scene.add.image(x, y, 'dark-seal'), 74, 90).setOrigin(.5, 1)
+   .setTint(sealTint.locked).setDepth(p.y + .71).setVisible(false).setName(p.id);
+  const sign = mountDungeonSign(scene, index === 2 ? x + 84 : x, y - 119, directions[index] + 'の封印', {
    message: '黒廟の番人を倒すと解けます', depth: SIGN_DEPTH,
   });
-  return {p, view, sign};
+  return {p, view, sign, phase: 'locked' as keyof typeof sealTint};
  });
  const braziers = floor.braziers.map(p => {
   const x = (p.x + .5) * TILE, y = (p.y + 1) * TILE;
-  const view = scene.add.image(x, y, 'dark-brazier-cold').setOrigin(.5, 1).setDepth(p.y + .71).setVisible(false).setName(p.id);
-  const sign = mountDungeonSign(scene, x, y - 77, '守護の火', {message: '火を灯すと周囲が安全地帯に', depth: SIGN_DEPTH});
-  return {p, view, sign, lit: false};
+  const view = fitProp(scene.add.image(x, y, 'dark-brazier'), 69, 57).setOrigin(.5, 1)
+   .setDepth(p.y + .71).setVisible(false).setName(p.id);
+  const flame = scene.add.image(x, y - view.displayHeight * .76, 'dark-safe-flame', 0).setOrigin(.5, .85)
+   .setDisplaySize(49, 49).setDepth(p.y + .73).setVisible(false).setName(p.id + '-flame');
+  const sign = mountDungeonSign(scene, x, y - 113, '守護の火', {message: '火を灯すと周囲が安全地帯に', depth: SIGN_DEPTH});
+  return {p, view, flame, sign, lit: false};
  });
  const gateX = (floor.gate.x + floor.gate.w * .5) * TILE, gateY = (floor.gate.y + 1) * TILE;
- const doors = scene.add.image(gateX, gateY + 6, 'dark-gate-doors').setOrigin(.5, 1).setDisplaySize(124, 43)
+ const doorY = gateY + 6;
+ const doors = scene.add.image(gateX, doorY, 'dark-gate-doors').setOrigin(.5, 1).setDisplaySize(124, 46)
   .setDepth(floor.gate.y + .55).setVisible(false).setName('dark-gate-doors');
  const arch = scene.add.image(gateX, gateY + 19, 'dark-gate-arch').setOrigin(.5, 1).setDisplaySize(176, 68)
   .setDepth(floor.gate.y + .82).setVisible(false).setName('dark-gate-arch');
  const gateSign = mountDungeonSign(scene, gateX, gateY + 39, '黒蝕の大門', {message: '西・東・北の封印を解く', depth: SIGN_DEPTH});
  const padX = (floor.bossPad.x + .5) * TILE, padY = (floor.bossPad.y + .5) * TILE;
- const pad = scene.add.image(padX, padY, 'dark-start-pad').setDepth(-1.1).setVisible(false).setName('dark-start-floor');
+ const pad = scene.add.image(padX, padY, 'dark-start-pad').setDisplaySize(48, 48).setDepth(-1.1).setVisible(false).setName('dark-start-floor');
  const padSign = mountDungeonSign(scene, padX, padY - 41, 'ボス開始', {message: '踏むとダークロードが現れる', depth: SIGN_DEPTH});
  const groundEffects = scene.add.graphics().setDepth(-1.15).setName('dark-area-ground');
  const airEffects = scene.add.graphics().setDepth(38).setName('dark-ambient-effects');
@@ -405,27 +274,30 @@ export function mountDarkScenery(scene: DarkScene) {
    for (const {prop, view} of decor) {
     view.setVisible((prop.art !== 'throne' || !stairsOpen) && canSee(prop.x, prop.y));
    }
-   for (const {p, view, sign} of seals) {
+   for (const seal of seals) {
+    const {p, view, sign} = seal;
     const seen = canSee(p.x, p.y);
     view.setVisible(seen);
     sign.setVisible(seen);
     if (!seen) continue;
     const expires = state.darkSeals?.[p.id] ?? 0;
     const seconds = Math.max(0, Math.ceil((expires - serverNow) / 1000));
-    const next = state.darkGateOpen || seconds > 0 ? 'dark-seal-active' : state.darkMidbossDown ? 'dark-seal-ready' : 'dark-seal-locked';
-    if (view.texture.key !== next) view.setTexture(next);
+    const next = state.darkGateOpen || seconds > 0 ? 'active' : state.darkMidbossDown ? 'ready' : 'locked';
+    if (seal.phase !== next) {
+     seal.phase = next;
+     view.setTint(sealTint[next]);
+    }
     sign.setMessage(state.darkGateOpen ? (state.darkSealsSynchronized ? '協力して開門済み' : '開門済み') : seconds ?
      '解除中　残り ' + seconds + ' 秒' : state.darkMidbossDown ? 'クリックして封印を解く' : '黒廟の番人を倒すと解けます');
    }
    for (const brazier of braziers) {
-    const {p, view, sign} = brazier;
+    const {p, view, flame, sign} = brazier;
     const seen = canSee(p.x, p.y), seconds = Math.max(0, Math.ceil(((state.darkBraziers?.[p.id] ?? 0) - serverNow) / 1000));
     brazier.lit = seconds > 0;
     view.setVisible(seen);
+    flame.setVisible(seen && brazier.lit);
     sign.setVisible(seen && !stairsOpen);
     if (!seen) continue;
-    const next = brazier.lit ? 'dark-brazier-lit' : 'dark-brazier-cold';
-    if (view.texture.key !== next) view.setTexture(next);
     sign.setMessage(brazier.lit ? '安全地帯　残り ' + seconds + ' 秒' : '火を灯すと周囲が安全地帯に');
    }
    const gateTile = floor.gate.x + 1;
@@ -438,9 +310,9 @@ export function mountDarkScenery(scene: DarkScene) {
     state.darkMidbossDown ? '制限時間内に西・東・北の封印を解く' : '黒廟の番人を倒し、三つの封印を解く');
    if (closed !== previousGate) {
     scene.tweens.killTweensOf(doors);
-    const scaleX = closed ? 1 : .16, alpha = Number(closed);
-    if (gateSeen && previousGate !== undefined) scene.tweens.add({targets: doors, scaleX, alpha, duration: 500, ease: 'Cubic.easeOut'});
-    else doors.setScale(scaleX, doors.scaleY).setAlpha(alpha);
+    const y = doorY - (closed ? 0 : 32), alpha = Number(closed);
+    if (gateSeen && previousGate !== undefined) scene.tweens.add({targets: doors, y, alpha, duration: 500, ease: 'Cubic.easeOut'});
+    else doors.setY(y).setAlpha(alpha);
     previousGate = closed;
    }
    const waiting = !!state.darkGateOpen && !state.stairs && !stairsOpen && (!phase || phase === 'waiting') && canSee(floor.bossPad.x, floor.bossPad.y);
@@ -467,21 +339,35 @@ export function mountDarkScenery(scene: DarkScene) {
      shadowWisp(airEffects, x, y, (now * .002 + p.x) % 1, color);
     }
    }
-   for (const {p, lit, view} of braziers) {
+   for (const {p, phase, view} of seals) {
+    if (phase === 'locked' || !at(p)) continue;
+    const gemY = view.y - view.displayHeight * .64, active = phase === 'active';
+    const color = active ? 0xe2adff : 0xffbf75;
+    const strength = .07 + (.5 + .5 * Math.sin(now * .004 + p.x)) * .07;
+    airEffects.fillStyle(color, strength).fillCircle(view.x, gemY, active ? 15 : 11);
+    shadowWisp(airEffects, view.x, gemY - 4, (now * .0013 + p.y / 9) % 1, color);
+   }
+   for (const {p, lit, view, flame} of braziers) {
     if (!lit || !at(p)) continue;
     const glow = .5 + Math.sin(now * .008 + p.x) * .5;
+    const frame = Math.floor(now / 125 + p.y) % 4;
+    if (Number(flame.frame.name) !== frame) flame.setFrame(frame);
     safetyMark(groundEffects, p.x, p.y, glow);
-    shadowWisp(airEffects, view.x, view.y - 52, (now * .0018 + p.y / 9) % 1, 0x8bf9ce);
+    shadowWisp(airEffects, view.x, flame.y - 15, (now * .0018 + p.y / 9) % 1, 0x8bf9ce);
    }
    for (const {prop, view} of lanterns) {
-    if (!view.visible || !camera.contains(view.x, view.y - 45)) continue;
-    shadowWisp(airEffects, view.x, view.y - 61, (now * .001 + prop.x / 8) % 1, 0xe7a371);
+    const lampY = view.y - view.displayHeight * .83;
+    if (!view.visible || !camera.contains(view.x, lampY)) continue;
+    const glow = .055 + (.5 + .5 * Math.sin(now * .007 + prop.x * .8)) * .055;
+    airEffects.fillStyle(0xffbb70, glow).fillCircle(view.x, lampY, 11);
+    shadowWisp(airEffects, view.x, lampY - 4, (now * .001 + prop.x / 8) % 1, 0xe7a371);
    }
   },
   destroy() {
    for (const {sign} of titleSigns) sign.destroy();
    for (const {view} of decor) view.destroy();
    for (const {view, sign} of [...seals, ...braziers]) {view.destroy(); sign.destroy();}
+   for (const {flame} of braziers) flame.destroy();
    scene.tweens.killTweensOf(doors);
    for (const object of [gateSign, padSign, doors, arch, pad, groundEffects, airEffects]) object.destroy();
   },

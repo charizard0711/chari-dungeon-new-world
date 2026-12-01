@@ -192,6 +192,8 @@ const SONGS: Record<BgmName, () => Song> = {
   magmaBoss: songFinal,
   stormExplore: songTitle,
   stormBoss: songFinal,
+  darkExplore: songTitle,
+  darkBoss: songFinal,
   halloweenMap: () => SONGS.floor01(),
   halloweenMidboss: () => SONGS.midboss(),
   halloweenBoss: () => SONGS.boss(),

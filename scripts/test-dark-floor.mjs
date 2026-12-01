@@ -108,7 +108,15 @@ try{
  const previousStorm=await query('select online_storm_state($1) v',[room]);
  const stormExit=storm.props.find(prop=>prop.id==='storm_exit');
  await place(0,stormExit.x,stormExit.y+1);
- const entered=await act(0,'interact',{id:stormExit.id});
+ const oldClient=await act(0,'interact',{id:stormExit.id});
+ assert.equal(oldClient.adventure.inside,false,'the old client still returns to town');
+ assert.equal(oldClient.adventure.floor,4);
+ assert.equal((await board()).own.maxFloor,4,'the old client does not discover content it cannot draw');
+ await atBoard(0);
+ await act(0,'room_board_resume',{floor:4});
+ await assert.rejects(act(0,'interact',{id:stormExit.id,nextFloor:5}),/近く/);
+ await place(0,stormExit.x,stormExit.y+1);
+ const entered=await act(0,'interact',{id:stormExit.id,nextFloor:5});
  assert.equal(entered.adventure.floor,5);
  assert.deepEqual([entered.adventure.x,entered.adventure.y],[layout.spawn.x,layout.spawn.y]);
  assert.equal(entered.adventure.exploration.tiles.length,Math.ceil(layout.width*layout.height/8)*2);

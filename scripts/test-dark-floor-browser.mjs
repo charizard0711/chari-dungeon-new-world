@@ -82,10 +82,18 @@ try {
       });
       await capture(desktop, 'eclipse-tell');
     }
-    await desktop.waitForFunction(() => {
+    const deadline = await desktop.evaluate(pattern =>
+      window.__game.scene.keys.OnlineTownScene.packet.adventure.snapshot.telegraphs
+        .find(warning => warning.pattern === pattern)?.resolvesAt, pattern);
+    assert.ok(deadline);
+    const effect = 'dark-painted-' + ['arc', 'cross', 'ray', 'shadow'][pattern];
+    await desktop.waitForFunction(({ deadline, effect }) => {
       const scene = window.__game.scene.keys.OnlineTownScene;
-      return scene.children.getByName('dark-combat-effects')?.commandBuffer.length > 100;
-    });
+      return Date.now() >= deadline && scene.children.list.some(
+        object => object.name === 'dark-painted-effect' && object.visible && object.texture.key === effect);
+    }, { deadline, effect });
+    assert.ok(await desktop.evaluate(() => window.__game.scene.keys.OnlineTownScene.children.list
+      .filter(object => object.name === 'dark-painted-effect').length) <= 24);
     await capture(desktop, 'attack-' + pattern);
     if (pattern === 3) {
       await desktop.waitForFunction(() => {
@@ -114,6 +122,11 @@ try {
     };
   });
   assert.equal(stats.missing, 0);
+  assert.ok(await desktop.evaluate(() => {
+    const { textures } = window.__game;
+    return ['dark-seal', 'dark-brazier', 'dark-safe-flame', 'dark-gate-arch', 'dark-throne']
+      .every(key => textures.exists(key));
+  }));
   assert.equal(stats.effects, 1);
   assert.ok(stats.chunks > 0 && stats.chunks <= 16, 'Unexpected terrain chunk count ' + stats.chunks);
   const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2, hasTouch: true });

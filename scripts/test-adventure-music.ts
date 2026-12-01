@@ -67,19 +67,24 @@ assert.equal(BGM_DEFS.stormExplore.path,'assets/audio/floor04-skybridge-suno-v1.
 assert.equal(BGM_DEFS.stormBoss.path,'assets/audio/floor04-volgar-suno-v1.mp3');
 assert.ok(FILE_BGM_NAMES.includes('stormExplore')&&FILE_BGM_NAMES.includes('stormBoss'));
 const dark={inside:true,status:'active',floor:5,...DARK_FLOOR.spawn,snapshot:{enemies:[],bossEncounter:{phase:'waiting',at:0}}} as unknown as AdventureState;
-assert.equal(adventureBgm(dark),'floor01');
+assert.equal(adventureBgm(dark),'darkExplore');
 Object.assign(dark,DARK_FLOOR.bossPad);
-assert.equal(adventureBgm(dark),'floor01');
+assert.equal(adventureBgm(dark),'darkExplore');
 dark.snapshot.bossEncounter!.phase='opening';
-assert.equal(adventureBgm(dark),'boss');
+assert.equal(adventureBgm(dark),'darkBoss');
 dark.snapshot.bossEncounter!.phase='battle';
-assert.equal(adventureBgm(dark),'boss');
+assert.equal(adventureBgm(dark),'darkBoss');
 Object.assign(dark,DARK_FLOOR.spawn);
-assert.equal(adventureBgm(dark),'floor01','a battle elsewhere does not change the floor theme');
+assert.equal(adventureBgm(dark),'darkExplore','a battle elsewhere does not change the floor theme');
 dark.snapshot.bossEncounter!.phase='cleared';
 Object.assign(dark,DARK_FLOOR.bossPad);
-assert.equal(adventureBgm(dark),'floor01');
-for(const name of ['boss','floor01','snowExplore','snowBoss','magmaExplore','magmaBoss','stormExplore','stormBoss'] as const){
+assert.equal(adventureBgm(dark),'darkExplore');
+dark.inside=false;
+assert.equal(adventureBgm(dark),'title','returning from floor five restores the title theme');
+assert.equal(BGM_DEFS.darkExplore.path,'assets/audio/floor05-mausoleum-suno-v1.mp3');
+assert.equal(BGM_DEFS.darkBoss.path,'assets/audio/floor05-dark-lord-suno-v1.mp3');
+assert.ok(FILE_BGM_NAMES.includes('darkExplore')&&FILE_BGM_NAMES.includes('darkBoss'));
+for(const name of ['boss','floor01','snowExplore','snowBoss','magmaExplore','magmaBoss','stormExplore','stormBoss','darkExplore','darkBoss'] as const){
  const asset=fs.readFileSync('public/'+BGM_DEFS[name].path);
  assert.ok(asset.length>1_000_000,`${name} selected audio is packaged`);
  assert.ok(asset.subarray(0,3).toString()==='ID3'||asset[0]===0xff,`${name} MP3 header`);

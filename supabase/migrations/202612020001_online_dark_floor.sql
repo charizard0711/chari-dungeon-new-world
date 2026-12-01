@@ -674,6 +674,19 @@ language sql stable set search_path=public,pg_temp as $$
   where p->>'id'='entry_crystal' and abs(px-(p->>'x')::int)+abs(py-(p->>'y')::int)<=2)
 $$;
 
+-- The new client explicitly opts in. The original action still returns to town.
+create function public.online_dark_advance_from_storm(m online_adventure_members) returns void
+language plpgsql set search_path=public,pg_temp as $$
+begin
+ if m.floor is distinct from 4 then raise exception '第4層の階段の近くで操作してください。';end if;
+ perform online_storm_interact(m,'storm_exit');
+ update online_adventure_rooms r set snapshot=jsonb_set(r.snapshot,'{discovered}',
+   coalesce(r.snapshot->'discovered','[]')||'["depth5"]'::jsonb)
+ where r.id=m.room_id and not coalesce(r.snapshot->'discovered'?'depth5',false);
+ perform online_dark_enter(m.id);
+ update online_presence set location='dungeon',seen_at=clock_timestamp() where character_id=m.character_id;
+end$$;
+
 -- Extend the existing authenticated operations and room-scoped checkpoints.
 create or replace function public.online_board_room_floor(s jsonb) returns int
 language sql immutable as $$
@@ -687,7 +700,7 @@ begin
  for proc in select oid::regprocedure from pg_proc where pronamespace='public'::regnamespace
   and proname in ('online_dungeon_walk','online_combat_pulse','online_motion_state','online_frame_blocked',
    'online_adventure_blocked','online_floor_kill','online_world_adventures','online_world_pre_worn_gear',
-   'online_world_v7','online_storm_interact','online_board_listing','online_adventure_board')
+   'online_world_v7','online_board_listing','online_adventure_board')
  loop
   d:=replace(pg_get_functiondef(proc),chr(13),'');original:=d;
   case (select proname::text from pg_proc where oid=proc::oid)
@@ -754,14 +767,6 @@ begin
    elsif m.floor=5 then
     select (value->>'x')::int,(value->>'y')::int into cx,cy
     from jsonb_array_elements(online_dark_plan()->'props') where value->>'id'='entry_crystal';$new$);
-   when 'online_storm_interact' then
-    hook:=$old$update online_presence set location='town',seen_at=clock_timestamp() where character_id=m.character_id;$old$;
-    d:=replace(d,hook,$new$
-  update online_adventure_rooms r set snapshot=jsonb_set(r.snapshot,'{discovered}',
-    coalesce(r.snapshot->'discovered','[]')||'["depth5"]'::jsonb)
-  where r.id=m.room_id and not coalesce(r.snapshot->'discovered'?'depth5',false);
-  perform online_dark_enter(m.id);
-  update online_presence set seen_at=clock_timestamp() where character_id=m.character_id;$new$);
    when 'online_board_listing' then
     hook:='if r.recruit_floor=4 then';
     d:=replace(d,hook,$new$if r.recruit_floor=5 then
@@ -783,6 +788,13 @@ begin
   $new$(target_floor in (3,4,5) or p.location='dungeon' and m.floor in (2,3,4,5))$new$);
  hook:='or m.floor=4 and not online_storm_at_entrance(m.x,m.y))';
  d:=replace(d,hook,'or m.floor=4 and not online_storm_at_entrance(m.x,m.y) or m.floor=5 and not online_dark_at_entrance(m.x,m.y))');
+ hook:=$old$perform online_storm_interact(m,case when action='room_stairs' then 'storm_exit' else payload->>'id' end);$old$;
+ if position(hook in d)=0 then raise exception 'Dark floor continuation hook missing';end if;
+ d:=replace(d,hook,$new$if payload->'nextFloor'='5'::jsonb and (action='room_stairs' or payload->>'id'='storm_exit') then
+      perform online_dark_advance_from_storm(m);
+     else
+      $new$||hook||$new$
+     end if;$new$);
  hook:='if target_floor=4 then';
  d:=replace(d,hook,$new$
    if p.location='dungeon' and m.floor=5 then

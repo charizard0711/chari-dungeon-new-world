@@ -1,7 +1,10 @@
 import type Phaser from 'phaser';
 import { Audio } from '../../audio/manager';
+import type { SeName } from '../../audio/config';
+import { REFRESHED_EFFECT_ART } from '../../effectRefresh';
+import optimizedPaths from '../../optimizedAssetPaths.json';
 import { actionSoundVolume } from '../actionAudio';
-import { DARK_FLOOR, inDarkArena } from './darkLayout';
+import { DARK_BRAZIER_RADIUS, DARK_FLOOR, inDarkArena } from './darkLayout';
 import type { AdventureEnemy, AdventureSnapshot } from './types';
 
 const TILE = 48;
@@ -15,6 +18,16 @@ const DARK_ART = 'assets/online/dark-enemies-v1/';
 const PURPLE = 0xb87cff;
 const LILAC = 0xf5d7ff;
 const INK = 0x1a0929;
+const EFFECTS = {
+  arc: REFRESHED_EFFECT_ART.fx_crescent,
+  cross: REFRESHED_EFFECT_ART.fx_skill_cross_v3,
+  ray: REFRESHED_EFFECT_ART.fx_beam,
+  seal: REFRESHED_EFFECT_ART.fx_magic,
+  flare: REFRESHED_EFFECT_ART.fx_impact,
+  shadow: 'assets/adventure-v1/fx_shadow.png',
+};
+const STRIKE_MS = 780;
+const MAX_STAMPS = 24;
 
 type Point = { x: number; y: number };
 type Warning = AdventureSnapshot['telegraphs'][number];
@@ -29,17 +42,26 @@ type Unit = {
   swingAt: number;
   hitUntil: number;
 };
-type Strike = { warning: Warning; at: number; origin: Point; tiles: Point[] };
+type DarkWarning = Warning & { resolved?: true };
+type Strike = { warning: DarkWarning; at: number; origin: Point; tiles: Point[] };
+type Effect = keyof typeof EFFECTS;
 
 const textureKey = (sprite: string) => 'dark-enemy-' + sprite;
+const effectKey = (sprite: Effect) => 'dark-painted-' + sprite;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const center = (tile: Point): Point => ({ x: (tile.x + .5) * TILE, y: (tile.y + .5) * TILE });
+const distance = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 export function preloadDarkCombat(scene: Phaser.Scene) {
   for (const sprite of SPRITES) {
     if (!scene.textures.exists(textureKey(sprite))) {
       scene.load.image(textureKey(sprite), DARK_ART + sprite + '.webp');
     }
+  }
+  const compact = optimizedPaths as Record<string, string>;
+  for (const effect of Object.keys(EFFECTS) as Effect[]) {
+    const key = effectKey(effect), path = EFFECTS[effect];
+    if (!scene.textures.exists(key)) scene.load.image(key, compact[path] ?? path);
   }
 }
 
@@ -51,13 +73,13 @@ export function darkEnemyTexture(enemy: Pick<AdventureEnemy, 'key' | 'id' | 'eli
   return textureKey('wraith');
 }
 
-export function updateDarkEnemy(unit: Unit, enemy: AdventureEnemy, warning: Warning | undefined, time: number) {
+export function updateDarkEnemy(unit: Unit, enemy: AdventureEnemy, warning: DarkWarning | undefined, time: number) {
   const boss = enemy.id === BOSS;
   const facing = warning?.dir ?? unit.dir;
   const side = facing === 'left' || facing === 'right';
   const swingAge = time - unit.swingAt;
-  const attacking = swingAge >= 0 && swingAge < 380;
-  const windup = !!warning && !attacking;
+  const attacking = (!warning || warning.resolved) && swingAge >= 0 && swingAge < 380;
+  const windup = !!warning && !warning.resolved;
   const stride = unit.moving ? (time - unit.strideAt) / Math.max(90, unit.stepDuration) : time / 1450;
   const sway = Math.sin(stride * Math.PI * 2);
   const leap = attacking ? Math.sin(Math.PI * swingAge / 380) : 0;
@@ -66,7 +88,7 @@ export function updateDarkEnemy(unit: Unit, enemy: AdventureEnemy, warning: Warn
     const pose = attacking ? 'swing' : windup ? 'raise' : facing === 'up' ? 'back' : side ? 'side' : 'front';
     key = textureKey(pose);
   }
-  const height = unit.size * (1 + leap * .035);
+  const height = unit.size * (1 + leap * .045 + (windup && boss ? sway * .025 : 0));
   if (unit.body.texture.key !== key) unit.body.setTexture(key);
   unit.body.setFlipX(facing === 'left').setOrigin(.5, boss ? .95 : .9);
   unit.body.setDisplaySize(height * unit.body.width / unit.body.height, height);
@@ -74,7 +96,7 @@ export function updateDarkEnemy(unit: Unit, enemy: AdventureEnemy, warning: Warn
   const bob = enemy.key === 'dark_wraith' ? 5 + 3 * sway : unit.moving ? Math.abs(sway) * 3 : sway * .7;
   unit.body.setPosition((facing === 'left' ? -1 : 1) * (side ? leap * 8 : 0), -bob);
   unit.body.setAngle(unit.moving ? sway * 2.2 : boss ? 0 : sway * .7);
-  if (windup && boss) unit.body.setTint(warning.kind === 'eclipse' ? 0xdebcff : 0xebd0ff);
+  if (windup && boss) unit.body.setTint(warning.kind === 'eclipse' ? 0xc9a5ff : 0xebd0ff);
   else unit.body.clearTint();
 }
 
@@ -83,13 +105,16 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
   const figure = scene.add.image(0, 0, textureKey('front')).setDepth(104).setOrigin(.5, .95)
     .setVisible(false).setName('dark-lord-ceremony');
   const strikes: Strike[] = [];
+  const stamps: Phaser.GameObjects.Image[] = [];
+  let stampCount = 0;
   let encounterStamp: number | undefined;
   let inOpening = false;
   let defeatAt: number | undefined;
   let arrivalPlayed = false;
+  let ascentPlayed = false;
   let lastAudioAt = -Infinity;
 
-  function sound(key: 'warp' | 'seal' | 'weaponGreatsword') {
+  function sound(key: SeName) {
     if (actionSoundVolume(scene) <= 0 || scene.time.now - lastAudioAt < 200) return;
     lastAudioAt = scene.time.now;
     void Audio.playSe(key);
@@ -99,7 +124,9 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     const camera = scene.cameras.main;
     const inside = inDarkArena(scene.player.x, scene.player.y);
     const opening = inside && snapshot.bossEncounter?.phase === 'opening';
-    const boss = inside ? snapshot.enemies.find(enemy => enemy.id === BOSS && enemy.hp > 0) : undefined;
+    const showingDefeat = snapshot.bossEncounter?.phase === 'cleared' &&
+      (encounterStamp !== snapshot.bossEncounter.at || defeatAt !== undefined && scene.time.now - defeatAt < DEFEAT_MS);
+    const boss = inside ? snapshot.enemies.find(enemy => enemy.id === BOSS && (enemy.hp > 0 || showingDefeat)) : undefined;
     const distance = opening ? (scene.player.y - DARK_FLOOR.boss.y + 2.5) * TILE :
       boss ? Math.max(0, (scene.player.y - boss.y + 2) * TILE) : 0;
     const targetZoom = opening ? Math.min(.83, camera.height / Math.max(550, distance + 90)) :
@@ -115,75 +142,152 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
 
   function area(warning: Warning, caster?: Point) {
     const eclipse = warning.kind === 'eclipse';
-    const tiles = warning.tiles.filter(tile => Math.abs(tile.x - scene.player.x) + Math.abs(tile.y - scene.player.y) <= 17)
-      .slice(0, 20);
+    if (eclipse && !inDarkArena(scene.player.x, scene.player.y)) return;
+    const tiles = warning.tiles.filter(tile => distance(tile, scene.player) <= 17)
+      .sort((a, b) => distance(a, scene.player) - distance(b, scene.player)).slice(0, 9);
     if (!eclipse && tiles.length === 0) return;
     const origin = warning.originX !== undefined && warning.originY !== undefined ?
       { x: warning.originX, y: warning.originY } : caster ?? tiles[0] ?? DARK_FLOOR.boss;
     if (strikes.length >= 3) strikes.shift();
-    strikes.push({ warning, origin, tiles, at: scene.time.now });
-    sound(eclipse ? 'warp' : 'weaponGreatsword');
-  }
-
-  function pulse(x: number, y: number, size: number, strength: number, tint = PURPLE) {
-    if (strength <= 0) return;
-    graphics.fillStyle(INK, strength * .55).fillEllipse(x, y, size * 1.14, size * .48);
-    graphics.lineStyle(5, tint, strength * .26).strokeEllipse(x, y, size, size * .39);
-    graphics.lineStyle(1.6, tint, strength * .83).strokeEllipse(x, y, size, size * .39);
-  }
-
-  function slash(x: number, y: number, angle: number, age: number, power: number) {
-    graphics.save().translateCanvas(x, y).rotateCanvas(angle);
-    const stretch = .72 + .38 * clamp(age / 250);
-    graphics.scaleCanvas(stretch, stretch);
-    for (const [width, color, alpha] of [[18, 0x54168c, .68], [9, PURPLE, .87], [2.5, LILAC, 1]]) {
-      graphics.lineStyle(width, color, alpha * power).beginPath();
-      graphics.arc(0, -12, 82, .23, Math.PI - .18).strokePath();
+    strikes.push({ warning: { ...warning, resolved: true }, origin, tiles, at: scene.time.now });
+    if (warning.source === BOSS) {
+      sound(eclipse ? 'warp' : warning.pattern === 2 ? 'dynamite' : warning.pattern === 1 ? 'skillGreatsword' : 'weaponGreatsword');
     }
-    graphics.restore();
+  }
+
+  function stamp(effect: Effect, p: Point, width: number, height: number, alpha: number, rotation = 0,
+    tint = LILAC, depth = 103.5) {
+    const key = effectKey(effect);
+    if (alpha <= .015 || stampCount >= MAX_STAMPS || !scene.textures.exists(key)) return;
+    let image = stamps[stampCount++];
+    if (!image) {
+      image = scene.add.image(0, 0, key).setName('dark-painted-effect');
+      stamps.push(image);
+    }
+    if (image.texture.key !== key) image.setTexture(key);
+    if (image.depth !== depth) image.setDepth(depth);
+    image.setPosition(p.x, p.y).setDisplaySize(width, height)
+      .setTint(tint).setRotation(rotation).setAlpha(clamp(alpha)).setVisible(true);
+  }
+
+  function rune(p: Point, radius: number, alpha: number, tint = LILAC) {
+    if (alpha <= .015) return;
+    graphics.fillStyle(INK, alpha * .33).fillEllipse(p.x, p.y, radius, radius * .36);
+    stamp('seal', p, radius, radius * .67, alpha, 0, tint);
+  }
+
+  function sparks(p: Point, phase: number, spread: number, alpha: number, count = 8) {
+    if (alpha <= .015) return;
+    for (let index = 0; index < count; index++) {
+      const angle = index * 2.39996;
+      const reach = spread * (.35 + (index % 5) * .15);
+      const x = p.x + Math.cos(angle) * reach * phase;
+      const y = p.y + Math.sin(angle) * reach * phase * .36 - 40 * phase;
+      graphics.lineStyle(index % 3 === 0 ? 2 : 1.25, index % 3 === 0 ? LILAC : PURPLE, alpha)
+        .lineBetween(x, y, x + Math.cos(angle) * 8 * phase, y - 3 - 9 * phase);
+    }
+  }
+
+  function windup(snapshot: AdventureSnapshot, now: number, canSee: Visible) {
+    const warning = snapshot.telegraphs.find(entry => entry.source === BOSS && (entry.resolvesAt ?? 0) > now);
+    if (!warning || warning.castAt === undefined || warning.resolvesAt === undefined) return;
+    const enemy = snapshot.enemies.find(entry => entry.id === BOSS && entry.hp > 0);
+    if (!enemy) return;
+    const charge = clamp((now - warning.castAt) / Math.max(1, warning.resolvesAt - warning.castAt));
+    const p = center(enemy);
+    const eclipse = warning.kind === 'eclipse';
+    if (!eclipse && !canSee(enemy.x, enemy.y)) return;
+    if (eclipse) {
+      const camera = scene.cameras.main.worldView;
+      const center = {
+        x: Math.max(camera.left + 64, Math.min(p.x, camera.right - 64)),
+        y: Math.max(camera.top + 68, Math.min(p.y - 47, camera.bottom - 68))
+      };
+      const size = 154 - charge * 56;
+      stamp('shadow', center, size, size, .17 + charge * .24, -charge * .34, 0xb797dc, 1001.2);
+      stamp('flare', center, 56 + charge * 37, 56 + charge * 37, charge * .31, charge * .6, 0xdfaaff, 1001.2);
+      return;
+    }
+    rune({ x: p.x, y: p.y + 18 }, 84 + charge * 63, .22 + charge * .55, 0xd390f3);
+    const hand = { x: p.x + (warning.dir === 'left' ? -27 : 20), y: p.y - 66 };
+    stamp('flare', hand, 41 + charge * 62, 41 + charge * 62, .2 + charge * .65, charge * 2, 0xf4b6ff);
+    sparks(hand, 1 - charge * .8, 70, charge * .6, 5);
   }
 
   function renderStrike({ warning, origin, tiles }: Strike, age: number, canSee: Visible) {
-    const t = clamp(age / 730), power = 1 - t;
+    const t = age / STRIKE_MS, power = 1 - t;
     const p = center(origin);
     if (warning.kind === 'eclipse') {
       const camera = scene.cameras.main.worldView;
-      const x = Math.min(camera.right - 80, Math.max(camera.left + 80, p.x));
-      const y = Math.min(camera.bottom - 80, Math.max(camera.top + 64, p.y));
-      const radius = 48 + 188 * t;
-      graphics.fillStyle(INK, power * .29).fillCircle(x, y - 26, radius);
-      graphics.lineStyle(12, 0x6a238c, power * .38).strokeCircle(x, y - 26, radius);
-      graphics.lineStyle(2.2, LILAC, power).strokeCircle(x, y - 26, radius);
-      for (let i = 0; i < 14; i++) {
-        const angle = i * Math.PI / 7 + t * .18;
-        const edgeX = x + Math.cos(angle) * radius, edgeY = y - 26 + Math.sin(angle) * radius;
-        graphics.lineStyle(2.5, PURPLE, power * .65)
-          .lineBetween(edgeX, edgeY, x + Math.cos(angle) * (radius + 21), y - 26 + Math.sin(angle) * (radius + 21));
-      }
+      const lens = {
+        x: Math.max(camera.left + 85, Math.min(p.x, camera.right - 85)),
+        y: Math.max(camera.top + 86, Math.min(p.y - 40, camera.bottom - 86))
+      };
+      const radius = 35 + 151 * t;
+      graphics.fillStyle(0x0b0415, power * .38).fillCircle(lens.x, lens.y, radius);
+      graphics.lineStyle(2.4, LILAC, power * .65).strokeCircle(lens.x, lens.y, radius);
+      stamp('shadow', lens, radius * 2.62, radius * 2.62, power * .88, -.42 * t, 0xc49ef2);
+      stamp('flare', lens, 85 + 155 * t, 85 + 155 * t, power * .72, .28 * t, 0xf1cfff);
+      sparks(lens, t, 320, power * .84, 11);
       for (const brazier of DARK_FLOOR.braziers) {
-        if (!canSee(brazier.x, brazier.y) || !warning.safeTiles?.some(tile => tile.x === brazier.x && tile.y === brazier.y)) continue;
+        if (!canSee(brazier.x, brazier.y) ||
+          !warning.safeTiles?.some(tile => distance(tile, brazier) <= DARK_BRAZIER_RADIUS)) continue;
         const safe = center(brazier);
-        pulse(safe.x, safe.y, 60 + 65 * t, power, 0xffc171);
+        rune(safe, 86 + 63 * t, power * .85, 0xffd59a);
       }
       return;
     }
-    const shown = tiles.filter(tile => canSee(tile.x, tile.y));
-    if (!shown.length) return;
-    if (warning.pattern === 0 && canSee(origin.x, origin.y)) {
-      const angles = { down: 0, right: -Math.PI / 2, up: Math.PI, left: Math.PI / 2 };
-      slash(p.x, p.y - 10, angles[warning.dir ?? 'down'], age, power);
+
+    if (!tiles.some(tile => canSee(tile.x, tile.y))) return;
+    if (warning.source !== BOSS) {
+      const tile = tiles.find(tile => canSee(tile.x, tile.y));
+      if (tile) stamp('flare', center(tile), 49 + t * 25, 49 + t * 25, power * .67, 0, 0xe7b5ff);
+      return;
     }
-    for (const [index, tile] of shown.entries()) {
-      const { x, y } = center(tile);
-      pulse(x, y + 6, 22 + t * 31, power * .75);
-      if (warning.pattern === 0 || index % 2 !== 0) continue;
-      const lean = index % 4 === 0 ? 1 : -1;
-      const height = warning.pattern === 2 ? 72 : 41;
-      graphics.fillStyle(0x56277b, power * .72)
-        .fillTriangle(x - 11, y + 12, x + 11, y + 10, x + lean * 11, y - height * power);
-      graphics.lineStyle(1.8, LILAC, power * .95)
-        .lineBetween(x - lean * 4, y + 9, x + lean * 11, y - height * power);
+
+    if (warning.pattern === 0) {
+      const angle = { down: Math.PI / 2, right: 0, up: -Math.PI / 2, left: Math.PI }[warning.dir ?? 'down'];
+      if (canSee(origin.x, origin.y)) {
+        const reach = 18 + t * 136;
+        const arc = { x: p.x + Math.cos(angle) * reach, y: p.y - 18 + Math.sin(angle) * reach };
+        stamp('arc', arc, 162 + 118 * t, 125 + 86 * t, power * .37, angle - .18, 0x7543bb);
+        stamp('arc', arc, 151 + 96 * t, 108 + 85 * t, power, angle + .15, 0xebbeff);
+        sparks(arc, t, 125, power * .76);
+      }
+      for (const tile of tiles) {
+        if (!canSee(tile.x, tile.y)) continue;
+        stamp('flare', center(tile), 52 + 28 * t, 57 + 20 * t, power * .66, angle, 0xd5a2ff);
+      }
+      return;
     }
+
+    if (warning.pattern === 1) {
+      if (canSee(origin.x, origin.y)) {
+        const strike = { x: p.x, y: p.y - 6 };
+        stamp('cross', strike, 134 + 136 * t, 134 + 136 * t, power, Math.PI / 4, 0xfac4ff);
+        rune({ x: p.x, y: p.y + 11 }, 97 + 70 * t, power * .63, 0xe8a0ff);
+        sparks(strike, t, 132, power * .71);
+      }
+      for (const tile of tiles) {
+        if (!canSee(tile.x, tile.y)) continue;
+        stamp('ray', center(tile), 63 + 29 * t, 56 + 20 * t, power * .88,
+          tile.x === origin.x ? Math.PI / 2 : 0, 0xf0b6ff);
+      }
+      return;
+    }
+
+    const focus = tiles[0];
+    for (const tile of tiles) {
+      if (!canSee(tile.x, tile.y)) continue;
+      const eruption = clamp((age - distance(tile, focus) * 45) / 625);
+      const rise = Math.sin(eruption * Math.PI);
+      const point = center(tile);
+      rune(point, 53 + eruption * 35, power * .79, 0xcfa6ff);
+      if (rise <= .02) continue;
+      stamp('ray', { x: point.x, y: point.y - rise * 55 }, 45 + rise * 132, 110,
+        rise * power, -Math.PI / 2, 0xbc79ff);
+    }
+    if (canSee(focus.x, focus.y)) sparks(center(focus), t, 95, power * .71, 9);
   }
 
   function show(sprite: typeof MOTION[number], x: number, y: number, size: number, alpha: number) {
@@ -196,10 +300,12 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
   function update(snapshot: AdventureSnapshot, now: number, canSee: Visible) {
     graphics.clear();
     figure.setVisible(false);
+    stampCount = 0;
     const encounter = snapshot.bossEncounter;
     if (encounterStamp !== encounter?.at) {
       encounterStamp = encounter?.at;
       arrivalPlayed = false;
+      ascentPlayed = false;
       defeatAt = undefined;
     }
     const inside = inDarkArena(scene.player.x, scene.player.y);
@@ -207,50 +313,63 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     if (opening) {
       if (!inOpening) strikes.length = 0;
       const t = clamp((now - encounter.at) / OPENING_MS);
-      const emerge = 1 - (1 - clamp((t - .05) / .65)) ** 2;
-      const p = center(DARK_FLOOR.boss), y = p.y + 13 - 81 * (1 - emerge);
-      const glow = Math.sin(Math.PI * clamp(t * 1.03));
-      pulse(p.x, y + 6, 43 + emerge * 144, glow);
-      const height = 82 + emerge * (BOSS_HEIGHT - 82);
-      const gait = t < .64 ? Math.abs(Math.sin(emerge * Math.PI * 5)) * 4 : 0;
-      show(t > .65 && t < .87 ? 'raise' : 'front', p.x, y - gait, height, clamp(t * 4.5));
-      for (let index = 0; index < 12; index++) {
-        const f = (index * .146 + t * 1.4) % 1;
-        graphics.fillStyle(index % 3 === 0 ? LILAC : PURPLE, Math.sin(f * Math.PI) * glow * .79)
-          .fillCircle(p.x + Math.sin(index * 2.7) * (23 + f * 54), y - f * 95, index % 3 + 1);
+      const step = clamp((t - .18) / .52);
+      const emerge = step * step * (3 - 2 * step);
+      const p = center(DARK_FLOOR.boss), feet = p.y + TILE * .45;
+      const glow = clamp(t * 5) * (1 - clamp((t - .78) / .22));
+      rune({ x: p.x, y: feet + 4 }, 84 + 124 * emerge, glow * .81, 0xda9bff);
+      stamp('shadow', { x: p.x, y: feet - 62 }, 128 + 86 * emerge, 140 + 85 * emerge,
+        glow * .77, .25 - t * .5, 0xa177d9);
+      if (t > .14) {
+        const gait = Math.abs(Math.sin(step * Math.PI * 4)) * 5 * (1 - step * .3);
+        const y = feet - 77 * (1 - emerge) - gait;
+        show(t > .71 && t < .96 ? 'raise' : 'front', p.x, y, 93 + emerge * (BOSS_HEIGHT - 93), clamp((t - .14) * 5));
       }
-      if (!arrivalPlayed && t > .68) {
+      const flicker = clamp((t - .64) / .08) * (1 - clamp((t - .79) / .21));
+      stamp('flare', { x: p.x + 24, y: feet - 110 }, 102 + 84 * flicker, 109 + 73 * flicker,
+        flicker * .76, t * .42, 0xf5cbff);
+      sparks({ x: p.x, y: feet - 44 }, (t * 1.6) % 1, 135, glow * .58, 10);
+      if (!arrivalPlayed && t > .72) {
         sound('seal');
         arrivalPlayed = true;
       }
     }
     inOpening = opening;
+    if (inside && encounter?.phase === 'battle') windup(snapshot, now, canSee);
     const boss = inside && encounter?.phase === 'cleared' ?
       snapshot.enemies.find(enemy => enemy.id === BOSS && enemy.hp === 0) : undefined;
     let disappearing = false;
     if (boss && encounter && (defeatAt !== undefined || now - encounter.at < 3100)) {
       if (defeatAt === undefined && scene.time.now >= (scene.combatImpactUntil ?? 0)) {
         defeatAt = scene.time.now;
-        sound('warp');
+        sound('hurtHeavy');
       }
       const age = defeatAt === undefined ? 0 : scene.time.now - defeatAt;
       disappearing = age < DEFEAT_MS;
       if (disappearing && defeatAt !== undefined) {
-        const p = center(boss), lift = clamp((age - 620) / (DEFEAT_MS - 620));
-        show('kneel', p.x, p.y + 13 - lift * 35, BOSS_HEIGHT, 1 - lift ** 1.5);
-        pulse(p.x, p.y + 14, 62 + 125 * lift, Math.sin(lift * Math.PI));
-        for (let i = 0; i < 15; i++) {
-          const drift = (lift + i * .13) % 1;
-          graphics.fillStyle(i % 2 ? LILAC : PURPLE, Math.sin(drift * Math.PI) * lift)
-            .fillCircle(p.x + Math.sin(i * 2.7) * (16 + 22 * drift), p.y - drift * 134, 1.5 + i % 3);
+        const p = center(boss), feet = p.y + TILE * .45;
+        const lift = clamp((age - 610) / (DEFEAT_MS - 610));
+        const rise = lift * lift;
+        const release = Math.sin(lift * Math.PI);
+        show('kneel', p.x, feet - 54 * rise, BOSS_HEIGHT * (1 - .11 * lift), 1 - clamp((lift - .13) / .87));
+        rune({ x: p.x, y: feet }, 93 + 129 * lift, release * .81, 0xd0a7ff);
+        stamp('shadow', { x: p.x, y: feet - 63 - 56 * rise }, 135 + 112 * lift, 140 + 95 * lift,
+          release * .76, lift * .58, 0xbb8be8);
+        stamp('flare', { x: p.x, y: feet - 82 - 52 * lift }, 105 + 102 * lift, 136 + 157 * lift,
+          release * .8, lift * .3, 0xf5ddff);
+        sparks({ x: p.x, y: feet - 29 - 56 * lift }, lift, 133, release * .84, 14);
+        if (!ascentPlayed && lift > .13) {
+          ascentPlayed = true;
+          sound('warp');
         }
       }
     }
     for (let index = strikes.length - 1; index >= 0; index--) {
       const strike = strikes[index], age = scene.time.now - strike.at;
-      if (age >= 730) strikes.splice(index, 1);
+      if (age >= STRIKE_MS) strikes.splice(index, 1);
       else renderStrike(strike, age, canSee);
     }
+    for (let index = stampCount; index < stamps.length; index++) stamps[index].setVisible(false);
     return disappearing;
   }
 
@@ -262,6 +381,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     destroy() {
       graphics.destroy();
       figure.destroy();
+      for (const image of stamps) image.destroy();
       strikes.length = 0;
     },
   };

@@ -12,6 +12,7 @@ const floorAudioKeys: ReadonlySet<string> = new Set([
   BGM_DEFS.snowExplore.key, BGM_DEFS.snowBoss.key,
   BGM_DEFS.magmaExplore.key, BGM_DEFS.magmaBoss.key,
   BGM_DEFS.stormExplore.key, BGM_DEFS.stormBoss.key,
+  BGM_DEFS.darkExplore.key, BGM_DEFS.darkBoss.key,
 ]);
 
 class AudioManagerImpl {

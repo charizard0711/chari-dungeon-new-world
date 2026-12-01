@@ -611,7 +611,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(this.requestBusy||this.hud?.overlayMode!=='none')return;
    const prop=this.adventureProps.find(p=>p.id===id);
    this.stopClickPath();
-   void this.action('interact',{id}).then(()=>{
+   void this.action('interact',id==='storm_exit'?{id,nextFloor:5}:{id}).then(()=>{
     const current=this.packet.adventure?.snapshot;
     if(id==='entry_crystal')this.hud?.townUI?.openBoard();
     else if(id==='snow_hearth'||id==='magma_hearth'){
