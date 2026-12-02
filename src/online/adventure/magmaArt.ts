@@ -2,17 +2,22 @@ import type Phaser from 'phaser';
 import {mountDungeonSign} from './dungeonSign';
 import {MAGMA_FLOOR as F,magmaGateClosed,magmaTile,magmaWallSurface,type MagmaSnapshot} from './magmaLayout';
 import {streamTerrain,TERRAIN_CHUNK} from './terrainChunks';
+import {mountMagmaFlame,preloadMagmaFlame} from './magmaFlame';
+import {paintMagmaEmbers} from './magmaEmbers';
 
 const TILE=48;
 const PATH='assets/online/magma-floor-v1/';
 const REFINED='assets/online/magma-floor-v2/';
 const objects={
- magma_crystal:'crystal',magma_vent:'vent',magma_statue:'statue',magma_hearth:'hearth',
+ magma_crystal:'crystal',magma_vent:'vent',magma_statue:'statue',
  'magma-valve':'valve','magma-gate-arch':'arch','magma-gate-bars':'bars','magma-start-pad':'pad',
- 'magma-lick':'lick','magma-current':'current',
 };
 
 export function preloadMagmaArt(scene:Phaser.Scene){
+ preloadMagmaFlame(scene);
+ if(!scene.textures.exists('magma_hearth'))scene.load.image('magma_hearth','assets/online/magma-floor-v3/hearth-shell.webp');
+ if(!scene.textures.exists('magma-lava-motion'))scene.load.spritesheet('magma-lava-motion','assets/online/magma-floor-v3/lava-motion.webp',
+  {frameWidth:192,frameHeight:192});
  if(!scene.textures.exists('magma_wall'))scene.load.image('magma_wall',PATH+'wall.webp');
  for(const [key,name] of Object.entries(objects)){
   if(!scene.textures.exists(key))scene.load.image(key,REFINED+name+'.webp');
@@ -105,43 +110,62 @@ function prepareClickTarget(scene:Phaser.Scene){
 }
 
 function mountLavaCurrent(scene:Phaser.Scene){
- const camera=scene.cameras.main,zoom=Math.min(.68,camera.height/640);
- const period=scene.textures.getFrame('magma-current').width;
- const margin=TILE*2+period;
- const width=Math.ceil(camera.width/zoom)+margin,height=Math.ceil(camera.height/zoom)+margin;
+ const camera=scene.cameras.main;
+ const key='magma-lava-motion';
+ const blockTiles=12,blockSize=blockTiles*TILE,blockColumns=Math.ceil(F.width/blockTiles);
  const shape=scene.add.graphics().setVisible(false);
- const lava=scene.add.tileSprite(0,0,width,height,'magma-current').setOrigin(0).setAlpha(.38)
-  .setDepth(-4.8).setName('magma-lava-current');
+ const lava=scene.add.container(0,0).setDepth(-4.8).setVisible(false).setName('magma-lava-current');
  lava.setMask(shape.createGeometryMask());
- let bounds='',hasLava=false;
+ const pool:Phaser.GameObjects.Image[]=[];
+ let bounds='',count=0,previousFrame=-1;
+ function collectVisibleBlocks(left:number,right:number,top:number,bottom:number){
+  const used=new Set<number>();
+  shape.clear().fillStyle(0xffffff);
+  for(let y=top;y<bottom;y++){
+   let x=left;
+   while(x<right){
+    if(magmaTile(x,y)!=='M'){x++;continue;}
+    const edge=x++;
+    while(x<right&&magmaTile(x,y)==='M')x++;
+    const near=magmaTile(edge-1,y)==='M'?0:3,far=magmaTile(x,y)==='M'?0:3;
+    shape.fillRect(edge*TILE+near,y*TILE+1,(x-edge)*TILE-near-far,TILE-2);
+    const row=Math.floor(y/blockTiles)*blockColumns;
+    for(let bx=Math.floor(edge/blockTiles);bx<=Math.floor((x-1)/blockTiles);bx++)used.add(row+bx);
+   }
+  }
+  count=0;
+  for(const block of used){
+   const x=block%blockColumns,y=Math.floor(block/blockColumns);
+   let image=pool[count];
+   if(!image){
+    image=scene.make.image({key,frame:0,add:false}).setDisplaySize(blockSize,blockSize);
+    lava.add(image);
+    pool.push(image);
+   }
+   image.setPosition((x+.5)*blockSize,(y+.5)*blockSize).setFlip(x%2!==0,y%2!==0).setVisible(true);
+   count++;
+  }
+  for(let i=count;i<pool.length;i++)pool[i].setVisible(false);
+  lava.setVisible(count>0);
+  previousFrame=-1;
+ }
  return {
   update(clock:number){
+   if(!scene.textures.exists(key))return;
    const view=camera.worldView;
    const left=Math.max(0,Math.floor(view.x/TILE)-1),right=Math.min(F.width,Math.ceil(view.right/TILE)+1);
    const top=Math.max(0,Math.floor(view.y/TILE)-1),bottom=Math.min(F.height,Math.ceil(view.bottom/TILE)+1);
    const signature=left+','+right+','+top+','+bottom;
    if(signature!==bounds){
-    bounds=signature;hasLava=false;
-    shape.clear().fillStyle(0xffffff);
-    for(let y=top;y<bottom;y++){
-     let x=left;
-     while(x<right){
-      if(magmaTile(x,y)!=='M'){x++;continue;}
-      const edge=x++;
-      while(x<right&&magmaTile(x,y)==='M')x++;
-      const near=magmaTile(edge-1,y)==='M'?0:3,far=magmaTile(x,y)==='M'?0:3;
-      shape.fillRect(edge*TILE+near,y*TILE+1,(x-edge)*TILE-near-far,TILE-2);
-      hasLava=true;
-     }
-    }
-    lava.setVisible(hasLava);
+    bounds=signature;
+    collectVisibleBlocks(left,right,top,bottom);
    }
-   if(!hasLava)return;
-   const flowX=clock*.028,flowY=clock*.009;
-   // Shift whole repeats so the texture can remain uploaded across animation steps.
-   lava.setPosition(Math.floor((view.x-TILE-flowX)/period)*period+flowX,
-    Math.floor((view.y-TILE-flowY)/period)*period+flowY);
-   lava.setAlpha(.24+Math.sin(clock*.002)*.08);
+   if(!count)return;
+   // Each phase moves only the heat in the existing channels. Geometry and opacity stay fixed.
+   const frame=Math.floor(clock/68)%16;
+   if(frame===previousFrame)return;
+   previousFrame=frame;
+   for(let i=0;i<count;i++)pool[i].setFrame(frame);
   },
   destroy(){lava.clearMask(true);lava.destroy();shape.destroy();},
  };
@@ -163,6 +187,10 @@ type MagmaScene=Phaser.Scene&{
 export function mountMagmaScenery(scene:MagmaScene){
  prepareClickTarget(scene);
  const current=mountLavaCurrent(scene);
+ const visibleFire=(x:number,y:number)=>{
+  const view=scene.cameras.main.worldView;
+  return x+39>=view.left&&x-39<=view.right&&y+8>=view.top&&y-102<=view.bottom;
+ };
  const titleSigns=F.areas.filter(a=>a.id!=='approach').map(a=>{
   const x=a.sign.x+.5,y=a.sign.y+.15;
   const message=a.id==='entry'?'番兵を倒し、東西の圧力弁で大門を開く':undefined;
@@ -170,7 +198,8 @@ export function mountMagmaScenery(scene:MagmaScene){
  });
  const decor=F.decor.map(p=>{
   const art=decorArt[p.art]??decorArt.crystal;
-  const img=scene.add.image((p.x+.5)*TILE,(p.y+1)*TILE,art.key).setOrigin(.5,1).setDepth(p.y+.6).setVisible(false);
+  const img=scene.add.image((p.x+.5)*TILE,(p.y+1)*TILE,art.key)
+   .setOrigin(.5,1).setDepth(p.y+.6).setVisible(false).setName(`magma-decor-${p.art}-${p.x}-${p.y}`);
   img.setScale(art.size/Math.max(img.width,img.height));
   return {p,img};
  });
@@ -193,10 +222,18 @@ export function mountMagmaScenery(scene:MagmaScene){
  const padSign=mountDungeonSign(scene,padX,padY-41,'ボス開始',{message:'パネルを踏むと熔冠竜が目を覚ます',depth:1002});
  const particles=scene.add.graphics().setDepth(41).setName('magma-ambient-embers');
  const light=scene.add.graphics().setDepth(-4.4).setName('magma-local-firelight');
- const emitters=decor.filter(({p})=>p.art==='vent'||p.art==='brazier');
+ const emitters=decor.filter(({p})=>p.art==='vent'||p.art==='brazier').map(({p,img})=>{
+  const vent=p.art==='vent';
+  const y=img.y-img.displayHeight*(vent ? .54 : .48);
+  const fire=mountMagmaFlame(scene,{tileX:p.x,tileY:p.y,x:img.x,y,
+   depth:p.y+.66,width:vent?76:62,height:vent?101:83});
+  return {p,img,y,fire};
+ });
  const hearth=F.props.find(p=>p.kind==='hearth');
- const flames=Array.from({length:5},()=>scene.add.image(0,0,'magma-lick').setOrigin(.5,.92)
-  .setVisible(false).setName('magma-vent-flame'));
+ const hearthFire=hearth&&mountMagmaFlame(scene,{
+  tileX:hearth.x,tileY:hearth.y,x:(hearth.x+.5)*TILE,y:(hearth.y+1)*TILE-(hearth.size??76)*.48,
+  depth:hearth.y+.82,width:63,height:85,
+ });
 
  let previousGate:boolean|undefined,lastFX=-Infinity;
  return {
@@ -242,46 +279,37 @@ export function mountMagmaScenery(scene:MagmaScene){
    if(waiting)start.setAlpha(.88+.12*Math.sin(clock*.005));
    padSign.setVisible(!!waiting);
 
-   if(clock-lastFX<80)return;
-   lastFX=clock;
+   const camera=scene.cameras.main.worldView;
+   const used=!!(scene.packet.active&&state.magmaHearthUsed?.includes(scene.packet.active.id));
+   for(const {img,y,fire} of emitters){
+    fire.update(clock,img.visible&&visibleFire(img.x,y));
+   }
+   const hearthSeen=!!(hearth&&canSee(hearth.x,hearth.y)&&visibleFire((hearth.x+.5)*TILE,hearth.y*TILE));
+   hearthFire?.update(clock,hearthSeen,used);
    current.update(clock);
+
+   if(clock-lastFX<50)return;
+   lastFX=clock;
    particles.clear();
    light.clear();
-   const camera=scene.cameras.main.worldView;
    const glow=(x:number,y:number,intensity:number)=>{
     light.fillStyle(0xe15c20,intensity*.08).fillEllipse(x,y,102,48)
      .fillStyle(0xffa053,intensity*.10).fillEllipse(x,y,68,30)
      .fillStyle(0xffcc86,intensity*.05).fillEllipse(x,y,38,18);
    };
-   let count=0;
-   for(const {p,img} of emitters){
-    const x=img.x,y=img.y-img.displayHeight*.64;
-    if(!camera.contains(x,y)||!img.visible)continue;
+   for(const {p,img,y} of emitters){
+    const x=img.x;
+    if(!visibleFire(x,y)||!img.visible)continue;
     const wave=Math.sin(clock*.009+p.x*1.9);
     glow(x,img.y-13,.83+wave*.17);
-    if(p.art==='vent'&&count<flames.length){
-     flames[count++].setVisible(true).setPosition(x+wave*4,y+9).setDepth(p.y+.66)
-      .setDisplaySize(43-wave*3,57+wave*9).setAlpha(.73+wave*.15).setAngle(wave*8);
-    }
-    for(let i=0;i<3;i++){
-     const age=((clock*.025+p.x*11+i*11)%35)/35;
-     const dx=Math.sin(age*4+p.y+i)*13,dy=age*33;
-     particles.fillStyle(i===1?0xff8f3b:0xffdb8a,(1-age)*.65)
-      .fillCircle(x+dx,y-dy,1.2+(i%2)*.6);
-    }
+    paintMagmaEmbers(particles,clock,x,y-12,p.y*F.width+p.x);
    }
-   if(hearth&&canSee(hearth.x,hearth.y)){
+   if(hearth&&hearthSeen){
     const x=(hearth.x+.5)*TILE,y=(hearth.y+1)*TILE;
-    const used=scene.packet.active&&state.magmaHearthUsed?.includes(scene.packet.active.id);
     const intensity=(used ? .55 : 1)*(.8+.2*Math.sin(clock*.009));
     glow(x,y-12,intensity);
-    for(let i=0;i<3;i++){
-     const age=(clock*.0008+i*.33)%1;
-     particles.fillStyle(0xffb75f,(1-age)*intensity*.72)
-      .fillCircle(x+Math.sin(age*6+i)*12,y-48-age*33,1.4);
-    }
+    paintMagmaEmbers(particles,clock,x,y-48,hearth.y*F.width+hearth.x,intensity);
    }
-   for(;count<flames.length;count++)flames[count].setVisible(false);
    for(const {p,img,color} of valves){
     if(!img.visible||!camera.contains(img.x,img.y))continue;
     particles.fillStyle(color,.18+Math.sin(clock*.004+p.x)*.05)
@@ -294,7 +322,9 @@ export function mountMagmaScenery(scene:MagmaScene){
    valves.forEach(v=>{v.img.destroy();v.sign.destroy();});
    [gateSign,padSign].forEach(o=>o.destroy());
    scene.tweens.killTweensOf(bars);
-   [arch,bars,start,light,particles,...flames].forEach(o=>o.destroy());
+   emitters.forEach(({fire})=>fire.destroy());
+   hearthFire?.destroy();
+   [arch,bars,start,light,particles].forEach(o=>o.destroy());
    current.destroy();
   },
  };

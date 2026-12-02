@@ -8,16 +8,66 @@ const url=`http://localhost:${port}/magma-floor-check.html?mute=1`;
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const errors=[];
 
-async function open(options){
+async function open(options,focus=false){
  const page=await browser.newPage(options);
  page.on('pageerror',error=>errors.push(error.message));
- page.on('response',response=>{if(response.status()>=400)errors.push(response.url());});
- await page.goto(url);
+ page.on('response',response=>{
+  const url=response.url();
+  if(response.status()>=400||url.endsWith('.webp')&&!response.headers()['content-type']?.startsWith('image/')){
+   errors.push(url);
+  }
+ });
+ await page.goto(focus?url+'&focus=vent':url);
  await page.waitForFunction(()=>{
   const scene=window.__game?.scene.keys.OnlineTownScene;
   return scene?.packet?.adventure?.floor===3&&scene.adventureView&&scene.game.config.audio.noAudio;
  });
  return page;
+}
+
+async function verifyFlame(page,output){
+ await page.waitForFunction(()=>{
+  const scene=window.__game.scene.keys.OnlineTownScene;
+  return scene.player.x===37&&scene.player.y===32&&scene.children.getByName('magma-flame-38-35')?.visible;
+ });
+ const sequence=await page.evaluate(async()=>{
+  const scene=window.__game.scene.keys.OnlineTownScene;
+  const basin=scene.children.getByName('magma-decor-vent-38-35');
+  const flame=scene.children.getByName('magma-flame-38-35');
+  const stableGeometry=(image)=>[image.x,image.y,image.displayWidth,image.displayHeight,image.angle,image.alpha].join(',');
+  const flameGeometry=stableGeometry(flame),basinGeometry=stableGeometry(basin);
+  let anchored=true,wrapped=false,previousFrame=Number(flame.frame.name);
+  const frames=new Set(),visibleFlames=new Set();
+  const deadline=performance.now()+1850;
+  while(performance.now()<deadline){
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   anchored&&=stableGeometry(flame)===flameGeometry&&stableGeometry(basin)===basinGeometry;
+   const frame=Number(flame.frame.name);
+   wrapped||=frame<previousFrame;
+   previousFrame=frame;
+   frames.add(frame);
+   const active=scene.children.list.filter(object=>object.visible&&object.name.startsWith('magma-flame-'));
+   visibleFlames.add(active.length);
+  }
+  return {flame:flame.texture.key,basin:basin.texture.key,anchored,wrapped,
+   atlasFrames:flame.texture.getFrameNames().length,frames:[...frames],visibleFlames:[...visibleFlames]};
+ });
+ assert.equal(sequence.flame,'magma-fire-loop');
+ assert.equal(sequence.basin,'magma_vent');
+ assert.equal(sequence.anchored,true,'The vent and flame anchors stay fixed while the shape animates');
+ assert.equal(sequence.atlasFrames,40,'The fire texture includes all forty poses');
+ assert.ok(sequence.frames.length>=20,'Samples cover much of the full flame loop');
+ assert.equal(sequence.wrapped,true,'The flame advances across the last-to-first transition');
+ assert.deepEqual(sequence.visibleFlames,[1],'Only the featured vent animates in the close-up');
+ if(output){
+  const controls=page.locator('nav[aria-label="熔冠の火炉迷宮プレビュー"]');
+  await controls.evaluate(el=>el.style.display='none');
+  await page.screenshot({path:join(output,'vent-flame-a.png')});
+  const frame=await page.evaluate(()=>window.__game.scene.keys.OnlineTownScene.children.getByName('magma-flame-38-35').frame.name);
+  await page.waitForFunction(previous=>
+   window.__game.scene.keys.OnlineTownScene.children.getByName('magma-flame-38-35').frame.name!==previous,frame);
+  await page.screenshot({path:join(output,'vent-flame-b.png')});
+ }
 }
 
 async function startDragon(page){
@@ -47,17 +97,24 @@ try{
  await snap('dragon-entry');
  await page.waitForFunction(()=>window.__game.scene.keys.OnlineTownScene.packet.adventure.snapshot.bossEncounter.phase==='battle');
  await snap('dragon');
- const counts=[];
  for(const [pattern,[label,name]] of [['火炎放射','breath'],['熔岩衝撃波','shockwave'],['熔星落とし','meteor']].entries()){
   await button(label).click();
   await page.waitForFunction(pattern=>window.__game.scene.keys.OnlineTownScene.packet.adventure.snapshot.telegraphs
    .some(warning=>warning.pattern===pattern),pattern);
-  await page.waitForFunction(()=>window.__game.scene.keys.OnlineTownScene.children
-   .getByName('magma-combat-effects').commandBuffer.length>100);
-  await page.waitForTimeout(130);
+  const deadline=await page.evaluate(pattern=>window.__game.scene.keys.OnlineTownScene.packet.adventure.snapshot.telegraphs
+   .find(warning=>warning.pattern===pattern).resolvesAt,pattern);
+  if(pattern===2){
+   await page.waitForFunction(deadline=>Date.now()<deadline&&window.__game.scene.keys.OnlineTownScene.children.list
+    .some(object=>object.visible&&object.name==='magma-technique-meteor'&&object.alpha>.65&&Number(object.frame?.name)>=5),deadline);
+   await snap('meteor-flight');
+  }
+  const art='magma-technique-'+(pattern===2?'meteor-impact':name);
+  await page.waitForFunction(({deadline,art})=>Date.now()>=deadline&&window.__game.scene.keys.OnlineTownScene.children.list
+   .some(object=>object.visible&&object.name===art&&Number(object.frame?.name)>=3),{deadline,art});
   await snap(name);
-  counts.push(await page.evaluate(()=>window.__game.scene.keys.OnlineTownScene.children.list.filter(
-   object=>object.name==='magma-combat-effects').length));
+  const pooled=await page.evaluate(()=>window.__game.scene.keys.OnlineTownScene.children.list
+   .filter(object=>object.type==='Image'&&object.depth===103.2).length);
+  assert.ok(pooled>0&&pooled<=19,'Combat art uses one bounded pool');
  }
  await button('討伐後').click();
  await page.waitForFunction(()=>{
@@ -80,20 +137,33 @@ try{
  });
  assert.equal(stats.missing,0);
  assert.ok(stats.chunks>0&&stats.chunks<=12,`Unexpected chunk count ${stats.chunks}`);
- assert.deepEqual(counts,[1,1,1],'Combat effects reuse one graphics object');
  await button('閉じた圧力錠').click();
  await page.waitForFunction(()=>{
   const scene=window.__game.scene.keys.OnlineTownScene;
   return scene.player.x===33&&scene.player.y===18&&scene.children.getByName('magma-lava-current')?.visible;
  });
- const current=await page.evaluate(()=>window.__game.scene.keys.OnlineTownScene.children.getByName('magma-lava-current').x);
- await page.waitForFunction(x=>window.__game.scene.keys.OnlineTownScene.children.getByName('magma-lava-current').x!==x,current);
+ const current=await page.evaluate(()=>{
+  const lava=window.__game.scene.keys.OnlineTownScene.children.getByName('magma-lava-current');
+  const image=lava.list.find(image=>image.visible);
+  return {x:image.x,y:image.y,frame:image.frame.name,key:image.texture.key,blocks:lava.list.length,masked:!!lava.mask};
+ });
+ assert.equal(current.key,'magma-lava-motion');
+ assert.equal(current.masked,true);
+ assert.ok(current.blocks<=12,'Lava only keeps visible blocks');
+ await page.waitForFunction(({x,y,frame})=>{
+  const lava=window.__game.scene.keys.OnlineTownScene.children.getByName('magma-lava-current');
+  const image=lava.list.find(image=>image.visible);
+  return image?.x===x&&image.y===y&&image.frame.name!==frame;
+ },current);
  await page.waitForTimeout(320);
  await snap('lava-lock');
+ const focused=await open({viewport:{width:1440,height:960}},true);
+ await verifyFlame(focused,screenshots);
+ await focused.close();
  const phone=await open({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:2,hasTouch:true});
  await startDragon(phone);
  assert.deepEqual(errors,[]);
- console.log('PASS magma rendering, three boss effects, stairs, bounded chunks, and mobile intro');
+ console.log('PASS painted magma attacks at their deadlines, visible meteor descent, bounded effects, flame, lava, stairs and mobile intro');
 }finally{
  await browser.close();
 }

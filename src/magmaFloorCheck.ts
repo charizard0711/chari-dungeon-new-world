@@ -5,6 +5,7 @@ import type {AdventureSnapshot} from './online/adventure/types';
 
 const options = new URLSearchParams(location.search);
 if((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV && options.get('mute')==='1'){
+ const focusVent=options.get('focus')==='vent';
  const char={id:'qa',slot:1,name:'冒険者',gender:'male',level:18,hp:105,gold:2000,inventory:{potion:8,warp:2},
   gear:{weapon:true,weapon_key:'w_iron_dagger',armor:true,armor_key:'leather'},equipment:{weapon:['w_iron_dagger'],armor:['leather'],shield:[]}};
  const state:any={serverTime:Date.now(),clockReceivedAt:performance.now(),active:char,characters:[char],players:[],
@@ -66,13 +67,23 @@ if((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV && options.get('mut
  button('火炎放射',()=>fire(0));button('熔岩衝撃波',()=>fire(1));button('熔星落とし',()=>fire(2));
  button('討伐後',()=>position(33,9,'cleared',true));
 
- position(floor.spawn.x,floor.spawn.y);
+ if(focusVent)position(37,32);
+ else position(floor.spawn.x,floor.spawn.y);
  const timer=setInterval(()=>{
   const game=(window as any).__game,host=game?.scene?.keys?.TitleScene;
   if(!host?.sys?.isActive())return;
   clearInterval(timer);
   installOnlineScenes(host,()=>{});
-  host.scene.start('OnlineTownScene',{state,preview:true});
   town=game.scene.keys.OnlineTownScene;
+  if(focusVent)town.events.once('create',()=>{
+   const camera=town.cameras.main;
+   town.cameraFollow?.stop();
+   camera.removeBounds();
+   const frameVent=()=>camera.setZoom(camera.width<470?1.3:1.55).centerOn(38*48,34.55*48);
+   frameVent();
+   town.events.on('postupdate',frameVent);
+   town.events.once('shutdown',()=>town.events.off('postupdate',frameVent));
+  });
+  host.scene.start('OnlineTownScene',{state,preview:true});
  },80);
 }
