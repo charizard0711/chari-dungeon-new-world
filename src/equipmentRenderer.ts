@@ -44,6 +44,13 @@ export class EquipmentRenderer {
     this.scabbardAura = new LegendaryAura(scene, this.scabbard, 'scabbard');
     this.fittingAura = new LegendaryAura(scene, this.waistFitting, 'scabbard');
   }
+  hide() {
+    this.characterRig.image.setVisible(false);
+    this.weapon.setVisible(false); this.offhand.setVisible(false);
+    this.scabbard.setVisible(false); this.waistFitting.setVisible(false);
+    this.sparkles.setVisible(false);
+    this.swordAura.enabled = this.shieldAura.enabled = this.scabbardAura.enabled = this.fittingAura.enabled = false;
+  }
   private nextGlintsAt=0;
   update(body: Phaser.GameObjects.Image, weapon: Weapon | null, shield: Shield | null, dir: Dir, frame: PlayerVisualFrame, gender: PlayerGender, elapsed = 0, enabled = true) {
     this.scabbardAura.enabled = this.fittingAura.enabled = enabled && weapon?.key === 'w_katana_divine';

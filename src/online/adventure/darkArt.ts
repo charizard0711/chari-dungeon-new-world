@@ -15,7 +15,7 @@ const objectImages = {
  'dark-seal': 'seal', 'dark-brazier': 'brazier', dark_hearth: 'hearth',
  'dark-lantern': 'lantern', 'dark-statue': 'statue', 'dark-pillar': 'pillar',
  'dark-gate-arch': 'arch', 'dark-gate-doors': 'doors', 'dark-throne': 'throne',
- 'dark-start-pad': 'start-pad',
+ 'dark-start-pad': 'start-pad', 'dark-shadow-flame': 'shadow-flame',
 };
 
 export function preloadDarkArt(scene: Phaser.Scene) {
@@ -257,6 +257,14 @@ export function mountDarkScenery(scene: DarkScene) {
  const groundEffects = scene.add.graphics().setDepth(-1.15).setName('dark-area-ground');
  const airEffects = scene.add.graphics().setDepth(38).setName('dark-ambient-effects');
  const lanterns = decor.filter(({prop}) => prop.art === 'lantern');
+ const shadowFlames = Array.from({length: 6}, () => scene.add.image(0, 0, 'dark-shadow-flame')
+  .setOrigin(.5, .92).setDepth(38.1).setVisible(false).setName('dark-shadow-ambient'));
+ let flameCount = 0;
+ function shadowFlame(x: number, y: number, size: number, sway: number, alpha: number, flip: boolean) {
+  if (flameCount >= shadowFlames.length) return;
+  shadowFlames[flameCount++].setPosition(x, y).setDisplaySize(size * .58, size).setRotation(sway)
+   .setAlpha(alpha).setFlipX(flip).setVisible(true);
+ }
  let previousGate: boolean | undefined;
  let lastEffects = -Infinity;
 
@@ -324,6 +332,7 @@ export function mountDarkScenery(scene: DarkScene) {
    lastEffects = now;
    groundEffects.clear();
    airEffects.clear();
+   flameCount=0;
    const camera = scene.cameras.main.worldView;
    const at = (p: Point) => camera.contains((p.x + .5) * TILE, (p.y + .5) * TILE) && canSee(p.x, p.y);
    const pulse = serverNow % DARK_SHOCK_PERIOD, charged = pulse < DARK_SHOCK_DURATION, charging = pulse > DARK_SHOCK_PERIOD - 950;
@@ -335,7 +344,9 @@ export function mountDarkScenery(scene: DarkScene) {
      groundEffects.fillStyle(color, charged ? .19 : .10).fillRoundedRect(x - 20, y - 20, 40, 40, 4)
       .lineStyle(2, color, .92).strokeRoundedRect(x - 20, y - 20, 40, 40, 4);
      if (!charged) continue;
-     rune(groundEffects, x, y, 12, 0xf4d4fb);
+     const sway = Math.sin(now * .009 + p.x + p.y);
+     rune(groundEffects, x, y, 12 + sway * 1.2, 0xf4d4fb);
+     shadowFlame(x, y + 10, 47 + 7 * sway, sway * .13, .8 + .14 * sway, Math.floor(now / 170 + p.y) % 2 === 0);
      shadowWisp(airEffects, x, y, (now * .002 + p.x) % 1, color);
     }
    }
@@ -345,6 +356,11 @@ export function mountDarkScenery(scene: DarkScene) {
     const color = active ? 0xe2adff : 0xffbf75;
     const strength = .07 + (.5 + .5 * Math.sin(now * .004 + p.x)) * .07;
     airEffects.fillStyle(color, strength).fillCircle(view.x, gemY, active ? 15 : 11);
+    if (active) {
+     const sway = Math.sin(now * .008 + p.y);
+     shadowFlame(view.x, gemY + 6, 27 + sway * 4, sway * .15, .51 + sway * .14, Math.floor(now / 170 + p.y) % 2 === 0);
+     rune(groundEffects, view.x, (p.y + .73) * TILE, 16, 0xe4b8ff, .38 + strength);
+    }
     shadowWisp(airEffects, view.x, gemY - 4, (now * .0013 + p.y / 9) % 1, color);
    }
    for (const {p, lit, view, flame} of braziers) {
@@ -358,16 +374,24 @@ export function mountDarkScenery(scene: DarkScene) {
    for (const {prop, view} of lanterns) {
     const lampY = view.y - view.displayHeight * .83;
     if (!view.visible || !camera.contains(view.x, lampY)) continue;
-    const glow = .055 + (.5 + .5 * Math.sin(now * .007 + prop.x * .8)) * .055;
-    airEffects.fillStyle(0xffbb70, glow).fillCircle(view.x, lampY, 11);
-    shadowWisp(airEffects, view.x, lampY - 4, (now * .001 + prop.x / 8) % 1, 0xe7a371);
+    const sway = Math.sin(now * .013 + prop.x * .8), rise = (1 + sway) * .5;
+    airEffects.fillStyle(0xe99d56, .06 + rise * .09).fillEllipse(view.x, lampY, 23 + rise * 9, 20 + rise * 9)
+     .fillStyle(0xffac64, .28 + rise * .26).fillEllipse(view.x + sway * 1.3, lampY - 2, 4 + rise * 1.8, 7 + rise * 3)
+     .fillStyle(0xffd4a4, .35 + rise * .29).fillEllipse(view.x + sway, lampY, 2.2, 4 + rise * 1.7);
+    shadowWisp(airEffects, view.x, lampY - 5, (now * .001 + prop.x / 8) % 1, 0xe7a371);
    }
+   if (waiting && camera.contains(padX,padY)) {
+    const glow = .5 + .5 * Math.sin(now * .008);
+    rune(groundEffects, padX, padY + 1, 19 + 3 * glow, 0xd38cec, .14 + glow * .26);
+   }
+   for (let i=flameCount; i<shadowFlames.length; i++) shadowFlames[i].setVisible(false);
   },
   destroy() {
    for (const {sign} of titleSigns) sign.destroy();
    for (const {view} of decor) view.destroy();
    for (const {view, sign} of [...seals, ...braziers]) {view.destroy(); sign.destroy();}
    for (const {flame} of braziers) flame.destroy();
+   for (const flame of shadowFlames) flame.destroy();
    scene.tweens.killTweensOf(doors);
    for (const object of [gateSign, padSign, doors, arch, pad, groundEffects, airEffects]) object.destroy();
   },

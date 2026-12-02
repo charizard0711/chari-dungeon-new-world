@@ -16,14 +16,15 @@ export class LegendaryAura {
   private smoke: Phaser.GameObjects.Image[] = [];
   private painted: Phaser.GameObjects.Image[] = [];
   private disposed = false;
+  private shown = false;
   enabled = true;
   emerald = false;
   alternate = false;
   artRotation = 0;
   constructor(private scene: Phaser.Scene, private target: Phaser.GameObjects.Image, public kind: LegendaryAuraKind) {
     ensureCombatEffectTextures(scene);
-    this.back = scene.add.graphics(); this.front = scene.add.graphics();
-    if (kind === 'shield') {ensureShieldMist(scene);this.smoke = Array.from({length: 3}, () => scene.add.image(0, 0, SHIELD_MIST_KEY));}
+    this.back = scene.add.graphics().setVisible(false); this.front = scene.add.graphics().setVisible(false);
+    if (kind === 'shield') {ensureShieldMist(scene);this.smoke = Array.from({length: 3}, () => scene.add.image(0, 0, SHIELD_MIST_KEY).setVisible(false));}
     this.painted = Array.from({length: 3}, (_, i) => scene.add.image(0, 0, i % 2 ? 'fx_hw_aura_b' : 'fx_hw_aura_a').setVisible(false));
     const parent = target.parentContainer;
     if (parent) {
@@ -37,6 +38,8 @@ export class LegendaryAura {
   private draw() {
     if (this.disposed) return;
     const s = this.target, visible = this.enabled && s.active && s.visible && s.alpha > 0;
+    if (!visible && !this.shown) return;
+    this.shown = visible;
     this.back.clear().setVisible(visible); this.front.clear().setVisible(visible);
     for (const cloud of this.smoke) cloud.setVisible(visible && this.kind === 'shield');
     for (const cloud of this.painted) cloud.setVisible(visible && this.emerald);
@@ -46,7 +49,8 @@ export class LegendaryAura {
     const diagonalBlade = s.texture.key === 'icon_w_hero_sword' || divineKatana;
     const now = this.scene.time.now, w = s.displayWidth, h = s.displayHeight, rotation = s.rotation + (diagonalBlade ? 0 : this.artRotation);
     for (const [g, offset] of [[this.back, -.001], [this.front, .001]] as const) {
-      g.setPosition(s.x, s.y).setRotation(rotation).setDepth(s.depth + offset).setAlpha(s.alpha);
+      g.setPosition(s.x, s.y).setRotation(rotation).setAlpha(s.alpha);
+      if (g.depth !== s.depth + offset) g.setDepth(s.depth + offset);
     }
     if (this.emerald) {
       this.smoke.forEach(cloud => cloud.setVisible(false));

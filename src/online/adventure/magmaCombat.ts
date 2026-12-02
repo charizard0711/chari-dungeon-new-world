@@ -6,6 +6,7 @@ import {Audio} from '../../audio/manager';
 
 const T = 48;
 const ASSET_DIR = 'assets/online/magma-enemies-v1/';
+const EFFECT = 'assets/online/magma-floor-v2/breath.webp';
 const ASSETS = ['dragon-front','dragon-side','dragon-back','dragon-breath','dragon-roar','dragon-fall',
  'ember-slime','salamander','cinder-wraith','sentinel'] as const;
 const dragonId = 'magma_dragon';
@@ -16,6 +17,7 @@ export function preloadMagmaCombat(scene: Phaser.Scene) {
   const key = 'magma-' + name;
   if (!scene.textures.exists(key)) scene.load.image(key, ASSET_DIR + name + '.webp');
  }
+ if (!scene.textures.exists('magma-breath-fx')) scene.load.image('magma-breath-fx', EFFECT);
 }
 
 export function magmaEnemyTexture(enemy: Pick<AdventureEnemy,'key'|'id'|'elite'|'boss'>) {
@@ -66,7 +68,22 @@ export function mountMagmaCombat(scene:any) {
   .setOrigin(.5,.93).setDepth(104).setVisible(false).setName('magma-dragon-ceremony');
  type Strike = {start:number;warn:Warning;x:number;y:number;tiles:Warning['tiles'];theta:number;range:number};
  const strikes:Strike[] = [];
+ const flames:Phaser.GameObjects.Image[]=Array.from({length:16},()=>scene.add.image(0,0,'magma-lick')
+  .setOrigin(.5,.92).setDepth(103.2).setVisible(false).setName('magma-impact-flame'));
+ const torrents:Phaser.GameObjects.Image[]=Array.from({length:3},()=>scene.add.image(0,0,'magma-breath-fx')
+  .setOrigin(.5,.97).setDepth(103.1).setVisible(false).setName('magma-breath-torrent'));
+ let flameCount=0,torrentCount=0,lastPaint=-Infinity,painted=false;
  let seenPhase:string|undefined, seenAt:number|undefined, lastSound=-Infinity, defeatStart=-1, finished=false;
+
+ function flame(x:number,y:number,width:number,height:number,alpha:number,angle=0,tint=0xffffff) {
+  if(flameCount>=flames.length)return;
+  flames[flameCount++].setVisible(true).setPosition(x,y).setDisplaySize(width,height).setAlpha(alpha).setAngle(angle).setTint(tint);
+ }
+
+ function retireFlames() {
+  for(let i=flameCount;i<flames.length;i++)flames[i].setVisible(false);
+  for(let i=torrentCount;i<torrents.length;i++)torrents[i].setVisible(false);
+ }
 
  function updateCamera(state:AdventureSnapshot) {
   const camera=scene.cameras.main as Phaser.Cameras.Scene2D.Camera;
@@ -102,6 +119,7 @@ export function mountMagmaCombat(scene:any) {
   const range=near.reduce((max,tile)=>Math.max(max,((tile.x+.5)*T-x)*dx+((tile.y+.5)*T-y)*dy),55);
   if(strikes.length>=3) strikes.shift();
   strikes.push({start:scene.time.now,warn,x,y,theta,range,tiles:near.slice(0,19)});
+  lastPaint=-Infinity;
   sound(warn.pattern===1?'dynamite':'elementFire');
  }
 
@@ -111,8 +129,9 @@ export function mountMagmaCombat(scene:any) {
   const breath=dragon&&strike.warn.pattern===0,falling=dragon&&strike.warn.pattern===2;
   if(dragon&&strike.warn.pattern===1) {
    const swell=clamp(age/620),x=strike.x,y=strike.y+12;
-   gfx.lineStyle(5,0xe54519,.4*ember).strokeEllipse(x,y,43+swell*170,15+swell*60);
-   gfx.lineStyle(1.8,0xffd482,.9*ember).strokeEllipse(x,y,38+swell*158,14+swell*53);
+   gfx.lineStyle(12,0xa83717,.32*ember).strokeEllipse(x,y,43+swell*222,15+swell*77);
+   gfx.lineStyle(4.8,0xe87937,.58*ember).strokeEllipse(x,y,47+swell*222,16+swell*77);
+   gfx.lineStyle(1.5,0xffd482,.82*ember).strokeEllipse(x,y,38+swell*203,14+swell*73);
   }
   for(const [i,p] of strike.tiles.entries()) {
    if(!canSee(p.x,p.y)) continue;
@@ -121,16 +140,19 @@ export function mountMagmaCombat(scene:any) {
    const lift=Math.sin(phase*Math.PI);
    if(falling&&phase<.44){
     const drop=1-phase/.44;
-    gfx.lineStyle(5,0xea531d,.8*ember).lineBetween(x+7*drop,y-12-91*drop,x,y+2-63*drop);
-    gfx.lineStyle(1.8,0xffdaa1,.9*ember).lineBetween(x+6*drop,y-17-90*drop,x,y+2-63*drop);
-    gfx.fillStyle(0xffab39,.9*ember).fillCircle(x,y+2-63*drop,4);
+    const mx=x+27*drop,my=y+2-97*drop;
+    flame(mx,my,24+9*drop,38+42*drop,.78*ember,23,0xffcfaa);
+    gfx.fillStyle(0xffb378,.76*ember).fillCircle(mx,my-1,4.8).fillStyle(0xfff0d3,.91*ember).fillCircle(mx,my,2.6);
    }
    gfx.fillStyle(breath?0xdd3f09:0xff651d,.4*ember).fillEllipse(x,y+5,40,22);
    gfx.lineStyle(2,0xffbe56,.7*ember).strokeEllipse(x,y+4,15+30*phase,9+12*phase);
-   for(let k=0;k<3;k++) {
-    const sign=k-1,dx=sign*8+Math.sin(i*3+k*2+age*.008)*5;
-    gfx.fillStyle(k===1?0xffe290:0xff7322,.76*ember).fillTriangle(
-     x+sign*10-4,y+8,x+dx*1.8,y-9-26*lift,x+sign*10+5,y+8);
+   if((!falling||phase>=.44)&&(!breath||i%2===1)){
+    const tilt=Math.sin(i*3+age*.007),impact=falling?1.22:1;
+    flame(x+tilt*4,y+8,(27+10*lift)*impact,(27+48*lift)*impact,Math.min(1,ember*1.3),tilt*13);
+   }
+   for(let k=0;k<3;k++){
+    const drift=(k-1)*(10+19*phase),rise=9+(12+k*4)*lift;
+    gfx.fillStyle(k%2?0xffe4a4:0xfc6d31,ember*.76).fillCircle(x+drift,y-rise,1.3+k*.36);
    }
   }
   if (breath) {
@@ -138,29 +160,33 @@ export function mountMagmaCombat(scene:any) {
    const above=strike.warn.dir==='up';
    const x0=strike.x+(side?Math.cos(strike.theta)*92:0);
    const y0=strike.y-(above?86:side?34:16);
-   const last=Math.min(240*clamp((age+25)/230),strike.range);
-   for(let i=0;i<17;i++){
+   const last=Math.min(272*clamp((age+30)/230),strike.range);
+   if(torrentCount<torrents.length&&last>9){
+    torrents[torrentCount++].setVisible(true).setPosition(x0,y0).setRotation(strike.theta+Math.PI/2)
+     .setDisplaySize(27+last*.66,last).setAlpha(Math.min(.94,ember*1.25));
+   }
+   for(let i=0;i<11;i++){
     const progress=((age*.0021+i/17)%1),angle=strike.theta+Math.sin(i*1.9+age*.010)*(.07+.33*progress);
     const x=x0+Math.cos(angle)*progress*last,y=y0+Math.sin(angle)*progress*last;
     if(!canSee(Math.floor(x/T),Math.floor(y/T))) continue;
-    const width=4+progress*17,lift=Math.sin(progress*Math.PI)*11;
-    gfx.fillStyle(0xc5340a,(.42-.24*progress)*ember).fillCircle(x,y-lift,width+4);
-    gfx.fillStyle(i%3?0xff6d12:0xffb13d,(.9-.63*progress)*ember).fillCircle(x,y-lift,width*.76);
-    gfx.fillStyle(0xffeaaa,(.8-.6*progress)*ember)
-     .fillEllipse(x-width*.12,y-lift-width*.22,width*1.15,width*.8);
-    if(i%2===0)gfx.fillStyle(0xffce61,.67*ember).fillCircle(x+Math.sin(i)*9,y-lift-width-6,1.8);
+    const width=3+progress*10,lift=Math.sin(progress*Math.PI)*11;
+    gfx.fillStyle(0xffb23c,(.79-.46*progress)*ember).fillCircle(x+Math.sin(i)*9,y-lift-width-6,1.3+i%3*.5);
    }
    gfx.fillStyle(0xffd66b,.72*ember).fillCircle(x0,y0,6+4*Math.sin(age*.031));
   }
  }
 
  function update(state:AdventureSnapshot,now:number,canSee:(x:number,y:number)=>boolean) {
-  gfx.clear();
   const {bossEncounter}=state,phase=bossEncounter?.phase,stamp=bossEncounter?.at;
   if(phase!==seenPhase||stamp!==seenAt){
    seenPhase=phase;seenAt=stamp;defeatStart=-1;finished=false;
   }
   const inside=inMagmaArena(scene.player.x,scene.player.y);
+  const live=scene.time.now;
+  const active=strikes.length>0||inside&&(phase==='opening'||phase==='cleared'&&!finished);
+  const paint=active&&live-lastPaint>=32;
+  if(paint){gfx.clear();flameCount=0;torrentCount=0;lastPaint=live;painted=true;}
+  else if(!active&&painted){gfx.clear();flameCount=0;torrentCount=0;retireFlames();painted=false;}
   ceremony.setVisible(false);
   if(inside&&phase==='opening'&&stamp!==undefined) {
    const t=clamp((now-stamp)/2800),{x:bx,y:by}=MAGMA_FLOOR.boss;
@@ -168,8 +194,14 @@ export function mountMagmaCombat(scene:any) {
    const size=105+t*53;
    ceremony.setVisible(true).setTexture('magma-dragon-roar').setPosition(x,y)
     .setDisplaySize(size*ceremony.width/Math.max(1,ceremony.height),size).setAlpha(clamp(t*3.5));
-   gfx.fillStyle(0xff5d13,.27*(1-t)).fillEllipse(x,y+9,68+t*104,18+t*28);
-   gfx.lineStyle(2.5,0xffbe5d,.92*(1-t)).strokeEllipse(x,y+7,62+t*112,16+t*34);
+   if(paint){
+    gfx.fillStyle(0xff5d13,.27*(1-t)).fillEllipse(x,y+9,68+t*104,18+t*28);
+    gfx.lineStyle(2.5,0xffbe5d,.92*(1-t)).strokeEllipse(x,y+7,62+t*112,16+t*34);
+    for(let i=0;i<5;i++){
+     const tilt=Math.sin(i*3.1+live*.008),spread=(i-2)*(14+t*11);
+     flame(x+spread,y+7+Math.abs(spread)*.18,24+12*t,70+18*tilt,.64*Math.sin(t*Math.PI),tilt*10);
+    }
+   }
    if(t>.35&&t<.39) sound('seal');
   }
   let playingDefeat=false;
@@ -185,7 +217,7 @@ export function mountMagmaCombat(scene:any) {
     else {
      ceremony.setVisible(defeatStart>=0).setTexture('magma-dragon-fall').setPosition(x,y-t*34)
       .setDisplaySize(159*ceremony.width/Math.max(1,ceremony.height),159).setAlpha(1-t);
-     for(let i=0;i<22;i++){
+     if(paint)for(let i=0;i<19;i++){
       const f=(t+i*.077)%1;
       gfx.fillStyle(i%3?0xff761d:0xffe18a,(1-f)*t*.9).fillCircle(
        x+Math.cos(i*2.4)*(10+42*f),y-22-100*f,1.4+i%3);
@@ -196,8 +228,9 @@ export function mountMagmaCombat(scene:any) {
   for(let i=strikes.length-1;i>=0;i--){
    const strike=strikes[i],age=scene.time.now-strike.start;
    if(age>790) strikes.splice(i,1);
-   else drawStrike(strike,age,canSee);
+   else if(paint)drawStrike(strike,age,canSee);
   }
+  if(paint)retireFlames();
   return playingDefeat;
  }
 
@@ -205,5 +238,8 @@ export function mountMagmaCombat(scene:any) {
   return strikes.find(strike=>strike.warn.source===dragonId&&strike.warn.pattern===0&&scene.time.now-strike.start<630)?.warn;
  }
 
- return {area,updateCamera,update,dragonBreath,destroy(){gfx.destroy();ceremony.destroy();strikes.length=0;}};
+ return {area,updateCamera,update,dragonBreath,destroy(){
+  gfx.destroy();ceremony.destroy();strikes.length=0;
+  for(const image of [...flames,...torrents])image.destroy();
+ }};
 }

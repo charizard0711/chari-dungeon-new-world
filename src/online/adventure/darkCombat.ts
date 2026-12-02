@@ -25,6 +25,7 @@ const EFFECTS = {
   seal: REFRESHED_EFFECT_ART.fx_magic,
   flare: REFRESHED_EFFECT_ART.fx_impact,
   shadow: 'assets/adventure-v1/fx_shadow.png',
+  impact: 'assets/online/dark-effects-v1/shadow-impact.webp',
 };
 const STRIKE_MS = 780;
 const MAX_STAMPS = 24;
@@ -43,7 +44,7 @@ type Unit = {
   hitUntil: number;
 };
 type DarkWarning = Warning & { resolved?: true };
-type Strike = { warning: DarkWarning; at: number; origin: Point; tiles: Point[] };
+type Strike = { warning: DarkWarning; at: number; origin: Point; focus: Point; tiles: Point[] };
 type Effect = keyof typeof EFFECTS;
 
 const textureKey = (sprite: string) => 'dark-enemy-' + sprite;
@@ -148,8 +149,11 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     if (!eclipse && tiles.length === 0) return;
     const origin = warning.originX !== undefined && warning.originY !== undefined ?
       { x: warning.originX, y: warning.originY } : caster ?? tiles[0] ?? DARK_FLOOR.boss;
+    const footprint = warning.tiles;
+    const sum = footprint.reduce((p, tile) => ({x: p.x + tile.x, y: p.y + tile.y}), {x: 0, y: 0});
+    const focus = footprint.length ? {x: Math.round(sum.x / footprint.length), y: Math.round(sum.y / footprint.length)} : origin;
     if (strikes.length >= 3) strikes.shift();
-    strikes.push({ warning: { ...warning, resolved: true }, origin, tiles, at: scene.time.now });
+    strikes.push({ warning: { ...warning, resolved: true }, origin, focus, tiles, at: scene.time.now });
     if (warning.source === BOSS) {
       sound(eclipse ? 'warp' : warning.pattern === 2 ? 'dynamite' : warning.pattern === 1 ? 'skillGreatsword' : 'weaponGreatsword');
     }
@@ -214,7 +218,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     sparks(hand, 1 - charge * .8, 70, charge * .6, 5);
   }
 
-  function renderStrike({ warning, origin, tiles }: Strike, age: number, canSee: Visible) {
+  function renderStrike({ warning, origin, focus, tiles }: Strike, age: number, canSee: Visible) {
     const t = age / STRIKE_MS, power = 1 - t;
     const p = center(origin);
     if (warning.kind === 'eclipse') {
@@ -227,7 +231,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
       graphics.fillStyle(0x0b0415, power * .38).fillCircle(lens.x, lens.y, radius);
       graphics.lineStyle(2.4, LILAC, power * .65).strokeCircle(lens.x, lens.y, radius);
       stamp('shadow', lens, radius * 2.62, radius * 2.62, power * .88, -.42 * t, 0xc49ef2);
-      stamp('flare', lens, 85 + 155 * t, 85 + 155 * t, power * .72, .28 * t, 0xf1cfff);
+      stamp('impact', lens, 104 + 163 * t, 84 + 135 * t, power * .74, .28 * t, 0xf1cfff);
       sparks(lens, t, 320, power * .84, 11);
       for (const brazier of DARK_FLOOR.braziers) {
         if (!canSee(brazier.x, brazier.y) ||
@@ -241,7 +245,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     if (!tiles.some(tile => canSee(tile.x, tile.y))) return;
     if (warning.source !== BOSS) {
       const tile = tiles.find(tile => canSee(tile.x, tile.y));
-      if (tile) stamp('flare', center(tile), 49 + t * 25, 49 + t * 25, power * .67, 0, 0xe7b5ff);
+      if (tile) stamp('impact', center(tile), 49 + t * 25, 49 + t * 25, power * .67, t * .2, 0xe7b5ff);
       return;
     }
 
@@ -276,7 +280,10 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
       return;
     }
 
-    const focus = tiles[0];
+    if (canSee(focus.x, focus.y)) {
+      const impact = center(focus);
+      stamp('impact', impact, 91 + t * 62, 77 + t * 47, power * .88, t * .36, 0xf0caff);
+    }
     for (const tile of tiles) {
       if (!canSee(tile.x, tile.y)) continue;
       const eruption = clamp((age - distance(tile, focus) * 45) / 625);

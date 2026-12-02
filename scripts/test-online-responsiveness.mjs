@@ -2,10 +2,14 @@ import fs from 'node:fs/promises';import ts from 'typescript';import assert from
 const transpile=async p=>ts.transpileModule(await fs.readFile(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2020}}).outputText.replace(/^import .*;\r?$/gm,'');
 const helpers=await transpile('src/online/responsiveness.ts');
 const helper=await import('data:text/javascript;base64,'+Buffer.from(helpers).toString('base64'));
+const pulseCode=await transpile('src/online/adventure/realtimePulse.ts');
+const {mergeCombatPulse}=await import('data:text/javascript;base64,'+Buffer.from(pulseCode).toString('base64'));
+const attackNetwork=[],fullNetwork=[];
+const fakeAttack=payload=>new Promise(resolve=>attackNetwork.push({payload,resolve}));
 const src=(await transpile('src/online/townScene.ts')).replace(/export /g,'').replaceAll('import.meta','({env:{DEV:true}})');
 const sounds=[],network=[];class Base{constructor(key){this.sys={settings:{key}};}}class Host extends Base{}class Hud extends Base{}
 const host=new Host();const scenes={};host.scene={manager:{keys:{}},get:()=>new Hud(),add:(k,v)=>scenes[k]=v};
-const install=new Function('reconcileWorldMetadata','playPanelChanges','bossCinematicLocked','railNow','movementStepMs','TOWN_STEP_MS','Player','predictedWorld','movementAccepted','lootSoundForAction','playTownSound',src+';return installOnlineScenes;')((s)=>s,()=>{},()=>false,()=>0,(v)=>v??152,150,class {},helper.predictedWorld,helper.movementAccepted,helper.lootSoundForAction,(_s,kind)=>sounds.push(kind));install(host,()=>{});
+const install=new Function('reconcileWorldMetadata','playPanelChanges','bossCinematicLocked','railNow','movementStepMs','TOWN_STEP_MS','Player','predictedWorld','movementAccepted','lootSoundForAction','playTownSound','innInteractionAt','mergeCombatPulse','dungeonAttack','world',src+';return installOnlineScenes;')((s)=>s,()=>{},()=>false,()=>0,(v)=>v??152,150,class {},helper.predictedWorld,helper.movementAccepted,helper.lootSoundForAction,(_s,kind)=>sounds.push(kind),()=>undefined,mergeCombatPulse,fakeAttack,(action,payload)=>new Promise(resolve=>fullNetwork.push({action,payload,resolve})));install(host,()=>{});
 const scene=scenes.OnlineTownScene;scene.preview=true;scene.registry={get:()=>((action,payload)=>new Promise((resolve,reject)=>network.push({action,payload,resolve,reject})))};scene.syncPlayer=()=>{};scene.drawPlayers=()=>{const p=scene.packet.players[0];scene.player.x=p.x;scene.player.y=p.y;};scene.log=()=>{};scene.tweens={killTweensOf:()=>{}};scene.time={now:0};scene.scene={};
 const state=(x,y=10)=>({active:{id:'self',inventory:{potion:3}},players:[{character_id:'self',x,y,dir:'right'}],messages:[],characters:[],superAccount:false});
 scene.packet=state(5);scene.confirmedPacket=scene.packet;scene.drawPlayers();
@@ -17,3 +21,31 @@ scene.lastMoveSent=0;let failed=scene.queueMove(9,10);network[4].reject(Error('o
 let pickup=scene.action('pickup_item',{drop_id:'drop'});network[5].resolve(state(8));await pickup;assert.deepEqual(sounds,['pickup']);let drop=scene.action('drop_equipment',{});network[6].reject(Error('no item'));await assert.rejects(()=>drop);assert.deepEqual(sounds,['pickup'],'failed action is silent');drop=scene.action('drop_gold',{});network[7].resolve(state(8));await drop;assert.deepEqual(sounds,['pickup','drop']);
 scene.lastMoveSent=0;const retry=scene.queueMove(9,10);network[8].reject(Error('移動が速すぎます。'));await new Promise(r=>setTimeout(r,170));assert.deepEqual(network[9].payload,{x:9,y:10});network[9].resolve(state(9));await retry;assert.equal(scene.player.x,9,'cooldown retry retains prediction');
 assert.equal(helper.lootSoundForAction('poll'),undefined);const before=state(8),after=state(8);after.active.inventory.potion=4;assert.equal(helper.lootSoundForAction('interact',before,after),'pickup');assert.equal(helper.lootSoundForAction('poll',before,after),undefined);console.log('PASS: immediate movement, bounded prediction, sequential RPC, stale ACK protection, collision reconciliation, error rollback, successful loot-only sounds.');
+scene.preview=false;
+const inDungeon={...state(8),serverTime:100,adventure:{id:'room',inside:true,floor:2,x:8,y:10,snapshot:{enemies:[],events:[],messages:[]}}};
+scene.packet=scene.confirmedPacket=inDungeon;
+scene.lastWorldSnapshotAt=performance.now();
+const checkpoint=scene.lastWorldSnapshotAt;
+let attack=scene.action('attack',{dir:'up'});
+assert.deepEqual(attackNetwork[0].payload,{dir:'up'});
+attackNetwork[0].resolve({compactAttack:{roomId:'room',floor:2,characterId:'self',hp:91,x:8,y:10,serverTime:101,
+ positions:[{character_id:'self',x:8,y:10,dir:'up'}],snapshot:{enemies:[],events:[{id:1,damage:12}],messages:[]}},
+ clockReceivedAt:250,clockLatencyMs:50});
+await attack;
+assert.equal(scene.packet.active.hp,91);
+assert.equal(scene.packet.trainingHits[0].id,1);
+assert.deepEqual(scene.packet.active.inventory,{potion:3},'a compact ACK must retain inventory');
+assert.equal(scene.lastWorldSnapshotAt,checkpoint,'compact ACKs leave the periodic metadata refresh eligible');
+attack=scene.action('attack',{dir:'down'});
+const olderServerState={...inDungeon,serverTime:102,active:{...inDungeon.active,hp:86}};
+attackNetwork[1].resolve(olderServerState);
+await attack;
+assert.equal(scene.packet.active.hp,86);
+assert.ok(scene.lastWorldSnapshotAt>0);
+console.log('PASS compact attack acknowledgement and fallback to the previous full response');
+scene.lastWorldSnapshotAt=performance.now()-5000;
+attack=scene.action('attack',{dir:'right'});
+assert.deepEqual([fullNetwork[0].action,fullNetwork[0].payload],['attack',{dir:'right'}]);
+fullNetwork[0].resolve({...olderServerState,serverTime:103});
+await attack;
+assert.equal(attackNetwork.length,2,'a sustained burst still periodically requests full metadata');

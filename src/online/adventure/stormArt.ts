@@ -8,6 +8,12 @@ import {streamTerrain, TERRAIN_CHUNK} from './terrainChunks';
 
 const TILE = 48;
 const PATH = 'assets/online/storm-floor-v1/';
+const OBJECTS = 'assets/online/storm-objects-v2/';
+const objects = {
+ 'storm-gate-arch': 'gate-arch', 'storm-gate-bars': 'gate-bars', 'storm-relay-painted': 'relay',
+ storm_hearth: 'hearth', 'storm-start-pad': 'start-pad', 'storm-painted-bridge': 'bridge',
+ 'storm-electric-arc': 'electric-arc', 'storm-thunder-impact': 'thunder-impact',
+};
 const sections = {floor: 64, rock: 64, arcade: 64, cloud: 48, medallion: 48};
 const scenery = {
  coil: {key: 'storm_coil', size: 72},
@@ -23,6 +29,9 @@ export function preloadStormArt(scene: Phaser.Scene) {
  }
  for (const [name, {key}] of Object.entries(scenery)) {
   if (!scene.textures.exists(key)) scene.load.image(key, PATH + name + '.webp');
+ }
+ for (const [key, name] of Object.entries(objects)) {
+  if (!scene.textures.exists(key)) scene.load.image(key, OBJECTS + name + '.webp');
  }
  if (!scene.textures.exists('storm_fog_clouds')) scene.load.image('storm_fog_clouds', PATH + 'fog-clouds.webp');
 }
@@ -131,7 +140,19 @@ export function drawStormGround(scene: Phaser.Scene) {
     chunk.batchDraw(stamp, sx, sy);
     if (north === '#') ink.fillStyle(0x080b17, .52).fillRect(sx, sy, TILE, 5).fillStyle(0x0e101d, .28).fillRect(sx, sy + 5, TILE, 4);
     if (stormTile(x - 1, y) === '#') ink.fillStyle(0x0b1024, .38).fillRect(sx, sy, 3, TILE);
-    if (tile === 'P' || tile === 'R') drawBridgeTile(ink, x, y, sx, sy, stormShockTile(x, y));
+    if (tile === 'P' || tile === 'R') {
+     const horizontal = Number(stormTile(x - 1, y) === 'P') + Number(stormTile(x + 1, y) === 'P');
+     const vertical = Number(north === 'P') + Number(south === 'P');
+     stamp.setTexture('storm-painted-bridge').setTint(tile === 'R' ? 0xbbb0d3 : 0xb8c6e5)
+      .setOrigin(.5).setRotation(vertical > horizontal ? Math.PI / 2 : 0).setDisplaySize(TILE, TILE);
+     chunk.batchDraw(stamp, sx + TILE / 2, sy + TILE / 2);
+     stamp.setOrigin(0).setRotation(0);
+     if (stormShockTile(x, y)) {
+      ink.fillStyle(0x242036, .98).fillRoundedRect(sx + 10, sy + 10, 28, 28, 4)
+       .lineStyle(2, 0xe2ad58, .96).strokeRoundedRect(sx + 10, sy + 10, 28, 28, 4);
+      bolt(ink, sx + 24, sy + 24, .84, 0xffdc89);
+     }
+    }
     for (const {dx, dy, x: ex, y: ey, w, h} of directions) {
      if (stormTile(x + dx, y + dy) !== 'M') continue;
      ink.fillStyle(0x0b0d1f, .8).fillRect(sx + ex, sy + ey, w, h);
@@ -149,124 +170,22 @@ export function drawStormGround(scene: Phaser.Scene) {
  return {destroy};
 }
 
-function drawBridgeTile(g: Phaser.GameObjects.Graphics, x: number, y: number, sx: number, sy: number, shocked: boolean) {
- g.fillStyle(0x10172c, .6).fillRect(sx + 1, sy + 1, 46, 46);
- g.lineStyle(1, 0x897961, .8).strokeRect(sx + 2, sy + 2, 44, 44);
- const horizontal = [stormTile(x - 1, y), stormTile(x + 1, y)].filter(t => t === 'P').length;
- const vertical = [stormTile(x, y - 1), stormTile(x, y + 1)].filter(t => t === 'P').length;
- g.lineStyle(2, 0x2b3853, .88);
- for (let cross = 8; cross <= 40; cross += 8) {
-  if (horizontal >= vertical) g.lineBetween(sx + cross, sy + 5, sx + cross, sy + 43);
-  else g.lineBetween(sx + 5, sy + cross, sx + 43, sy + cross);
- }
- g.lineStyle(1, 0xae8b68, .62);
- if (horizontal >= vertical) g.lineBetween(sx, sy + 9, sx + TILE, sy + 9).lineBetween(sx, sy + 39, sx + TILE, sy + 39);
- else g.lineBetween(sx + 9, sy, sx + 9, sy + TILE).lineBetween(sx + 39, sy, sx + 39, sy + TILE);
- for (const {dx, dy, x: ex, y: ey, w, h} of directions) {
-  if (stormTile(x + dx, y + dy) !== 'M') continue;
-  g.fillStyle(0xc6a283, .7).fillRect(sx + ex + (dx > 0 ? -1 : 0), sy + ey + (dy > 0 ? -1 : 0), dx ? 2 : w, dy ? 2 : h);
- }
- for (const rx of [7, 41]) for (const ry of [7, 41]) g.fillStyle(0xd0ac7b, .8).fillCircle(sx + rx, sy + ry, 1.5);
- if (!shocked) return;
- g.fillStyle(0x28213b, .98).fillRoundedRect(sx + 10, sy + 10, 28, 28, 4)
-  .lineStyle(2, 0xd9aa62, .94).strokeRoundedRect(sx + 10, sy + 10, 28, 28, 4);
- bolt(g, sx + 24, sy + 24, .84, 0xffd578);
-}
-
 function bolt(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number, color: number, alpha = 1) {
  g.fillStyle(color, alpha).beginPath().moveTo(x + s * 2, y - s * 11).lineTo(x - s * 7, y + s)
   .lineTo(x - s, y + s).lineTo(x - s * 3, y + s * 10).lineTo(x + s * 8, y - s * 3)
   .lineTo(x + s, y - s * 3).closePath().fillPath();
 }
 
-function texture(scene: Phaser.Scene, key: string, width: number, height: number, draw: (g: Phaser.GameObjects.Graphics) => void) {
- if (scene.textures.exists(key)) return;
- const g = scene.add.graphics();
- draw(g);
- g.generateTexture(key, width, height);
- g.destroy();
-}
-
-function drawGem(g: Phaser.GameObjects.Graphics, x: number, y: number, radius: number, color: number) {
- g.fillStyle(color, .21).fillCircle(x, y, radius * 1.6);
- g.fillStyle(0x111829).fillTriangle(x, y - radius - 2, x + radius + 2, y, x, y + radius + 2)
-  .fillTriangle(x, y - radius - 2, x - radius - 2, y, x, y + radius + 2);
- g.fillStyle(color).fillTriangle(x, y - radius, x + radius, y, x, y + radius);
- g.fillStyle(color, .64).fillTriangle(x, y - radius, x - radius, y, x, y + radius);
- g.fillStyle(0xf0efff, .74).fillTriangle(x, y - radius + 2, x - radius + 2, y, x + 1, y + 1);
-}
-
 function prepareStormProps(scene: Phaser.Scene) {
- texture(scene, 'storm_relay_hit', 12, 12, g => {g.fillStyle(0xffffff).fillRect(0, 0, 12, 12);});
- const relayColors = {locked: 0x9b9fbd, ready: 0xf8c779, charged: 0x85f0f7};
- for (const [phase, light] of Object.entries(relayColors)) {
-  texture(scene, 'storm-relay-' + phase, 72, 85, g => {
-   g.fillStyle(0x020713, .56).fillEllipse(36, 75, 67, 17);
-   g.fillStyle(0x151724).fillRoundedRect(7, 54, 58, 24, 7)
-    .fillStyle(0x3c4057).fillRoundedRect(12, 50, 48, 24, 6)
-    .lineStyle(2, 0xad8b63).strokeRoundedRect(12, 50, 48, 24, 6);
-   for (const x of [15, 48]) {
-    g.fillStyle(0x22243c).fillRoundedRect(x, 19, 9, 53, 3).fillStyle(0x6f6c93).fillRoundedRect(x + 1, 20, 4, 44, 2);
-    g.lineStyle(1, 0xd2b17e, .9).lineBetween(x + 3, 23, x + 3, 63);
-   }
-   g.fillStyle(0x23273d).fillRoundedRect(23, 36, 26, 32, 7).lineStyle(2, 0xbda17d).strokeRoundedRect(23, 36, 26, 32, 7);
-   g.fillStyle(0x1c2438).fillCircle(36, 26, 19).lineStyle(2, 0xb9a184).strokeCircle(36, 26, 19)
-    .lineStyle(1, light, .76).strokeCircle(36, 26, 15);
-   drawGem(g, 36, 26, 11, light);
-   bolt(g, 36, 53, .65, light);
-   g.lineStyle(1, 0xf6e0b6, .7).lineBetween(24, 11, 36, 6).lineBetween(36, 6, 49, 11);
-  });
- }
- texture(scene, 'storm_hearth', 86, 86, g => {
-  g.fillStyle(0x070716, .64).fillEllipse(43, 74, 76, 19);
-  g.fillStyle(0x252839).fillRoundedRect(7, 49, 72, 25, 6)
-   .fillStyle(0x595872).fillRoundedRect(10, 45, 66, 21, 6)
-   .lineStyle(2, 0xc6aa77).strokeRoundedRect(10, 45, 66, 21, 6);
-  g.fillStyle(0x1a253a).fillEllipse(43, 47, 63, 31).lineStyle(2, 0x8d768f).strokeEllipse(43, 47, 63, 31)
-   .lineStyle(2, 0x86d6e5, .68).strokeEllipse(43, 47, 47, 19)
-   .lineStyle(1, 0xdad5ff, .82).strokeEllipse(43, 47, 36, 13);
-  drawGem(g, 43, 34, 15, 0xb8eafa);
-  drawGem(g, 25, 43, 7, 0xbdb4ff);
-  drawGem(g, 61, 43, 7, 0xbdb4ff);
- });
- texture(scene, 'storm-gate-arch', 168, 100, g => {
-  g.fillStyle(0x0b1021, .58).fillEllipse(84, 91, 164, 16);
-  for (const x of [6, 132]) {
-   g.fillStyle(0x171c35).fillRoundedRect(x, 26, 30, 66, 5)
-    .fillStyle(0x464363).fillRoundedRect(x + 4, 25, 22, 61, 4)
-    .lineStyle(2, 0xab936f).strokeRoundedRect(x + 4, 25, 22, 61, 4);
-   g.fillStyle(0xb29c82, .58).fillRect(x + 6, 35, 3, 38);
-   g.lineStyle(1, 0x201d30, .92).lineBetween(x + 5, 52, x + 25, 52).lineBetween(x + 5, 69, x + 25, 69);
-   drawGem(g, x + 15, 55, 5, 0xc0dafa);
-  }
-  g.fillStyle(0x21253b).beginPath().moveTo(8, 35).lineTo(39, 18).lineTo(84, 9).lineTo(129, 18)
-   .lineTo(160, 35).lineTo(138, 48).lineTo(84, 36).lineTo(30, 48).closePath().fillPath();
-  g.lineStyle(3, 0xaf997d).beginPath().moveTo(8, 35).lineTo(39, 18).lineTo(84, 9).lineTo(129, 18).lineTo(160, 35).strokePath();
-  g.lineStyle(2, 0x8772b1).beginPath().moveTo(19, 38).lineTo(48, 27).lineTo(84, 19).lineTo(120, 27).lineTo(149, 38).strokePath();
-  drawGem(g, 84, 24, 13, 0xa9cbf5);
- });
- texture(scene, 'storm-gate-bars', 112, 52, g => {
-  g.fillStyle(0x17192a, .95).fillRoundedRect(1, 1, 110, 50, 5)
-   .lineStyle(2, 0xb9a58a).strokeRoundedRect(2, 2, 108, 48, 4);
-  for (let x = 10; x <= 103; x += 13) {
-   g.lineStyle(4, 0x575775).lineBetween(x, 5, x, 48).lineStyle(1, 0xb4b4d6).lineBetween(x - 1, 5, x - 1, 48);
-   g.lineStyle(2, 0x928196).lineBetween(x, 8, Math.min(x + 34, 108), 47);
-  }
-  drawGem(g, 56, 26, 11, 0xb8a3f9);
- });
- texture(scene, 'storm-start-pad', 48, 48, g => {
-  g.fillStyle(0x0d172c, .96).fillRoundedRect(3, 3, 42, 42, 5)
-   .lineStyle(2, 0xc49e61).strokeRoundedRect(3, 3, 42, 42, 5)
-   .lineStyle(1, 0xe1bb86, .7).strokeRoundedRect(6, 6, 36, 36, 4)
-   .lineStyle(1, 0xa891fa).strokeCircle(24, 24, 15)
-   .fillStyle(0xa98bf4, .18).fillCircle(24, 24, 13);
-  for (const x of [9, 39]) for (const y of [9, 39]) g.fillStyle(0xf1ce96).fillCircle(x, y, 1.5);
-  bolt(g, 24, 24, 1.12, 0xe0d5ff);
- });
+ if (scene.textures.exists('storm_relay_hit')) return;
+ const hit = scene.add.graphics().fillStyle(0xffffff).fillRect(0, 0, 12, 12);
+ hit.generateTexture('storm_relay_hit', 12, 12);
+ hit.destroy();
 }
 
 type StormScene = Phaser.Scene & {packet: {
  adventure: {snapshot: StormSnapshot};
+ active?: {id: string} | null;
  serverTime?: number;
  clockReceivedAt?: number;
 }};
@@ -285,23 +204,32 @@ export function mountStormScenery(scene: StormScene) {
   return {prop, view};
  });
  const relays = floor.relays.map((prop, index) => {
-  const view = scene.add.image((prop.x + .5) * TILE, (prop.y + 1) * TILE, 'storm-relay-locked')
-   .setOrigin(.5, 1).setDepth(prop.y + .72).setVisible(false).setName(prop.id);
-  const sign = mountDungeonSign(scene, view.x, view.y - 91, index === 0 ? '西の通電端末' : '東の通電端末', {message: '雷導装甲を倒すと起動できます'});
-  return {prop, view, sign};
+  const view = scene.add.image((prop.x + .5) * TILE, (prop.y + 1) * TILE, 'storm-relay-painted')
+   .setOrigin(.5, 1).setDisplaySize(47, 87).setDepth(prop.y + .72).setVisible(false).setName(prop.id);
+  const sign = mountDungeonSign(scene, view.x, view.y - 116, index === 0 ? '西の通電端末' : '東の通電端末', {message: '雷導装甲を倒すと起動できます'});
+  return {prop, view, sign, phase: ''};
  });
  const gateX = (floor.gate.x + floor.gate.w * .5) * TILE, gateY = (floor.gate.y + 1) * TILE;
- const bars = scene.add.image(gateX, gateY + 5, 'storm-gate-bars').setOrigin(.5, 1).setDisplaySize(112, 44)
+ const bars = scene.add.image(gateX, gateY + 5, 'storm-gate-bars').setOrigin(.5, 1).setDisplaySize(114, 49)
   .setDepth(floor.gate.y + .57).setVisible(false).setName('storm-gate-doors');
- const arch = scene.add.image(gateX, gateY + 15, 'storm-gate-arch').setOrigin(.5, 1).setDisplaySize(168, 76)
+ const arch = scene.add.image(gateX, gateY + 15, 'storm-gate-arch').setOrigin(.5, 1).setDisplaySize(170, 82)
   .setDepth(floor.gate.y + .82).setVisible(false).setName('storm-gate-arch');
  const gateSign = mountDungeonSign(scene, gateX, gateY + 45, '雷冠の大門', {message: '東西の端末を通電させる'});
  const padX = (floor.bossPad.x + .5) * TILE, padY = (floor.bossPad.y + .5) * TILE;
- const pad = scene.add.image(padX, padY, 'storm-start-pad').setDepth(-1.1).setVisible(false).setName('storm-start-floor');
+ const pad = scene.add.image(padX, padY, 'storm-start-pad').setDisplaySize(TILE, TILE).setDepth(-1.1).setVisible(false).setName('storm-start-floor');
  const padSign = mountDungeonSign(scene, padX, padY - 37, 'ボス開始', {message: 'パネルを踏むと雷冠鳥が現れる'});
  const field = scene.add.graphics().setDepth(-1.15).setName('storm-ground-lightning');
  const sparks = scene.add.graphics().setDepth(40).setName('storm-ambient-lightning');
  const emitters = decor.filter(({prop}) => prop.art === 'coil' || prop.art === 'spire');
+ const hearth = floor.props.find(prop => prop.kind === 'hearth');
+ const ambient = Array.from({length: 6}, () => scene.add.image(0, 0, 'storm-electric-arc')
+  .setDepth(40.1).setVisible(false).setName('storm-painted-ambient'));
+ let lightCount = 0;
+ function arc(x: number, y: number, size: number, angle: number, alpha: number, reflected: boolean) {
+  if (lightCount >= ambient.length) return;
+  ambient[lightCount++].setPosition(x, y).setDisplaySize(size, size * .48).setRotation(angle)
+   .setAlpha(alpha).setFlipX(reflected).setVisible(true);
+ }
  const fullBarScale = bars.scaleX;
  let previousGate: boolean | undefined;
  let lastEffects = -Infinity;
@@ -316,15 +244,18 @@ export function mountStormScenery(scene: StormScene) {
     sign.setVisible((area.id !== 'boss' || phase !== 'opening' && phase !== 'battle') && canSee(Math.floor(area.sign.x + .5), Math.floor(area.sign.y + .15)));
    }
    for (const {prop, view} of decor) view.setVisible(canSee(prop.x, prop.y));
-   for (const {prop, view, sign} of relays) {
+   for (const relay of relays) {
+    const {prop, view, sign} = relay;
     const visible = canSee(prop.x, prop.y);
     view.setVisible(visible);
     sign.setVisible(visible);
     if (!visible) continue;
     const timeLeft = Math.max(0, Math.ceil(((state.stormRelays?.[prop.id] ?? 0) - serverNow) / 1000));
     const stateKey = state.stormGateOpen || timeLeft ? 'charged' : state.stormMidbossDown ? 'ready' : 'locked';
-    const texture = 'storm-relay-' + stateKey;
-    if (view.texture.key !== texture) view.setTexture(texture);
+    if (relay.phase !== stateKey) {
+     relay.phase = stateKey;
+     view.setTint(stateKey === 'locked' ? 0x818b9f : stateKey === 'ready' ? 0xf8d7aa : 0xceecff);
+    }
     sign.setMessage(state.stormGateOpen ? (state.stormRelaysSynchronized ? '協力で同時通電しました' : '通電済み') : timeLeft ?
      `通電中　残り ${timeLeft} 秒` : state.stormMidbossDown ? 'クリックして通電' : '雷導装甲を倒すと起動できます');
    }
@@ -352,6 +283,7 @@ export function mountStormScenery(scene: StormScene) {
    lastEffects = localNow;
    field.clear();
    sparks.clear();
+   lightCount = 0;
    const camera = scene.cameras.main.worldView;
    const timeInPulse = serverNow % STORM_SHOCK_PERIOD;
    const charged = timeInPulse < STORM_SHOCK_DURATION;
@@ -360,17 +292,33 @@ export function mountStormScenery(scene: StormScene) {
     for (const {x, y} of floor.hazards) {
      const px = (x + .5) * TILE, py = (y + .5) * TILE;
      if (!camera.contains(px, py) || !canSee(x, y)) continue;
-     field.fillStyle(charged ? 0x8ea6fe : 0xefb35f, charged ? .19 : .11)
-      .fillRoundedRect(px - 20, py - 20, 40, 40, 3)
-      .lineStyle(2, charged ? 0xa7e9ff : 0xf6bc73, .9).strokeRoundedRect(px - 20, py - 20, 40, 40, 3);
-     if (charged) {
-      const flicker = Math.sin(localNow * .025 + x) * 4;
-      bolt(field, px, py, 1.03, 0xdff3ff);
-      sparks.lineStyle(1.5, 0xb8e6ff, .75).beginPath()
-       .moveTo(px - 14, py + 6).lineTo(px - 6, py - 2).lineTo(px + 2, py + 3).lineTo(px + flicker, py - 8).lineTo(px + 15, py - 13)
-       .strokePath();
-     }
+     const glow = .5 + .5 * Math.sin(localNow * .013 + x);
+     field.fillStyle(charged ? 0xffbc58 : 0xb97742, charged ? .18 + .1 * glow : .12)
+      .fillRoundedRect(px - 21, py - 21, 42, 42, 3)
+      .lineStyle(2, charged ? 0xffdc91 : 0xd79055, charged ? .96 : .62)
+      .strokeRoundedRect(px - 21, py - 21, 42, 42, 3);
+     if (charged) arc(px, py - 4, 43 + glow * 6, Math.sin(localNow * .018 + x) * .55, .78 + .2 * glow, glow > .5);
     }
+   }
+   for (const {prop, view, phase: charge} of relays) {
+    if (!view.visible || !camera.contains(view.x, view.y - 42) || charge === 'locked') continue;
+    const t = .5 + .5 * Math.sin(localNow * .01 + prop.x);
+    const y = view.y - view.displayHeight * .71;
+    sparks.fillStyle(charge === 'charged' ? 0x91e6ff : 0xffca83, .1 + .13 * t).fillEllipse(view.x, y, 23 + 6 * t, 27 + 9 * t);
+    if (charge === 'charged') arc(view.x, y, 32 + 5 * t, -.6 + t * 1.3, .52 + .36 * t, t < .5);
+   }
+   const hearthUsed = scene.packet.active && state.stormHearthUsed?.includes(scene.packet.active.id);
+   if (hearth && !hearthUsed && canSee(hearth.x, hearth.y)) {
+    const x = (hearth.x + .5) * TILE, y = (hearth.y + 1) * TILE - 45;
+    const t = .5 + .5 * Math.sin(localNow * .009);
+    if (camera.contains(x, y)) {
+     sparks.fillStyle(0x79ddff, .1 + .08 * t).fillEllipse(x, y, 30 + 7 * t, 17 + 4 * t);
+     arc(x, y - 4, 28 + 8 * t, -1.05 + .95 * t, .22 + .36 * t, t > .5);
+    }
+   }
+   if (waiting && camera.contains(padX, padY)) {
+    const glow = .5 + .5 * Math.sin(localNow * .006);
+    field.lineStyle(1.5, 0x94d4fd, .27 + glow * .44).strokeRoundedRect(padX - 21, padY - 21, 42, 42, 4);
    }
    for (const {prop, view} of emitters) {
     if (!view.visible || !camera.contains(view.x, view.y - 20)) continue;
@@ -381,14 +329,16 @@ export function mountStormScenery(scene: StormScene) {
     const height = phase / 30;
     sparks.fillStyle(color, .75 - phase / 750).fillCircle(x + 8 - height, y - height, 1.5)
      .fillCircle(x - 9 + height, y + 3 - height * .62, 1.2);
+    arc(x, y - height, 26 + height, prop.art === 'coil' ? -.19 : -.84, .49 - phase / 1120, Math.floor(localNow / 90) % 2 === 0);
    }
+   for (let index = lightCount; index < ambient.length; index++) ambient[index].setVisible(false);
   },
   destroy() {
    for (const {sign} of titleSigns) sign.destroy();
    for (const {view} of decor) view.destroy();
    for (const {view, sign} of relays) {view.destroy(); sign.destroy();}
    scene.tweens.killTweensOf(bars);
-   for (const view of [gateSign, padSign, bars, arch, pad, field, sparks]) view.destroy();
+   for (const view of [gateSign, padSign, bars, arch, pad, field, sparks, ...ambient]) view.destroy();
   },
  };
 }

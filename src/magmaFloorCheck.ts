@@ -41,8 +41,9 @@ if((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV && options.get('mut
  button('入口',()=>position(floor.spawn.x,floor.spawn.y));
  button('西の迷路',()=>position(13,39));
  button('中ボス',()=>position(18,30));
- button('西の弁',()=>position(20,19));
- button('東の弁',()=>position(45,19));
+ button('西の弁',()=>position(21,19));
+ button('東の弁',()=>position(44,19));
+ button('閉じた圧力錠',()=>position(33,18));
  button('竜の門',()=>position(33,18,'waiting',true));
  button('ドラゴン登場',()=>{
   position(33,12,'opening',true);

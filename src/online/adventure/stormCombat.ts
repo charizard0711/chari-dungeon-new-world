@@ -17,7 +17,8 @@ type Unit={
  body:Phaser.GameObjects.Image;size:number;dir:string;moving:boolean;
  strideAt:number;stepDuration:number;swingAt:number;hitUntil:number;
 };
-type Strike={warn:Warning;born:number;origin:Point;tiles:Point[]};
+type Strike={warn:Warning;born:number;origin:Point;focus:Point;tiles:Point[]};
+const world=(tile:Point):Point=>({x:(tile.x+.5)*TILE,y:(tile.y+.5)*TILE});
 
 export function preloadStormCombat(scene:Phaser.Scene){
  for(const sprite of SPRITES){
@@ -67,6 +68,17 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
  const ceremony=scene.add.image(0,0,PREFIX+'roc-front').setDepth(104).setOrigin(.5,.92)
   .setVisible(false).setName('storm-roc-ceremony');
  const strikes:Strike[]=[];
+ const pictures:Phaser.GameObjects.Image[]=[];
+ let pictureCount=0;
+ function flare(key:'arc'|'impact',x:number,y:number,width:number,height:number,alpha:number,angle=0){
+  if(pictureCount>=9||alpha<.025)return;
+  const texture=key==='arc'?'storm-electric-arc':'storm-thunder-impact';
+  const i=pictureCount++;
+  const image=pictures[i]??(pictures[i]=scene.add.image(x,y,texture).setDepth(103.4).setName('storm-painted-impact'));
+  if(image.texture.key!==texture)image.setTexture(texture);
+  image.setOrigin(.5,key==='arc'?.5:.91).setPosition(x,y).setDisplaySize(width,height)
+   .setRotation(angle).setAlpha(clamp(alpha)).setVisible(true);
+ }
  let phaseSeen:string|undefined,stampSeen:number|undefined,defeatStart=-1,finished=false;
  let lastAudio=-Infinity,arrivalPlayed=false;
 
@@ -91,11 +103,15 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
 
  function area(warn:Warning,caster?:Point){
   const range=(tile:Point)=>Math.abs(tile.x-scene.player.x)+Math.abs(tile.y-scene.player.y);
-  const tiles=warn.tiles.filter(tile=>range(tile)<=15).sort((a,b)=>range(a)-range(b)).slice(0,26);
+  const tiles=warn.tiles.filter(tile=>range(tile)<=15).sort((a,b)=>range(a)-range(b)).slice(0,18);
   if(!tiles.length)return;
   const origin=warn.originX!==undefined&&warn.originY!==undefined?{x:warn.originX,y:warn.originY}:caster??tiles[0];
+  const bounds=warn.tiles.reduce((b,p)=>({
+   left:Math.min(b.left,p.x),right:Math.max(b.right,p.x),top:Math.min(b.top,p.y),bottom:Math.max(b.bottom,p.y)
+  }),{left:tiles[0].x,right:tiles[0].x,top:tiles[0].y,bottom:tiles[0].y});
+  const focus={x:(bounds.left+bounds.right)/2,y:(bounds.top+bounds.bottom)/2};
   if(strikes.length===3)strikes.shift();
-  strikes.push({warn,born:scene.time.now,origin,tiles});
+  strikes.push({warn,born:scene.time.now,origin,focus,tiles});
   sound('elementThunder');
  }
 
@@ -133,49 +149,73 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
  }
 
  function renderStrike(strike:Strike,age:number,canSee:(x:number,y:number)=>boolean){
-  const boss=strike.warn.source===ROC;
-  const pattern=boss?strike.warn.pattern:-1;
-  const ox=(strike.origin.x+.5)*TILE,oy=(strike.origin.y+.58)*TILE;
   const power=1-clamp(age/700);
   const seed=Math.floor(age/85);
-  const visible=strike.tiles.filter(tile=>canSee(tile.x,tile.y));
+  const camera=scene.cameras.main.worldView;
+  const visible=strike.tiles.filter(tile=>{
+   const p=world(tile);
+   return canSee(tile.x,tile.y)&&camera.contains(p.x,p.y);
+  });
   if(!visible.length)return;
+  const source=world(strike.origin);
+  const pattern=strike.warn.source===ROC?strike.warn.pattern:-1;
+  const seeCaster=canSee(strike.origin.x,strike.origin.y)&&camera.contains(source.x,source.y);
+  const flash=power*(1-clamp((age-320)/410));
+
   if(pattern===0){
    const heading=strike.warn.dir??'down';
    const projection=(p:Point)=>heading==='up'?-p.y:heading==='down'?p.y:heading==='left'?-p.x:p.x;
-   const target=visible.reduce((a,b)=>projection(b)>projection(a)?b:a);
-   const x=(target.x+.5)*TILE,y=(target.y+.5)*TILE,spread=clamp((age+85)/220);
-   const start=canSee(strike.origin.x,strike.origin.y)?{x:ox,y:oy-43}:
-    {x:(visible[0].x+.5)*TILE,y:(visible[0].y+.5)*TILE};
-   branch(start.x,start.y,start.x+(x-start.x)*spread,start.y+(y-start.y)*spread,power,seed,1.22);
-   if(age<440) for(const [i,tile] of visible.entries()){
-    if(i%4!==0)continue;
-    const f=.22+.55*i/visible.length;
-    branch(start.x+(x-start.x)*f,start.y+(y-start.y)*f,(tile.x+.5)*TILE,(tile.y+.5)*TILE,power*.73,seed+i,.61);
+   const target=world(visible.reduce((a,b)=>projection(b)>projection(a)?b:a));
+   const base=seeCaster?{x:source.x,y:source.y-37}:world(visible[0]);
+   const spread=clamp((age+63)/205);
+   const dx=(target.x-base.x)*spread,dy=(target.y-base.y)*spread;
+   const length=Math.hypot(dx,dy);
+   const angle=Math.atan2(dy,dx);
+   if(length>8){
+    flare('arc',base.x+dx*.5,base.y+dy*.5,length+24,Math.min(96,18+length*.23),flash,angle);
+    branch(base.x,base.y,base.x+dx,base.y+dy,power*.64,seed,1.08);
    }
-  }
-  if(pattern===1&&canSee(strike.origin.x,strike.origin.y)){
-   const scale=clamp(age/570);
-   graphics.lineStyle(9,0x9263ff,power*.24).strokeEllipse(ox,oy,48+scale*255,26+scale*141);
-   graphics.lineStyle(2.8,0xc7b5ff,power*.9).strokeEllipse(ox,oy,48+scale*235,25+scale*126);
-   graphics.lineStyle(1.2,0xe5fcff,power*.81).strokeEllipse(ox,oy,34+scale*186,19+scale*103);
-  }
-  for(const [i,tile] of visible.entries()){
-   const x=(tile.x+.5)*TILE,y=(tile.y+.5)*TILE,localAge=age-(i%5)*18;
-   if(localAge<0)continue;
-   chargeMark(x,y,localAge,i,power);
-   if(pattern===2&&i%3===0){
-    const signal=1-clamp(localAge/510);
-    branch(x+Math.sin(i)*28,y-129,x,y,signal,i+seed,1.04);
-   }else if(pattern!==0&&localAge<370){
-    const sign=i%2===0?1:-1;
-    branch(x-sign*14,y-7,x+sign*13,y-21,power*.69,i+seed,.65);
+   if(age<375){
+    for(const tile of [visible[Math.floor(visible.length/3)],visible[Math.floor(visible.length*2/3)]]){
+     const end=world(tile);
+     branch(base.x+dx*.37,base.y+dy*.37,end.x,end.y,power*.58,seed+tile.x,.66);
+    }
    }
+  }else if(pattern===1){
+   const swell=clamp(age/560);
+   if(seeCaster){
+    graphics.lineStyle(10,0x5c6ef1,power*.19).strokeEllipse(source.x,source.y+5,45+swell*252,25+swell*139);
+    graphics.lineStyle(3,0xb5ceff,power*.77).strokeEllipse(source.x,source.y+5,45+swell*244,25+swell*132);
+    graphics.lineStyle(1.8,0xffdb99,power*.87).strokeEllipse(source.x,source.y+5,34+swell*190,19+swell*105);
+   }
+   for(let i=0;i<Math.min(visible.length,8);i+=3){
+    const point=world(visible[i]);
+    const angle=Math.atan2(point.y-source.y,point.x-source.x)+Math.PI/2;
+    flare('arc',point.x,point.y-9,64+swell*24,23+swell*8,flash*.74,angle);
+   }
+  }else if(pattern===2){
+   const focus=visible.find(point=>point.x===strike.focus.x&&point.y===strike.focus.y)??visible[0];
+   const at=world(focus),wind=clamp((age+60)/225);
+   flare('impact',at.x,at.y+1,109+wind*49,145+wind*47,flash,.03);
+   graphics.lineStyle(2.2,0xffd698,power*.83).strokeEllipse(at.x,at.y+6,27+wind*78,14+wind*28);
+   if(age<360&&visible.length>3){
+    const fringe=world(visible[visible.length-1]);
+    branch(fringe.x+8,fringe.y-86,fringe.x,fringe.y,flash*.63,seed,.72);
+   }
+  }else{
+   const point=world(visible[0]);
+   flare('impact',point.x,point.y+3,50+power*21,73+power*23,flash*.87);
+  }
+
+  for(let i=0;i<Math.min(14,visible.length);i++){
+   const tile=visible[i],point=world(tile),localAge=age-(i%5)*18;
+   if(localAge>=0)chargeMark(point.x,point.y,localAge,i,power);
   }
  }
 
  function update(state:AdventureSnapshot,now:number,canSee:(x:number,y:number)=>boolean){
   graphics.clear();
+  pictureCount=0;
   ceremony.setVisible(false);
   const phase=state.bossEncounter?.phase,stamp=state.bossEncounter?.at;
   if(phase!==phaseSeen||stamp!==stampSeen){
@@ -195,6 +235,7 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
    graphics.lineStyle(2,0xbbe7ff,corona*.84).strokeEllipse(x,y+8,125*landing,37*landing);
    if(t>.4&&t<.87){
     const seed=Math.floor(t*11);
+    if(t>.61)flare('impact',x,y+8,116,151,corona*.66);
     branch(x+43,y-126,x,y+9,corona,seed,1.25);
     branch(x-39,y-41,x-66,y+17,corona*.75,seed+3,.68);
     branch(x+38,y-49,x+68,y+16,corona*.75,seed+5,.68);
@@ -232,6 +273,7 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
    if(age>=700)strikes.splice(index,1);
    else renderStrike(strike,age,canSee);
   }
+  for(let i=pictureCount;i<pictures.length;i++)pictures[i].setVisible(false);
   return disappearing;
  }
 
@@ -241,5 +283,6 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
 
  return {area,updateCamera,update,activeCast,destroy(){
   graphics.destroy();ceremony.destroy();strikes.length=0;
+  for(const picture of pictures)picture.destroy();
  }};
 }

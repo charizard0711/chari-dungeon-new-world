@@ -48,8 +48,10 @@ try{
  await page.waitForFunction(()=>window.__game.scene.keys.OnlineTownScene.packet.adventure.snapshot.bossEncounter.phase==='battle');
  await snap('dragon');
  const counts=[];
- for(const [label,name] of [['火炎放射','breath'],['熔岩衝撃波','shockwave'],['熔星落とし','meteor']]){
+ for(const [pattern,[label,name]] of [['火炎放射','breath'],['熔岩衝撃波','shockwave'],['熔星落とし','meteor']].entries()){
   await button(label).click();
+  await page.waitForFunction(pattern=>window.__game.scene.keys.OnlineTownScene.packet.adventure.snapshot.telegraphs
+   .some(warning=>warning.pattern===pattern),pattern);
   await page.waitForFunction(()=>window.__game.scene.keys.OnlineTownScene.children
    .getByName('magma-combat-effects').commandBuffer.length>100);
   await page.waitForTimeout(130);
@@ -79,6 +81,15 @@ try{
  assert.equal(stats.missing,0);
  assert.ok(stats.chunks>0&&stats.chunks<=12,`Unexpected chunk count ${stats.chunks}`);
  assert.deepEqual(counts,[1,1,1],'Combat effects reuse one graphics object');
+ await button('閉じた圧力錠').click();
+ await page.waitForFunction(()=>{
+  const scene=window.__game.scene.keys.OnlineTownScene;
+  return scene.player.x===33&&scene.player.y===18&&scene.children.getByName('magma-lava-current')?.visible;
+ });
+ const current=await page.evaluate(()=>window.__game.scene.keys.OnlineTownScene.children.getByName('magma-lava-current').x);
+ await page.waitForFunction(x=>window.__game.scene.keys.OnlineTownScene.children.getByName('magma-lava-current').x!==x,current);
+ await page.waitForTimeout(320);
+ await snap('lava-lock');
  const phone=await open({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:2,hasTouch:true});
  await startDragon(phone);
  assert.deepEqual(errors,[]);

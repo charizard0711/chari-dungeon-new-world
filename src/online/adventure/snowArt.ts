@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import {MAP_X,MAP_Y,MAP_W} from '../../layout';
 import frames from './snowFrames.json';
 import encounterFrames from './snowEncounterFrames.json';
 import {SNOW_FLOOR as F, SNOW_RAIL_CELLS, inSnowArena, inSnowStation, snowTile, snowWallSurface} from './snowLayout';
@@ -9,9 +10,12 @@ import {drawPanelGloss} from './panelGloss';
 import {mountRisingBridge,mountTriggerPanel} from './triggerPanels';
 import {mountDungeonSign} from './dungeonSign';
 import {preloadBossStairsArt} from './bossCinematic';
+import {mountSnowGate,mountSnowHeat,preloadSnowStructures,snowPropArt} from './snowStructures';
+import type {AdventureSnapshot} from './types';
 
 const T=48;
 const cold=0x91e7ff;
+type SnowWarning=AdventureSnapshot['telegraphs'][number];
 const FLOOR_ART='assets/online/snow-floor-polish-v1/';
 const snowKeys=['snow_wolf','snow_raven','snow_hare','snow_golem'];
 const usedFrames=Object.entries(frames).filter(([key])=>key!=='strike');
@@ -28,6 +32,7 @@ export const snowEnemyFrame=(enemy:{key:string;dir?:string})=>{
 
 export function preloadSnowArt(scene:Phaser.Scene){
  preloadBossStairsArt(scene);
+ preloadSnowStructures(scene);
  if(!scene.textures.exists('snow_frost_stone'))scene.load.spritesheet('snow_frost_stone',FLOOR_ART+'frost-stone.png',{frameWidth:96,frameHeight:96});
  if(!scene.textures.exists('snow_slide_panel'))scene.load.image('snow_slide_panel',FLOOR_ART+'slide-panel.png');
  if(!scene.textures.exists('snow_ice_rock'))scene.load.image('snow_ice_rock','assets/online/snow-encounter-v2/ice-rock.png');
@@ -90,32 +95,53 @@ export function drawSnowGround(scene:Phaser.Scene){
 
 export function mountSnowScenery(scene:any){
  const panels=mountEffectPanels(scene);
- const props=F.props.filter(p=>p.kind==='decor').map(p=>({p,img:scene.add.image((p.x+.5)*T,(p.y+1)*T,'snow_props',String(p.frame)).setOrigin(.5,1).setDisplaySize(p.w!*T,p.h!*T).setDepth(p.y+.75)}));
+ const structures=mountSnowHeat(scene,F.props.find(p=>p.id==='snow_hearth')!,F.props.find(p=>p.id==='snow_furnace')!);
+ const props=F.props.filter(p=>p.kind==='decor').map(p=>{
+  const art=snowPropArt(scene,p);
+  const img=scene.add.image((p.x+.5)*T,(p.y+1)*T,art?.key??'snow_props',art?undefined:String(p.frame))
+   .setOrigin(.5,1).setDisplaySize(p.w!*T,p.h!*T).setDepth(p.y+.75);
+  return {p,img};
+ });
  const titles=F.areas.map(a=>mountDungeonSign(scene,(a.x+a.w/2)*T,(a.y+1.65)*T,a.name));
  const {bridge}=F,bossPad=F.props.find(p=>p.kind==='start')!;
  const bridgeView=mountRisingBridge(scene,bridge,true);
  const bridgePanel=mountTriggerPanel(scene,bridge.pad.x,bridge.pad.y,'bridge');
  const startPanel=mountTriggerPanel(scene,bossPad.x,bossPad.y,'boss');
- const gates=F.gateTiles.filter((p,i)=>i===0||p.y!==F.gateTiles[i-1].y).map(p=>({p,
-  sprite:scene.add.image((p.x+1)*T,(p.y+1)*T,'snow_props','4').setOrigin(.5,1).setDisplaySize(T*2.25,T*2.05).setDepth(p.y+.8)
- }));
- const seals=[{x:34,y:25},{x:42,y:10}].map(p=>({p,sprite:scene.add.image((p.x+1)*T,(p.y+1)*T,'snow_props','4').setOrigin(.5,1).setDisplaySize(T*2.25,T*1.8).setDepth(p.y+.9).setVisible(false)}));
- const bossBody=scene.add.image((F.boss.x+.5)*T,(F.arena.y+1)*T,'snow_behemoth',0).setOrigin(.5,1).setTint(0xacc9fa).setDisplaySize(112,112).setDepth(20).setVisible(false);
+ const gates=F.gateTiles.filter((p,i)=>i===0||p.y!==F.gateTiles[i-1].y)
+  .map(p=>({p,gate:mountSnowGate(scene,p,T*2.05)}));
+ const seals=[{x:34,y:25},{x:42,y:10}].map(p=>({p,gate:mountSnowGate(scene,p,T*1.8)}));
+ const bossBody=scene.add.image((F.boss.x+.5)*T,(F.arena.y+1)*T,'snow_behemoth',0).setOrigin(.5,1).setTint(0xacc9fa).setDisplaySize(112,112).setDepth(20).setVisible(false).setName('snow-intro-behemoth');
  const particles=scene.add.graphics().setDepth(42);
  const lights=scene.add.graphics().setDepth(-.7);
  const flash=scene.add.graphics().setDepth(52);
  const heal=scene.add.graphics().setDepth(54);
  const walls=new Map<string,Phaser.GameObjects.Image>();
- const introText=scene.add.text(18,100,'',{fontFamily:'Meiryo',fontSize:'17px',color:'#e4faff',backgroundColor:'#081523d8',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(2100).setVisible(false);
- const impactPool:{sprite:Phaser.GameObjects.Image;row:number;at:number;size:number}[]=[];
- const introPulse=scene.add.image(0,0,'snow_fx','8').setBlendMode(1).setDepth(41).setVisible(false);
+ let introText:Phaser.GameObjects.Text|undefined;
+ const impactPool:{sprite:Phaser.GameObjects.Image;row:number;at:number;size:number;duration:number;tile:{x:number;y:number}}[]=[];
+ const introPulse=scene.add.image(0,0,'snow_fx','8').setBlendMode(1).setDepth(41).setVisible(false).setName('snow-intro-frost');
+ const chargeRing=scene.add.image(0,0,'snow_fx','8').setBlendMode(1).setDepth(41).setVisible(false).setName('snow-cast-frost');
  let wasIntro=false;
- let lastFX=-Infinity,lastGate:boolean|undefined,wallSource:unknown;
+ let lastFX=-Infinity,wallSource:unknown;
  let lastFootprint={x:-1,y:-1};
  let skid:{x:number;y:number;dx:number;dy:number;at:number}|undefined;
  let newWallsAt=0;
  const bursts:{x:number;y:number;dx:number;dy:number;at:number;color:number}[]=[];
- const isNear=(x:number,y:number,extra=44)=>scene.cameras.main.worldView.contains(x,y)||Math.abs((x/T)-scene.player.x)+Math.abs((y/T)-scene.player.y)<extra/4;
+ const near=(tile:{x:number;y:number})=>Math.abs(tile.x-scene.player.x)+Math.abs(tile.y-scene.player.y);
+ const castAnchor=(w:SnowWarning)=>{
+  const caster=scene.packet.adventure.snapshot.enemies.find((e:{id:string})=>e.id===w.source);
+  return w.originX!==undefined&&w.originY!==undefined?{x:w.originX,y:w.originY}:caster??w.tiles[0];
+ };
+ function impact(tile:{x:number;y:number},row:number,at:number,size:number,duration:number,offset=0){
+  let effect=impactPool.find(n=>!n.sprite.visible);
+  if(!effect&&impactPool.length<20){
+   effect={sprite:scene.add.image(0,0,'snow_fx','0').setBlendMode(1).setDepth(47).setName('snow-impact-sprite'),
+    row,at,size,duration,tile};
+   impactPool.push(effect);
+  }
+  if(!effect)return;
+  Object.assign(effect,{row,at,size,duration,tile});
+  effect.sprite.setPosition((tile.x+.5)*T,(tile.y+.55)*T+offset).setAlpha(0).setVisible(true);
+ }
  return {
   slide(route:readonly {x:number;y:number}[]){
    const index=route.findIndex(p=>snowTile(p.x,p.y)==='I');
@@ -123,40 +149,41 @@ export function mountSnowScenery(scene:any){
    if(!entry||!exit||entry===exit)return;
    skid={x:(entry.x+.5)*T,y:(entry.y+.75)*T,dx:(exit.x-entry.x)*T,dy:(exit.y-entry.y)*T,at:scene.time.now};
   },
-  area(w:{name?:string;tiles:{x:number;y:number}[];pattern?:number;kind?:string}){
+  area(w:SnowWarning){
    const at=scene.time.now;
    const color=w.kind==='wind'?0xe3f7ff:w.pattern===2?0xcfa9ff:0x87e9ff;
-   for(const tile of w.tiles.filter(t=>isNear(t.x*T,t.y*T,0)).slice(0,24)){
-    for(let i=0;i<4;i++){const angle=i*Math.PI/2+tile.x*.61;bursts.push({x:(tile.x+.5)*T,y:(tile.y+.5)*T,dx:Math.cos(angle),dy:Math.sin(angle),at,color});}
-   }
-   if(w.kind!=='wind'){
-    const row=w.pattern===1?1:w.pattern===2?2:0;
-    for(const tile of w.tiles.filter(t=>isNear(t.x*T,t.y*T,0)).slice(0,18)){
-     let effect=impactPool.find(n=>!n.sprite.visible);
-     if(!effect&&impactPool.length<28){
-      effect={sprite:scene.add.image(0,0,'snow_fx','0').setBlendMode(1).setDepth(47),row,at,size:0};
-      impactPool.push(effect);
-     }
-     if(!effect)break;
-     Object.assign(effect,{row,at,size:row===1?66:79});
-     effect.sprite.setVisible(true).setPosition((tile.x+.5)*T,(tile.y+.55)*T).setAlpha(.93);
+   const view=scene.cameras.main.worldView,tiles=w.tiles.filter(tile=>view.contains((tile.x+.5)*T,(tile.y+.5)*T))
+    .sort((a,b)=>near(a)-near(b)).slice(0,10);
+   const origin=castAnchor(w),boss=w.source===F.boss.id;
+   const pattern=w.pattern??0,row=pattern===1?2:pattern===2?1:0;
+   if(origin&&boss&&pattern===1)impact(origin,2,at,166,680,10);
+   for(const [index,tile] of tiles.entries()){
+    const delay=boss&&pattern===0&&origin?Math.min(150,25*(Math.abs(tile.x-origin.x)+Math.abs(tile.y-origin.y))):index%3*18;
+    if(w.kind!=='wind')impact(tile,row,at+delay,pattern===2?83:pattern===1?74:92,pattern===2?620:480);
+    for(let i=0;i<3;i++){
+     const angle=i*Math.PI*2/3+tile.x*.61;
+     bursts.push({x:(tile.x+.5)*T,y:(tile.y+.5)*T,dx:Math.cos(angle),dy:Math.sin(angle),at:at+delay,color});
     }
    }
-   if(bursts.length>160)bursts.splice(0,bursts.length-160);
+   if(bursts.length>66)bursts.splice(0,bursts.length-66);
   },
   update(canSee:(x:number,y:number)=>boolean,stairsOpen:boolean){
    const s=scene.packet.adventure.snapshot,{phase,at}=s.bossEncounter??{phase:'waiting',at:0},t:number=scene.time.now,now=railNow(scene);
    const inArena=inSnowArena(scene.player.x,scene.player.y),intro=phase==='opening'&&inArena;
    scene.bossCinematicActive=intro;
    panels.update(canSee);
+   structures.update(canSee,!!s.snowHearthUsed?.includes(scene.packet.active?.id),!!(s.snowCore||s.snowGateOpen));
    const progress=intro?Math.max(0,Math.min(1,(now-at)/2400)):0;
    if(intro){
-    const step=Math.sin(progress*Math.PI*12),walkKey=progress<.96&&Math.abs(step)>.43?'snow_behemoth_motion':'snow_behemoth';
+    const walk=Math.max(0,Math.min(1,(progress-.13)/.72));
+    const emerge=walk*walk*(3-2*walk),step=Math.sin(walk*Math.PI*8);
+    const walkKey=walk<1&&Math.abs(step)>.43?'snow_behemoth_motion':'snow_behemoth';
     if(bossBody.texture.key!==walkKey)bossBody.setTexture(walkKey,walkKey==='snow_behemoth'?0:'0');
-    bossBody.setVisible(true).setPosition((F.boss.x+.5)*T,(F.arena.y+1.15+(F.boss.y-F.arena.y-.2)*progress)*T-Math.abs(step)*3)
-     .setDisplaySize(104*(.62+.38*progress),118*(.62+.38*progress)).setAngle(step*1.6).setAlpha(Math.min(1,progress*5));
-    introPulse.setVisible(progress>.18).setPosition(bossBody.x,bossBody.y-5)
-     .setFrame(String(8+Math.min(3,Math.floor(progress*4)))).setDisplaySize(125+progress*48,53+progress*16);
+    bossBody.setVisible(true).setPosition((F.boss.x+.5)*T,(F.arena.y+1.15+(F.boss.y-F.arena.y-.2)*emerge)*T-Math.abs(step)*4)
+     .setDisplaySize(104*(.62+.38*emerge),118*(.62+.38*emerge)).setAngle(step*1.5).setAlpha(Math.min(1,progress*4.4));
+    introPulse.setVisible(progress>.12).setPosition(bossBody.x,bossBody.y-4)
+     .setFrame(String(8+Math.min(3,Math.floor(progress*4)))).setDisplaySize(114+progress*82,51+progress*29)
+     .setAlpha(Math.sin(progress*Math.PI)*.81);
    }else if(wasIntro){
     bossBody.setVisible(false);
     introPulse.setVisible(false);
@@ -168,25 +195,39 @@ export function mountSnowScenery(scene:any){
     camera.centerOn(bossBody.x*(1-q)+center.x*q,(bossBody.y-36)*(1-q)+center.y*q);
    }else if(wasIntro&&center)scene.cameraFollow?.follow(center);
    wasIntro=intro;
-   introText.setVisible(inArena&&(phase==='cleared'?stairsOpen:phase!=='battle')).setText(phase==='opening'?'氷鐘が鳴り、氷晶王ベヒーモスが現れる…':phase==='cleared'?'討伐成功　地下への階段が開きました':'「ボス開始」を踏むと戦闘開始');
+   const showCue=inArena&&scene.hud?.overlayMode==='none'&&(phase==='cleared'?stairsOpen:phase!=='battle');
+   if(showCue&&!introText)introText=scene.hud.add.text(MAP_X+MAP_W/2,MAP_Y+12,'',{
+    fontFamily:'Meiryo',fontSize:'16px',color:'#e4faff',backgroundColor:'#081523e5',padding:{x:13,y:7},
+   }).setOrigin(.5,0).setDepth(890).setName('snow-cinematic-cue');
+   introText?.setVisible(showCue);
+   if(showCue)introText?.setText(phase==='opening'?'氷晶王ベヒーモスが現れた！':phase==='cleared'?'討伐成功　地下への階段が開きました':'「ボス開始」を踏むと戦闘開始');
    for(const {p,img} of props)img.setVisible((p.id!=='snow_bell'||!s.stairs)&&canSee(p.x,p.y));
-   titles.forEach((label,i)=>{const a=F.areas[i];label.setVisible(canSee(Math.floor(a.x+a.w/2),a.y+1));});
-   const gateOpen=!!s.snowGateOpen;
-   for(const {p,sprite} of gates){
-    if(gateOpen!==lastGate){
-     sprite.setFrame(gateOpen?'5':'4').setDisplaySize(T*2.25,T*2.05);
-     if(lastGate!==undefined)scene.tweens.add({targets:sprite,alpha:{from:.35,to:1},duration:420});
-    }
-    sprite.setVisible(canSee(p.x,p.y)||canSee(p.x+1,p.y));
-   }
-   lastGate=gateOpen;
-   for(const {p,sprite} of seals)sprite.setVisible((phase==='opening'||phase==='battle')&&(canSee(p.x,p.y)||canSee(p.x+1,p.y)));
+   titles.forEach((label,i)=>{
+    const a=F.areas[i],fighting=a.id==='boss'&&(phase==='opening'||phase==='battle');
+    label.setVisible(!fighting&&canSee(Math.floor(a.x+a.w/2),a.y+1));
+   });
+   for(const {p,gate} of gates)gate.update(!!s.snowGateOpen,canSee(p.x,p.y)||canSee(p.x+1,p.y));
+   for(const {p,gate} of seals)gate.update(false,(phase==='opening'||phase==='battle')&&(canSee(p.x,p.y)||canSee(p.x+1,p.y)));
    for(const effect of impactPool){
     if(!effect.sprite.visible)continue;
-    const age=(t-effect.at)/520;
+    const age=(t-effect.at)/effect.duration;
     if(age>=1){effect.sprite.setVisible(false);continue;}
-    effect.sprite.setFrame(String(effect.row*4+Math.min(3,Math.floor(age*4))));
-    effect.sprite.setDisplaySize(effect.size,effect.size*effect.sprite.height/effect.sprite.width).setAlpha(1-age*.85);
+    if(age<0)continue;
+    const frame=String(effect.row*4+Math.min(3,Math.floor(age*4)));
+    if(effect.sprite.frame.name!==frame)effect.sprite.setFrame(frame);
+    const span=effect.size*(.52+.68*Math.sin(age*Math.PI*.64));
+    effect.sprite.setDisplaySize(span,span*effect.sprite.height/effect.sprite.width)
+     .setAlpha(canSee(effect.tile.x,effect.tile.y)?Math.min(1,age*11)*(1-age*.92):0);
+   }
+   const pending=inArena&&!intro?(s.telegraphs as SnowWarning[]).find(w=>w.source===F.boss.id&&(w.resolvesAt??0)>now):undefined;
+   const anchor=pending?castAnchor(pending):undefined;
+   chargeRing.setVisible(!!(pending&&anchor&&canSee(anchor.x,anchor.y)));
+   if(pending&&anchor&&chargeRing.visible){
+    const elapsed=Math.max(0,Math.min(1,(now-(pending.castAt??now))/Math.max(1,(pending.resolvesAt??now)-(pending.castAt??now))));
+    const frame=String(8+Math.min(3,Math.floor(elapsed*4)));
+    if(chargeRing.frame.name!==frame)chargeRing.setFrame(frame);
+    chargeRing.setPosition((anchor.x+.5)*T,(anchor.y+.89)*T).setDisplaySize(75+elapsed*58,27+elapsed*27)
+     .setTint(pending.pattern===2?0xdbb8ff:0xb8f6ff).setAlpha(.29+elapsed*.5);
    }
    const bridgePhase=s.bridge?.phase??'down';
    bridgeView.update(bridgePhase,canSee);
@@ -200,7 +241,7 @@ export function mountSnowScenery(scene:any){
     }
    }
    for(const img of walls.values())img.setVisible(canSee(img.getData('tileX'),img.getData('tileY'))).setDisplaySize(T*1.12,T*1.15*Math.max(.1,Math.min(1,(t-newWallsAt)/300)));
-   if(t-lastFX<33)return;
+   if(t-lastFX<50)return;
    lastFX=t;
    const v=scene.cameras.main.worldView;
    particles.clear();lights.clear();flash.clear();heal.clear();
@@ -225,14 +266,11 @@ export function mountSnowScenery(scene:any){
     }
    }
    const W=v.width,H=v.height;
-   const pad=F.props.find(p=>p.kind==='start')!,switchPad=bridge.pad;
-   for(const p of [...(phase==='waiting'?[pad]:[]),switchPad])if(canSee(p.x,p.y)){
+   const switchPad=bridge.pad;
+   for(const p of [...(phase==='waiting'?[bossPad]:[]),switchPad])if(canSee(p.x,p.y)){
     lights.fillStyle(cold,.17+Math.sin(t*.006)*.09).fillRoundedRect(p.x*T+5,p.y*T+5,T-10,T-10,5)
      .lineStyle(1,0xafedff,.8).strokeRoundedRect(p.x*T+5,p.y*T+5,T-10,T-10,5);
     drawPanelGloss(lights,p.x*T+5,p.y*T+5,t,p.x*.047,T-10);
-   }
-   for(const {x,y} of [{x:31,y:65},{x:38,y:32}] as const)if(canSee(x,y)){
-    lights.fillStyle(0xff932e,.1+Math.sin(t*.008)*.025).fillEllipse((x+.5)*T,(y+.72)*T,86,39);
    }
    if(!inArena&&W>0&&H>0){
     const wind=F.wind.some(p=>canSee(p.x,p.y));
@@ -273,10 +311,13 @@ export function mountSnowScenery(scene:any){
     for(let i=0;i<4;i++)bursts.push({x:actor.anchor.x,y:actor.anchor.y+19,dx:(i-1.5)*drag,dy:(i%2?1:-1)*drag,at:t,color:0xc8ecff});
    }
    if(intro&&progress>.42){const r=(progress-.42)/.58;flash.lineStyle(3,cold,(1-r)*.75).strokeEllipse(bossBody.x,bossBody.y,40+r*250,15+r*80);}
-   for(let i=bursts.length-1;i>=0;i--){const b=bursts[i],u=(t-b.at)/500;if(u>=1){bursts.splice(i,1);continue;}const x=b.x+b.dx*u*33,y=b.y+b.dy*u*30-Math.sin(u*Math.PI)*19;
+   for(let i=bursts.length-1;i>=0;i--){const b=bursts[i],u=(t-b.at)/500;if(u>=1){bursts.splice(i,1);continue;}if(u<0)continue;const x=b.x+b.dx*u*33,y=b.y+b.dy*u*30-Math.sin(u*Math.PI)*19;
     flash.fillStyle(b.color,(1-u)*.9).fillTriangle(x-3,y+4,x+3,y+3,x+1,y-8*(1-u));
    }
   },
-  destroy(){panels.destroy();bridgeView.destroy();bridgePanel.destroy();startPanel.destroy();[...props.map(p=>p.img),...titles,...gates.map(g=>g.sprite),...seals.map(g=>g.sprite),bossBody,particles,lights,flash,heal,introText,introPulse,...impactPool.map(n=>n.sprite),...walls.values()].forEach(o=>o.destroy());}
+  destroy(){structures.destroy();panels.destroy();bridgeView.destroy();bridgePanel.destroy();startPanel.destroy();
+   for(const {gate} of [...gates,...seals])gate.destroy();
+   introText?.destroy();
+   [...props.map(p=>p.img),...titles,bossBody,particles,lights,flash,heal,introPulse,chargeRing,...impactPool.map(n=>n.sprite),...walls.values()].forEach(o=>o.destroy());}
  };
 }

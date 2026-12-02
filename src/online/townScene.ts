@@ -87,7 +87,8 @@ import {groundLootPose,walkoverDrop} from './groundLoot';
 import {townPath,type TownTile} from './gridPath';
 import { versionedPlayerAssetPath,playerFrameIndex, playerSheetKey,makePlayerArmor,isPlayerArmor } from '../playerAppearance';
 import { IS_MOBILE, MAP_X,MAP_Y,MAP_W,MAP_H,GAME_W,GAME_H } from '../layout';
-import { world, type OnlineCharacter, type WorldState, type WorldPlayer } from './worldApi';
+import { world, dungeonAttack, type OnlineCharacter, type WorldState, type WorldPlayer, type TrainingHit } from './worldApi';
+import { combatPointVisible, mountCombatFeedback } from './combatFeedback';
 import { TOWN_COLUMNS,TOWN_ROWS,TOWN_MIN_X,TOWN_MIN_Y,TOWN_MAX_X,TOWN_MAX_Y,TOWN_TILE as TILE,TOWN_TREES,TOWN_LAMPS,TRAINING_TARGET,townBlocked } from './townLayout';
 import {entryMessageId,messagesAfterEntry,playTownSound} from './presentation';
 import {mountTownLoading,type TownLoading} from './townLoading';
@@ -181,7 +182,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   busy=false;gameEnded=false;reviving=false;inBossRoom=false;floorBossDefeated=true;bossRewardClaimed=false;pendingEquipment=null;
   secretDualUnlocked=false;transformation=null;timeStopTurns=0;lanceSkillTurns=0;skillStepsRemaining=0;skillChargeRequired=100;skillArmed=false;skillPreview:any;
   holdBoostTier=0;holdStartedAt=0;heldDir=null;touchDir:string|null=null;shopRemaining={};weaponWonThisFloor=false;
-  actors=new Map<string,{aura?:ReturnType<typeof createCelestialAura>;auraColor?:CelestialAuraColor;guildFlag?:any;body:any;anchor:any;shadow:any;leftFoot:any;rightFoot:any;label:any;x:number;y:number;dir:WorldPlayer['dir'];movingUntil:number;animation:PlayerAnimation;lastSnapshotAt:number;distance:number;weight:number;lastPoseTime:number;previousX:number;previousY:number;attackUntil:number;attackStarted:number;attackWindup:number;projectileLaunched:boolean;attackPoint?:{x:number;y:number};renderer:EquipmentRenderer;weapon:Weapon|null;shield:Shield|null;stepMs?:number;queue:TownTile[];stepTarget?:TownTile;stepping:boolean;lastFacing:WorldPlayer['dir'];fall?:ActorFall;knockbackAt?:number}>();
+  actors=new Map<string,{aura?:ReturnType<typeof createCelestialAura>;auraColor?:CelestialAuraColor;guildFlag?:any;body:any;anchor:any;shadow:any;leftFoot:any;rightFoot:any;label:any;x:number;y:number;dir:WorldPlayer['dir'];movingUntil:number;animation:PlayerAnimation;lastSnapshotAt:number;distance:number;weight:number;lastPoseTime:number;previousX:number;previousY:number;attackUntil:number;attackStarted:number;attackWindup:number;projectileLaunched:boolean;attackPoint?:{x:number;y:number};culled?:boolean;appearance?:WorldPlayer;weaponKey?:string|null;shieldKey?:string|null;renderer:EquipmentRenderer;weapon:Weapon|null;shield:Shield|null;stepMs?:number;queue:TownTile[];stepTarget?:TownTile;stepping:boolean;lastFacing:WorldPlayer['dir'];fall?:ActorFall;knockbackAt?:number}>();
+  combatFeedback?:ReturnType<typeof mountCombatFeedback>;
   combatImpactUntil=0;attackVisualUntil=0;bubbles=new Map<string,{root:any;until:number}>();lastBubbleId:number|undefined;lastHitId:number|undefined;trainingBarrel:any;attackTarget=false;lastAttackAttempt=-1000;spaceKey:any;
   cursorTile:any;groundSprites:any[]=[];groundMotions:{sprite:any;glow:any;glints:any;starred:boolean;x:number;y:number;phase:number}[]=[];autoPickupIgnored=new Set<string>();groundSignature='';pickupTarget?:string;dropArtPending=new Set<string>();
   entryLoading?:TownLoading;chatAfterId=0;
@@ -231,7 +233,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.load.image('online_town_fountain','assets/terrain/objects/healing-fountain-pixel.png');
   }
   create(){
-   prepareBoots(this);installNpcVoice(this);prepareGloves(this);mountPerformanceTrace(this);const playerEffects=mountPlayerEffects(this);this.playerHitEffects=playerEffects;const elements=mountElementImpacts(this);this.elementImpacts=elements;this.events.once('shutdown',()=>{playerEffects.destroy();elements.destroy();});
+   prepareBoots(this);installNpcVoice(this);prepareGloves(this);mountPerformanceTrace(this);const playerEffects=mountPlayerEffects(this);this.playerHitEffects=playerEffects;const elements=mountElementImpacts(this);this.elementImpacts=elements;
+   const combatFeedback=mountCombatFeedback(this as Phaser.Scene);
+   this.combatFeedback=combatFeedback;
+   this.events.once('shutdown',()=>{playerEffects.destroy();elements.destroy();combatFeedback.destroy();});
    prepareEmoteArt(this);installEmoteVoice(this);this.musicName='';if(this.inDungeon&&this.packet.adventure?.floor===1)Audio.preloadBgm('boss');
    this.busy=true;this.entryLoading?.update(.98,this.inDungeon?'遺跡と冒険者を準備中…':'町と冒険者を準備中…');
    const loading=this.game.canvas.ownerDocument.getElementById('loading-screen');if(loading)loading.style.display='none';
@@ -289,7 +294,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      if(generation!==this.generation)return;
      pollFailures=0;
      if(!response||revision!==this.requestRevision||this.requestBusy)return;
-     if(!liveOnly&&liveTown)this.lastWorldSnapshotAt=performance.now();
+     if(!liveOnly&&(liveTown||this.inDungeon))this.lastWorldSnapshotAt=performance.now();
      const state=reconcileWorldMetadata(response,this.confirmedPacket);
      playPanelChanges(this as Phaser.Scene,this.confirmedPacket,state);
      this.sharedTurnFeedback(this.confirmedPacket,state);
@@ -371,13 +376,13 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    }
    this.events.emit('refresh');
   }
-  renderActorFall(a:typeof this.actors extends Map<string,infer T>?T:never,id:string,time:number){
+  renderActorFall(a:typeof this.actors extends Map<string,infer T>?T:never,time:number){
    if(!a.fall)return;
    const pose=actorFallPose(a.fall,time);
    a.body.setData('seated',pose.seated).setPosition(a.anchor.x+pose.x,a.anchor.y+pose.y).setAngle(pose.angle).setFrame(playerFrameIndex(a.dir,'idle'));
    a.shadow.setPosition(a.anchor.x,a.anchor.y+27).setScale(a.fall.kind==='death'?1+Math.abs(pose.angle)/95:1);
    a.leftFoot.setVisible(false);a.rightFoot.setVisible(false);
-   const gender=this.packet.players.find(p=>p.character_id===id)?.gender??(this.playerGender==='female'?'female':'male');
+   const gender=a.appearance?.gender??(this.playerGender==='female'?'female':'male');
    a.renderer.update(a.body,a.weapon,a.shield,a.dir,'idle',gender,0,true);
   }
   playDeathReturn(){
@@ -431,7 +436,18 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      }else if(hasRoute){a.movingUntil=0;a.queue.push(...confirmedSteps);this.advanceActor(a);}
      else this.moveActor(a,p);
     }
-    a.weapon=p.character_id===this.packet.active?.id?this.player.weapon:this.visualWeapon(p.weapon===undefined?'w_iron_dagger':p.weapon);a.shield=p.character_id===this.packet.active?.id?this.player.shield:p.shield?{...makeShield(baseEquipmentKey(p.shield)),starred:isEquipmentVariant(p.shield)}:null;
+    a.appearance=p;
+    if(p.character_id===this.packet.active?.id){
+     a.weapon=this.player.weapon;
+     a.shield=this.player.shield;
+    }else{
+     const weaponKey=p.weapon===undefined?'w_iron_dagger':p.weapon;
+     if(a.weaponKey!==weaponKey){a.weaponKey=weaponKey;a.weapon=this.visualWeapon(weaponKey);}
+     if(a.shieldKey!==p.shield){
+      a.shieldKey=p.shield;
+      a.shield=p.shield?{...makeShield(baseEquipmentKey(p.shield)),starred:isEquipmentVariant(p.shield)}:null;
+     }
+    }
     const armor=p.character_id===this.packet.active?.id?this.playerArmor:baseEquipmentKey(p.armor);a.auraColor=celestialAuraColor(armor);if(a.auraColor){a.aura??=createCelestialAura(this);}else if(a.aura){a.aura.destroy();a.aura=undefined;}const texture=playerSheetKey(p.gender,isPlayerArmor(armor)?armor:'leather');requestEquipmentArt(texture);if(a.body.texture.key!==texture)a.body.setTexture(texture,playerFrameIndex(p.dir,a.animation.sample(this.time.now))).setDisplaySize(64,64);a.body.setDepth(p.y+.8);if(!a.stepping)a.dir=p.dir;a.lastFacing=p.dir;a.x=p.x;a.y=p.y;a.lastSnapshotAt=this.time.now;
     if(p.character_id===this.packet.active?.id){this.player.x=p.x;this.player.y=p.y;this.player.dir=p.dir;this.cameraFollow?.follow(a.anchor);}
    }
@@ -440,12 +456,35 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.drawDrops();this.renderTownEvents();this.adventureView?.sync();
   }
   renderTownEvents(){
-   const newestMessage=Math.max(0,...this.packet.messages.map(m=>Number(m.id)));
-   if(this.lastBubbleId!==undefined)for(const message of this.packet.messages)if(Number(message.id)>this.lastBubbleId&&Number(message.id)>this.chatAfterId&&message.character_id&&this.actors.has(message.character_id)){this.showBubble(message.character_id,message.message);speakEmote(this,message.message);}
+   const messageCursor=this.lastBubbleId;
+   let newestMessage=messageCursor??0;
+   for(const message of this.packet.messages){
+    const id=Number(message.id);
+    newestMessage=Math.max(newestMessage,id);
+    if(messageCursor===undefined||id<=messageCursor||id<=this.chatAfterId||!message.character_id||!this.actors.has(message.character_id))continue;
+    this.showBubble(message.character_id,message.message);
+    speakEmote(this,message.message);
+   }
    this.lastBubbleId=newestMessage;
-   const hits=this.packet.trainingHits??[],newestHit=Math.max(0,...hits.map(h=>Number(h.id)));
-   if(this.lastHitId!==undefined)for(const hit of hits)if(Number(hit.id)>this.lastHitId)this.showTrainingHit(hit);
+
+   const hits=this.packet.trainingHits??[],cursor=this.lastHitId;
+   let newestHit=cursor??0;
+   const latestRemoteShots=new Set<string>();
+   const fresh:TrainingHit[]=[];
+   // When a delayed snapshot batches several old shots from a remote player,
+   // only its latest normal shot can be animated. Skills and local hits keep all feedback.
+   for(let i=hits.length-1;i>=0;i--){
+    const hit=hits[i],id=Number(hit.id);
+    newestHit=Math.max(newestHit,id);
+    if(cursor===undefined||id<=cursor)continue;
+    if(hit.action_kind==='attack'&&hit.character_id!==this.packet.active?.id){
+     if(latestRemoteShots.has(hit.character_id))continue;
+     latestRemoteShots.add(hit.character_id);
+    }
+    fresh.push(hit);
+   }
    this.lastHitId=newestHit;
+   for(let i=fresh.length-1;i>=0;i--)this.showTrainingHit(fresh[i]);
   }
   showBubble(id:string,message:string){this.bubbles.get(id)?.root.destroy();const emote=emoteFromMessage(message);if(emote&&this.textures.exists('online_emotes_v1')){const sticker=this.add.image(0,0,'online_emotes_v1','emote-'+emoteFrame(emote.id)).setOrigin(.5,1).setDisplaySize(66,66);const root=this.add.container(0,0,[sticker]).setDepth(120);root.setScale(.65);this.tweens.add({targets:root,scaleX:1,scaleY:1,duration:200,ease:'Back.easeOut'});this.bubbles.set(id,{root,until:this.time.now+4500});return;}message=emoteText(message);const text=this.add.text(0,0,chatBubbleText(message),{fontFamily:'Meiryo',fontSize:'12px',color:'#17241f',wordWrap:{width:164,useAdvancedWrap:true},lineSpacing:3}).setOrigin(.5,1);const w=Math.max(36,text.width+18),h=text.height+14;const bg=this.add.graphics();bg.fillStyle(0xfff9e8,.97).fillRoundedRect(-w/2,-h,w,h,8);bg.lineStyle(1,0x9f8960,.95).strokeRoundedRect(-w/2,-h,w,h,8);bg.fillStyle(0xfff9e8,.97).fillTriangle(-5,0,5,0,0,7);text.setY(-7);const root=this.add.container(0,0,[bg,text]).setDepth(120);this.bubbles.set(id,{root,until:this.time.now+6000});}
   queueTraining(){this.attackTarget=true;this.destination=undefined;this.pickupTarget=undefined;}
@@ -453,16 +492,110 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if((dx===0||dy===0)&&Math.abs(dx)+Math.abs(dy)<=reach){if(this.time.now-this.lastAttackAttempt<this.playerAttackMs)return;this.attackTarget=false;this.destination=undefined;this.lastAttackAttempt=this.time.now;void this.action('train').catch(e=>this.log(e.message));return;}
    if(!this.destination){const options=[[0,1],[-1,0],[1,0],[0,-1]].map(([dx,dy])=>({x:TRAINING_TARGET.x+dx,y:TRAINING_TARGET.y+dy})).filter(p=>!townBlocked(p.x,p.y)&&!this.occupiedByOther(p.x,p.y));options.sort((a,b)=>Math.abs(a.x-this.player.x)+Math.abs(a.y-this.player.y)-Math.abs(b.x-this.player.x)-Math.abs(b.y-this.player.y));this.destination=options[0];if(!this.destination){this.attackTarget=false;this.log('樽の周りが埋まっています。');}}
   }
-  async performAttack(dir:WorldPlayer['dir']){if(this.inHouse)return;if(this.busy||this.requestBusy||this.attackPending||this.hud?.overlayMode!=='none'||this.time.now<this.attackVisualUntil)return;const skill=this.skillArmed;this.attackPending=true;this.attackVisualUntil=this.time.now+this.playerAttackMs;try{await this.action(skill?'skill':'attack',{dir});if(skill)this.skillArmed=false;}catch(e){this.log((e as Error).message);}finally{this.attackPending=false;}}
-  showTrainingHit(hit:NonNullable<WorldState['trainingHits']>[number]){const actor=this.actors.get(hit.character_id);if(hit.action_kind==='wait'){if(actor)actor.movingUntil=this.time.now+TOWN_STEP_MS;if(hit.character_id===this.packet.active?.id)this.time.delayedCall(TOWN_STEP_MS/2,()=>playTownSound(this as Phaser.Scene,'step'));return;}if(actor){actor.dir=hit.dir;const originX=hit.origin_x??Math.round(actor.anchor.x/TILE-.5),originY=hit.origin_y??Math.round(actor.anchor.y/TILE-.45);actor.attackPoint={x:originX,y:originY};for(let n=1;n<=3;n++){const next={x:originX+(hit.dir==='left'?-n:hit.dir==='right'?n:0),y:originY+(hit.dir==='up'?-n:hit.dir==='down'?n:0)};if(this.blocked(next.x,next.y)&&!(next.x===TRAINING_TARGET.x&&next.y===TRAINING_TARGET.y))break;actor.attackPoint=next;if(this.inDungeon?!!this.enemyAt(next.x,next.y):next.x===TRAINING_TARGET.x&&next.y===TRAINING_TARGET.y)break;}if(hit.weapon_key!==undefined)actor.weapon=this.visualWeapon(hit.weapon_key);const type=actor.weapon?.weaponType,hero=type==='greatsword',timing=attackTiming(type,hero);actor.attackWindup=timing.windup;actor.animation.attackFrameMs=26*timing.rate;actor.animation.windupFrameMs=timing.windup/2;actor.body.setData('attackRate',timing.rate);actor.attackStarted=this.time.now;actor.attackUntil=this.time.now+timing.duration;actor.projectileLaunched=hit.action_kind==='skill';actor.animation.play('atkWindup',this.time.now);if(hit.action_kind==='skill'&&actor.weapon){const attackWeapon=actor.weapon,type=attackWeapon.weaponType,origin={x:hit.origin_x??Math.round(actor.anchor.x/TILE-.5),y:hit.origin_y??Math.round(actor.anchor.y/TILE-.45)},skill=weaponSkill(type)!;const plan=planSkill(type,origin,hit.dir,{blocked:(x,y)=>this.blocked(x,y)&&!(!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y),enemyAt:(x,y)=>this.enemyAt(x,y)??null,canHit:()=>true});actor.attackWindup=(type==='katana'?170:actor.weapon.key==='w_hero_sword'?200:0)*timing.rate;actor.attackUntil=this.time.now+actor.attackWindup+Math.max(350,skillImpactTime(type))*timing.rate;this.time.delayedCall(actor.attackWindup,()=>playPaintedSkill(this as Phaser.Scene,type,origin,hit.dir,hit.skill_type==='dagger_finish'?plan.tiles.slice(0,1):plan.tiles,(attackWeapon.starred?'star_':'')+attackWeapon.key,attackWeapon.element?ELEMENT_INFO[attackWeapon.element].color:skill.color,TILE,timing.rate,type==='bow'||type==='handgun'?this.projectileOrigin(actor):undefined,()=>playTownWeaponSound(this as Phaser.Scene,type)));if(hit.character_id===this.packet.active?.id)this.log((hit.skill_type==='dagger_finish'?'零刻領域の追撃':skill.name)+'！'+(!this.inDungeon&&type==='dagger'&&hit.skill_type!=='dagger_finish'?' 5回の移動・足踏み後に正面へ追撃します。':''));}}
+  private canAttack(){
+   return !this.inHouse&&!this.busy&&!this.requestBusy&&!this.attackPending&&
+    this.hud?.overlayMode==='none'&&this.time.now>=this.attackVisualUntil;
+  }
+  async performAttack(dir:WorldPlayer['dir']){
+   if(!this.canAttack())return;
+   const skill=this.skillArmed;
+   this.attackPending=true;
+   this.attackVisualUntil=this.time.now+this.playerAttackMs;
+   try{
+    await this.action(skill?'skill':'attack',{dir});
+    if(skill)this.skillArmed=false;
+   }catch(e){this.log((e as Error).message);}
+   finally{this.attackPending=false;}
+  }
+  showTrainingHit(hit:TrainingHit){
+   const actor=this.actors.get(hit.character_id);
+   const local=hit.character_id===this.packet.active?.id;
+   if(hit.action_kind==='wait'){
+    if(actor)actor.movingUntil=this.time.now+TOWN_STEP_MS;
+    if(local)this.time.delayedCall(TOWN_STEP_MS/2,()=>playTownSound(this as Phaser.Scene,'step'));
+    return;
+   }
+   const animate=!!actor&&(local||combatPointVisible(this as Phaser.Scene,actor.anchor.x,actor.anchor.y));
+   const hitTiles=hit.hit_tiles?.length?hit.hit_tiles:undefined;
+   if(!animate&&!local&&!hitTiles?.some(cell=>combatPointVisible(this as Phaser.Scene,(cell.x+.5)*TILE,(cell.y+.3)*TILE)))return;
 
-   if(actor&&!(hit.action_kind==='skill'&&(actor.weapon?.weaponType==='bow'||actor.weapon?.weaponType==='handgun'))&&Math.abs(actor.x-this.player.x)+Math.abs(actor.y-this.player.y)<=8){const type=actor.weapon?.key==='w_hero_sword'?'greatsword':actor.weapon?.weaponType;this.time.delayedCall(actor.attackWindup,()=>playTownWeaponSound(this as Phaser.Scene,type));}
+   const weapon=hit.weapon_key===undefined?actor?.weapon??(local?this.player.weapon:null):
+    actor?.weaponKey===hit.weapon_key?actor?.weapon??null:this.visualWeapon(hit.weapon_key);
+   const type=weapon?.weaponType, timing=attackTiming(type,weapon?.key==='w_hero_sword');
+   let windup=timing.windup, skillImpact=0;
+   if(animate&&actor){
+    actor.dir=hit.dir;
+    const origin={x:hit.origin_x??Math.round(actor.anchor.x/TILE-.5),y:hit.origin_y??Math.round(actor.anchor.y/TILE-.45)};
+    actor.attackPoint=origin;
+    for(let n=1;n<=3;n++){
+     const x=origin.x+(hit.dir==='left'?-n:hit.dir==='right'?n:0);
+     const y=origin.y+(hit.dir==='up'?-n:hit.dir==='down'?n:0);
+     const barrel=!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y;
+     if(this.blocked(x,y)&&!barrel)break;
+     actor.attackPoint={x,y};
+     if(this.inDungeon?this.enemyAt(x,y):barrel)break;
+    }
+    if(hitTiles?.length&&(type==='handgun'||type==='bow'))actor.attackPoint=hitTiles[0];
+    if(hit.weapon_key!==undefined){actor.weapon=weapon;actor.weaponKey=hit.weapon_key;}
+    actor.attackWindup=windup;
+    actor.animation.attackFrameMs=26*timing.rate;
+    actor.animation.windupFrameMs=windup/2;
+    actor.body.setData('attackRate',timing.rate);
+    actor.attackStarted=this.time.now;
+    actor.attackUntil=this.time.now+timing.duration;
+    actor.projectileLaunched=hit.action_kind==='skill';
+    actor.animation.play('atkWindup',this.time.now);
+    const skill=hit.action_kind==='skill'&&type?weaponSkill(type):undefined;
+    if(skill&&weapon&&type){
+     const plan=planSkill(type,origin,hit.dir,{
+      blocked:(x,y)=>this.blocked(x,y)&&!(!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y),
+      enemyAt:(x,y)=>this.enemyAt(x,y)??null,canHit:()=>true,
+     });
+     windup=(type==='katana'?170:weapon.key==='w_hero_sword'?200:0)*timing.rate;
+     skillImpact=windup+skillImpactTime(type)*timing.rate;
+     actor.attackWindup=windup;
+     actor.attackUntil=this.time.now+windup+Math.max(350,skillImpactTime(type))*timing.rate;
+     this.time.delayedCall(windup,()=>playPaintedSkill(
+      this as Phaser.Scene,type,origin,hit.dir,hit.skill_type==='dagger_finish'?plan.tiles.slice(0,1):plan.tiles,
+      (weapon.starred?'star_':'')+weapon.key,weapon.element?ELEMENT_INFO[weapon.element].color:skill.color,TILE,timing.rate,
+      type==='bow'||type==='handgun'?this.projectileOrigin(actor):undefined,()=>playTownWeaponSound(this as Phaser.Scene,type),
+     ));
+     if(local)this.log((hit.skill_type==='dagger_finish'?'零刻領域の追撃':skill.name)+'！'+
+      (!this.inDungeon&&type==='dagger'&&hit.skill_type!=='dagger_finish'?' 5回の移動・足踏み後に正面へ追撃します。':''));
+    }
+    const rangedSkill=hit.action_kind==='skill'&&(type==='bow'||type==='handgun');
+    if(!rangedSkill&&Math.abs(actor.x-this.player.x)+Math.abs(actor.y-this.player.y)<=8){
+     const cue=weapon?.key==='w_hero_sword'?'greatsword':type;
+     this.time.delayedCall(windup,()=>playTownWeaponSound(this as Phaser.Scene,cue));
+    }
+   }
    if(hit.hit_target===false||hit.damage===0)return;
-   const impactWeapon=hit.weapon_key!==undefined?actor?.weapon??this.visualWeapon(hit.weapon_key):actor?.weapon??(hit.character_id===this.packet.active?.id?this.player.weapon:null);const impactWeaponType=impactWeapon?.weaponType;const impactTiles=hit.hit_tiles?.length?hit.hit_tiles:undefined;
-   const impactDelay=actor?(hit.action_kind==='skill'&&actor.weapon?actor.attackWindup+skillImpactTime(actor.weapon.weaponType)*attackTiming(actor.weapon.weaponType).rate:attackTiming(actor.weapon?.weaponType,actor.weapon?.key==='w_hero_sword').impact):0;this.combatImpactUntil=Math.max(this.combatImpactUntil,this.time.now+impactDelay);this.time.delayedCall(impactDelay+1,()=>this.adventureView?.sync());this.time.delayedCall(impactDelay,()=>{if(hit.character_id===this.packet.active?.id)playWeaponImpact(this as Phaser.Scene,impactWeaponType);
-   const impact=this.inDungeon?(impactTiles?.[0]??actor?.attackPoint??{x:hit.origin_x??this.player.x,y:hit.origin_y??this.player.y}):TRAINING_TARGET;const barrel=!this.inDungeon&&this.trainingBarrel?.active?this.trainingBarrel:undefined;const x=barrel?.x??(impact.x+.5)*TILE,y=barrel?barrel.getBounds().centerY:(impact.y+.3)*TILE;let elementalSound=false;for(const cell of impactTiles??[impact]){const tx=barrel?x:(cell.x+.5)*TILE,ty=barrel?y:(cell.y+.3)*TILE;this.playerHitEffects?.hit(impactWeaponType,tx,ty,hit.dir,barrel?1.65:1);this.elementImpacts?.hit(impactWeapon?.element,tx,ty,hit.dir,barrel?29:23,!elementalSound);elementalSound=true;}const text=this.add.text(x+(Math.random()-.5)*18,y,`${hit.damage}`,{fontFamily:'Meiryo',fontSize:'22px',fontStyle:'bold',color:'#ffe297',stroke:'#361f12',strokeThickness:4}).setOrigin(.5).setDepth(125);this.tweens.add({targets:text,y:y-38,alpha:0,duration:850,onComplete:()=>text.destroy()});
-   if(this.trainingBarrel){this.tweens.killTweensOf(this.trainingBarrel);this.trainingBarrel.setAngle(-3).setTint(0xffd395);this.tweens.add({targets:this.trainingBarrel,angle:3,duration:55,yoyo:true,repeat:1,onComplete:()=>{this.trainingBarrel.setAngle(0).clearTint();}});}
-   if(hit.character_id===this.packet.active?.id)this.log(this.inDungeon?`${hit.damage}ダメージ。`:`練習樽に${hit.damage}ダメージ。樽は壊れません。`);
+   const impact=this.inDungeon?(hitTiles?.[0]??actor?.attackPoint??{x:hit.origin_x??this.player.x,y:hit.origin_y??this.player.y}):TRAINING_TARGET;
+   const delay=actor?skillImpact||timing.impact:0;
+   // A fresh volley must not keep the preceding enemy HP display frozen.
+   if(this.inDungeon&&!this.combatImpactUntil)this.combatImpactUntil=this.time.now+delay;
+   this.time.delayedCall(delay,()=>{
+    if(local){
+     playWeaponImpact(this as Phaser.Scene,type);
+     this.log(this.inDungeon?`${hit.damage}ダメージ。`:`練習樽に${hit.damage}ダメージ。樽は壊れません。`);
+    }
+    const barrel=!this.inDungeon&&this.trainingBarrel?.active?this.trainingBarrel:undefined;
+    const targets=this.inDungeon?hitTiles??[impact]:[TRAINING_TARGET];
+    const barrelY=barrel?.getBounds().centerY;
+    let shown=false;
+    for(const cell of targets){
+     const x=barrel?.x??(cell.x+.5)*TILE, y=barrelY??(cell.y+.3)*TILE;
+     if(!combatPointVisible(this as Phaser.Scene,x,y))continue;
+     this.playerHitEffects?.hit(type,x,y,hit.dir,barrel?1.65:1);
+     this.elementImpacts?.hit(weapon?.element,x,y,hit.dir,barrel?29:23,!shown);
+     if(!shown)this.combatFeedback?.damage(hit.damage,x+(Math.random()-.5)*18,y);
+     shown=true;
+    }
+    if(barrel&&shown){
+     this.tweens.killTweensOf(barrel);
+     barrel.setAngle(-3).setTint(0xffd395);
+     this.tweens.add({targets:barrel,angle:3,duration:55,yoyo:true,repeat:1,onComplete:()=>{barrel.setAngle(0).clearTint();}});
+    }
    });
   }
   projectileOrigin(a:any){const rig=a.renderer.characterRig.image,point=originalMuzzle(a.weapon.weaponType,a.dir,Math.min(1,(this.time.now-a.attackStarted)/(268*Number(a.body.getData('attackRate')??1)))),scale=rig.visible?rig.scaleX*2:a.body.displayWidth/43.52;return {x:(rig.visible?rig.x:a.body.x)+point[0]*scale,y:(rig.visible?rig.y:a.body.y+a.body.displayHeight*.41)+point[1]*scale,depth:a.body.depth+(a.dir==='up'?-.01:.3)};}
@@ -519,35 +652,78 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     }
     this.supportsTownWalk=false;
    }
-   const state=await world(action,payload);if(gen===this.generation){this.lastWorldSnapshotAt=performance.now();apply(state);}}catch(error){loading?.destroy();if(gen===this.generation){this.drawPlayers();}throw error;}finally{if(gen===this.generation)this.requestBusy=false;}}
+   const floor=this.packet.adventure?.floor??0;
+   // A full attack reply occasionally refreshes the roster even during uninterrupted fire.
+   const withFreshMetadata=performance.now()-this.lastWorldSnapshotAt<4500;
+   const response=action==='attack'&&this.inDungeon&&floor>=2&&floor<=5&&withFreshMetadata?
+    await dungeonAttack(payload):await world(action,payload);
+   if(gen===this.generation){
+    if('compactAttack' in response){
+     const state=mergeCombatPulse(this.confirmedPacket??this.packet,{
+      ...response.compactAttack,clockReceivedAt:response.clockReceivedAt,clockLatencyMs:response.clockLatencyMs,
+     });
+     if(state){this.lastMotionReplyAt=performance.now();apply(state);}
+    }else{
+     this.lastWorldSnapshotAt=performance.now();
+     apply(response);
+    }
+   }}catch(error){loading?.destroy();if(gen===this.generation){this.drawPlayers();}throw error;}finally{if(gen===this.generation)this.requestBusy=false;}}
   updateCursorTile(){const p=this.input.activePointer;const valid=this.input.isOver&&!p.wasTouch&&this.hud?.overlayMode==='none'&&p.x>=MAP_X&&p.x<MAP_X+MAP_W&&p.y>=MAP_Y&&p.y<MAP_Y+MAP_H;if(!valid){this.cursorTile?.setVisible(false);return;}const point=this.cameras.main.getWorldPoint(p.x,p.y);const x=Math.floor(point.x/TILE),y=Math.floor(point.y/TILE);this.cursorTile?.setPosition((x+.5)*TILE,(y+.5)*TILE).setVisible(!this.blocked(x,y));}
   tapTarget?:TapTarget;
   get adventureProps(){return this.packet.adventure?.floor===2?SNOW_FLOOR.props:this.packet.adventure?.floor===3?MAGMA_FLOOR.props:this.packet.adventure?.floor===4?STORM_FLOOR.props:this.packet.adventure?.floor===5?DARK_FLOOR.props:ADVENTURE_PROPS;}
   tapAdventure(id:string){const p=this.adventureProps.find(p=>p.id===id);if(p)startTapAction(this,{x:p.x,y:p.y,reach:1,run:()=>this.interactAdventure(id)});}
   tapNpc(n:TownInteraction){startTapAction(this,{x:n.x,y:n.y,reach:2,run:()=>void this.tryInteract(n)});}
   tapEnemy(x:number,y:number){const type=this.player.weapon?.weaponType,reach=type==='bow'||type==='handgun'?3:type==='lance'?2:1;startTapAction(this,{x,y,reach,aligned:true,valid:()=>!!this.enemyAt(x,y),run:()=>{const dx=x-this.player.x,dy=y-this.player.y;void this.performAttack(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');}});}
-  update(time:number){if(this.preview&&this.packet.adventure?.railTrip){const a=this.packet.adventure,t=a.railTrip!,me=this.packet.players.find(p=>p.character_id===this.packet.active?.id)!;const pose=railPose(t,Date.now(),a.floor);me.x=a.x=Math.round(pose.x);me.y=a.y=Math.round(pose.y);if(pose.progress>=1){const end=(a.floor===2?snowRailPanels:BOARDING_PANELS).find(p=>p.id===(t.reverse?'entry':'boss'))!;me.x=a.x=end.x;me.y=a.y=end.y;me.railTrip=undefined;a.railTrip=null;this.drawPlayers();}}if(this.housingModal)return;if(this.deathPlaying&&!this.deathReveal){
+  update(time:number){
+   this.combatFeedback?.update(time);
+   if(this.combatImpactUntil&&time>this.combatImpactUntil){
+    this.combatImpactUntil=0;
+    this.adventureView?.sync();
+   }
+   if(this.preview&&this.packet.adventure?.railTrip){const a=this.packet.adventure,t=a.railTrip!,me=this.packet.players.find(p=>p.character_id===this.packet.active?.id)!;const pose=railPose(t,Date.now(),a.floor);me.x=a.x=Math.round(pose.x);me.y=a.y=Math.round(pose.y);if(pose.progress>=1){const end=(a.floor===2?snowRailPanels:BOARDING_PANELS).find(p=>p.id===(t.reverse?'entry':'boss'))!;me.x=a.x=end.x;me.y=a.y=end.y;me.railTrip=undefined;a.railTrip=null;this.drawPlayers();}}if(this.housingModal)return;if(this.deathPlaying&&!this.deathReveal){
    const id=this.packet.active?.id??'',a=this.actors.get(id);
-   if(a?.fall){a.aura?.hide();this.renderActorFall(a,id,time);}
+   if(a?.fall){a.aura?.hide();this.renderActorFall(a,time);}
    return;
   }
    advanceTapAction(this);
    if(this.housePending&&!this.requestBusy&&!this.busy)this.approachHouse(this.housePending);
    if(this.adventureBoardPending&&!this.inDungeon&&!this.requestBusy&&Math.abs(this.player.x-3)+Math.abs(this.player.y-9)<=3){this.adventureBoardPending=false;this.approachAdventureBoard();}
    for(const [id,n]of this.npcSprites){const pose=npcIdlePose(time,n.row*2),state=this.packet.npcs?.find(s=>s.id===id),dir=state?.dir??'down';n.sprite.setFrame(n.row*4+NPC_DIRECTION_FRAME[dir]).setPosition(n.x,n.y+pose.y).setDisplaySize(n.size,n.size*pose.scaleY).setAngle(pose.angle);}
-   this.updateCursorTile();for(const item of this.groundMotions){const pose=groundLootPose(item.x,item.y,time,item.phase);item.sprite.setPosition(pose.x,pose.y).setAngle(pose.angle);item.glow.setAlpha(.16+pose.pulse*.06).setScale(.9+pose.pulse*.08);item.glints.clear();drawSmallGlints(item.glints,pose.x,pose.y,time,item.phase,item.starred?8:3,17,item.starred?.75:.45,item.starred?0xffe6a0:0xd4f1e4);}
+   this.updateCursorTile();for(const item of this.groundMotions){
+    const visible=combatPointVisible(this as Phaser.Scene,item.x,item.y,24);
+    item.glow.setVisible(visible);item.glints.setVisible(visible);if(!visible)continue;
+    const pose=groundLootPose(item.x,item.y,time,item.phase);item.sprite.setPosition(pose.x,pose.y).setAngle(pose.angle);item.glow.setAlpha(.16+pose.pulse*.06).setScale(.9+pose.pulse*.08);item.glints.clear();drawSmallGlints(item.glints,pose.x,pose.y,time,item.phase,item.starred?8:3,17,item.starred?.75:.45,item.starred?0xffe6a0:0xd4f1e4);}
    if(this.chat)this.chat.root.style.visibility=this.hud?.overlayMode==='none'?'visible':'hidden';
    const music=adventureBgm(this.packet.adventure);if(this.musicName!==music){this.musicName=music;void Audio.playBgm(music);}
    if(this.hud?.topText)this.hud.topText.setText(this.inInn?'冒険者の宿 · 酒場':this.inHouse?`${this.packet.house!.ownerName}の家 · ${this.packet.house!.name}`:this.inDungeon?(this.packet.adventure?.floor===2?'第2層 · 白嶺の氷鐘堂':this.packet.adventure?.floor===3?'第3層 · 熔冠の火炉迷宮':this.packet.adventure?.floor===4?'第4層 · 雷雲の天空楼':this.packet.adventure?.floor===5?'第5層 · 黒蝕の王廟':`${this.packet.adventure?.name} · ${this.packet.adventure?.floor}層`):'はじまりの町 · サーバー1');this.adventureView?.update();
    this.showSkillRangePreview(this.skillArmed||!!this.hud?.skillHovered);
    for(const [actorId,a]of this.actors){
+    const remote=actorId!==this.packet.active?.id;
+    if(remote&&!a.appearance?.railTrip&&!combatPointVisible(this as Phaser.Scene,a.anchor.x,a.anchor.y,112)){
+     if(!a.culled){
+      a.body.setVisible(false);a.shadow.setVisible(false);a.label.setVisible(false);
+      a.leftFoot.setVisible(false);a.rightFoot.setVisible(false);a.guildFlag?.setVisible(false);
+      a.renderer.hide();a.aura?.hide();a.culled=true;
+     }
+     a.previousX=a.anchor.x;a.previousY=a.anchor.y;a.lastPoseTime=time;a.weight=0;
+     const bubble=this.bubbles.get(actorId);
+     if(bubble){
+      if(time>bubble.until){bubble.root.destroy();this.bubbles.delete(actorId);}
+      else bubble.root.setVisible(false);
+     }
+     continue;
+    }
+    if(a.culled){
+     a.culled=false;a.body.setVisible(true);a.shadow.setVisible(true);a.label.setVisible(true);
+     this.bubbles.get(actorId)?.root.setVisible(true);
+    }
     if(a.fall){
      const duration=a.fall.kind==='death'?850:760;
-     if(time-a.fall.at<duration){a.aura?.hide();this.renderActorFall(a,actorId,time);continue;}
+     if(time-a.fall.at<duration){a.aura?.hide();this.renderActorFall(a,time);continue;}
      a.fall=undefined;
     }
     a.body.setData('seated',false);a.shadow.setScale(1);a.leftFoot.setVisible(true);a.rightFoot.setVisible(true);
-    const appearance=this.packet.players.find(p=>p.character_id===actorId);
+    const appearance=a.appearance;
     if(renderRailActor(this,a,appearance)){a.aura?.hide();continue;}
     const dx=a.anchor.x-a.previousX,dy=a.anchor.y-a.previousY,moved=Math.hypot(dx,dy),dt=Math.max(0,Math.min(100,time-a.lastPoseTime));
     a.previousX=a.anchor.x;a.previousY=a.anchor.y;a.lastPoseTime=time;a.distance+=moved;
@@ -568,14 +744,25 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     a.body.setData('wornBoots',gear?(gear.boots?gear.boots_key:null):appearance?.boots);
     const gender=appearance?.gender??'male';
     a.renderer.update(a.body,a.weapon,a.shield,a.dir,frame,gender,attacking?Math.max(0,time-a.animation.since):0,true);const hidden=(appearance?.invisibleUntil??(actorId===this.packet.active?.id?this.packet.active?.invisibleUntil:0)??0)>railNow(this),alpha=hidden?.3:1;for(const layer of [a.body,a.renderer.weapon,a.renderer.offhand,a.renderer.scabbard,a.renderer.waistFitting,a.renderer.sparkles])layer?.setAlpha(alpha);a.aura?.update(a.auraColor,a.anchor.x,a.anchor.y+27,depth,time,a.body.visible&&!hidden);
-    if(attacking&&!a.projectileLaunched&&time-a.attackStarted>=a.attackWindup&&(a.weapon?.weaponType==='bow'||a.weapon?.weaponType==='handgun')){a.projectileLaunched=true;const key=a.weapon.weaponType==='bow'?`arrow_${a.weapon.key}`:'online_bullet';if(this.textures.exists(key)){const rig=a.renderer.characterRig.image,point=originalMuzzle(a.weapon.weaponType,a.dir,Math.min(1,(time-a.attackStarted)/(268*Number(a.body.getData('attackRate')??1)))),scale=rig.visible?rig.scaleX*2:a.body.displayWidth/43.52;const sx=(rig.visible?rig.x:a.body.x)+point[0]*scale,sy=(rig.visible?rig.y:a.body.y+a.body.displayHeight*.41)+point[1]*scale;const tx=a.dir==='up'||a.dir==='down'?sx:((a.attackPoint?.x??TRAINING_TARGET.x)+.5)*TILE,ty=a.dir==='left'||a.dir==='right'?sy:((a.attackPoint?.y??TRAINING_TARGET.y)+.5)*TILE;const shot=this.add.image(sx,sy,key).setDisplaySize(a.weapon.weaponType==='handgun'?12:24,a.weapon.weaponType==='handgun'?5:24).setDepth(a.dir==='up'?depth-.01:depth+.3).setRotation(Math.atan2(ty-sy,tx-sx)+(a.weapon.weaponType==='bow'?Math.PI/4:0));this.tweens.add({targets:shot,x:tx,y:ty,duration:Math.max(1,a.attackStarted+attackTiming(a.weapon.weaponType).impact-time),ease:'Quad.easeIn',onComplete:()=>shot.destroy()});}}
+    if(attacking&&!a.projectileLaunched&&time-a.attackStarted>=a.attackWindup&&ranged&&a.weapon){
+     a.projectileLaunched=true;
+     const arrow=a.weapon.weaponType==='bow',key=arrow?`arrow_${a.weapon.key}`:'online_bullet';
+     if(this.textures.exists(key)){
+      const origin=this.projectileOrigin(a);
+      const vertical=a.dir==='up'||a.dir==='down';
+      const tx=vertical?origin.x:((a.attackPoint?.x??TRAINING_TARGET.x)+.5)*TILE;
+      const ty=vertical?((a.attackPoint?.y??TRAINING_TARGET.y)+.5)*TILE:origin.y;
+      this.combatFeedback?.projectile(key,origin.x,origin.y,tx,ty,origin.depth,
+       a.attackStarted+attackTiming(a.weapon.weaponType).impact-time,arrow);
+     }
+    }
 
     const bubble=this.bubbles.get(actorId);if(bubble){if(time>bubble.until){bubble.root.destroy();this.bubbles.delete(actorId);}else bubble.root.setPosition(a.anchor.x,a.anchor.y-48);}
 
    }
    if(bossCinematicLocked(this.packet.adventure,railNow(this))){this.stopClickPath();this.clearMoveInput();return;}
    if(this.packet.adventure?.railTrip)return;
-   if(this.inDungeon&&(this.spaceKey?.isDown||this.input.activePointer.rightButtonDown())){const point=this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y),dx=point.x/TILE-.5-this.player.x,dy=point.y/TILE-.5-this.player.y;const dir=this.spaceKey?.isDown?this.player.dir:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';void this.performAttack(dir as WorldPlayer['dir']);}
+   if(this.inDungeon&&this.canAttack()&&(this.spaceKey?.isDown||this.input.activePointer.rightButtonDown())){const point=this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y),dx=point.x/TILE-.5-this.player.x,dy=point.y/TILE-.5-this.player.y;const dir=this.spaceKey?.isDown?this.player.dir:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';void this.performAttack(dir as WorldPlayer['dir']);}
    if(this.motionPause||(this.requestBusy&&!this.moveSending)||this.moveQueue.length>=(this.confirmedDungeonWalk?6:3)||time-this.lastMove<this.moveStepMs||this.hud?.overlayMode!=='none'||this.busy||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName??''))return;
    const self=this.actors.get(this.packet.active?.id??''),buffered=this.confirmedDungeonWalk&&this.moveQueue.length>0;
    const stillWalking=!!self?.stepping||!!self?.queue.length;

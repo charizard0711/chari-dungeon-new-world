@@ -1,5 +1,6 @@
 import {boundedRequest,recordRequest}from './requestTiming';
 import type {AdventureState} from './adventure/types';
+import type {CombatPulse} from './adventure/realtimePulse';
 import { online } from './api';
 export interface OnlineCharacter {invisibleUntil?:number;invulnerableUntil?:number;moveStepMs?:number;attackCooldownMs?:number;hair_color?:string;}
 export interface WorldPlayer {necklace?:string|null;gloves?:string|null;boots?:string|null;invisibleUntil?:number;moveStepMs?:number;railTrip?:import('./adventure/railRoute').RailTrip;hair_color?:string;guild_flag?:number|null;guild_name?:string|null;}
@@ -15,13 +16,27 @@ export interface GuildRequest{id:string;guildId:string;guildName:string;characte
 export interface GuildState{flag?:number;id:string;name:string;description:string;leaderId:string;isLeader:boolean;limit:number;members:{id:string;name:string;gender:string;leader:boolean;online:boolean}[];}
 export interface PlayerInspection{characterId?:string;sameAccount?:boolean;friend?:{id:string;status:'pending'|'accepted';incoming:boolean}|null;guild?:{id:string;name:string}|null;guildRequest?:{id:string;kind:'invite'|'join';incoming:boolean}|null;name:string;gender:string;hp:number;equipment:{slot:EquipmentSlot;key:string;dur?:number;max?:number}[];}
 export interface WorldState {houses?:{id:string;ownerId:string|null;ownerName:string|null;mine:boolean;resalePrice?:number}[];house?:{id:string;name:string;width:number;height:number;tier:number;ownerId:string;ownerName:string;mine:boolean;allowFriends:boolean;allowGuild:boolean;x:number;y:number}|null;guild?:GuildState|null;guildRequests?:GuildRequest[];serverTime?:number;clockReceivedAt?:number;clockLatencyMs?:number;inspection?:PlayerInspection;adventure?:AdventureState|null;rooms?:{id:string;name:string;locked:boolean;members:number;status:string}[];roomHistory?:{name:string;status:string;created:string}[];npcs?:{id:string;dir:'up'|'down'|'left'|'right';until:number}[];friends?:{id:string;name:string;status:"pending"|"accepted";incoming:boolean;online:boolean}[];reward?:string;shopCatalog?:{key:string;price:number}[]; characters:OnlineCharacter[];active:OnlineCharacter|null;players:WorldPlayer[];messages:{id:number;name:string;message:string;character_id?:string}[];drops?:GroundItem[];trainingHits?:TrainingHit[];superAccount:boolean; }
-export async function world(action:string,payload:Record<string,unknown>={}):Promise<WorldState>{
+type CompactAttackResponse = {
+  compactAttack: Omit<CombatPulse, 'clockReceivedAt' | 'clockLatencyMs'>;
+  clockReceivedAt: number;
+  clockLatencyMs: number;
+};
+
+async function requestWorld<T extends object>(action: string, payload: Record<string, unknown>): Promise<T> {
   if(!online)throw Error('オンラインに接続できません。');
   const started=performance.now();
   const timeout=action==='poll'?2200:8000;
   try{const client=online;const {data,error}=await boundedRequest(signal=>client.rpc('online_world',{action,payload:action==='poll'?{...payload,allow_deferred:true}:payload}).abortSignal(signal),timeout);
-  if(error)throw Error(error.message);if(data?.pollDeferred){const deferred=new Error('');deferred.name='DeferredPoll';throw deferred;}const received=performance.now();recordRequest(action,received-started,'ok');return {...data,clockReceivedAt:received,clockLatencyMs:Math.min(250,(received-started)/2)} as WorldState;
+  if(error)throw Error(error.message);if(data?.pollDeferred){const deferred=new Error('');deferred.name='DeferredPoll';throw deferred;}const received=performance.now();recordRequest(action,received-started,'ok');return {...data,clockReceivedAt:received,clockLatencyMs:Math.min(250,(received-started)/2)} as T;
   }catch(error){if((error as Error).name!=='DeferredPoll')recordRequest(action,performance.now()-started,(error as Error).name==='RequestTimeout'?'timeout':'error');throw error;}
+}
+
+export function world(action: string, payload: Record<string, unknown> = {}) {
+  return requestWorld<WorldState>(action, payload);
+}
+
+export function dungeonAttack(payload: Record<string, unknown>) {
+  return requestWorld<WorldState | CompactAttackResponse>('attack', { ...payload, compactAttack: true });
 }
 
 export async function lobbyCharacters():Promise<WorldState>{
