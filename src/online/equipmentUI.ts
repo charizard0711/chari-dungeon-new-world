@@ -34,6 +34,7 @@ import {mountWarehouseUI} from './warehouseUI';
 import {createGachaRattle}from './actionAudio';
 import {createGachaPresentation} from './gachaPresentation';
 import {getSpiritEgg,SPIRIT_EGGS,spiritEggElement,type SpiritElement} from './spiritEggs';
+import {SPIRIT_SKILLS,SPIRIT_SKILL_POWER,SPIRIT_SKILL_STEPS} from './spiritSkills';
 import {mountSpiritEggConfirmation,spiritDamageEffects,spiritEggImage,spiritEggPicture} from './spiritEggUI';
 
 export type Entry={key:string;category:EquipmentSlot|'item';index:number;instance?:EquipmentInstance;count:number;definition:CatalogEntry;equipped:boolean;price?:number};
@@ -43,6 +44,7 @@ const label:Record<string,string>={all:'すべて',equip:'装備',item:'消耗�
 const node=<K extends keyof HTMLElementTagNameMap>(tag:K,text='')=>{const e=document.createElement(tag);e.textContent=text;return e;};
 const keyOf=(e:{instance?:EquipmentInstance;category:string;key:string})=>e.instance?.id??`${e.category}:${e.key}`;
 const baseKey=baseEquipmentKey;
+const spiritSkillPower=`威力は攻撃力の上限×${SPIRIT_SKILL_POWER}を基準に計算`;
 export function mountTownEquipmentUI(hud:any,gs:any){
  const floorTooltip=document.createElement('div');floorTooltip.id='zero-shortcut-tooltip';floorTooltip.className='zero-floor-tooltip';floorTooltip.role='tooltip';floorTooltip.hidden=true;document.body.append(floorTooltip);
  const root=node('section');root.className='town-equipment-ui'+(IS_MOBILE?' mobile':'');root.setAttribute('aria-label','町の装備とショートカット');document.body.append(root);
@@ -322,23 +324,65 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   {key:'heal',name:'ヒール',level:2,cooldown:10000,icon:'✚',detail:'自分のHPを35回復 · 再使用まで10秒'},
   {key:'area_heal',name:'エリアヒール',level:5,cooldown:18000,icon:'✣',detail:'自分と3マス以内の仲間のHPを25回復 · 再使用まで18秒'}
  ] as const;
- function castSkill(key:CharacterSkill){
+ function castSkill(key:CharacterSkill|'spirit'){
   if(hud.overlayMode!=='none')return;
   void run(async()=>{try{await gs.action('cast_character_skill',{key});}catch(error){gs.log((error as Error).message);throw error;}},()=>playTownSound(gs,'deny'));
  }
- let lastSkillDock='';
+ function renderSpiritSkillSocket(button:HTMLButtonElement,egg:NonNullable<ReturnType<typeof getSpiritEgg>>,remaining:number){
+  const skill=SPIRIT_SKILLS[egg.element],canCast=gs.inDungeon&&remaining===0;
+  if(button.dataset.spiritElement!==egg.element){
+   button.dataset.spiritElement=egg.element;
+   button.style.setProperty('--spirit-skill-color','#'+skill.color.toString(16).padStart(6,'0'));
+   button.disabled=false;
+   button.dataset.armed='false';
+   const art=node('span');art.className='town-skill-glyph';art.append(spiritEggImage(egg));
+   button.replaceChildren(node('small','キャラ 2'),art,node('strong'));
+  }
+  button.dataset.ready=String(canCast);
+  button.style.setProperty('--skill-charge',`${(1-remaining/SPIRIT_SKILL_STEPS)*100}%`);
+  button.setAttribute('aria-disabled',String(!canCast));
+  const charge=remaining?`あと ${remaining} マスで使用可能`:'チャージ完了';
+  const availability=gs.inDungeon?charge:`ダンジョン内で使用可能 · ${charge}`;
+  button.setAttribute('aria-label',`キャラ 2 精霊技 ${skill.name} · ${availability}`);
+  attachFloorTooltip(button,[`精霊技 · ${skill.name}`,skill.range,spiritSkillPower,
+   `再使用まで ${SPIRIT_SKILL_STEPS} マス移動`,availability].join('\n'),floorTooltip);
+  button.lastElementChild!.textContent=remaining?`あと${remaining}マス`:skill.name;
+  button.onclick=()=>{
+   if(canCast){castSkill('spirit');return;}
+   playTownSound(gs,'deny');
+   gs.log(availability);
+  };
+ }
+ let lastSkillDock='',lastSpiritSkillDock='';
  function renderSkillDock(){
   const c=character(),type=gs.player.weapon?.weaponType as Parameters<typeof weaponSkill>[0],weapon=weaponSkill(type);
   const armed=!!gs.skillArmed,remaining=gs.skillStepsRemaining??0;
+  const egg=getSpiritEgg(c?.spiritElement);
+  const spiritRemaining=Math.max(0,Math.min(SPIRIT_SKILL_STEPS,c?.spiritSkillStepsRemaining??0));
   const stamp=railNow(gs);
   const waits=skillOptions.map(option=>Math.max(0,Math.ceil(((c?.skillReadyAt?.[option.key]??0)-stamp)/1000)));
   const key=JSON.stringify([type,armed,remaining,c?.skillLoadout,waits]);
-  if(key===lastSkillDock)return;lastSkillDock=key;
+  const spiritKey=egg?`${egg.element}:${spiritRemaining}:${gs.inDungeon}`:'';
+  const updateLegacy=key!==lastSkillDock||!egg&&!!lastSpiritSkillDock;
+  const updateSpirit=spiritKey!==lastSpiritSkillDock;
+  if(!updateLegacy&&!updateSpirit)return;
+  lastSkillDock=key;lastSpiritSkillDock=spiritKey;
   const buttons=Array.from({length:4},(_,i)=>{
+   let b=skillDock.children[i] as HTMLButtonElement|undefined;
+   if(!b){b=node('button');b.type='button';b.className='town-skill-socket';}
+   if(i===3&&egg){
+    if(updateSpirit)renderSpiritSkillSocket(b,egg,spiritRemaining);
+    return b;
+   }
+   if(!updateLegacy)return b;
+   if(b.dataset.spiritElement){
+    delete b.dataset.spiritElement;
+    b.style.removeProperty('--spirit-skill-color');
+    b.removeAttribute('aria-disabled');
+   }
    const label=i<2?'武器 '+(i+1):'キャラ '+(i-1);
    const skill=i>=2?skillOptions.find(option=>option.key===c?.skillLoadout?.[i-2]):undefined;
    const wait=Math.max(0,Math.ceil(((skill?c?.skillReadyAt?.[skill.key]:0)??0)/1000-stamp/1000));
-   const b=(skillDock.children[i] as HTMLButtonElement|undefined)??node('button');b.type='button';b.className='town-skill-socket';
    const recharge=i===0?weapon?Math.max(0,1-remaining/weapon.chargeSteps):0:skill?Math.max(0,1-Math.max(0,(c?.skillReadyAt?.[skill.key]??0)-stamp)/skill.cooldown):0;
    b.style.setProperty('--skill-charge',`${recharge*100}%`);b.dataset.ready=String(recharge>=1);
    b.disabled=i===1||i===0&&(!weapon||gs.inHouse);
@@ -358,11 +402,20 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function renderSkills(){
   tabs.replaceChildren();tabMode='';body.className='town-aux-body town-skill-settings';body.replaceChildren();
   const c=character(),level=c?.level??1;
-  body.append(node('p','Lv.'+level+'　キャラクタースキルを２つまで装備できます。'));
+  const egg=getSpiritEgg(c?.spiritElement);
+  body.append(node('p',`Lv.${level}　${egg?'「キャラ 1」に覚えたスキルを装備できます。':'キャラクタースキルを２つまで装備できます。'}`));
+  if(egg){
+   const skill=SPIRIT_SKILLS[egg.element],row=node('section'),art=spiritEggPicture(egg);
+   row.className='town-skill-option town-spirit-skill-option';
+   const info=node('div');
+   info.append(node('h3',`キャラ 2 · ${skill.name}`),node('p','刻印中の精霊技を自動装備'),node('p',skill.range),node('p',spiritSkillPower),
+    node('p',`ダンジョン内で使用可能 · 再使用まで ${SPIRIT_SKILL_STEPS} マス移動`));
+   row.append(art,info);body.append(row);
+  }
   for(const option of skillOptions){
    const row=node('section');row.className='town-skill-option';
    row.append(node('h3',option.icon+' '+option.name+' · Lv.'+option.level),node('p',option.detail));
-   for(let slot=0;slot<2;slot++){
+   for(let slot=0;slot<(egg?1:2);slot++){
     const equipped=c?.skillLoadout?.[slot]===option.key;
     const b=node('button',equipped?'枠 '+(slot+1)+' から外す':'枠 '+(slot+1)+' に装備');
     b.type='button';b.disabled=level<option.level;
@@ -401,7 +454,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  let previousInputs:unknown[]=[];
  function refresh(){if(!active)return;friendSetting.hidden=modal.hidden||mode!=='friends';boardUI?.refresh();warehouseUI?.refresh();if(character()?.location==='warehouse'){cancelDrag?.();modal.hidden=true;pauseGameInput();hud.overlayMode='townWarehouse';quick.hidden=true;skillDock.hidden=true;neck.hidden=true;boots.hidden=true;shine.style.display='none';return;}if(hud.overlayMode==='townWarehouse'){resumeGameInput();hud.overlayMode='none';signature='';gs.clearMoveInput?.();}const inventoryOpen=!modal.hidden&&mode==='inventory',overlay=hud.overlayMode;root.classList.toggle('emote-shortcuts',overlay==='emotes');quick.hidden=!(overlay==='none'||inventoryOpen||overlay==='emotes');skillDock.hidden=overlay!=='none';if(!skillDock.hidden)renderSkillDock();neck.hidden=overlay!=='none';boots.hidden=overlay!=='none';shine.style.display=overlay==='none'?'':'none';if(cancelDrag)return;const c=character();
   renderSpiritStamp(inventoryOpen);
-  const inputs=modal.hidden?[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.spiritElement]:mode==='friends'?[mode,gs.packet.friends]:mode==='friendIcon'?[mode,c?.id,c?.equipment]:mode==='skills'?[mode,c?.level,c?.skillLoadout]:mode==='guild'?[mode,c?.id,gs.packet.guild,gs.packet.guildRequests]:mode==='inspect'?[mode,c?.id,gs.packet.guild,gs.packet.friends,gs.packet.guildRequests,inspected]:[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.gold,c?.spiritElement,gs.packet.shopCatalog,gs.packet.friends,mode==='map'?[gs.packet.players,gs.packet.adventure?.snapshot.keys,gs.packet.adventure?.snapshot.visionRadius,gs.packet.adventure?.exploration?.revision,gs.packet.mapPins]:null];
+  const inputs=modal.hidden?[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.spiritElement]:mode==='friends'?[mode,gs.packet.friends]:mode==='friendIcon'?[mode,c?.id,c?.equipment]:mode==='skills'?[mode,c?.level,c?.skillLoadout,c?.spiritElement]:mode==='guild'?[mode,c?.id,gs.packet.guild,gs.packet.guildRequests]:mode==='inspect'?[mode,c?.id,gs.packet.guild,gs.packet.friends,gs.packet.guildRequests,inspected]:[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.gold,c?.spiritElement,gs.packet.shopCatalog,gs.packet.friends,mode==='map'?[gs.packet.players,gs.packet.adventure?.snapshot.keys,gs.packet.adventure?.snapshot.visionRadius,gs.packet.adventure?.exploration?.revision,gs.packet.mapPins]:null];
   if((modal.hidden||mode==='friends'||mode==='friendIcon')&&signature&&inputs.length===previousInputs.length&&inputs.every((value,i)=>Object.is(value,previousInputs[i])))return;
   const next=JSON.stringify(inputs);
   if(!modal.hidden)gold.textContent=`所持金 ${(c?.gold??0).toLocaleString()} G`;if(next===signature){previousInputs=inputs;return;}if(!modal.hidden&&modal.contains(document.activeElement)&&(document.activeElement instanceof HTMLInputElement||document.activeElement instanceof HTMLTextAreaElement))return;previousInputs=inputs;signature=next;if(modal.hidden||mode==='inventory'){renderQuick();renderNeck();}if(!modal.hidden){if(mode==='gacha')renderGacha();else if(mode==='friends')renderFriends();else if(mode==='friendIcon')renderFriendIcon();else if(mode==='guild')renderGuild();else if(mode==='skills')renderSkills();else if(mode==='inspect')renderInspection();else if(mode==='map')renderMap();else if(mode!=='guide')renderInventory();}if(notice)footer.textContent=notice;}

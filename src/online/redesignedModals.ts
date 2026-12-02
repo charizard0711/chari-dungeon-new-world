@@ -7,6 +7,7 @@ import {equipmentIconTexture,equipmentIconFlipX} from '../artRefresh';
 import {requestEquipmentArt} from '../lazyEquipmentArt';
 import {getLanguage,setLanguage,LANGUAGES,LANGUAGE_NAMES,translate} from '../i18n';
 import {getSpiritEgg,SPIRIT_EGGS,SPIRIT_ELEMENTS,SPIRIT_EGG_DROP_PERCENT} from './spiritEggs';
+import {SPIRIT_SKILLS,SPIRIT_SKILL_POWER,SPIRIT_SKILL_STEPS} from './spiritSkills';
 import {spiritDamageEffects,spiritEggImage,spiritEggPicture} from './spiritEggUI';
 import './redesignedModals.css';
 
@@ -68,7 +69,12 @@ export function mountRedesignedModals(h:any){
    card.append(spiritEggImage(egg),el('strong',egg.name),el('small',caption));grid.append(card);
   }
   const origin=selectedEgg.floor?`第${selectedEgg.floor}層のエリアボス（${SPIRIT_EGG_DROP_PERCENT}%）`:'入手先は未実装です。';
-  detail.append(el('h3',selectedEgg.name),spiritEggPicture(selectedEgg),spiritDamageEffects(selectedEgg),el('h4','入手先'),el('p',origin,'spirit-codex-origin'));
+  const skill=SPIRIT_SKILLS[selectedEgg.element];
+  detail.append(el('h3',selectedEgg.name),spiritEggPicture(selectedEgg),spiritDamageEffects(selectedEgg),
+   el('h4','精霊技 · '+skill.name),el('p',skill.range+'\n'+skill.description),
+   el('p',`威力は攻撃力の上限×${SPIRIT_SKILL_POWER}を基準に計算`),
+   el('p',`ダンジョン内で使用可能。再使用まで ${SPIRIT_SKILL_STEPS} マス移動。`),
+   el('h4','入手先'),el('p',origin,'spirit-codex-origin'));
   body.append(grid,detail);box.append(body);
  }
  function codex(){

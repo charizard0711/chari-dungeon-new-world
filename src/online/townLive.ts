@@ -5,7 +5,8 @@ import type {OnlineCharacter,WorldState} from './worldApi';
 type TownLive = Pick<WorldState,'players'|'messages'|'trainingHits'|'drops'|'npcs'> & {
  characterId: string;
  deferred?: boolean;
- progress?: Pick<OnlineCharacter,'id'|'hp'|'skillStepsRemaining'|'timeStopTurns'>;
+ spiritSkillStepsRemaining?: OnlineCharacter['spiritSkillStepsRemaining'];
+ progress?: Pick<OnlineCharacter,'id'|'hp'|'skillStepsRemaining'|'timeStopTurns'|'spiritSkillStepsRemaining'>;
  walkBatch?:WorldState['walkBatch'];
  townHeal?:number;
 };
@@ -31,8 +32,11 @@ export async function townLive(afterMessage:number,afterHit:number,steps?:{x:num
 
 export function mergeTownLive(state:WorldState,live:TownLive):WorldState|undefined{
  if(live.deferred||state.active?.id!==live.characterId)return;
+ const spiritSkillStepsRemaining=live.progress?.spiritSkillStepsRemaining??live.spiritSkillStepsRemaining??state.active.spiritSkillStepsRemaining;
+ const active=live.progress||spiritSkillStepsRemaining!==state.active.spiritSkillStepsRemaining
+  ?{...state.active,...live.progress,spiritSkillStepsRemaining}:state.active;
  return {...state,players:live.players,drops:live.drops,npcs:live.npcs,
-  active:live.progress?{...state.active,...live.progress}:state.active,
+  active,
   walkBatch:live.walkBatch,townHeal:live.townHeal??state.townHeal,
   messages:live.messages.length?[...state.messages,...live.messages].slice(-100):state.messages,
   trainingHits:live.trainingHits?.length?[...(state.trainingHits??[]),...live.trainingHits].slice(-100):state.trainingHits

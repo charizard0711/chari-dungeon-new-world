@@ -3,7 +3,7 @@ import type {AdventureState} from './adventure/types';
 import type {CombatPulse} from './adventure/realtimePulse';
 import type {SpiritElement} from './spiritEggs';
 import { online } from './api';
-export interface OnlineCharacter {invisibleUntil?:number;invulnerableUntil?:number;moveStepMs?:number;attackCooldownMs?:number;hair_color?:string;spiritElement?:SpiritElement|null;}
+export interface OnlineCharacter {invisibleUntil?:number;invulnerableUntil?:number;moveStepMs?:number;attackCooldownMs?:number;hair_color?:string;spiritElement?:SpiritElement|null;spiritSkillStepsRemaining?:number;}
 export interface WorldPlayer {necklace?:string|null;gloves?:string|null;boots?:string|null;invisibleUntil?:number;moveStepMs?:number;railTrip?:import('./adventure/railRoute').RailTrip;hair_color?:string;guild_flag?:number|null;guild_name?:string|null;}
 export type EquipmentSlot='weapon'|'armor'|'shield'|'necklace'|'boots'|'gloves';
 export interface EquipmentInstance {id:string;key:string;dur:number;max:number;}
@@ -12,7 +12,7 @@ export interface OnlineCharacter { id:string; slot:number; name:string; gender:'
 export interface OnlineCharacter {location?:'town'|'warehouse'|'dungeon'|'house'|'inn';level?:number;exp?:number;skillLoadout?:(CharacterSkill|null)[];skillReadyAt?:Partial<Record<CharacterSkill,number>>;warehouse?:{equipment:Partial<Record<EquipmentSlot,string[]>>;instances:Partial<Record<EquipmentSlot,EquipmentInstance[]>>;inventory:Record<string,number>;gold:number};gold?:number;instances?:Partial<Record<EquipmentSlot,EquipmentInstance[]>>;quickSlots?:(QuickSlot|null)[];}
 export interface WorldPlayer { character_id:string; name:string; gender:'male'|'female';armor?:string;weapon?:string|null;shield?:string|null; x:number;y:number;dir:'up'|'down'|'left'|'right'; }
 export interface GroundItem {amount?:number;id:string;kind:string;category?:'item'|'weapon'|'armor'|'shield'|'necklace'|'boots'|'gloves';x:number;y:number;}
-export interface TrainingHit {hit_tiles?:{x:number;y:number}[];id:number;character_id:string;damage:number;dir:WorldPlayer['dir'];weapon_key?:string|null;origin_x?:number;origin_y?:number;action_kind?:string;skill_type?:string|null;hit_target?:boolean;}
+export interface TrainingHit {hit_tiles?:{x:number;y:number}[];spirit_hits?:{x:number;y:number;damage:number}[];id:number;character_id:string;damage:number;dir:WorldPlayer['dir'];weapon_key?:string|null;origin_x?:number;origin_y?:number;action_kind?:string;skill_type?:string|null;hit_target?:boolean;}
 export interface GuildRequest{id:string;guildId:string;guildName:string;characterId:string;name:string;kind:'invite'|'join';incoming:boolean;}
 export interface GuildState{flag?:number;id:string;name:string;description:string;leaderId:string;isLeader:boolean;limit:number;members:{id:string;name:string;gender:string;leader:boolean;online:boolean}[];}
 export interface PlayerInspection{characterId?:string;sameAccount?:boolean;friend?:{id:string;status:'pending'|'accepted';incoming:boolean}|null;guild?:{id:string;name:string}|null;guildRequest?:{id:string;kind:'invite'|'join';incoming:boolean}|null;name:string;gender:string;hp:number;equipment:{slot:EquipmentSlot;key:string;dur?:number;max?:number}[];}
