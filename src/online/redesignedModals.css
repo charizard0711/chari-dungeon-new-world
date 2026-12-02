@@ -16,3 +16,19 @@
 .redesign-operator>.accent{max-width:320px}
 .mobile .redesign-profile-action{flex-direction:column;align-items:stretch}
 .mobile .redesign-operator>.accent{max-width:none}
+
+.redesign-super-warp-hint{margin:0;color:#b9ccd7;font-size:13px;line-height:1.6}
+.redesign-super-actions>.redesign-super-warp-hint{margin-top:-6px}
+.redesign-super-eggs{flex:1;min-height:0;overflow-y:auto;padding:18px 24px}
+.redesign-super-egg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.redesign-super-egg-grid>.redesign-codex-card{min-height:150px}
+.redesign-super-egg-grid>.redesign-codex-card[aria-pressed=true]{outline:2px solid #c4faff;outline-offset:1px}
+.redesign-super-egg-actions .redesign-status{flex:1;min-height:0}
+.redesign-super-egg-actions .redesign-status[data-state=success]{color:#a4edbf}
+.redesign-super-egg-actions .redesign-status[data-state=error]{color:#ffc2aa}
+.mobile .redesign-super-eggs{padding:14px}
+.mobile .redesign-super-egg-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mobile .redesign-super-egg-grid>.redesign-codex-card{min-height:113px}
+.mobile .redesign-super-egg-actions .redesign-status{flex-basis:100%;order:-1}
+.mobile .redesign-super-egg-actions .redesign-status:empty{display:none}
+.mobile .redesign-super-egg-actions button{min-height:42px}

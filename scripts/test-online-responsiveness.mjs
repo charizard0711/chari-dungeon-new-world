@@ -3,13 +3,13 @@ const transpile=async p=>ts.transpileModule(await fs.readFile(p,'utf8'),{compile
 const helpers=await transpile('src/online/responsiveness.ts');
 const helper=await import('data:text/javascript;base64,'+Buffer.from(helpers).toString('base64'));
 const pulseCode=await transpile('src/online/adventure/realtimePulse.ts');
-const {mergeCombatPulse}=await import('data:text/javascript;base64,'+Buffer.from(pulseCode).toString('base64'));
-const attackNetwork=[],fullNetwork=[];
+const {mergeCombatPulse,reconcileWorldMetadata}=await import('data:text/javascript;base64,'+Buffer.from(pulseCode).toString('base64'));
+const attackNetwork=[],fullNetwork=[],walkNetwork=[];
 const fakeAttack=payload=>new Promise(resolve=>attackNetwork.push({payload,resolve}));
 const src=(await transpile('src/online/townScene.ts')).replace(/export /g,'').replaceAll('import.meta','({env:{DEV:true}})');
 const sounds=[],network=[];class Base{constructor(key){this.sys={settings:{key}};}}class Host extends Base{}class Hud extends Base{}
 const host=new Host();const scenes={};host.scene={manager:{keys:{}},get:()=>new Hud(),add:(k,v)=>scenes[k]=v};
-const install=new Function('reconcileWorldMetadata','playPanelChanges','bossCinematicLocked','railNow','movementStepMs','TOWN_STEP_MS','Player','predictedWorld','movementAccepted','lootSoundForAction','playTownSound','innInteractionAt','mergeCombatPulse','dungeonAttack','world',src+';return installOnlineScenes;')((s)=>s,()=>{},()=>false,()=>0,(v)=>v??152,150,class {},helper.predictedWorld,helper.movementAccepted,helper.lootSoundForAction,(_s,kind)=>sounds.push(kind),()=>undefined,mergeCombatPulse,fakeAttack,(action,payload)=>new Promise(resolve=>fullNetwork.push({action,payload,resolve})));install(host,()=>{});
+const install=new Function('reconcileWorldMetadata','playPanelChanges','bossCinematicLocked','railNow','movementStepMs','TOWN_STEP_MS','Player','predictedWorld','movementAccepted','lootSoundForAction','playTownSound','innInteractionAt','mergeCombatPulse','dungeonAttack','world','dungeonWalk','backgroundRetryDelay',src+';return installOnlineScenes;')(reconcileWorldMetadata,()=>{},()=>false,()=>0,(v)=>v??152,150,class {},helper.predictedWorld,helper.movementAccepted,helper.lootSoundForAction,(_s,kind)=>sounds.push(kind),()=>undefined,mergeCombatPulse,fakeAttack,(action,payload)=>new Promise(resolve=>fullNetwork.push({action,payload,resolve})),payload=>new Promise(resolve=>walkNetwork.push({payload,resolve})),()=>320);install(host,()=>{});
 const scene=scenes.OnlineTownScene;scene.preview=true;scene.registry={get:()=>((action,payload)=>new Promise((resolve,reject)=>network.push({action,payload,resolve,reject})))};scene.syncPlayer=()=>{};scene.drawPlayers=()=>{const p=scene.packet.players[0];scene.player.x=p.x;scene.player.y=p.y;};scene.log=()=>{};scene.tweens={killTweensOf:()=>{}};scene.time={now:0};scene.scene={};
 const state=(x,y=10)=>({active:{id:'self',inventory:{potion:3}},players:[{character_id:'self',x,y,dir:'right'}],messages:[],characters:[],superAccount:false});
 scene.packet=state(5);scene.confirmedPacket=scene.packet;scene.drawPlayers();
@@ -49,3 +49,63 @@ assert.deepEqual([fullNetwork[0].action,fullNetwork[0].payload],['attack',{dir:'
 fullNetwork[0].resolve({...olderServerState,serverTime:103});
 await attack;
 assert.equal(attackNetwork.length,2,'a sustained burst still periodically requests full metadata');
+
+globalThis.document={hidden:false};
+const restarts=[],stoppedTweens=[];
+scene.scene={restart:entry=>restarts.push(entry)};
+scene.tweens={killTweensOf:anchor=>stoppedTweens.push(anchor)};
+const actor={anchor:{},queue:[{x:9,y:10}],stepping:true,stepTarget:{x:9,y:10},movingUntil:99};
+scene.actors.set('self',actor);
+const warpPacket=(floor,bossWarpRevision,x,y,serverTime)=>({
+ ...inDungeon,serverTime,
+ players:[{character_id:'self',x,y,dir:'up'},{character_id:'friend',name:'Friend',x:x+1,y,dir:'up'}],
+ adventure:{...inDungeon.adventure,floor,bossWarpRevision,x,y},
+});
+const warpPulse=packet=>({
+ roomId:packet.adventure.id,floor:packet.adventure.floor,bossWarpRevision:packet.adventure.bossWarpRevision,
+ characterId:'self',x:packet.adventure.x,y:packet.adventure.y,hp:95,serverTime:packet.serverTime,
+ clockReceivedAt:0,clockLatencyMs:0,positions:packet.players,snapshot:packet.adventure.snapshot,
+});
+const sameFloorWarp=warpPacket(2,1,32,16,120);
+scene.destination={x:12,y:10};
+const walkingDuringWarp=scene.queueMove(9,10);
+await scene.queueMove(10,10);
+assert.equal(walkNetwork[0].payload.bossWarpRevision,0);
+walkNetwork[0].resolve({...warpPulse(sameFloorWarp),ack:{sequence:1,accepted:0,route:[],stopped:true,retryAfterMs:0}});
+await walkingDuringWarp;
+assert.deepEqual(scene.moveQueue,[]);
+assert.equal(scene.destination,undefined);
+assert.equal(scene.moveSending,false);
+assert.equal(actor.stepping,false);
+assert.deepEqual(actor.queue,[]);
+assert.deepEqual(stoppedTweens,[actor.anchor]);
+assert.equal(fullNetwork.length,2,'one immediate full sync after walk revision changes');
+assert.equal(fullNetwork[1].action,'poll');
+scene.noticeBossWarp(warpPulse(sameFloorWarp));
+assert.equal(fullNetwork.length,2,'a duplicate signal does not add a second request');
+await scene.queueMove(11,10);
+assert.equal(walkNetwork.length,1,'forced transfer pauses further old-route movement');
+fullNetwork[1].resolve(warpPacket(2,0,10,10,122));
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(restarts.length,0,'a stale full response cannot complete the warp even with a later timestamp');
+scene.pendingBossWarp.retryAt=0;
+const retryWarp=scene.refreshBossWarp();
+fullNetwork[2].resolve(sameFloorWarp);
+await retryWarp;
+assert.equal(restarts[0].state,sameFloorWarp);
+assert.equal(restarts[0].state.players[1].name,'Friend');
+assert.equal(mergeCombatPulse(sameFloorWarp,warpPulse(warpPacket(2,0,10,10,199))),undefined);
+assert.equal(reconcileWorldMetadata(warpPacket(1,0,10,10,199),sameFloorWarp),sameFloorWarp);
+
+scene.pendingBossWarp=undefined;
+scene.transitioning=false;
+scene.packet=scene.confirmedPacket=sameFloorWarp;
+const otherFloorWarp=warpPacket(4,2,41,13,140);
+assert.equal(scene.noticeBossWarp(warpPulse(otherFloorWarp)),true);
+assert.equal(fullNetwork[3].action,'poll','idle combat synchronization notices a cross-floor teleport');
+fullNetwork[3].resolve(otherFloorWarp);
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(restarts.length,2);
+assert.equal(restarts[1].state,otherFloorWarp);
+assert.equal(scene.confirmedPacket.adventure.floor,4);
+console.log('PASS same-floor moving and cross-floor idle boss transfers, stale ACK rejection, and one full resync per warp');

@@ -14,7 +14,7 @@ import './redesignedModals.css';
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>{const e=document.createElement(tag);e.textContent=text;e.className=className;return e;};
 export function mountRedesignedModals(h:any){
  const host=el('div','','redesigned-host'+(IS_MOBILE?' mobile':''));host.hidden=true;document.body.append(host);
- let mode:'settings'|'codex'|'equipmentcatalog'|'spiritcatalog'|'super'='settings',panel:HTMLElement|undefined,previousFocus:HTMLElement|null=null;
+ let mode:'settings'|'codex'|'equipmentcatalog'|'spiritcatalog'|'super'|'superEggs'='settings',panel:HTMLElement|undefined,previousFocus:HTMLElement|null=null;
  let page=0,selected='',filter='all',renderedArt=new Map<string,string>(),pending=false,active=true;
  let inputState:{hud:boolean;town:boolean;hudKeys:boolean;townKeys:boolean}|undefined;
  function pause(){if(inputState)return;inputState={hud:h.input.enabled,town:h.gs.input.enabled,hudKeys:h.input.keyboard?.enabled??false,townKeys:h.gs.input.keyboard?.enabled??false};h.input.enabled=false;h.gs.input.enabled=false;if(h.input.keyboard)h.input.keyboard.enabled=false;if(h.gs.input.keyboard)h.gs.input.keyboard.enabled=false;}
@@ -24,7 +24,7 @@ export function mountRedesignedModals(h:any){
  function close(){resume();host.hidden=true;panel?.remove();panel=undefined;h.overlayMode='none';h.gs.clearMoveInput?.();h.townUI?.refresh();if(previousFocus?.isConnected)previousFocus.focus();else h.game.canvas.focus();}
  function button(label:string,run:()=>void,cls=''){const b=el('button',translate(label),cls);b.type='button';b.onclick=()=>{void Audio.playSe('click');run();};return b;}
  function shell(title:string){panel?.remove();panel=el('section','','zero-window redesigned-window');panel.role='dialog';panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);panel.dataset.mode=mode;const header=el('header'),heading=el('h2',translate(title)),exit=button('×',close,'redesign-close');exit.setAttribute('aria-label','閉じる');header.append(heading,exit);panel.append(header);host.append(panel);return panel;}
- function open(next:typeof mode){if(pending)return;pause();previousFocus=document.activeElement as HTMLElement;h.gs.stopClickPath?.();h.gs.clearMoveInput?.();h.overlay?.setVisible(false);mode=next;page=0;selected='';filter='all';host.hidden=false;h.overlayMode=next==='settings'||next==='super'?'modernSettings':'modernCodex';h.townUI?.refresh();render();panel?.querySelector<HTMLButtonElement>('button')?.focus();}
+ function open(next:typeof mode){if(pending)return;pause();previousFocus=document.activeElement as HTMLElement;h.gs.stopClickPath?.();h.gs.clearMoveInput?.();h.overlay?.setVisible(false);mode=next;page=0;selected='';filter='all';host.hidden=false;h.overlayMode=next==='settings'||next==='super'||next==='superEggs'?'modernSettings':'modernCodex';h.townUI?.refresh();render();panel?.querySelector<HTMLButtonElement>('button')?.focus();}
  function section(title:string){const box=el('section','','redesign-section');box.append(el('h3',translate(title)));return box;}
  function settings(){
   const box=shell('設定'),body=el('div','','redesign-settings-body'),sound=section('音声'),language=section('言語');
@@ -102,14 +102,21 @@ export function mountRedesignedModals(h:any){
   const box=shell('専用操作'),body=el('div','','redesign-super-actions'),status=el('p','','redesign-status');
   status.role='status';
   const back=button('設定へ戻る',()=>{mode='settings';settings();});
-  const canWarp=()=>{const a=h.gs.packet.adventure;return a?.inside&&(a.floor>=1&&a.floor<=5);};
-  const warp=button('ボスにテレポート',()=>void run(true));
+  const warpFloor=()=>{const adventure=h.gs.packet.adventure;return adventure?.inside&&adventure.floor>=1&&adventure.floor<=5?adventure.floor:undefined;};
+  const floor=warpFloor();
+  const warp=button(floor?`全員で第${floor}層のボス部屋へ`:'全員でボス部屋へ',()=>void run(true));
+  const hint=el('p',floor?`同じ部屋でダンジョンにいる全員を、第${floor}層のボス部屋へ転送します。`:
+   '第1〜5層のダンジョン内で使用できます。','redesign-super-warp-hint');
+  hint.id='zero-super-warp-hint';
+  warp.setAttribute('aria-describedby',hint.id);
   const items=button('アイテム取得',()=>void run(false),'accent');
-  warp.disabled=!canWarp();
-  if(warp.disabled)status.textContent=translate('ボスへのテレポートは第1〜3層のダンジョン内で使用できます。');
+  const eggs=button('精霊の卵を取得',()=>{if(!pending){mode='superEggs';selected='';superEggs();}},'accent');
+  const exit=box.querySelector<HTMLButtonElement>('.redesign-close')!;
+  warp.disabled=floor===undefined;
   async function run(teleport:boolean){
-   if(pending||!h.gs.packet.superAccount)return;
-   pending=true;items.disabled=warp.disabled=back.disabled=true;status.textContent=translate('処理中…');
+   if(pending||!h.gs.packet.superAccount||teleport&&warpFloor()===undefined)return;
+   pending=true;items.disabled=eggs.disabled=warp.disabled=back.disabled=exit.disabled=true;
+   status.textContent=translate('処理中…');
    try{
     if(teleport)await h.gs.action('boss_test_warp');
     else await h.gs.openSuperItemCatalog();
@@ -117,11 +124,64 @@ export function mountRedesignedModals(h:any){
     pending=false;close();
     if(!teleport)h.setOverlay('itemcatalog');
    }catch(e){if(active&&panel===box)status.textContent=(e as Error).message;}
-   finally{pending=false;items.disabled=back.disabled=false;warp.disabled=!canWarp();}
+   finally{pending=false;items.disabled=eggs.disabled=back.disabled=exit.disabled=false;warp.disabled=warpFloor()===undefined;}
   }
-  body.append(items,warp,status,back);box.append(body);items.focus();
+  body.append(items,eggs,warp,hint,status,back);box.append(body);items.focus();
  }
- function render(){if(mode==='settings')settings();else if(mode==='super')superActions();else codex();}
+ function superEggs(){
+  if(!h.gs.packet.superAccount){close();return;}
+  const box=shell('精霊の卵を取得'),body=el('div','','redesign-super-eggs'),grid=el('div','','redesign-super-egg-grid');
+  const status=el('p','','redesign-status'),actions=el('footer','','redesign-footer redesign-super-egg-actions');
+  status.role='status';
+  grid.setAttribute('aria-label','精霊の卵の種類');
+  const back=button('専用操作へ戻る',()=>{mode='super';superActions();});
+  const grant=button('1個取得',()=>void grantEgg(),'accent');
+  const exit=box.querySelector<HTMLButtonElement>('.redesign-close')!;
+  const cards=SPIRIT_ELEMENTS.map(element=>{
+   const egg=SPIRIT_EGGS[element],count=el('small');
+   const card=button('',()=>{
+    selected=element;status.textContent='';delete status.dataset.state;refresh();
+   },'redesign-codex-card spirit-egg-icon');
+   card.dataset.spiritElement=element;
+   card.append(spiritEggImage(egg),el('strong',egg.name),count);
+   grid.append(card);
+   return {egg,card,count};
+  });
+  function refresh(){
+   const character=h.gs.packet.active,egg=getSpiritEgg(selected),available=!!(character&&h.gs.packet.superAccount);
+   for(const {egg,card,count} of cards){
+    card.disabled=pending||!available;
+    card.setAttribute('aria-pressed',String(egg.element===selected));
+    count.textContent=`所持 ${character?.inventory[egg.itemKey]??0}個`;
+   }
+   grant.disabled=pending||!available||!egg;
+   grant.setAttribute('aria-label',egg?`${egg.name}を1個取得`:'1個取得');
+   back.disabled=exit.disabled=pending;
+  }
+  async function grantEgg(){
+   const egg=getSpiritEgg(selected),character=h.gs.packet.active;
+   if(pending||!egg||!character||!h.gs.packet.superAccount)return;
+   const previous=character.inventory[egg.itemKey]??0;
+   pending=true;status.textContent='取得中…';delete status.dataset.state;refresh();
+   try{
+    await h.gs.action('claim_item',{key:egg.itemKey,starred:false});
+    if(!active||host.hidden||panel!==box)return;
+    const current=h.gs.packet.active,count=current?.inventory[egg.itemKey]??0;
+    if(current?.id!==character.id||count<=previous)throw Error('所持品への追加を確認できませんでした。');
+    status.dataset.state='success';status.textContent=`${egg.name}を1個取得しました。所持 ${count}個。`;
+   }catch(e){
+    if(active&&!host.hidden&&panel===box){
+     status.dataset.state='error';status.textContent=e instanceof Error?e.message:'精霊の卵を取得できませんでした。';
+    }
+   }finally{
+    pending=false;
+    if(active&&!host.hidden&&panel===box){refresh();if(!grant.disabled)grant.focus({preventScroll:true});}
+   }
+  }
+  body.append(el('p','所持品に追加する卵を選んでください。','redesign-super-warp-hint'),grid);
+  actions.append(status,back,grant);box.append(body,actions);refresh();cards[0].card.focus();
+ }
+ function render(){if(mode==='settings')settings();else if(mode==='super')superActions();else if(mode==='superEggs')superEggs();else codex();}
  const textureAdded=(key:string)=>{if(host.hidden)return;renderedArt.delete(key);for(const image of host.querySelectorAll<HTMLImageElement>('img[data-texture]'))if(image.dataset.texture===key){const fresh=art(image.dataset.equipmentKey??key);if(fresh.src){image.src=fresh.src;image.dataset.texture=fresh.dataset.texture;}}};h.textures.on('addtexture',textureAdded);
  host.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===host&&!pending)close();});host.addEventListener('contextmenu',e=>e.preventDefault());
  host.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!pending){e.preventDefault();close();}if(e.key==='Tab'&&panel){const controls=Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled),input,a[href]')),first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});

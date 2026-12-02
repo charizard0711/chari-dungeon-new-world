@@ -1,4 +1,5 @@
 export interface ExplorationMap{revision:number;tiles:string;}
+export interface AdventureState{bossWarpRevision?:number;}
 export interface AdventureEnemy{hidden?:boolean;vulnerable?:number;id:string;key:string;name:string;x:number;y:number;hp:number;max:number;atk:number;def:number;boss?:boolean;retainer?:boolean;elite?:boolean;dropKey?:string;dir?:'up'|'down'|'left'|'right';attackBeat?:number;movedAt?:number;moveIntervalMs?:number;attackIntervalMs?:number;nextMoveAt?:number;nextAttackAt?:number;nextAreaAt?:number;}
 export interface AdventureBlast{at:number;x:number;y:number;floor:number;actor:string}
 export interface AdventureSnapshot{magmaGateOpen?:boolean;magmaMidbossDown?:boolean;magmaValves?:Record<string,number>;magmaValvesSynchronized?:boolean;magmaHearthUsed?:string[];}
