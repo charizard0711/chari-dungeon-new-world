@@ -19,6 +19,7 @@ import { createDamageJournal } from '../damageJournalUI';
 import { buildQuestJournal, QuestCelebrations } from '../secretQuestUI';
 import { LegendaryAura } from '../legendaryAura';
 import { CATALOG_TABS, ITEM_CATALOG, catalogPage, type CatalogCategory, type CatalogEntry } from '../itemCatalog';
+import { spiritEggElement } from '../online/spiritEggs';
 import { hasWaterTerrain, WATER_TITLES } from '../waterTerrain';
 import { hasFinalDepthTerrain, FINAL_DEPTH_TITLES, FINAL_DEPTH_COLORS } from '../finalDepthTerrain';
 import { hasThunderTerrain, THUNDER_TITLES } from '../thunderTerrain';
@@ -2244,6 +2245,18 @@ export class UIScene extends Phaser.Scene {
       return label;
     };
     const addArt = (entry: CatalogEntry, cx: number, cy: number, size: number) => {
+      if (spiritEggElement(entry.key)) {
+        const textureKey = 'catalog_spirit_egg_frame';
+        if (!this.textures.exists(textureKey)) {
+          const texture = this.textures.createCanvas(textureKey, 128, 128)!;
+          const ctx = texture.context, gradient = ctx.createLinearGradient(0, 0, 128, 128);
+          for (const [stop, color] of [[0,'#ffad92'],[.17,'#efe6a5'],[.34,'#9de4af'],[.56,'#83dbff'],[.75,'#ae9afb'],[1,'#f4a6dc']] as const) gradient.addColorStop(stop,color);
+          ctx.beginPath();ctx.moveTo(9,2);ctx.arcTo(126,2,126,126,7);ctx.arcTo(126,126,2,126,7);
+          ctx.arcTo(2,126,2,2,7);ctx.arcTo(2,2,126,2,7);ctx.closePath();
+          ctx.fillStyle='#172331';ctx.fill();ctx.lineWidth=2.2;ctx.strokeStyle=gradient;ctx.stroke();texture.refresh();
+        }
+        this.overlay.add(this.add.image(cx,cy,textureKey).setDisplaySize(size+6,size+6).setName('catalog-spirit-egg-frame'));
+      }
       const icon = this.add.image(cx, cy, equipmentIconTexture(entry.textureKey,this)).setFlipX(equipmentIconFlipX(entry.textureKey));
       icon.setScale(size / Math.max(icon.width, icon.height));
       this.overlay.add(icon);

@@ -1,0 +1,128 @@
+.spirit-egg-dialog {
+  --spirit-accent: #e4bc72;
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: min(470px, calc(100vw - 24px));
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: #eff7ff;
+  background: linear-gradient(145deg, #192835, #0b131f 74%);
+  border: 1px solid var(--spirit-accent);
+  border-radius: 9px;
+  box-shadow: 0 20px 80px #000c, inset 0 0 24px #02060b6b;
+  font: 14px/1.55 Meiryo, sans-serif;
+}
+.spirit-egg-dialog[data-element="fire"] { --spirit-accent: #ffa875; }
+.spirit-egg-dialog[data-element="ice"] { --spirit-accent: #9de2ff; }
+.spirit-egg-dialog[data-element="thunder"] { --spirit-accent: #f6d483; }
+.spirit-egg-dialog[data-element="wind"] { --spirit-accent: #9de7bc; }
+.spirit-egg-dialog[data-element="water"] { --spirit-accent: #92baff; }
+.spirit-egg-dialog[data-element="dark"] { --spirit-accent: #c8a5fb; }
+.spirit-egg-dialog[data-element="light"] { --spirit-accent: #ffe7a9; }
+.spirit-egg-dialog::backdrop { background: #030810ba; }
+.spirit-egg-dialog h2 {
+  margin: 0;
+  padding: 14px 18px;
+  text-align: center;
+  font: 700 22px/1.4 'Yu Mincho', Meiryo, serif;
+  background: linear-gradient(#2f4150, #131f2c);
+  border-bottom: 1px solid #9fb6c552;
+}
+.spirit-confirm-body { padding: 18px; }
+.spirit-confirm-preview {
+  display: grid;
+  grid-template-columns: 83px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: radial-gradient(circle at 14% 45%, #394654, #0b1621 67%);
+  border: 1px solid #71889c75;
+  border-radius: 6px;
+}
+.spirit-confirm-preview > .spirit-egg-picture { width: 100%; }
+.spirit-confirm-preview h3 { margin: 0; font-size: 17px; color: var(--spirit-accent); }
+.spirit-confirm-preview p { margin: 2px 0 8px; color: #d4e2ee; font-size: 13px; }
+.spirit-damage-effects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 8px;
+  margin: 0;
+  font-size: 13px;
+}
+.spirit-damage-effects dd { margin: 0; font-weight: 700; text-align: right; }
+.spirit-damage-effects .spirit-resistance { color: #9deac1; }
+.spirit-damage-effects .spirit-weakness { color: #ffb7a6; }
+.spirit-confirm-warning, .spirit-confirm-status { margin: 12px 0 0; overflow-wrap: anywhere; }
+.spirit-confirm-warning { color: #e2cfae; }
+.spirit-confirm-status { color: #ffcb9b; }
+.spirit-confirm-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; margin-top: 15px; }
+.spirit-confirm-actions button {
+  min-height: 40px;
+  padding: 7px 12px;
+  color: #edf7ff;
+  background: linear-gradient(#2f4150, #18232f);
+  border: 1px solid #879fae;
+  border-radius: 5px;
+  font: inherit;
+  cursor: pointer;
+}
+.spirit-confirm-actions .spirit-confirm-submit { border-color: var(--spirit-accent); }
+.spirit-confirm-actions button:hover { background: #334755; }
+.spirit-confirm-actions button:disabled { opacity: .6; cursor: wait; }
+.spirit-confirm-actions button:focus-visible { outline: 2px solid var(--spirit-accent); outline-offset: 2px; }
+
+.spirit-inventory-stamp {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  margin: 7px 18px 0;
+  padding: 4px 8px;
+  color: #deebf5;
+  background: linear-gradient(90deg, #253844, #101a26);
+  border: 1px solid #8297a958;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.spirit-inventory-stamp[hidden] { display: none; }
+.spirit-inventory-stamp > .spirit-egg-picture { flex: none; width: 28px; height: 28px; }
+.spirit-inventory-stamp strong { font-weight: 700; color: #f4ddad; }
+.spirit-inventory-stamp .spirit-damage-effects { display: flex; flex-wrap: wrap; margin-left: auto; }
+.redesign-codex-body.spirit-codex-body { align-items: start; padding-bottom: 18px; overflow-y: auto; }
+.spirit-codex-body .redesign-codex-grid { grid-template-rows: repeat(2, minmax(136px, 176px)); }
+.spirit-codex-detail .spirit-damage-effects { margin-bottom: 10px; }
+.spirit-codex-origin { color: #dfc692; }
+.spirit-egg-picture.spirit-egg-icon,
+.town-equipment-ui .town-icon.spirit-egg-icon,
+.effect-status-strip button.spirit-egg-icon,
+body.zero-unified-modals .redesigned-window[role="dialog"] button.redesign-codex-card.spirit-egg-icon {
+  border: 1px solid transparent !important;
+  background: linear-gradient(145deg, #1d293a, #101925) padding-box,
+    conic-gradient(from -45deg, #ffb383, #f2e7a3, #8fe4a7, #7eccff, #ab9cff, #f9a2d2, #ffb383) border-box !important;
+}
+.spirit-egg-icon:hover { box-shadow: inset 0 0 12px #e3ddff24; }
+.spirit-egg-picture {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.spirit-egg-picture img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.spirit-codex-detail > .spirit-egg-picture { width: min(100%, 125px); margin: 12px auto 18px; }
+.redesign-codex-card.spirit-egg-icon { clip-path: none; }
+
+@media(max-width: 520px) {
+  .spirit-confirm-body { padding: 14px; }
+  .spirit-confirm-preview { grid-template-columns: 63px minmax(0, 1fr); }
+  .spirit-confirm-actions button { flex: 1 0 auto; }
+}
+.mobile .spirit-inventory-stamp { margin: 6px 7px 0; gap: 4px; padding: 4px 5px; flex-wrap: wrap; }
+.mobile .spirit-inventory-stamp .spirit-damage-effects { font-size: 11px; margin-left: 0; }
+.mobile .redesign-codex-body.spirit-codex-body { padding-bottom: 12px; }
+.mobile .spirit-codex-body .redesign-codex-grid { grid-template-rows: repeat(4, minmax(102px, 128px)); }

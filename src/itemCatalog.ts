@@ -5,6 +5,7 @@ import { makeShield, weaponRarity } from './player';
 import type { Element, EquipmentGrade, WeaponType } from './types';
 import { armorTraitDescription } from './equipmentTraits';
 import {BOOTS_DEFS,NECKLACE_DEFS,GLOVES_DEFS,EQUIPMENT_HASTE,NECKLACE_SKILL} from './townEquipment';
+import { SPIRIT_EGGS } from './online/spiritEggs';
 
 export const ITEM_CATALOG_CODE = '19960711';
 export const CATALOG_TABS = [
@@ -65,6 +66,10 @@ export const ITEM_CATALOG: readonly CatalogEntry[] = [
   ...Object.entries(ITEM_DEFS).map(([kind, item]): CatalogEntry => ({
     key: kind, category: 'item', name: item.name, textureKey: item.textureKey,
     summary: '道具', description: kind==='invis'?'10秒間、敵に狙われなくなります。攻撃すると解除されます。':item.desc
+  })),
+  ...Object.values(SPIRIT_EGGS).map((egg): CatalogEntry => ({
+    key: egg.itemKey, category: 'item', name: egg.name, textureKey: egg.textureKey,
+    summary: `${egg.label}属性の刻印`, description: egg.description
   }))
 ];
 

@@ -6,12 +6,14 @@ import {ITEM_CATALOG} from '../itemCatalog';
 import {equipmentIconTexture,equipmentIconFlipX} from '../artRefresh';
 import {requestEquipmentArt} from '../lazyEquipmentArt';
 import {getLanguage,setLanguage,LANGUAGES,LANGUAGE_NAMES,translate} from '../i18n';
+import {getSpiritEgg,SPIRIT_EGGS,SPIRIT_ELEMENTS,SPIRIT_EGG_DROP_PERCENT} from './spiritEggs';
+import {spiritDamageEffects,spiritEggImage,spiritEggPicture} from './spiritEggUI';
 import './redesignedModals.css';
 
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>{const e=document.createElement(tag);e.textContent=text;e.className=className;return e;};
 export function mountRedesignedModals(h:any){
  const host=el('div','','redesigned-host'+(IS_MOBILE?' mobile':''));host.hidden=true;document.body.append(host);
- let mode:'settings'|'codex'|'equipmentcatalog'|'super'='settings',panel:HTMLElement|undefined,previousFocus:HTMLElement|null=null;
+ let mode:'settings'|'codex'|'equipmentcatalog'|'spiritcatalog'|'super'='settings',panel:HTMLElement|undefined,previousFocus:HTMLElement|null=null;
  let page=0,selected='',filter='all',renderedArt=new Map<string,string>(),pending=false,active=true;
  let inputState:{hud:boolean;town:boolean;hudKeys:boolean;townKeys:boolean}|undefined;
  function pause(){if(inputState)return;inputState={hud:h.input.enabled,town:h.gs.input.enabled,hudKeys:h.input.keyboard?.enabled??false,townKeys:h.gs.input.keyboard?.enabled??false};h.input.enabled=false;h.gs.input.enabled=false;if(h.input.keyboard)h.input.keyboard.enabled=false;if(h.gs.input.keyboard)h.gs.input.keyboard.enabled=false;}
@@ -48,12 +50,34 @@ export function mountRedesignedModals(h:any){
   const footer=el('footer','','redesign-footer'),links=el('div','','redesign-links');for(const [label,url]of [['プライバシー','./privacy.html'],['クレジット','./credits.html']]){const a=el('a',translate(label));a.href=url;a.target='_blank';a.rel='noopener';links.append(a);}footer.append(links,button('操作案内',()=>{close();h.showControlsGuide();}),button('タイトルへ',()=>{close();h.gs.scene.stop('OnlineUIScene');h.gs.scene.start('TitleScene');}));box.append(footer);
  }
  function art(key:string,flip=false){const image=el('img');image.alt='';image.draggable=false;const textureKey=key.startsWith('m_')?key:equipmentIconTexture(key,h);image.dataset.texture=textureKey;image.dataset.equipmentKey=key;if(flip)image.style.transform='scaleX(-1)';const fill=()=>{if(!h.textures.exists(textureKey))return;let url=renderedArt.get(textureKey);if(!url){const texture=h.textures.get(textureKey),f=texture.get(),canvas=document.createElement('canvas');canvas.width=f.cutWidth;canvas.height=f.cutHeight;canvas.getContext('2d')!.drawImage(texture.source[f.sourceIndex].image,f.cutX,f.cutY,f.cutWidth,f.cutHeight,0,0,f.cutWidth,f.cutHeight);url=canvas.toDataURL();renderedArt.set(textureKey,url);}image.src=url;};fill();if(!image.src)requestEquipmentArt(textureKey);return image;}
+ function spiritCodex(box:HTMLElement,toolbar:HTMLElement){
+  toolbar.append(el('span',`全${SPIRIT_ELEMENTS.length}種`));box.append(toolbar);
+  const current=getSpiritEgg(h.gs.packet.active?.spiritElement);
+  const selectedEgg=getSpiritEgg(selected)??current??SPIRIT_EGGS[SPIRIT_ELEMENTS[0]];
+  selected=selectedEgg.element;
+  const body=el('div','','redesign-codex-body spirit-codex-body'),grid=el('div','','redesign-codex-grid'),detail=el('article','','redesign-codex-detail spirit-codex-detail');
+  grid.setAttribute('aria-label','精霊の卵の一覧');detail.setAttribute('aria-label','精霊の卵の詳細');
+  for(const element of SPIRIT_ELEMENTS){
+   const egg=SPIRIT_EGGS[element];
+   const card=button('',()=>{
+    selected=element;codex();box.querySelector<HTMLButtonElement>(`[data-spirit-element="${element}"]`)?.focus({preventScroll:true});
+   },'redesign-codex-card spirit-egg-icon');
+   card.dataset.spiritElement=element;
+   card.setAttribute('aria-pressed',String(selected===element));
+   const caption=element===current?.element?'刻印中':egg.floor?`第${egg.floor}層`:'入手先未実装';
+   card.append(spiritEggImage(egg),el('strong',egg.name),el('small',caption));grid.append(card);
+  }
+  const origin=selectedEgg.floor?`第${selectedEgg.floor}層のエリアボス（${SPIRIT_EGG_DROP_PERCENT}%）`:'入手先は未実装です。';
+  detail.append(el('h3',selectedEgg.name),spiritEggPicture(selectedEgg),spiritDamageEffects(selectedEgg),el('h4','入手先'),el('p',origin,'spirit-codex-origin'));
+  body.append(grid,detail);box.append(body);
+ }
  function codex(){
   const box=panel?.dataset.codex==='true'?panel:shell('冒険図鑑');
   box.dataset.codex='true';box.dataset.mode=mode;
   for(const child of Array.from(box.children).slice(1))child.remove();
   const toolbar=el('div','','redesign-codex-toolbar'),tabs=el('nav');tabs.setAttribute('aria-label','図鑑の種類');
-  for(const [tab,label]of [['codex','モンスター'],['equipmentcatalog','装備']]as const){const b=button(label,()=>{mode=tab;page=0;selected='';codex();});b.setAttribute('aria-pressed',String(mode===tab));tabs.append(b);}toolbar.append(tabs);
+  for(const [tab,label]of [['codex','モンスター'],['equipmentcatalog','装備'],['spiritcatalog','精霊']]as const){const b=button(label,()=>{mode=tab;page=0;selected='';codex();box.querySelector<HTMLButtonElement>(`[data-codex-tab="${tab}"]`)?.focus({preventScroll:true});});b.dataset.codexTab=tab;b.setAttribute('aria-pressed',String(mode===tab));tabs.append(b);}toolbar.append(tabs);
+  if(mode==='spiritcatalog'){spiritCodex(box,toolbar);return;}
   const equipment=mode==='equipmentcatalog',found=(key:string)=>equipment?h.gs.discoveredEquipment.has(key):h.gs.discovered.has(key);
   const all=equipment?ITEM_CATALOG.filter(e=>e.category!=='item'):MONSTER_DEFS;
   const count=all.filter(e=>found(e.key)).length;toolbar.append(el('span',`${translate('発見')} ${count} / ${all.length}`));box.append(toolbar);

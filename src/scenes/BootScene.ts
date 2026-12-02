@@ -1,4 +1,5 @@
 import { captureBootAssets } from '../assetStreaming';
+import { SPIRIT_EGGS } from '../online/spiritEggs';
 import { VERIFIER } from '../buildFlags';
 import { WEAPON_DEFS,SHIELD_DEFS } from '../data';
 import {NECKLACE_DEFS,expansionEquipmentKey,expansionArt} from '../townEquipment';
@@ -210,6 +211,7 @@ export class BootScene extends Phaser.Scene {
 
   preload() {
     const finishCapture = captureBootAssets(this);
+    for (const egg of Object.values(SPIRIT_EGGS)) this.load.image(egg.textureKey, egg.asset);
     for (const [key, path] of Object.entries(HALLOWEEN_ART)) {
       if (key.startsWith('hw_floor_')) this.load.spritesheet(key, path, { frameWidth: 32, frameHeight: 32 });
       else this.load.image(key, path);
