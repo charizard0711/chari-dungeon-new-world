@@ -74,7 +74,9 @@ try{
  const priorFinish=await query('select finished_at::text v from online_adventure_members where room_id=$1',[priorRoom]);
 
  await db.exec(readFileSync(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8'));
- assert.deepEqual(await query('select online_storm_plan() v'),layout,'server and client share the full layout');
+ assert.deepEqual(await query('select online_storm_plan() v'),{...layout,
+  effectPanels:layout.effectPanels.filter(p=>!['attack_up','defense_up'].includes(p.kind))},
+ 'initial storm layout predates the arena support panel migration');
  assert.equal(await query("select has_function_privilege('authenticated','online_storm_enter(uuid)','execute') v"),false);
  assert.equal(await query("select has_table_privilege('authenticated','online_adventure_storm','select') v"),false);
  assert.equal(await query('select finished_at::text v from online_adventure_members where room_id=$1',[priorRoom]),priorFinish);

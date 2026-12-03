@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import {mountDungeonSign} from './dungeonSign';
+import {BOSS_ENTRY_SEALED,mountTriggerPanel} from './triggerPanels';
 import {
  STORM_FLOOR as floor, STORM_SHOCK_DURATION, STORM_SHOCK_PERIOD, stormGateClosed,
  stormShockTile, stormTile, stormWallSurface, type StormSnapshot,
@@ -11,7 +12,7 @@ const PATH = 'assets/online/storm-floor-v1/';
 const OBJECTS = 'assets/online/storm-objects-v2/';
 const objects = {
  'storm-gate-arch': 'gate-arch', 'storm-gate-bars': 'gate-bars', 'storm-relay-painted': 'relay',
- storm_hearth: 'hearth', 'storm-start-pad': 'start-pad', 'storm-painted-bridge': 'bridge',
+ storm_hearth: 'hearth', 'storm-painted-bridge': 'bridge',
  'storm-electric-arc': 'electric-arc', 'storm-thunder-impact': 'thunder-impact',
 };
 const sections = {floor: 64, rock: 64, arcade: 64, cloud: 48, medallion: 48};
@@ -215,9 +216,7 @@ export function mountStormScenery(scene: StormScene) {
  const arch = scene.add.image(gateX, gateY + 15, 'storm-gate-arch').setOrigin(.5, 1).setDisplaySize(170, 82)
   .setDepth(floor.gate.y + .82).setVisible(false).setName('storm-gate-arch');
  const gateSign = mountDungeonSign(scene, gateX, gateY + 45, '雷冠の大門', {message: '東西の端末を通電させる'});
- const padX = (floor.bossPad.x + .5) * TILE, padY = (floor.bossPad.y + .5) * TILE;
- const pad = scene.add.image(padX, padY, 'storm-start-pad').setDisplaySize(TILE, TILE).setDepth(-1.1).setVisible(false).setName('storm-start-floor');
- const padSign = mountDungeonSign(scene, padX, padY - 37, 'ボス開始', {message: 'パネルを踏むと雷冠鳥が現れる'});
+ const start=mountTriggerPanel(scene,floor.bossPad.x,floor.bossPad.y,'boss');
  const field = scene.add.graphics().setDepth(-1.15).setName('storm-ground-lightning');
  const sparks = scene.add.graphics().setDepth(40).setName('storm-ambient-lightning');
  const emitters = decor.filter(({prop}) => prop.art === 'coil' || prop.art === 'spire');
@@ -272,12 +271,10 @@ export function mountStormScenery(scene: StormScene) {
     else bars.setScale(scaleX, bars.scaleY).setAlpha(alpha);
     previousGate = closed;
    }
-   gateSign.setMessage(state.stormGateOpen ? (closed ? '戦闘中のため閉鎖' : '開門済み') : state.stormMidbossDown ?
+   gateSign.setMessage(state.stormGateOpen ? (closed ? BOSS_ENTRY_SEALED : '開門済み') : state.stormMidbossDown ?
     '制限時間内に東西の端末を通電' : '雷導装甲を倒し、東西の端末を通電');
    const waiting = !!state.stormGateOpen && !state.stairs && !stairsOpen && (!phase || phase === 'waiting') && canSee(floor.bossPad.x, floor.bossPad.y);
-   pad.setVisible(waiting);
-   if (waiting) pad.setAlpha(.88 + .12 * Math.sin(localNow * .004));
-   padSign.setVisible(waiting);
+   start.update(waiting);
 
    if (localNow - lastEffects < 90) return;
    lastEffects = localNow;
@@ -316,10 +313,6 @@ export function mountStormScenery(scene: StormScene) {
      arc(x, y - 4, 28 + 8 * t, -1.05 + .95 * t, .22 + .36 * t, t > .5);
     }
    }
-   if (waiting && camera.contains(padX, padY)) {
-    const glow = .5 + .5 * Math.sin(localNow * .006);
-    field.lineStyle(1.5, 0x94d4fd, .27 + glow * .44).strokeRoundedRect(padX - 21, padY - 21, 42, 42, 4);
-   }
    for (const {prop, view} of emitters) {
     if (!view.visible || !camera.contains(view.x, view.y - 20)) continue;
     const phase = (localNow + prop.x * 71) % 1300;
@@ -338,7 +331,7 @@ export function mountStormScenery(scene: StormScene) {
    for (const {view} of decor) view.destroy();
    for (const {view, sign} of relays) {view.destroy(); sign.destroy();}
    scene.tweens.killTweensOf(bars);
-   for (const view of [gateSign, padSign, bars, arch, pad, field, sparks, ...ambient]) view.destroy();
+   for (const view of [gateSign, start, bars, arch, field, sparks, ...ambient]) view.destroy();
   },
  };
 }

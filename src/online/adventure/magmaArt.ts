@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import {mountDungeonSign} from './dungeonSign';
+import {BOSS_ENTRY_SEALED,mountTriggerPanel} from './triggerPanels';
 import {MAGMA_FLOOR as F,magmaGateClosed,magmaTile,magmaWallSurface,type MagmaSnapshot} from './magmaLayout';
 import {streamTerrain,TERRAIN_CHUNK} from './terrainChunks';
 import {mountMagmaFlame,preloadMagmaFlame} from './magmaFlame';
@@ -10,7 +11,7 @@ const PATH='assets/online/magma-floor-v1/';
 const REFINED='assets/online/magma-floor-v2/';
 const objects={
  magma_crystal:'crystal',magma_vent:'vent',magma_statue:'statue',
- 'magma-valve':'valve','magma-gate-arch':'arch','magma-gate-bars':'bars','magma-start-pad':'pad',
+ 'magma-valve':'valve','magma-gate-arch':'arch','magma-gate-bars':'bars',
 };
 
 export function preloadMagmaArt(scene:Phaser.Scene){
@@ -217,9 +218,7 @@ export function mountMagmaScenery(scene:MagmaScene){
  const arch=scene.add.image(gateX,gateY+26,'magma-gate-arch').setOrigin(.5,1).setDisplaySize(176,73)
   .setDepth(F.gate.y+.82).setName('magma-sluice-arch');
  const gateSign=mountDungeonSign(scene,gateX,gateY+48,'熔冠の大門',{message:'番兵を倒し、東西の弁を作動させる',depth:1002});
- const padX=(F.bossPad.x+.5)*TILE,padY=(F.bossPad.y+.5)*TILE;
- const start=scene.add.image(padX,padY,'magma-start-pad').setDisplaySize(48,48).setDepth(-1.1).setVisible(false).setName('magma-start-floor');
- const padSign=mountDungeonSign(scene,padX,padY-41,'ボス開始',{message:'パネルを踏むと熔冠竜が目を覚ます',depth:1002});
+ const start=mountTriggerPanel(scene,F.bossPad.x,F.bossPad.y,'boss');
  const particles=scene.add.graphics().setDepth(41).setName('magma-ambient-embers');
  const light=scene.add.graphics().setDepth(-4.4).setName('magma-local-firelight');
  const emitters=decor.filter(({p})=>p.art==='vent'||p.art==='brazier').map(({p,img})=>{
@@ -264,7 +263,7 @@ export function mountMagmaScenery(scene:MagmaScene){
    const closed=magmaGateClosed(state),gateSeen=canSee(F.gate.x+1,F.gate.y)||canSee(F.gate.x+1,F.gate.y+1);
    arch.setVisible(gateSeen);bars.setVisible(gateSeen);
    gateSign.setVisible(gateSeen&&canSee(F.gate.x+1,F.gate.y+1));
-   gateSign.setMessage(state.magmaGateOpen?(closed?'戦闘中のため閉鎖':'東西の圧力がそろい、開門済み'):
+   gateSign.setMessage(state.magmaGateOpen?(closed?BOSS_ENTRY_SEALED:'東西の圧力がそろい、開門済み'):
     state.magmaMidbossDown?'東西の弁を制限時間内に作動':'番兵を倒し、東西の弁を作動させる');
    if(closed!==previousGate){
     scene.tweens.killTweensOf(bars);
@@ -275,9 +274,7 @@ export function mountMagmaScenery(scene:MagmaScene){
    }
    const waiting=state.magmaGateOpen&&!state.stairs&&!stairsOpen&&
     (!state.bossEncounter||state.bossEncounter.phase==='waiting')&&canSee(F.bossPad.x,F.bossPad.y);
-   start.setVisible(!!waiting);
-   if(waiting)start.setAlpha(.88+.12*Math.sin(clock*.005));
-   padSign.setVisible(!!waiting);
+   start.update(!!waiting);
 
    const camera=scene.cameras.main.worldView;
    const used=!!(scene.packet.active&&state.magmaHearthUsed?.includes(scene.packet.active.id));
@@ -320,7 +317,7 @@ export function mountMagmaScenery(scene:MagmaScene){
    titleSigns.forEach(v=>v.view.destroy());
    decor.forEach(v=>v.img.destroy());
    valves.forEach(v=>{v.img.destroy();v.sign.destroy();});
-   [gateSign,padSign].forEach(o=>o.destroy());
+   gateSign.destroy();
    scene.tweens.killTweensOf(bars);
    emitters.forEach(({fire})=>fire.destroy());
    hearthFire?.destroy();

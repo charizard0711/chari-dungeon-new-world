@@ -96,7 +96,9 @@ try{
  assert.notEqual(prior,styled);
  await db.exec(styled);
  await db.exec(readFileSync('supabase/migrations/'+migration,'utf8'));
- assert.deepEqual(await query('select online_dark_plan() v'),layout);
+ assert.deepEqual(await query('select online_dark_plan() v'),{...layout,
+  effectPanels:layout.effectPanels.filter(p=>!['attack_up','defense_up'].includes(p.kind))},
+ 'initial dark layout predates the arena support panel migration');
  assert.equal(await query("select has_function_privilege('authenticated','online_dark_enter(uuid)','execute') v"),false);
  assert.equal(await query("select has_table_privilege('authenticated','online_adventure_dark','select') v"),false);
  assert.equal(await query('select finished_at::text v from online_adventure_members where room_id=$1',[closedRoom]),finishedAt);

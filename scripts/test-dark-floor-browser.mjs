@@ -72,6 +72,15 @@ try {
       const scene = window.__game.scene.keys.OnlineTownScene;
       return scene.packet.adventure.snapshot.telegraphs.some(warning => warning.pattern === pattern);
     }, pattern);
+    await desktop.waitForFunction(pattern => {
+      const scene = window.__game.scene.keys.OnlineTownScene;
+      const lord = scene.children.getByName('adventure-enemy-dark_lord');
+      const body = lord?.visible ? lord.list[1] : scene.children.getByName('dark-lord-ceremony');
+      const frame = Number(body?.frame.name);
+      return body?.visible && body.texture.key === 'deep-boss-motion-dark-lord-signature' &&
+        body.texture.getFrameNames().length === 64 && Math.floor(frame / 16) === pattern && frame % 4 < 2;
+    }, pattern);
+    await capture(desktop, 'windup-' + pattern);
     if (pattern === 3) {
       await desktop.waitForFunction(() => {
         const scene = window.__game.scene.keys.OnlineTownScene;
@@ -87,11 +96,15 @@ try {
         .find(warning => warning.pattern === pattern)?.resolvesAt, pattern);
     assert.ok(deadline);
     const effect = 'dark-painted-' + ['arc', 'cross', 'ray', 'shadow'][pattern];
-    await desktop.waitForFunction(({ deadline, effect }) => {
+    await desktop.waitForFunction(({ deadline, effect, pattern }) => {
       const scene = window.__game.scene.keys.OnlineTownScene;
-      return Date.now() >= deadline && scene.children.list.some(
+      const lord = scene.children.getByName('adventure-enemy-dark_lord');
+      const body = lord?.list[1];
+      const frame = Number(body?.frame.name);
+      return Date.now() >= deadline && lord?.visible && body.texture.key === 'deep-boss-motion-dark-lord-signature' &&
+        Math.floor(frame / 16) === pattern && frame % 4 >= 2 && scene.children.list.some(
         object => object.name === 'dark-painted-effect' && object.visible && object.texture.key === effect);
-    }, { deadline, effect });
+    }, { deadline, effect, pattern });
     assert.ok(await desktop.evaluate(() => window.__game.scene.keys.OnlineTownScene.children.list
       .filter(object => object.name === 'dark-painted-effect').length) <= 24);
     await capture(desktop, 'attack-' + pattern);

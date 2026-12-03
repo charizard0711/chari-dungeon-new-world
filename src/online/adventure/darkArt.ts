@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import {mountDungeonSign} from './dungeonSign';
+import {BOSS_ENTRY_SEALED,mountTriggerPanel} from './triggerPanels';
 import {
  DARK_FLOOR as floor, DARK_BRAZIER_RADIUS, DARK_SHOCK_DURATION, DARK_SHOCK_PERIOD,
  darkGateClosed, darkHazardAt, darkTile, darkWallSurface, type DarkSnapshot,
@@ -15,7 +16,7 @@ const objectImages = {
  'dark-seal': 'seal', 'dark-brazier': 'brazier', dark_hearth: 'hearth',
  'dark-lantern': 'lantern', 'dark-statue': 'statue', 'dark-pillar': 'pillar',
  'dark-gate-arch': 'arch', 'dark-gate-doors': 'doors', 'dark-throne': 'throne',
- 'dark-start-pad': 'start-pad', 'dark-shadow-flame': 'shadow-flame',
+ 'dark-shadow-flame': 'shadow-flame',
 };
 
 export function preloadDarkArt(scene: Phaser.Scene) {
@@ -251,9 +252,7 @@ export function mountDarkScenery(scene: DarkScene) {
  const arch = scene.add.image(gateX, gateY + 19, 'dark-gate-arch').setOrigin(.5, 1).setDisplaySize(176, 68)
   .setDepth(floor.gate.y + .82).setVisible(false).setName('dark-gate-arch');
  const gateSign = mountDungeonSign(scene, gateX, gateY + 39, '黒蝕の大門', {message: '西・東・北の封印を解く', depth: SIGN_DEPTH});
- const padX = (floor.bossPad.x + .5) * TILE, padY = (floor.bossPad.y + .5) * TILE;
- const pad = scene.add.image(padX, padY, 'dark-start-pad').setDisplaySize(48, 48).setDepth(-1.1).setVisible(false).setName('dark-start-floor');
- const padSign = mountDungeonSign(scene, padX, padY - 41, 'ボス開始', {message: '踏むとダークロードが現れる', depth: SIGN_DEPTH});
+ const start=mountTriggerPanel(scene,floor.bossPad.x,floor.bossPad.y,'boss');
  const groundEffects = scene.add.graphics().setDepth(-1.15).setName('dark-area-ground');
  const airEffects = scene.add.graphics().setDepth(38).setName('dark-ambient-effects');
  const lanterns = decor.filter(({prop}) => prop.art === 'lantern');
@@ -314,7 +313,7 @@ export function mountDarkScenery(scene: DarkScene) {
    arch.setVisible(gateSeen);
    doors.setVisible(gateSeen);
    gateSign.setVisible(gateSeen && canSee(gateTile, floor.gate.y + 1));
-   gateSign.setMessage(state.darkGateOpen ? (closed ? '戦闘中のため閉鎖' : '開門済み') :
+   gateSign.setMessage(state.darkGateOpen ? (closed ? BOSS_ENTRY_SEALED : '開門済み') :
     state.darkMidbossDown ? '制限時間内に西・東・北の封印を解く' : '黒廟の番人を倒し、三つの封印を解く');
    if (closed !== previousGate) {
     scene.tweens.killTweensOf(doors);
@@ -324,9 +323,7 @@ export function mountDarkScenery(scene: DarkScene) {
     previousGate = closed;
    }
    const waiting = !!state.darkGateOpen && !state.stairs && !stairsOpen && (!phase || phase === 'waiting') && canSee(floor.bossPad.x, floor.bossPad.y);
-   pad.setVisible(waiting);
-   padSign.setVisible(waiting);
-   if (waiting) pad.setAlpha(.84 + .16 * Math.sin(now * .004));
+   start.update(waiting);
 
    if (now - lastEffects < 85) return;
    lastEffects = now;
@@ -380,10 +377,6 @@ export function mountDarkScenery(scene: DarkScene) {
      .fillStyle(0xffd4a4, .35 + rise * .29).fillEllipse(view.x + sway, lampY, 2.2, 4 + rise * 1.7);
     shadowWisp(airEffects, view.x, lampY - 5, (now * .001 + prop.x / 8) % 1, 0xe7a371);
    }
-   if (waiting && camera.contains(padX,padY)) {
-    const glow = .5 + .5 * Math.sin(now * .008);
-    rune(groundEffects, padX, padY + 1, 19 + 3 * glow, 0xd38cec, .14 + glow * .26);
-   }
    for (let i=flameCount; i<shadowFlames.length; i++) shadowFlames[i].setVisible(false);
   },
   destroy() {
@@ -393,7 +386,7 @@ export function mountDarkScenery(scene: DarkScene) {
    for (const {flame} of braziers) flame.destroy();
    for (const flame of shadowFlames) flame.destroy();
    scene.tweens.killTweensOf(doors);
-   for (const object of [gateSign, padSign, doors, arch, pad, groundEffects, airEffects]) object.destroy();
+   for (const object of [gateSign, start, doors, arch, groundEffects, airEffects]) object.destroy();
   },
  };
 }

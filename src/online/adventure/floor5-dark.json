@@ -106,7 +106,9 @@
   "effectPanels": [
     {"id":"dark_panel_speed","kind":"speed_up","x":32,"y":52},
     {"id":"dark_panel_warden_heal","kind":"heal","x":24,"y":36},
-    {"id":"dark_panel_arena_heal","kind":"heal","x":39,"y":15}
+    {"id":"dark_panel_arena_heal","kind":"heal","x":39,"y":15},
+    {"id":"dark_panel_arena_attack","kind":"attack_up","x":30,"y":12},
+    {"id":"dark_panel_arena_defense","kind":"defense_up","x":40,"y":12}
   ],
   "gate": {"x":34,"y":18,"w":3,"h":1},
   "bossPad": {"x":35,"y":16},

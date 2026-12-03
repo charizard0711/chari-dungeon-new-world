@@ -103,14 +103,28 @@ try{
    .some(warning=>warning.pattern===pattern),pattern);
   const deadline=await page.evaluate(pattern=>window.__game.scene.keys.OnlineTownScene.packet.adventure.snapshot.telegraphs
    .find(warning=>warning.pattern===pattern).resolvesAt,pattern);
+  await page.waitForFunction(pattern=>{
+   const scene=window.__game.scene.keys.OnlineTownScene;
+   const dragon=scene.children.getByName('adventure-enemy-magma_dragon');
+   const body=dragon?.list[1],frame=Number(body?.frame.name);
+   return dragon?.visible&&body.texture.key==='deep-boss-motion-magma-dragon-signature'&&
+    body.texture.getFrameNames().length===48&&Math.floor(frame/16)===pattern&&frame%4<2;
+  },pattern);
+  await snap(name+'-windup');
   if(pattern===2){
    await page.waitForFunction(deadline=>Date.now()<deadline&&window.__game.scene.keys.OnlineTownScene.children.list
     .some(object=>object.visible&&object.name==='magma-technique-meteor'&&object.alpha>.65&&Number(object.frame?.name)>=5),deadline);
    await snap('meteor-flight');
   }
   const art='magma-technique-'+(pattern===2?'meteor-impact':name);
-  await page.waitForFunction(({deadline,art})=>Date.now()>=deadline&&window.__game.scene.keys.OnlineTownScene.children.list
-   .some(object=>object.visible&&object.name===art&&Number(object.frame?.name)>=3),{deadline,art});
+  await page.waitForFunction(({deadline,art,pattern})=>{
+   const scene=window.__game.scene.keys.OnlineTownScene;
+   const body=scene.children.getByName('adventure-enemy-magma_dragon')?.list[1];
+   const frame=Number(body?.frame.name);
+   return Date.now()>=deadline&&body?.texture.key==='deep-boss-motion-magma-dragon-signature'&&
+    Math.floor(frame/16)===pattern&&frame%4>=2&&scene.children.list
+    .some(object=>object.visible&&object.name===art&&Number(object.frame?.name)>=3);
+  },{deadline,art,pattern});
   await snap(name);
   const pooled=await page.evaluate(()=>window.__game.scene.keys.OnlineTownScene.children.list
    .filter(object=>object.type==='Image'&&object.depth===103.2).length);

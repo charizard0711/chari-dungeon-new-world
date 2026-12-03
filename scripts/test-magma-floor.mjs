@@ -50,7 +50,9 @@ try{
  await db.query('update online_adventure_members set floor=3,x=5,y=8 where room_id=$1',[room]);
  await db.query("insert into online_adventure_maps(room_id,floor,tiles) values($1,3,decode('01'||repeat('00',17),'hex'))",[room]);
  await db.exec(readFileSync(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8'));
- assert.deepEqual(await query('select online_magma_plan() v'),layout,'server and client share the full layout');
+ assert.deepEqual(await query('select online_magma_plan() v'),{...layout,
+  effectPanels:layout.effectPanels.filter(p=>!['attack_up','defense_up'].includes(p.kind))},
+ 'initial magma layout predates the arena support panel migration');
  assert.equal(await query('select has_function_privilege(\'authenticated\',\'online_magma_enter(uuid)\',\'execute\') v'),false);
 
  const resumed=await act(0,'poll');

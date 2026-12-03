@@ -6,7 +6,8 @@ import optimizedPaths from '../../optimizedAssetPaths.json';
 import { actionSoundVolume } from '../actionAudio';
 import { DARK_BRAZIER_RADIUS, DARK_FLOOR, inDarkArena } from './darkLayout';
 import type { AdventureEnemy, AdventureSnapshot } from './types';
-import { drawDeepBossCeremony, drawDeepBossMotion, preloadDeepBossMotion, releaseDeepBossMotion, type BossMotionCue } from './deepBossMotion';
+import { drawDeepBossCeremony, drawDeepBossMotion, drawDeepBossSignature, preloadDeepBossMotion,
+  releaseDeepBossMotion, type BossMotionCue } from './deepBossMotion';
 
 const TILE = 48;
 const BOSS = 'dark_lord';
@@ -213,6 +214,14 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
         x: Math.max(camera.left + 64, Math.min(p.x, camera.right - 64)),
         y: Math.max(camera.top + 68, Math.min(p.y - 47, camera.bottom - 68))
       };
+      const height = BOSS_HEIGHT * .94;
+      if (!canSee(enemy.x, enemy.y) &&
+        drawDeepBossSignature(figure, 'dark-lord', warning.dir ?? enemy.dir ?? 'down', 3, charge < .46 ? 0 : 1, height)) {
+        // Keep the existing warning above the fog. The silhouette has no hit target.
+        const foot = Math.max(camera.top + height, Math.min(p.y + TILE * .45, camera.bottom - 12));
+        figure.setPosition(center.x, foot).setDepth(1001.15).setAlpha(.32 + charge * .39)
+          .setTint(0xdeb5ff).setVisible(true);
+      }
       const size = 154 - charge * 56;
       stamp('shadow', center, size, size, .17 + charge * .24, -charge * .34, 0xb797dc, 1001.2);
       stamp('flare', center, 56 + charge * 37, 56 + charge * 37, charge * .31, charge * .6, 0xdfaaff, 1001.2);
@@ -309,7 +318,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
       if (figure.texture.key !== key) figure.setTexture(key);
       figure.setDisplaySize(size * figure.width / figure.height, size);
     }
-    figure.setVisible(true).setPosition(x, y).setAlpha(alpha);
+    figure.setVisible(true).setPosition(x, y).setAlpha(alpha).setDepth(104).clearTint();
   }
 
   function update(snapshot: AdventureSnapshot, now: number, canSee: Visible) {

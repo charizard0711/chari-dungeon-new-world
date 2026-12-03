@@ -1,5 +1,5 @@
 import {mountEffectPanels} from './effectPanels';
-import {mountRisingBridge,mountTriggerPanel} from './triggerPanels';
+import {BOSS_ENTRY_SEALED,mountRisingBridge,mountTriggerPanel} from './triggerPanels';
 import {mountBossCinematic} from './bossCinematic';
 import {bossStage} from './stage';
 import {streamTerrain,TERRAIN_CHUNK} from './terrainChunks';
@@ -43,7 +43,10 @@ export function mountMazeMechanics(scene:any){
   emerging.setVisible(arena&&phase==='returning');if(emerging.visible)emerging.setPosition(50.5*T,(5+Math.max(0,Math.min(1,phase==='opening'?(now-boss.at-900)/1700:1-(now-boss.at)/1800))*5)*T);
   if(['opening','battle','returning'].includes(phase)){const rear=C.boss.rear;bars.fillStyle(0x342934).fillRect(rear.x*T,rear.y*T,rear.w*T,T);bars.lineStyle(4,0xd3b57d);for(let x=rear.x*T+6;x<(rear.x+rear.w)*T;x+=12)bars.lineBetween(x,rear.y*T,x,(rear.y+1)*T);bars.fillStyle(0x342934).fillRect(49*T,23*T,2*T,T);bars.lineStyle(4,0xd3b57d);for(let x=49*T+6;x<51*T;x+=12)bars.lineBetween(x,23*T,x,24*T);}
   buff.setVisible(false);
-  const inBoss=scene.player.x>=41&&scene.player.x<=58&&scene.player.y>=3&&scene.player.y<=24,nearBridge=scene.player.x>=89&&scene.player.x<=104&&scene.player.y>=32&&scene.player.y<=41;
-  notice.setVisible(inBoss&&(phase!=='cleared'||stairsOpen)||nearBridge).setText(inBoss?(phase==='waiting'?'「ボス開始」を踏むと戦闘開始':phase==='opening'?'封印の檻が開く…':phase==='battle'?'ボス戦中：出口は封鎖されています':phase==='returning'?'全滅：守護者が檻へ戻る…':'討伐成功：出口を開放しました'):(bridge.phase==='down'?'仲間に「橋を上げる」を踏んでもらおう':bridge.phase==='rising'?'道がせり上がっています…':'道・宝物室に仲間がいる間は道を保持します'));
+  const nearBridge=scene.player.x>=89&&scene.player.x<=104&&scene.player.y>=32&&scene.player.y<=41;
+  const nearSealedEntry=!arena&&['opening','battle','returning'].includes(phase)&&
+   [C.boss.exit,C.boss.rear].some(door=>Math.abs(scene.player.x-door.x-(door.w-1)*.5)+Math.abs(scene.player.y-door.y)<=5);
+  notice.setVisible(arena&&(phase!=='cleared'||stairsOpen)||nearSealedEntry||nearBridge)
+   .setText(nearSealedEntry?BOSS_ENTRY_SEALED:arena?(phase==='waiting'?'「ボス開始」を踏むと戦闘開始':phase==='opening'?'封印の檻が開く…':phase==='battle'?'ボス戦中：出口は封鎖されています':phase==='returning'?'全滅：守護者が檻へ戻る…':'討伐成功：出口を開放しました'):(bridge.phase==='down'?'仲間に「橋を上げる」を踏んでもらおう':bridge.phase==='rising'?'道がせり上がっています…':'道・宝物室に仲間がいる間は道を保持します'));
  },destroy(){panels.destroy();cinematic.destroy();bridgeView.destroy();bridgePanel.destroy();startPanel.destroy();cageOpen.destroy();cageClosed.destroy();g.destroy();bars.destroy();emerging.destroy();buff.destroy();notice.destroy();}};
 }

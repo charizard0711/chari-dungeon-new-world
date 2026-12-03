@@ -24,9 +24,11 @@ export type BossMotionCue = {
 };
 
 const CELL_SIZE = 160;
+const SIGNATURE_CELL_SIZE = 128;
 const ART_ROOT = 'assets/online/deep-boss-motion-v1/';
-const SHEETS = ['action', 'ceremony'] as const;
+const SHEETS = ['action', 'ceremony', 'signature'] as const;
 const ROW = {down: 0, left: 1, right: 2, up: 3} as const;
+const SIGNATURES: Record<Boss, number> = {'magma-dragon': 3, 'dark-lord': 4};
 const clamp = (p: number) => Math.min(1, Math.max(0, p));
 const atlasKey = (boss: Boss, sheet: typeof SHEETS[number]) => 'deep-boss-motion-' + boss + '-' + sheet;
 
@@ -34,8 +36,9 @@ export function preloadDeepBossMotion(scene: Phaser.Scene, boss: Boss) {
   for (const sheet of SHEETS) {
     const key = atlasKey(boss, sheet);
     if (scene.textures.exists(key)) continue;
+    const size = sheet === 'signature' ? SIGNATURE_CELL_SIZE : CELL_SIZE;
     scene.load.spritesheet(key, ART_ROOT + boss + '-' + sheet + '.webp', {
-      frameWidth: CELL_SIZE, frameHeight: CELL_SIZE,
+      frameWidth: size, frameHeight: size,
     });
   }
 }
@@ -64,6 +67,15 @@ export function drawDeepBossCeremony(body: Body, boss: Boss, defeat: boolean, pr
   return showFrame(body, atlasKey(boss, 'ceremony'), frame, height * 1.12, .9125);
 }
 
+export function drawDeepBossSignature(body: Body, boss: Boss, direction: string, pattern: number | undefined,
+  pose: number, height: number) {
+  if (pattern === undefined || !Number.isInteger(pattern) || pattern < 0 || pattern >= SIGNATURES[boss]) return false;
+  const row = ROW[direction as keyof typeof ROW] ?? ROW.down;
+  // Each server pattern has a separate 16-pose block ordered by direction.
+  const frame = pattern * 16 + row * 4 + pose;
+  return showFrame(body, atlasKey(boss, 'signature'), frame, height, .9125);
+}
+
 export function drawDeepBossMotion(unit: Unit, boss: Boss, localTime: number, serverTime: number | undefined,
   cue: BossMotionCue | undefined) {
   const {body} = unit;
@@ -83,20 +95,22 @@ export function drawDeepBossMotion(unit: Unit, boss: Boss, localTime: number, se
   const row = ROW[facing as keyof typeof ROW] ?? ROW.down;
   const stride = unit.moving ? clamp((localTime - unit.strideAt) / Math.max(1, unit.stepDuration)) : 0;
 
-  // The lower half of the atlas contains one ready, raised, strike, and recovery pose per direction.
-  let frame = row * 4 + Math.min(3, Math.floor(stride * 4));
-  if (windingUp) frame = 16 + row * 4 + (charge < .46 ? 0 : 1);
+  let attackFrame: number | undefined;
+  if (windingUp) attackFrame = charge < .46 ? 0 : 1;
   else if (attacking) {
     const progress = attackAge / attackLength;
-    const swing = released ? (progress < (breath ? .77 : .53) ? 2 : 3)
+    attackFrame = released ? (progress < (breath ? .77 : .53) ? 2 : 3)
       : Math.min(3, Math.floor(progress * 4));
-    frame = 16 + row * 4 + swing;
   }
+  const frame = row * 4 + (attackFrame === undefined ? Math.min(3, Math.floor(stride * 4)) : 16 + attackFrame);
   const size = unit.size * (boss === 'magma-dragon' ? 1.18 : 1.13);
-  if (!showFrame(body, atlasKey(boss, 'action'), frame, size, .9125)) return false;
+  const pattern = cue?.pattern;
+  const signature = attackFrame !== undefined && drawDeepBossSignature(body, boss, facing, pattern, attackFrame, size);
+  if (!signature && !showFrame(body, atlasKey(boss, 'action'), frame, size, .9125)) return false;
   if (localTime < unit.hitUntil) return true;
 
-  const momentum = attacking ? Math.sin(Math.PI * clamp((attackAge + 25) / attackLength)) : 0;
+  const spell = signature && (boss === 'magma-dragon' ? pattern === 2 : pattern === 3);
+  const momentum = attacking && !spell ? Math.sin(Math.PI * clamp((attackAge + 25) / attackLength)) : 0;
   const contact = unit.moving && !attacking && !windingUp ? Math.sin(Math.PI * stride) * 2 : 0;
   const x = (row === ROW.left ? -1 : row === ROW.right ? 1 : 0) * momentum * 6;
   const y = (row === ROW.up ? -1 : row === ROW.down ? 1 : 0) * momentum * 3 - contact;

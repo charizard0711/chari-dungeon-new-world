@@ -7,7 +7,7 @@ import {streamTerrain,TERRAIN_CHUNK} from './terrainChunks';
 import {railNow} from './railway';
 import {mountEffectPanels} from './effectPanels';
 import {drawPanelGloss} from './panelGloss';
-import {mountRisingBridge,mountTriggerPanel} from './triggerPanels';
+import {BOSS_ENTRY_SEALED,mountRisingBridge,mountTriggerPanel} from './triggerPanels';
 import {mountDungeonSign} from './dungeonSign';
 import {preloadBossStairsArt} from './bossCinematic';
 import {mountSnowGate,mountSnowHeat,preloadSnowStructures,snowPropArt} from './snowStructures';
@@ -123,6 +123,7 @@ export function mountSnowScenery(scene:any){
  const impactPool:{sprite:Phaser.GameObjects.Image;row:number;at:number;size:number;duration:number;tile:{x:number;y:number}}[]=[];
  const introPulse=scene.add.image(0,0,'snow_fx','8').setBlendMode(1).setDepth(41).setVisible(false).setName('snow-intro-frost');
  const chargeRing=scene.add.image(0,0,'snow_fx','8').setBlendMode(1).setDepth(41).setVisible(false).setName('snow-cast-frost');
+ let releasedAt=-Infinity,bossCastRow:number|undefined;
  let wasIntro=false;
  let lastFX=-Infinity,wallSource:unknown;
  let lastFootprint={x:-1,y:-1};
@@ -146,6 +147,7 @@ export function mountSnowScenery(scene:any){
   effect.sprite.setPosition((tile.x+.5)*T,(tile.y+.55)*T+offset).setAlpha(0).setVisible(true);
  }
  return {
+  bossCastRow(){return bossCastRow;},
   slide(route:readonly {x:number;y:number}[]){
    const index=route.findIndex(p=>snowTile(p.x,p.y)==='I');
    const entry=route[index],exit=route[route.length-1];
@@ -158,6 +160,7 @@ export function mountSnowScenery(scene:any){
    const view=scene.cameras.main.worldView,tiles=w.tiles.filter(tile=>view.contains((tile.x+.5)*T,(tile.y+.5)*T))
     .sort((a,b)=>near(a)-near(b)).slice(0,10);
    const origin=castAnchor(w),boss=w.source===F.boss.id;
+   if(boss)releasedAt=at;
    const pattern=w.pattern??0,row=pattern===1?2:pattern===2?1:0;
    if(origin&&boss&&pattern===1)impact(origin,2,at,166,680,10);
    for(const [index,tile] of tiles.entries()){
@@ -197,19 +200,21 @@ export function mountSnowScenery(scene:any){
     camera.centerOn(bossBody.x*(1-q)+center.x*q,(bossBody.y-36)*(1-q)+center.y*q);
    }else if(wasIntro&&center)scene.cameraFollow?.follow(center);
    wasIntro=intro;
-   const showCue=inArena&&scene.hud?.overlayMode==='none'&&(phase==='cleared'?stairsOpen:phase!=='battle');
+   const sealed=phase==='opening'||phase==='battle';
+   const nearSealedEntry=!inArena&&sealed&&seals.some(({p})=>near(p)<=5);
+   const showCue=scene.hud?.overlayMode==='none'&&(nearSealedEntry||inArena&&(phase==='cleared'?stairsOpen:phase!=='battle'));
    if(showCue&&!introText)introText=scene.hud.add.text(MAP_X+MAP_W/2,MAP_Y+12,'',{
     fontFamily:'Meiryo',fontSize:'16px',color:'#e4faff',backgroundColor:'#081523e5',padding:{x:13,y:7},
    }).setOrigin(.5,0).setDepth(890).setName('snow-cinematic-cue');
    introText?.setVisible(showCue);
-   if(showCue)introText?.setText(phase==='opening'?'氷晶王ベヒーモスが現れた！':phase==='cleared'?'討伐成功　地下への階段が開きました':'「ボス開始」を踏むと戦闘開始');
+   if(showCue)introText?.setText(nearSealedEntry?BOSS_ENTRY_SEALED:phase==='opening'?'氷晶王ベヒーモスが現れた！':phase==='cleared'?'討伐成功　地下への階段が開きました':'「ボス開始」を踏むと戦闘開始');
    for(const {p,img} of props)img.setVisible((p.id!=='snow_bell'||!s.stairs)&&canSee(p.x,p.y));
    titles.forEach((label,i)=>{
     const a=F.areas[i],fighting=a.id==='boss'&&(phase==='opening'||phase==='battle');
     label.setVisible(!fighting&&canSee(Math.floor(a.x+a.w/2),a.y+1));
    });
    for(const {p,gate} of gates)gate.update(!!s.snowGateOpen,canSee(p.x,p.y)||canSee(p.x+1,p.y));
-   for(const {p,gate} of seals)gate.update(false,(phase==='opening'||phase==='battle')&&(canSee(p.x,p.y)||canSee(p.x+1,p.y)));
+   for(const {p,gate} of seals)gate.update(false,sealed&&(canSee(p.x,p.y)||canSee(p.x+1,p.y)));
    for(const effect of impactPool){
     if(!effect.sprite.visible)continue;
     const age=(t-effect.at)/effect.duration;
@@ -222,6 +227,9 @@ export function mountSnowScenery(scene:any){
      .setAlpha(canSee(effect.tile.x,effect.tile.y)?Math.min(1,age*11)*(1-age*.92):0);
    }
    const pending=inArena&&!intro?(s.telegraphs as SnowWarning[]).find(w=>w.source===F.boss.id&&(w.resolvesAt??0)>now):undefined;
+   const castDuration=pending?.durationMs??1850;
+   const releaseAge=t-releasedAt;
+   bossCastRow=pending?(now>=pending.resolvesAt!-castDuration*.42?1:0):releaseAge<155?2:releaseAge<360?3:undefined;
    const anchor=pending?castAnchor(pending):undefined;
    chargeRing.setVisible(!!(pending&&anchor&&canSee(anchor.x,anchor.y)));
    if(pending&&anchor&&chargeRing.visible){
@@ -268,8 +276,8 @@ export function mountSnowScenery(scene:any){
     }
    }
    const W=v.width,H=v.height;
-   const switchPad=bridge.pad;
-   for(const p of [...(phase==='waiting'?[bossPad]:[]),switchPad])if(canSee(p.x,p.y)){
+   const p=bridge.pad;
+   if(canSee(p.x,p.y)){
     lights.fillStyle(cold,.17+Math.sin(t*.006)*.09).fillRoundedRect(p.x*T+5,p.y*T+5,T-10,T-10,5)
      .lineStyle(1,0xafedff,.8).strokeRoundedRect(p.x*T+5,p.y*T+5,T-10,T-10,5);
     drawPanelGloss(lights,p.x*T+5,p.y*T+5,t,p.x*.047,T-10);

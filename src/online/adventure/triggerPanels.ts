@@ -4,6 +4,12 @@ import {drawPanelGloss} from './panelGloss';
 
 const TILE=48;
 const ATLAS='snow_props';
+const BOSS_START='boss_start_plate';
+export const BOSS_ENTRY_SEALED='戦闘中 · 討伐まで入場不可';
+
+export function preloadBossStartPanel(scene:Phaser.Scene){
+ if(!scene.textures.exists(BOSS_START))scene.load.image(BOSS_START,'assets/online/boss-start-v1/plate.webp');
+}
 
 export function preloadFloorMechanisms(scene:Phaser.Scene){
  if(!scene.textures.exists(ATLAS))scene.load.image(ATLAS,'assets/online/snow-floor-v1/props.webp');
@@ -18,15 +24,17 @@ export function prepareFloorMechanisms(scene:Phaser.Scene){
 }
 
 export function mountTriggerPanel(scene:Phaser.Scene,x:number,y:number,kind:'boss'|'bridge'){
- prepareFloorMechanisms(scene);
  const px=(x+.5)*TILE,py=(y+.5)*TILE,boss=kind==='boss';
- const base=scene.add.image(px,py,ATLAS,'9').setDisplaySize(45,39).setDepth(-.94);
- const glow=scene.add.graphics().setDepth(-.88);
+ if(!boss)prepareFloorMechanisms(scene);
+ const base=scene.add.image(px,py,boss?BOSS_START:ATLAS,boss?undefined:'9')
+  .setDisplaySize(boss?48:45,boss?48:39).setDepth(-.94).setVisible(false);
+ if(boss)base.setName('boss-start-panel');
+ const glow=scene.add.graphics().setDepth(-.88).setVisible(false);
  const badge=scene.add.text(px,py-26,boss?'ボス開始':'橋を上げる',{
   fontFamily:'Meiryo',fontSize:'12px',fontStyle:'bold',
   color:boss?'#f1e8ff':'#e3fcff',backgroundColor:'#091221e8',padding:{x:5,y:3}
- }).setOrigin(.5,1).setDepth(y+.4);
- if(boss)base.setTint(0xcab5ff);
+ }).setOrigin(.5,1).setDepth(y+.4).setVisible(false);
+ let lastGloss=-Infinity;
  return {
   update(show:boolean,pressed=false){
    const visible=show&&scene.cameras.main.worldView.contains(px,py);
@@ -35,11 +43,18 @@ export function mountTriggerPanel(scene:Phaser.Scene,x:number,y:number,kind:'bos
    badge.setVisible(visible);
    if(!visible)return;
    const t=scene.time.now;
+   if(boss&&t-lastGloss<40)return;
+   lastGloss=t;
    base.setPosition(px,py+(pressed?3:0)).setAlpha(pressed?.72:1);
    badge.setText(boss?'ボス開始':pressed?'橋を保持中':'橋を上げる');
-   glow.clear().lineStyle(2,boss?0xdcb6ff:0x86f2ff,pressed?.52:.72+.16*Math.sin(t*.004))
+   glow.clear();
+   if(boss){
+    drawPanelGloss(glow,px-19,py-19,t,.35,38);
+    return;
+   }
+   glow.lineStyle(2,0x86f2ff,pressed?.52:.72+.16*Math.sin(t*.004))
     .strokeRoundedRect(px-20,py-13+(pressed?3:0),40,27,5);
-   if(!pressed)drawPanelGloss(glow,px-18,py-18,t,boss?.35:.7,36);
+   if(!pressed)drawPanelGloss(glow,px-18,py-18,t,.7,36);
   },
   destroy(){base.destroy();glow.destroy();badge.destroy();}
  };

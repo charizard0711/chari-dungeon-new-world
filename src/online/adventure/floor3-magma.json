@@ -92,7 +92,9 @@
   "effectPanels": [
     {"id":"magma_panel_speed","kind":"speed_up","x":34,"y":45},
     {"id":"magma_panel_foundry_heal","kind":"heal","x":21,"y":26},
-    {"id":"magma_panel_arena_heal","kind":"heal","x":38,"y":12}
+    {"id":"magma_panel_arena_heal","kind":"heal","x":38,"y":12},
+    {"id":"magma_panel_arena_attack","kind":"attack_up","x":28,"y":11},
+    {"id":"magma_panel_arena_defense","kind":"defense_up","x":39,"y":11}
   ],
   "gate": {"x":32,"y":15,"w":3,"h":1},
   "bossPad": {"x":33,"y":13},

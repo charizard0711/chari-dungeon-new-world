@@ -261,9 +261,10 @@ export function mountAdventureView(scene:any){
  }else if(floor===2&&enemy){
  const age=scene.time.now-n.swingAt,attack=age>=0&&age<SNOW_BOSS_SWING_MS;
  const moving=n.moving?Math.max(0,Math.min(1,(scene.time.now-n.strideAt)/n.stepDuration)):0;
+ const cast=enemy.boss?snow?.bossCastRow():undefined;
  if(enemy.boss){
-  const facing=attack?(DIRECTION[n.swingDir as keyof typeof DIRECTION]??direction):direction;
-  applySnowBossMotion(n.body,facing,n.moving?moving:undefined,age,n.size);
+  const facing=cast===undefined&&attack?(DIRECTION[n.swingDir as keyof typeof DIRECTION]??direction):direction;
+  applySnowBossMotion(n.body,facing,n.moving?moving:undefined,age,n.size,cast);
   if(n.hitUntil<scene.time.now)n.body.setTint(0xacc9fa).setPosition(0,0).setAngle(0);
  }else{
  const phase=attack?Math.sin(age/SNOW_BOSS_SWING_MS*Math.PI):0;
@@ -285,7 +286,7 @@ export function mountAdventureView(scene:any){
   n.body.setPosition(wisp?Math.sin(scene.time.now*.003)*1.6:dx*phase*12,dy*phase*7-bob).setAngle((n.moving?Math.sin(moving*Math.PI*2)*2:0)+dx*phase*10);
  }
  }
- if(enemy.boss&&attack&&age>=SNOW_BOSS_STRIKE_MS&&age<350){
+ if(enemy.boss&&cast===undefined&&attack&&age>=SNOW_BOSS_STRIKE_MS&&age<350){
   const f=(age-SNOW_BOSS_STRIKE_MS)/(350-SNOW_BOSS_STRIKE_MS),theta=direction===1?Math.PI:direction===2?0:direction===3?-Math.PI/2:Math.PI/2;
   for(const [stroke,color,alpha] of [[12,0x2b8bff,.28],[5,0x80eaff,.7],[2,0xe0fbff,1]]){
    swordArc.lineStyle(stroke,color,alpha*(1-f));swordArc.beginPath();swordArc.arc(n.root.x,n.root.y-36,16+f*78,theta-1.5,theta+1.5,false);swordArc.strokePath();

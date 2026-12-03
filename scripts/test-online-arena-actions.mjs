@@ -14,8 +14,9 @@ try{
  const room=state.adventure.id;
  const place=(x,y)=>db.query('update online_adventure_members set x=$1,y=$2 where character_id=$3',[x,y,id]);
  const snapshot=async()=>(await db.query('select snapshot from online_adventure_rooms where id=$1',[room])).rows[0].snapshot;
- await place(47,15);
- await rpc('poll');
+ await place(47,16);
+ await db.query("update online_presence set moved_at='epoch' where character_id=$1",[id]);
+ await rpc('move',{x:47,y:15});
  await db.query("update online_adventure_rooms set snapshot=jsonb_set(snapshot,'{bossEncounter,at}',to_jsonb(online_adventure_now_ms()-15000)) where id=$1",[room]);
  await db.query('select online_maze_sync($1)',[room]);
  await place(50,13);
