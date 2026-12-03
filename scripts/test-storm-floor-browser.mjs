@@ -56,6 +56,33 @@ try{
  await page.waitForTimeout(1050);
  await snap('roc-arrival');
  await page.waitForFunction(()=>window.__game.scene.keys.OnlineTownScene.packet.adventure.snapshot.bossEncounter.phase==='battle');
+ const wingbeats=await page.evaluate(async()=>{
+  const scene=window.__game.scene.keys.OnlineTownScene;
+  const roc=scene.children.getByName('adventure-enemy-storm_roc');
+  const body=roc?.list.find(object=>object.texture?.key==='storm-roc-wingbeats');
+  if(!body)throw Error('Missing wingbeat atlas on the battle sprite');
+  const observed=[];
+  for(const dir of ['down','left','right','up']){
+   const snapshot=scene.packet.adventure.snapshot;
+   snapshot.enemies=snapshot.enemies.map(enemy=>enemy.id==='storm_roc'?{...enemy,dir}:enemy);
+   scene.adventureView.sync();
+   const frames=new Set(),bodyTransforms=new Set();
+   const start=performance.now();
+   while(performance.now()-start<950){
+    await new Promise(requestAnimationFrame);
+    frames.add(Number(body.frame.name));
+    bodyTransforms.add([body.x,body.y,body.angle,body.scaleX,body.scaleY].join(','));
+   }
+   observed.push({dir,frames:[...frames].sort((a,b)=>a-b),transforms:bodyTransforms.size,flip:body.flipX});
+  }
+  return observed;
+ });
+ for(const {dir,frames,transforms,flip} of wingbeats){
+  const row=dir==='down'?0:dir==='up'?2:1;
+  assert.deepEqual(frames,Array.from({length:8},(_,i)=>row*8+i),dir+' uses the complete eight-pose wingbeat');
+  assert.equal(transforms,1,dir+' keeps a fixed body transform while flapping');
+  assert.equal(flip,dir==='right');
+ }
  const attacks=[['分岐する雷撃','forked-lightning'],['雷輪の連鎖','thunder-rings'],['狙い澄ました落雷','targeted-lightning']];
  for(const [pattern,[label,file]] of attacks.entries()){
   await button(label).click();

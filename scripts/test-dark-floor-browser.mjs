@@ -105,7 +105,7 @@ try {
   await show(desktop, '討伐後');
   await desktop.waitForFunction(() => {
     const lord = window.__game.scene.keys.OnlineTownScene.children.getByName('dark-lord-ceremony');
-    return lord?.visible && lord.texture.key === 'dark-enemy-kneel';
+    return lord?.visible && lord.texture.key === 'deep-boss-motion-dark-lord-ceremony' && Number(lord.frame.name) >= 8;
   });
   await capture(desktop, 'kneel');
   await desktop.waitForFunction(() => window.__game.scene.keys.OnlineTownScene.children.list.some(

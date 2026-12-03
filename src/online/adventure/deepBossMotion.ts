@@ -1,0 +1,107 @@
+import type Phaser from 'phaser';
+
+type Boss = 'magma-dragon' | 'dark-lord';
+type Body = Phaser.GameObjects.Image;
+type Unit = {
+  body: Body;
+  size: number;
+  dir: string;
+  swingDir?: string;
+  moving: boolean;
+  strideAt: number;
+  stepDuration: number;
+  swingAt: number;
+  hitUntil: number;
+};
+export type BossMotionCue = {
+  dir?: string;
+  castAt?: number;
+  resolvesAt?: number;
+  durationMs?: number;
+  resolved?: true;
+  poseImpactAt?: number;
+  pattern?: number;
+};
+
+const CELL_SIZE = 160;
+const ART_ROOT = 'assets/online/deep-boss-motion-v1/';
+const SHEETS = ['action', 'ceremony'] as const;
+const ROW = {down: 0, left: 1, right: 2, up: 3} as const;
+const clamp = (p: number) => Math.min(1, Math.max(0, p));
+const atlasKey = (boss: Boss, sheet: typeof SHEETS[number]) => 'deep-boss-motion-' + boss + '-' + sheet;
+
+export function preloadDeepBossMotion(scene: Phaser.Scene, boss: Boss) {
+  for (const sheet of SHEETS) {
+    const key = atlasKey(boss, sheet);
+    if (scene.textures.exists(key)) continue;
+    scene.load.spritesheet(key, ART_ROOT + boss + '-' + sheet + '.webp', {
+      frameWidth: CELL_SIZE, frameHeight: CELL_SIZE,
+    });
+  }
+}
+
+export function releaseDeepBossMotion(scene: Phaser.Scene, boss: Boss) {
+  for (const sheet of SHEETS) {
+    const key = atlasKey(boss, sheet);
+    if (scene.textures.exists(key)) scene.textures.remove(key);
+  }
+}
+
+function showFrame(body: Body, key: string, frame: number, height: number, originY: number) {
+  if (!body.scene.textures.exists(key)) return false;
+  if (body.texture.key !== key || Number(body.frame.name) !== frame) {
+    body.setTexture(key, frame);
+    body.input?.hitArea?.setTo?.(0, 0, body.width, body.height);
+  }
+  if (body.originY !== originY) body.setOrigin(.5, originY);
+  if (body.flipX) body.setFlipX(false);
+  if (Math.abs(body.displayHeight - height) > .01) body.setDisplaySize(height, height);
+  return true;
+}
+
+export function drawDeepBossCeremony(body: Body, boss: Boss, defeat: boolean, progress: number, height: number) {
+  const frame = Math.min(7, Math.floor(clamp(progress) * 8)) + (defeat ? 8 : 0);
+  return showFrame(body, atlasKey(boss, 'ceremony'), frame, height * 1.12, .9125);
+}
+
+export function drawDeepBossMotion(unit: Unit, boss: Boss, localTime: number, serverTime: number | undefined,
+  cue: BossMotionCue | undefined) {
+  const {body} = unit;
+  const deadline = cue?.resolvesAt;
+  const synchronized = deadline !== undefined && serverTime !== undefined;
+  const windingUp = !!cue && !cue.resolved && (synchronized ? serverTime! < deadline! : true);
+  const chargeStart = cue?.castAt ?? (deadline ?? 0) - (cue?.durationMs ?? 1100);
+  const charge = windingUp && synchronized ? clamp((serverTime! - chargeStart) / Math.max(1, deadline! - chargeStart)) : 0;
+  const visualImpact = cue?.poseImpactAt;
+  const released = visualImpact !== undefined || (!!cue && synchronized && !windingUp);
+  const attackAge = visualImpact !== undefined ? localTime - visualImpact
+    : released ? serverTime! - deadline! : localTime - unit.swingAt;
+  const breath = boss === 'magma-dragon' && cue?.pattern === 0;
+  const attackLength = breath ? 585 : 420;
+  const attacking = !windingUp && attackAge >= 0 && attackAge < attackLength;
+  const facing = (windingUp || attacking ? cue?.dir ?? unit.swingDir : undefined) ?? unit.dir;
+  const row = ROW[facing as keyof typeof ROW] ?? ROW.down;
+  const stride = unit.moving ? clamp((localTime - unit.strideAt) / Math.max(1, unit.stepDuration)) : 0;
+
+  // The lower half of the atlas contains one ready, raised, strike, and recovery pose per direction.
+  let frame = row * 4 + Math.min(3, Math.floor(stride * 4));
+  if (windingUp) frame = 16 + row * 4 + (charge < .46 ? 0 : 1);
+  else if (attacking) {
+    const progress = attackAge / attackLength;
+    const swing = released ? (progress < (breath ? .77 : .53) ? 2 : 3)
+      : Math.min(3, Math.floor(progress * 4));
+    frame = 16 + row * 4 + swing;
+  }
+  const size = unit.size * (boss === 'magma-dragon' ? 1.18 : 1.13);
+  if (!showFrame(body, atlasKey(boss, 'action'), frame, size, .9125)) return false;
+  if (localTime < unit.hitUntil) return true;
+
+  const momentum = attacking ? Math.sin(Math.PI * clamp((attackAge + 25) / attackLength)) : 0;
+  const contact = unit.moving && !attacking && !windingUp ? Math.sin(Math.PI * stride) * 2 : 0;
+  const x = (row === ROW.left ? -1 : row === ROW.right ? 1 : 0) * momentum * 6;
+  const y = (row === ROW.up ? -1 : row === ROW.down ? 1 : 0) * momentum * 3 - contact;
+  body.setAngle(0).setPosition(x, y);
+  const tint = windingUp ? (boss === 'magma-dragon' ? 0xffe0ad : 0xebd0ff) : 0xffffff;
+  if (body.tintTopLeft !== tint) body.setTint(tint);
+  return true;
+}

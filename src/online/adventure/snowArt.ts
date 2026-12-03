@@ -11,6 +11,7 @@ import {mountRisingBridge,mountTriggerPanel} from './triggerPanels';
 import {mountDungeonSign} from './dungeonSign';
 import {preloadBossStairsArt} from './bossCinematic';
 import {mountSnowGate,mountSnowHeat,preloadSnowStructures,snowPropArt} from './snowStructures';
+import {applySnowBossMotion,preloadSnowBossMotion} from './snowBossMotion';
 import type {AdventureSnapshot} from './types';
 
 const T=48;
@@ -19,6 +20,7 @@ type SnowWarning=AdventureSnapshot['telegraphs'][number];
 const FLOOR_ART='assets/online/snow-floor-polish-v1/';
 const snowKeys=['snow_wolf','snow_raven','snow_hare','snow_golem'];
 const usedFrames=Object.entries(frames).filter(([key])=>key!=='strike');
+const encounterArt=Object.entries(encounterFrames).filter(([key])=>key!=='behemoth_motion');
 const facings=['down','left','right','up'];
 export const snowEnemyFrame=(enemy:{key:string;dir?:string})=>{
  const boss=enemy.key==='snow_behemoth'||enemy.key==='snow_glacio',bear=enemy.key==='snow_bear';
@@ -37,11 +39,12 @@ export function preloadSnowArt(scene:Phaser.Scene){
  if(!scene.textures.exists('snow_slide_panel'))scene.load.image('snow_slide_panel',FLOOR_ART+'slide-panel.png');
  if(!scene.textures.exists('snow_ice_rock'))scene.load.image('snow_ice_rock','assets/online/snow-encounter-v2/ice-rock.png');
  if(!scene.textures.exists('snow_behemoth'))scene.load.spritesheet('snow_behemoth','assets/online/snow-encounter-v2/behemoth.png',{frameWidth:128,frameHeight:128});
+ preloadSnowBossMotion(scene);
  for(const [name] of usedFrames)if(!scene.textures.exists('snow_'+name))scene.load.image('snow_'+name,`assets/online/snow-floor-v1/${name}.webp`);
- for(const name of Object.keys(encounterFrames))if(!scene.textures.exists('snow_'+name))scene.load.image('snow_'+name,`assets/online/snow-encounter-v2/${name}.webp`);
+ for(const [name] of encounterArt)if(!scene.textures.exists('snow_'+name))scene.load.image('snow_'+name,`assets/online/snow-encounter-v2/${name}.webp`);
 }
 function prepareSnowArt(scene:Phaser.Scene){
- for(const [name,parts] of [...usedFrames,...Object.entries(encounterFrames)]){
+ for(const [name,parts] of [...usedFrames,...encounterArt]){
   const texture=scene.textures.get('snow_'+name);
   for(const [i,[x,y,w,h]] of parts.entries())if(!texture.has(String(i)))texture.add(String(i),0,x,y,w,h);
  }
@@ -176,11 +179,10 @@ export function mountSnowScenery(scene:any){
    const progress=intro?Math.max(0,Math.min(1,(now-at)/2400)):0;
    if(intro){
     const walk=Math.max(0,Math.min(1,(progress-.13)/.72));
-    const emerge=walk*walk*(3-2*walk),step=Math.sin(walk*Math.PI*8);
-    const walkKey=walk<1&&Math.abs(step)>.43?'snow_behemoth_motion':'snow_behemoth';
-    if(bossBody.texture.key!==walkKey)bossBody.setTexture(walkKey,walkKey==='snow_behemoth'?0:'0');
-    bossBody.setVisible(true).setPosition((F.boss.x+.5)*T,(F.arena.y+1.15+(F.boss.y-F.arena.y-.2)*emerge)*T-Math.abs(step)*4)
-     .setDisplaySize(104*(.62+.38*emerge),118*(.62+.38*emerge)).setAngle(step*1.5).setAlpha(Math.min(1,progress*4.4));
+    const emerge=walk*walk*(3-2*walk);
+    applySnowBossMotion(bossBody,0,walk>0&&walk<1?(walk*4)%1:undefined,-1,118*(.62+.38*emerge));
+    bossBody.setVisible(true).setPosition((F.boss.x+.5)*T,(F.arena.y+1.15+(F.boss.y-F.arena.y-.2)*emerge)*T)
+     .setAlpha(Math.min(1,progress*4.4));
     introPulse.setVisible(progress>.12).setPosition(bossBody.x,bossBody.y-4)
      .setFrame(String(8+Math.min(3,Math.floor(progress*4)))).setDisplaySize(114+progress*82,51+progress*29)
      .setAlpha(Math.sin(progress*Math.PI)*.81);

@@ -91,15 +91,12 @@ try{
   assert(group.slice(1).every(m=>Math.abs(m.x-group[0].x)+Math.abs(m.y-group[0].y)<=4));
   assert.deepEqual(await Promise.all([3,4,5,6].map(member)),excluded,'finished, parked, offline, town and other room stay untouched');
   const after=await state(name);
-  if(floor<3){
-   assert.equal(after.bossEncounter.phase,'waiting','F1–2 prepare a replay as before');
-   assert.equal(after.stairs,false);
-   if(floor===1)assert.equal(await roomStatus(),'active');
-  } else {
-   assert.deepEqual(after.bossEncounter,encounter,'F3–5 retain the cleared encounter');
-   assert.equal(after.stairs,true);
-   assert.equal(after.enemies.find(e=>e.id===boss.id).hp,0);
-  }
+  assert.equal(after.bossEncounter.phase,'waiting','each defeated boss can now replay from the normal start pad');
+  assert.equal(after.stairs,false);
+  assert.equal(after.bossReplay,true);
+  assert(!after.enemies.some(e=>e.id===boss.id&&e.hp>0),'the boss has not spawned yet');
+  assert.equal(await value('select online_room_boss_cleared($1,$2) value',[room,floor]),true);
+  if(floor===1)assert.equal(await roomStatus(),'active');
   assert.deepEqual(await discoveries(),priorDiscoveries);
   assert.deepEqual(await rewards(),priorRewards);
 

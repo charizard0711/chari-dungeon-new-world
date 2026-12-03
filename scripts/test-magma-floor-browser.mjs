@@ -76,7 +76,7 @@ async function startDragon(page){
   const scene=window.__game.scene.keys.OnlineTownScene;
   const dragon=scene.children.getByName('magma-dragon-ceremony');
   const frame=scene.cameras.main.worldView;
-  if(!dragon?.visible||dragon.alpha<.75)return false;
+  if(!dragon?.visible||dragon.alpha<.75||dragon.texture.key!=='deep-boss-motion-magma-dragon-ceremony')return false;
   const bounds=dragon.getBounds();
   return bounds.top>=frame.top&&bounds.bottom<=frame.bottom;
  });
@@ -119,7 +119,7 @@ try{
  await button('討伐後').click();
  await page.waitForFunction(()=>{
   const dragon=window.__game.scene.keys.OnlineTownScene.children.getByName('magma-dragon-ceremony');
-  return dragon?.visible&&dragon.texture.key==='magma-dragon-fall';
+  return dragon?.visible&&dragon.texture.key==='deep-boss-motion-magma-dragon-ceremony'&&Number(dragon.frame.name)>=8;
  });
  await snap('defeat');
  await page.waitForFunction(()=>window.__game.scene.keys.OnlineTownScene.children.list.some(

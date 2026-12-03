@@ -27,6 +27,8 @@ const kill = (r, floor, bossId, boss = true, retainer = false) => db.query(
   [rooms[r], floor, r ? characters[2] : characters[0], JSON.stringify({ id: bossId, x: 33, y: 6, hp: 0, boss, retainer })],
 );
 const claim = (index, attr) => act(index, 'claim_item', { key: key(attr) });
+const tryEgg = (r, floor, bossId) => db.query('select online_maybe_drop_spirit_egg($1,$2,$3::jsonb)',
+  [rooms[r], floor, JSON.stringify({id:bossId,x:33,y:6,boss:true})]);
 
 try {
   await db.exec("create or replace function public.online_spirit_drop_roll() returns double precision language sql volatile set search_path=public,pg_temp as $$ select current_setting('test.egg_roll')::double precision $$");
@@ -42,7 +44,7 @@ try {
   }
 
   await roll(.001);
-  await kill(0, 3, 'magma_dragon');
+  await tryEgg(0, 3, 'magma_dragon');
   assert.equal(await state('fire'), undefined, 'the 0.1% cutoff excludes .001');
   await roll(.000999);
   await kill(0, 1, 'vesper');
@@ -61,7 +63,7 @@ try {
   const defeated = await act(0,'attack',{ dir:'up' });
   assert.equal(defeated.adventure.snapshot.bossEncounter.phase,'cleared');
   assert.equal(defeated.adventure.snapshot.enemies.find(enemy=>enemy.id==='magma_dragon').hp,0);
-  await kill(1, 3, 'magma_dragon');
+  await tryEgg(1, 3, 'magma_dragon');
   const naturallyDropped = await state('fire');
   assert.equal(naturallyDropped.location, 'dungeon');
   assert.equal(naturallyDropped.source, 'boss');
@@ -89,7 +91,7 @@ try {
   await act(1,'pickup_item',{ drop_id:naturallyDropped.dungeon_drop });
   assert.equal(await inventory(1,'fire'),1);
   assert.equal((await state('fire')).character_id,characters[1]);
-  await kill(1,3,'magma_dragon');
+  await tryEgg(1,3,'magma_dragon');
   assert.equal((await state('fire')).location,'inventory');
   await act(1,'drop_item',{ kind:key('fire') });
   const fromDrop = await state('fire');
@@ -128,7 +130,7 @@ try {
   assert.equal((await act(1,'poll')).active.spiritElement,'fire');
   assert.equal((await state('fire')).location,'imprint');
   assert.equal(await testImprint(1),false);
-  await kill(1,3,'magma_dragon');
+  await tryEgg(1,3,'magma_dragon');
   assert.equal((await state('fire')).character_id,characters[1]);
 
   await assert.rejects(claim(1,'wind'), /スーパー/);
@@ -157,6 +159,8 @@ try {
   const replaced = await use(1,'ice','fire');
   assert.equal(replaced.active.spiritElement,'ice');
   assert.equal(await state('fire'),undefined,'replacing the natural imprint frees its previous slot');
+  await kill(0,3,'magma_dragon');
+  assert.equal(await state('fire'),undefined,'same room cannot reroll its spent boss reward');
   await kill(1,3,'magma_dragon');
   assert.equal((await state('fire')).location,'dungeon','the newly free element can naturally drop again');
 

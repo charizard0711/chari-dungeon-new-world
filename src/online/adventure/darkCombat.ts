@@ -6,6 +6,7 @@ import optimizedPaths from '../../optimizedAssetPaths.json';
 import { actionSoundVolume } from '../actionAudio';
 import { DARK_BRAZIER_RADIUS, DARK_FLOOR, inDarkArena } from './darkLayout';
 import type { AdventureEnemy, AdventureSnapshot } from './types';
+import { drawDeepBossCeremony, drawDeepBossMotion, preloadDeepBossMotion, releaseDeepBossMotion, type BossMotionCue } from './deepBossMotion';
 
 const TILE = 48;
 const BOSS = 'dark_lord';
@@ -43,7 +44,7 @@ type Unit = {
   swingAt: number;
   hitUntil: number;
 };
-type DarkWarning = Warning & { resolved?: true };
+type DarkWarning = Warning & BossMotionCue;
 type Strike = { warning: DarkWarning; at: number; origin: Point; focus: Point; tiles: Point[] };
 type Effect = keyof typeof EFFECTS;
 
@@ -64,6 +65,7 @@ export function preloadDarkCombat(scene: Phaser.Scene) {
     const key = effectKey(effect), path = EFFECTS[effect];
     if (!scene.textures.exists(key)) scene.load.image(key, compact[path] ?? path);
   }
+  preloadDeepBossMotion(scene, 'dark-lord');
 }
 
 export function darkEnemyTexture(enemy: Pick<AdventureEnemy, 'key' | 'id' | 'elite' | 'boss'>) {
@@ -74,8 +76,10 @@ export function darkEnemyTexture(enemy: Pick<AdventureEnemy, 'key' | 'id' | 'eli
   return textureKey('wraith');
 }
 
-export function updateDarkEnemy(unit: Unit, enemy: AdventureEnemy, warning: DarkWarning | undefined, time: number) {
+export function updateDarkEnemy(unit: Unit, enemy: AdventureEnemy, warning: DarkWarning | undefined, time: number,
+  serverTime?: number) {
   const boss = enemy.id === BOSS;
+  if (boss && drawDeepBossMotion(unit, 'dark-lord', time, serverTime, warning)) return;
   const facing = warning?.dir ?? unit.dir;
   const side = facing === 'left' || facing === 'right';
   const swingAge = time - unit.swingAt;
@@ -125,14 +129,15 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     const camera = scene.cameras.main;
     const inside = inDarkArena(scene.player.x, scene.player.y);
     const opening = inside && snapshot.bossEncounter?.phase === 'opening';
-    const showingDefeat = snapshot.bossEncounter?.phase === 'cleared' &&
+    const showingDefeat = inside && snapshot.bossEncounter?.phase === 'cleared' &&
       (encounterStamp !== snapshot.bossEncounter.at || defeatAt !== undefined && scene.time.now - defeatAt < DEFEAT_MS);
     const boss = inside ? snapshot.enemies.find(enemy => enemy.id === BOSS && (enemy.hp > 0 || showingDefeat)) : undefined;
     const distance = opening ? (scene.player.y - DARK_FLOOR.boss.y + 2.5) * TILE :
       boss ? Math.max(0, (scene.player.y - boss.y + 2) * TILE) : 0;
-    const targetZoom = opening ? Math.min(.83, camera.height / Math.max(550, distance + 90)) :
+    const cinematic = opening || (showingDefeat && boss?.hp === 0);
+    const targetZoom = cinematic ? Math.min(.83, camera.height / Math.max(550, distance + 90)) :
       1 - clamp((distance - 110) / 240) * (camera.height < 400 ? .27 : .13);
-    const targetOffset = opening ? distance * .56 : distance * .23;
+    const targetOffset = cinematic ? distance * .56 : distance * .23;
     const ease = (from: number, to: number, epsilon: number) =>
       Math.abs(from - to) <= epsilon ? to : from + (to - from) * .18;
     const zoom = ease(camera.zoom, targetZoom, .002);
@@ -153,7 +158,8 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     const sum = footprint.reduce((p, tile) => ({x: p.x + tile.x, y: p.y + tile.y}), {x: 0, y: 0});
     const focus = footprint.length ? {x: Math.round(sum.x / footprint.length), y: Math.round(sum.y / footprint.length)} : origin;
     if (strikes.length >= 3) strikes.shift();
-    strikes.push({ warning: { ...warning, resolved: true }, origin, focus, tiles, at: scene.time.now });
+    const impactAt = scene.time.now;
+    strikes.push({ warning: { ...warning, resolved: true, poseImpactAt: impactAt }, origin, focus, tiles, at: impactAt });
     if (warning.source === BOSS) {
       sound(eclipse ? 'warp' : warning.pattern === 2 ? 'dynamite' : warning.pattern === 1 ? 'skillGreatsword' : 'weaponGreatsword');
     }
@@ -297,10 +303,12 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     if (canSee(focus.x, focus.y)) sparks(center(focus), t, 95, power * .71, 9);
   }
 
-  function show(sprite: typeof MOTION[number], x: number, y: number, size: number, alpha: number) {
-    const key = textureKey(sprite);
-    if (figure.texture.key !== key) figure.setTexture(key);
-    figure.setDisplaySize(size * figure.width / figure.height, size);
+  function show(sprite: typeof MOTION[number], x: number, y: number, size: number, alpha: number, progress: number) {
+    if (!drawDeepBossCeremony(figure, 'dark-lord', sprite === 'kneel', progress, size)) {
+      const key = textureKey(sprite);
+      if (figure.texture.key !== key) figure.setTexture(key);
+      figure.setDisplaySize(size * figure.width / figure.height, size);
+    }
     figure.setVisible(true).setPosition(x, y).setAlpha(alpha);
   }
 
@@ -330,7 +338,8 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
       if (t > .14) {
         const gait = Math.abs(Math.sin(step * Math.PI * 4)) * 5 * (1 - step * .3);
         const y = feet - 77 * (1 - emerge) - gait;
-        show(t > .71 && t < .96 ? 'raise' : 'front', p.x, y, 93 + emerge * (BOSS_HEIGHT - 93), clamp((t - .14) * 5));
+        show(t > .71 && t < .96 ? 'raise' : 'front', p.x, y, 93 + emerge * (BOSS_HEIGHT - 93),
+          clamp((t - .14) * 5), (t - .14) / .86);
       }
       const flicker = clamp((t - .64) / .08) * (1 - clamp((t - .79) / .21));
       stamp('flare', { x: p.x + 24, y: feet - 110 }, 102 + 84 * flicker, 109 + 73 * flicker,
@@ -358,7 +367,8 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
         const lift = clamp((age - 610) / (DEFEAT_MS - 610));
         const rise = lift * lift;
         const release = Math.sin(lift * Math.PI);
-        show('kneel', p.x, feet - 54 * rise, BOSS_HEIGHT * (1 - .11 * lift), 1 - clamp((lift - .13) / .87));
+        show('kneel', p.x, feet - 54 * rise, BOSS_HEIGHT * (1 - .11 * lift),
+          1 - clamp((lift - .13) / .87), age / 610);
         rune({ x: p.x, y: feet }, 93 + 129 * lift, release * .81, 0xd0a7ff);
         stamp('shadow', { x: p.x, y: feet - 63 - 56 * rise }, 135 + 112 * lift, 140 + 95 * lift,
           release * .76, lift * .58, 0xbb8be8);
@@ -383,13 +393,14 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
   return {
     area, updateCamera, update,
     activeCast() {
-      return strikes.find(strike => strike.warning.source === BOSS && scene.time.now - strike.at < 380)?.warning;
+      return strikes.find(strike => strike.warning.source === BOSS && scene.time.now - strike.at < 420)?.warning;
     },
     destroy() {
       graphics.destroy();
       figure.destroy();
       for (const image of stamps) image.destroy();
       strikes.length = 0;
+      releaseDeepBossMotion(scene, 'dark-lord');
     },
   };
 }

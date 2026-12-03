@@ -7,7 +7,10 @@ import type {AdventureEnemy,AdventureSnapshot} from './types';
 const TILE=48;
 const ROC='storm_roc';
 const PREFIX='storm-';
-const SPRITES=['roc-front','roc-side','roc-back','roc-dive','roc-charge','roc-fall','wisp','hound','golem','conductor'];
+const SPRITES=['roc-fall','wisp','hound','golem','conductor'];
+const ROC_WINGS='storm-roc-wingbeats';
+const ROC_CELL=208;
+const FRAME_END_MS=[112,204,278,347,443,529,612,710];
 const INTRO_MS=2800;
 const DEFEAT_MS=2450;
 const clamp=(value:number)=>Math.max(0,Math.min(1,value));
@@ -21,6 +24,10 @@ type Strike={warn:Warning;born:number;origin:Point;focus:Point;tiles:Point[]};
 const world=(tile:Point):Point=>({x:(tile.x+.5)*TILE,y:(tile.y+.5)*TILE});
 
 export function preloadStormCombat(scene:Phaser.Scene){
+ if(!scene.textures.exists(ROC_WINGS)){
+  scene.load.spritesheet(ROC_WINGS,'assets/online/storm-enemies-v2/roc-wingbeats.webp',
+   {frameWidth:ROC_CELL,frameHeight:ROC_CELL});
+ }
  for(const sprite of SPRITES){
   const key=PREFIX+sprite;
   if(!scene.textures.exists(key))scene.load.image(key,'assets/online/storm-enemies-v1/'+sprite+'.webp');
@@ -28,44 +35,54 @@ export function preloadStormCombat(scene:Phaser.Scene){
 }
 
 export function stormEnemyTexture(enemy:Pick<AdventureEnemy,'key'|'id'|'elite'|'boss'>){
- if(enemy.id===ROC||enemy.boss)return PREFIX+'roc-front';
+ if(enemy.id===ROC||enemy.boss)return ROC_WINGS;
  if(enemy.elite)return PREFIX+'conductor';
  if(enemy.key==='storm_hound')return PREFIX+'hound';
  if(enemy.key==='storm_golem')return PREFIX+'golem';
  return PREFIX+'wisp';
 }
 
+function drawRocWings(body:Phaser.GameObjects.Image,facing:string,time:number){
+ const phase=time%FRAME_END_MS[FRAME_END_MS.length-1];
+ const pose=FRAME_END_MS.findIndex(end=>phase<end);
+ const row=facing==='up'?2:facing==='down'?0:1;
+ const frame=row*FRAME_END_MS.length+pose;
+ if(body.texture.key!==ROC_WINGS||Number(body.frame.name)!==frame)body.setTexture(ROC_WINGS,frame);
+ body.setFlipX(facing==='right');
+}
+
 export function updateStormEnemy(unit:Unit,enemy:AdventureEnemy,warning:Warning|undefined,time:number){
- const isRoc=enemy.id===ROC;
  const facing=warning?.dir??unit.dir;
+ if(enemy.id===ROC||enemy.boss){
+  drawRocWings(unit.body,facing,time);
+  unit.body.setDisplaySize(unit.size,unit.size);
+  if(time>unit.hitUntil){
+   unit.body.setPosition(0,-6).setAngle(0);
+   if(warning)unit.body.setTint(0xc3dcff);
+   else if(unit.body.isTinted)unit.body.clearTint();
+  }
+  return;
+ }
  const side=facing==='left'||facing==='right';
  const swing=clamp((time-unit.swingAt)/470);
  const attack=Math.sin(Math.PI*swing);
  const stride=unit.moving?(time-unit.strideAt)/Math.max(100,unit.stepDuration):time*.0017;
  const oscillation=Math.sin(stride*Math.PI*2);
- let key=stormEnemyTexture(enemy);
- if(isRoc){
-  if(warning?.pattern===0&&side)key=PREFIX+'roc-dive';
-  else if(warning&&warning.pattern!==0)key=PREFIX+'roc-charge';
-  else if(facing==='up')key=PREFIX+'roc-back';
-  else if(side)key=PREFIX+(attack>.5?'roc-dive':'roc-side');
- }
+ const key=stormEnemyTexture(enemy);
  if(unit.body.texture.key!==key)unit.body.setTexture(key);
  unit.body.setFlipX(facing==='right');
- const size=unit.size*(1+oscillation*(isRoc ? .035 : .022)+attack*.034);
+ const size=unit.size*(1+oscillation*.022+attack*.034);
  unit.body.setDisplaySize(size*unit.body.width/unit.body.height,size);
  if(time<=unit.hitUntil)return;
- const flight=isRoc||enemy.key==='storm_wisp';
- const bob=flight?6+oscillation*(isRoc?4:5):unit.moving?Math.abs(oscillation)*4:oscillation;
- unit.body.setPosition(side?(facing==='left'?-1:1)*attack*(isRoc?10:5):0,-bob)
+ const bob=enemy.key==='storm_wisp'?6+oscillation*5:unit.moving?Math.abs(oscillation)*4:oscillation;
+ unit.body.setPosition(side?(facing==='left'?-1:1)*attack*5:0,-bob)
   .setAngle(oscillation*(unit.moving?2:.52));
- if(warning&&isRoc)unit.body.setTint(0xaedcfe);
- else unit.body.clearTint();
+ unit.body.clearTint();
 }
 
 export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUntil?:number}){
  const graphics=scene.add.graphics().setDepth(103).setName('storm-combat-effects');
- const ceremony=scene.add.image(0,0,PREFIX+'roc-front').setDepth(104).setOrigin(.5,.92)
+ const ceremony=scene.add.image(0,0,ROC_WINGS,0).setDepth(104).setOrigin(.5,.93)
   .setVisible(false).setName('storm-roc-ceremony');
  const strikes:Strike[]=[];
  const pictures:Phaser.GameObjects.Image[]=[];
@@ -227,9 +244,10 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
    const x=(STORM_FLOOR.boss.x+.5)*TILE+54*(1-landing)**2;
    const y=(STORM_FLOOR.boss.y+.94)*TILE-81*(1-landing)**2;
    const size=91+77*landing;
-   ceremony.setTexture(PREFIX+(t<.48?'roc-side':t<.78?'roc-charge':'roc-front')).setPosition(x,y)
+   drawRocWings(ceremony,t<.45?'left':'down',scene.time.now);
+   ceremony.setPosition(x,y)
     .setVisible(true).setAngle(-11*(1-landing)).setAlpha(clamp(.25+t*4));
-   ceremony.setDisplaySize(size*ceremony.width/ceremony.height,size);
+   ceremony.setDisplaySize(size,size);
    const corona=1-clamp((t-.42)/.57);
    graphics.fillStyle(0x775bfa,corona*.21).fillEllipse(x,y+8,112*landing,31*landing);
    graphics.lineStyle(2,0xbbe7ff,corona*.84).strokeEllipse(x,y+8,125*landing,37*landing);
@@ -257,7 +275,7 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
     if(disappearing&&defeatStart>=0){
      const t=clamp((age-540)/(DEFEAT_MS-540)),x=(boss.x+.5)*TILE,y=(boss.y+.95)*TILE;
      const height=132+8*t;
-     ceremony.setTexture(PREFIX+'roc-fall').setPosition(x,y-t*33).setVisible(true).setAngle(0).setAlpha(1-t);
+     ceremony.setTexture(PREFIX+'roc-fall').setFlipX(false).setPosition(x,y-t*33).setVisible(true).setAngle(0).setAlpha(1-t);
      ceremony.setDisplaySize(height*ceremony.width/ceremony.height,height);
      for(let i=0;i<21;i++){
       const lift=(t+i*.137)%1;

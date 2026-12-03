@@ -4,6 +4,7 @@ import {MAGMA_FLOOR,inMagmaArena} from './magmaLayout';
 import {actionSoundVolume} from '../actionAudio';
 import {Audio} from '../../audio/manager';
 import {mountMagmaTechniqueEffects,preloadMagmaTechniqueEffects,prepareMagmaStrike,type MagmaStrike} from './magmaTechniqueEffects';
+import {drawDeepBossCeremony,drawDeepBossMotion,preloadDeepBossMotion,releaseDeepBossMotion,type BossMotionCue} from './deepBossMotion';
 
 const T = 48;
 const ASSET_DIR = 'assets/online/magma-enemies-v1/';
@@ -18,6 +19,7 @@ export function preloadMagmaCombat(scene: Phaser.Scene) {
   if (!scene.textures.exists(key)) scene.load.image(key, ASSET_DIR + name + '.webp');
  }
  preloadMagmaTechniqueEffects(scene);
+ preloadDeepBossMotion(scene,'magma-dragon');
 }
 
 export function magmaEnemyTexture(enemy: Pick<AdventureEnemy,'key'|'id'|'elite'|'boss'>) {
@@ -34,8 +36,9 @@ type Unit = {
 };
 type Warning = AdventureSnapshot['telegraphs'][number];
 
-export function updateMagmaEnemy(unit:Unit,enemy:AdventureEnemy,warning:Warning|undefined,time:number) {
+export function updateMagmaEnemy(unit:Unit,enemy:AdventureEnemy,warning:BossMotionCue|undefined,time:number,serverTime?:number) {
  const dragon = enemy.id === dragonId;
+ if(dragon&&drawDeepBossMotion(unit,'magma-dragon',time,serverTime,warning))return;
  const age = time - unit.swingAt;
  const attack = age >= 0 && age < 420 ? Math.sin(Math.PI * age / 420) : 0;
  const stride = unit.moving ? Math.PI * 2 * (time - unit.strideAt) / unit.stepDuration : time * .004;
@@ -66,7 +69,7 @@ export function mountMagmaCombat(scene:any) {
  const gfx:Phaser.GameObjects.Graphics = scene.add.graphics().setDepth(103).setName('magma-combat-effects');
  const ceremony:Phaser.GameObjects.Image = scene.add.image(0,0,'magma-dragon-roar')
   .setOrigin(.5,.93).setDepth(104).setVisible(false).setName('magma-dragon-ceremony');
- const strikes:MagmaStrike[] = [];
+ const strikes:(MagmaStrike & {pose?:BossMotionCue})[] = [];
  const effects=mountMagmaTechniqueEffects(scene,gfx);
  let nextMeteor:MagmaStrike|undefined;
  let lastPaint=-Infinity,painted=false;
@@ -75,11 +78,14 @@ export function mountMagmaCombat(scene:any) {
  function updateCamera(state:AdventureSnapshot) {
   const camera=scene.cameras.main as Phaser.Cameras.Scene2D.Camera;
   const dragon=state.enemies.find(enemy=>enemy.id===dragonId);
-  const opening=state.bossEncounter?.phase==='opening'&&inMagmaArena(scene.player.x,scene.player.y);
-  const distant=dragon&&dragon.hp>0&&inMagmaArena(scene.player.x,scene.player.y)
+  const inside=inMagmaArena(scene.player.x,scene.player.y);
+  const opening=inside&&state.bossEncounter?.phase==='opening';
+  const showingDefeat=inside&&dragon?.hp===0&&state.bossEncounter?.phase==='cleared'&&
+   (!finished||seenAt!==state.bossEncounter.at);
+  const distant=dragon&&(dragon.hp>0||showingDefeat)&&inside
    ?clamp((scene.player.y-dragon.y-2)/4):0;
-  const zoom=opening ? Math.min(.73,camera.height/640) : 1-(camera.height<400 ? .32 : .19)*distant;
-  const offset=opening?149:193*distant;
+  const zoom=opening||showingDefeat ? Math.min(.73,camera.height/640) : 1-(camera.height<400 ? .32 : .19)*distant;
+  const offset=opening?149:showingDefeat?Math.max(149,((scene.player.y-dragon!.y)*T+70)*.5):193*distant;
   const nextZoom=camera.zoom+(zoom-camera.zoom)*.16;
   const nextOffset=camera.followOffset.y+(offset-camera.followOffset.y)*.16;
   if(Math.abs(camera.zoom-zoom)>.002)camera.setZoom(nextZoom);
@@ -107,7 +113,8 @@ export function mountMagmaCombat(scene:any) {
   const strike=sameCast?nextMeteor:prepare(warn,origin);
   if(!strike)return;
   if(strikes.length>=3) strikes.shift();
-  strikes.push({...strike,start:scene.time.now});
+  const start=scene.time.now;
+  strikes.push({...strike,start,pose:warn.source===dragonId?{...warn,resolved:true,poseImpactAt:start}:undefined});
   if(sameCast)nextMeteor=undefined;
   lastPaint=-Infinity;
   sound(warn.source===dragonId&&warn.pattern!==0?'dynamite':'elementFire');
@@ -151,8 +158,10 @@ export function mountMagmaCombat(scene:any) {
    const t=clamp((now-stamp)/2800),{x:bx,y:by}=MAGMA_FLOOR.boss;
    const x=(bx+.5)*T,y=(by+.9)*T-45*(1-t);
    const size=105+t*53;
-   ceremony.setVisible(true).setTexture('magma-dragon-roar').setPosition(x,y)
-    .setDisplaySize(size*ceremony.width/Math.max(1,ceremony.height),size).setAlpha(clamp(t*3.5));
+   if(!drawDeepBossCeremony(ceremony,'magma-dragon',false,t,size)){
+    ceremony.setTexture('magma-dragon-roar').setDisplaySize(size*ceremony.width/Math.max(1,ceremony.height),size);
+   }
+   ceremony.setVisible(true).setPosition(x,y).setAlpha(clamp(t*3.5));
    if(paint){
     gfx.fillStyle(0xff5d13,.27*(1-t)).fillEllipse(x,y+9,68+t*104,18+t*28);
     gfx.lineStyle(2.5,0xffbe5d,.92*(1-t)).strokeEllipse(x,y+7,62+t*112,16+t*34);
@@ -174,8 +183,10 @@ export function mountMagmaCombat(scene:any) {
     const x=(dragon.x+.5)*T,y=(dragon.y+.92)*T;
     if(age>=2460){finished=true;playingDefeat=false;}
     else {
-     ceremony.setVisible(defeatStart>=0).setTexture('magma-dragon-fall').setPosition(x,y-t*34)
-      .setDisplaySize(159*ceremony.width/Math.max(1,ceremony.height),159).setAlpha(1-t);
+     if(!drawDeepBossCeremony(ceremony,'magma-dragon',true,age/530,159)){
+      ceremony.setTexture('magma-dragon-fall').setDisplaySize(159*ceremony.width/Math.max(1,ceremony.height),159);
+     }
+     ceremony.setVisible(defeatStart>=0).setPosition(x,y-t*34).setAlpha(1-t);
      if(paint)for(let i=0;i<19;i++){
       const f=(t+i*.077)%1;
       gfx.fillStyle(i%3?0xff761d:0xffe18a,(1-f)*t*.9).fillCircle(
@@ -193,12 +204,13 @@ export function mountMagmaCombat(scene:any) {
   return playingDefeat;
  }
 
- function dragonBreath(){
-  return strikes.find(strike=>strike.warn.source===dragonId&&strike.warn.pattern===0&&scene.time.now-strike.start<630)?.warn;
+ function activeCast(){
+  return strikes.find(strike=>strike.pose&&scene.time.now-strike.start<(strike.warn.pattern===0?585:420))?.pose;
  }
 
- return {area,updateCamera,update,dragonBreath,destroy(){
+ return {area,updateCamera,update,activeCast,destroy(){
   gfx.destroy();ceremony.destroy();strikes.length=0;
   effects.destroy();
+  releaseDeepBossMotion(scene,'magma-dragon');
  }};
 }

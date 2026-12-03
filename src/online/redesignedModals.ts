@@ -105,7 +105,7 @@ export function mountRedesignedModals(h:any){
   const warpFloor=()=>{const adventure=h.gs.packet.adventure;return adventure?.inside&&adventure.floor>=1&&adventure.floor<=5?adventure.floor:undefined;};
   const floor=warpFloor();
   const warp=button(floor?`全員で第${floor}層のボス部屋へ`:'全員でボス部屋へ',()=>void run(true));
-  const hint=el('p',floor?`同じ部屋でダンジョンにいる全員を、第${floor}層のボス部屋へ転送します。`:
+  const hint=el('p',floor?`同じ部屋でダンジョンにいる全員を、第${floor}層のボス部屋へ転送します。討伐済みなら、開始パネルを踏む前の状態から再戦できます。`:
    '第1〜5層のダンジョン内で使用できます。','redesign-super-warp-hint');
   hint.id='zero-super-warp-hint';
   warp.setAttribute('aria-describedby',hint.id);
