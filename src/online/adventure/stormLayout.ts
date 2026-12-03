@@ -53,7 +53,7 @@ export function stormBarrier(x: number, y: number, state?: StormSnapshot) {
 }
 
 export function stormBlocked(x: number, y: number, state?: StormSnapshot) {
- if (stormTile(x, y) === 'M' || stormBarrier(x, y, state)) return true;
+ if (stormTile(x, y) === 'T' || stormTile(x, y) === 'M' || stormBarrier(x, y, state)) return true;
  const prop = stormPropAt(x, y);
  if (!prop) return false;
  if (prop.id === 'storm_reward' || prop.id === 'storm_exit') return !!state?.stairs;

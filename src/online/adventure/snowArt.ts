@@ -13,6 +13,7 @@ import {preloadBossStairsArt} from './bossCinematic';
 import {mountSnowGate,mountSnowHeat,preloadSnowStructures,snowPropArt} from './snowStructures';
 import {applySnowBossMotion,preloadSnowBossMotion} from './snowBossMotion';
 import type {AdventureSnapshot} from './types';
+import {preloadCardinalMobs} from './mobCardinalArt';
 
 const T=48;
 const cold=0x91e7ff;
@@ -33,6 +34,7 @@ export const snowEnemyFrame=(enemy:{key:string;dir?:string})=>{
 };
 
 export function preloadSnowArt(scene:Phaser.Scene){
+ preloadCardinalMobs(scene,2);
  preloadBossStairsArt(scene);
  preloadSnowStructures(scene);
  if(!scene.textures.exists('snow_frost_stone'))scene.load.spritesheet('snow_frost_stone',FLOOR_ART+'frost-stone.png',{frameWidth:96,frameHeight:96});

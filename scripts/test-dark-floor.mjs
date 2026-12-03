@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {makeHousingDb} from './housing-test-db.mjs';
 
-const loadFloor=name=>JSON.parse(readFileSync(new URL('../src/online/adventure/'+name+'.json',import.meta.url),'utf8'));
-const layout=loadFloor('floor5-dark');
-const storm=loadFloor('floor4-storm');
 const migration='202612020001_online_dark_floor.sql';
+const historicalLayout=file=>JSON.parse(readFileSync(new URL('../supabase/migrations/'+file,import.meta.url),'utf8').split('$layout$')[1]);
+const layout=historicalLayout(migration);
+const storm=historicalLayout('202612010002_online_storm_floor.sql');
 const {db,login,rpc}=await makeHousingDb({before:migration});
 const users=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222',
  '33333333-3333-4333-8333-333333333333'];
@@ -96,9 +96,7 @@ try{
  assert.notEqual(prior,styled);
  await db.exec(styled);
  await db.exec(readFileSync('supabase/migrations/'+migration,'utf8'));
- assert.deepEqual(await query('select online_dark_plan() v'),{...layout,
-  effectPanels:layout.effectPanels.filter(p=>!['attack_up','defense_up'].includes(p.kind))},
- 'initial dark layout predates the arena support panel migration');
+ assert.deepEqual(await query('select online_dark_plan() v'),layout);
  assert.equal(await query("select has_function_privilege('authenticated','online_dark_enter(uuid)','execute') v"),false);
  assert.equal(await query("select has_table_privilege('authenticated','online_adventure_dark','select') v"),false);
  assert.equal(await query('select finished_at::text v from online_adventure_members where room_id=$1',[closedRoom]),finishedAt);

@@ -2,6 +2,7 @@ import {GAME_W,GAME_H,MAP_X,MAP_Y}from '../../layout';
 import './effectPanels.css';
 import {drawPanelGloss} from './panelGloss';
 import {getSpiritEgg} from '../spiritEggs';
+import {paintParalysis,PARALYSIS_EFFECT_MS} from './paralysisArt';
 const kinds=['heal','paralysis','attack_up','defense_down','attack_down','defense_up'];
 const names:Record<string,string>={paralysis:'麻痺：次の移動・攻撃・スキル・道具使用を1回休みます。',attack_up:'攻撃アップ：攻撃力×1.2。泉とは別に乗算。元のパネルが壊れるかフロアクリアで終了。',defense_up:'防御アップ：防御力×1.2。泉とは別に乗算。元のパネルが壊れるかフロアクリアで終了。',attack_down:'攻撃ダウン：攻撃力×0.8。元のパネルが壊れるかフロアクリアで終了。',defense_down:'防御ダウン：防御力×0.8。元のパネルが壊れるかフロアクリアで終了。'};
 function speedPanelTexture(scene:any){
@@ -23,8 +24,9 @@ export function mountEffectPanels(scene:any){
  const rects=[[53,28,460,455],[537,28,464,455],[1022,28,466,455],[53,527,460,453],[537,527,464,453],[1022,527,466,453]];
  const urls:Record<string,string>={};for(let i=0;i<6;i++){const [x,y,w,h]=rects[i];if(!texture.has(kinds[i]))texture.add(kinds[i],0,x,y,w,h);const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d')!.drawImage(source,x,y,w,h,0,0,64,64);urls[kinds[i]]=c.toDataURL();}
  urls.speed_up=speedPanelTexture(scene).toDataURL();
- const images=new Map<string,any>(),gloss=scene.add.graphics().setDepth(-3.6).setName('effect-panel-gloss'),electric=scene.add.graphics().setDepth(120),root=document.createElement('div');root.className='effect-status-strip chari-game-cursor';root.setAttribute('aria-label','フロアの状態効果');document.body.append(root);
+ const images=new Map<string,any>(),gloss=scene.add.graphics().setDepth(-3.6).setName('effect-panel-gloss'),electric=scene.add.graphics().setDepth(120).setName('paralysis-electricity'),root=document.createElement('div');root.className='effect-status-strip chari-game-cursor';root.setAttribute('aria-label','フロアの状態効果');document.body.append(root);
  const tooltip=document.createElement('div');tooltip.className='effect-status-tooltip';tooltip.role='tooltip';tooltip.hidden=true;root.append(tooltip);let signature='',lastGloss=-Infinity;
+ let lastElectric=-Infinity,hasElectric=false;
  const fit=()=>{const r=scene.game.canvas.getBoundingClientRect();Object.assign(root.style,{left:r.left+(MAP_X+8)*r.width/GAME_W+'px',top:r.top+(MAP_Y+8)*r.height/GAME_H+'px',transform:`scale(${r.width/GAME_W},${r.height/GAME_H})`});};const resize=new ResizeObserver(fit);resize.observe(scene.game.canvas);window.addEventListener('resize',fit);fit();
  const show=(text:string)=>{tooltip.textContent=text;tooltip.hidden=false;};
  let disposed=false;const destroy=()=>{if(disposed)return;disposed=true;for(const o of images.values())o.destroy();electric.destroy();gloss.destroy();resize.disconnect();window.removeEventListener('resize',fit);root.remove();};scene.events.once('shutdown',destroy);
@@ -52,6 +54,21 @@ export function mountEffectPanels(scene:any){
    if(invincibility>0)add('クロワッサンの無敵：残り'+invincibility+'秒',undefined,'✦');
    if(stun>0)add(names.paralysis,urls.paralysis);if(light>0)add(`壁越しの光：あと${light}ターン。壁の向こうと透明な敵が見えます。`,undefined,'☀');
   }
-  electric.clear();for(const player of scene.packet.players){const shock=Math.max(s.panelShocks?.[player.character_id]??0,s.stormShocks?.[player.character_id]??0,s.darkShocks?.[player.character_id]??0);if(!(s.panelParalysis?.[player.character_id]>0||now-shock<850))continue;const actor=scene.actors.get(player.character_id);if(!actor)continue;const x=actor.anchor.x,y=actor.anchor.y;for(const side of [-1,1]){const jitter=Math.sin(now*.032+side)*3;electric.lineStyle(2,0xffdf62,.9).beginPath().moveTo(x+side*12,y-35).lineTo(x+side*(18+jitter),y-20).lineTo(x+side*9,y-21).lineTo(x+side*(17-jitter),y-4).strokePath();}}
+  if(time-lastElectric<32)return;
+  lastElectric=time;
+  if(hasElectric)electric.clear();
+  hasElectric=false;
+  for(const player of scene.packet.players){
+   const id=player.character_id,held=(s.panelParalysis?.[id]??0)>0;
+   // The server also updates panelShocks on consumption. That packet ends the ankle sparks.
+   const shock=Math.max(held?s.panelShocks?.[id]??0:0,s.stormShocks?.[id]??0,s.darkShocks?.[id]??0);
+   const age=shock>0?Math.max(0,now-shock):Infinity;
+   if(!held&&age>=PARALYSIS_EFFECT_MS)continue;
+   const actor=scene.actors.get(id);
+   if(!actor||actor.culled||!view.contains(actor.anchor.x,actor.anchor.y))continue;
+   if(id!==cid&&((player.invisibleUntil??0)>now||canSee&&!canSee(player.x,player.y)))continue;
+   paintParalysis(electric,actor.anchor.x,actor.anchor.y,time,age,held);
+   hasElectric=true;
+  }
  },destroy};
 }

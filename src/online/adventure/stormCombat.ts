@@ -3,12 +3,13 @@ import {Audio} from '../../audio/manager';
 import {actionSoundVolume} from '../actionAudio';
 import {STORM_FLOOR,inStormArena} from './stormLayout';
 import type {AdventureEnemy,AdventureSnapshot} from './types';
+import {CARDINAL_ROW,preloadCardinalMobs} from './mobCardinalArt';
 
 const TILE=48;
 const ROC='storm_roc';
 const PREFIX='storm-';
 const SPRITES=['roc-fall','wisp','hound','golem','conductor'];
-const ROC_WINGS='storm-roc-wingbeats';
+const ROC_WINGS='storm-roc-wingbeats',ROC_ATTACK='storm-roc-cardinal-attack';
 const ROC_CELL=208;
 const FRAME_END_MS=[112,204,278,347,443,529,612,710];
 const INTRO_MS=2800;
@@ -17,16 +18,21 @@ const clamp=(value:number)=>Math.max(0,Math.min(1,value));
 type Point={x:number;y:number};
 type Warning=AdventureSnapshot['telegraphs'][number];
 type Unit={
- body:Phaser.GameObjects.Image;size:number;dir:string;moving:boolean;
+ body:Phaser.GameObjects.Image;size:number;dir:string;swingDir?:string;moving:boolean;
  strideAt:number;stepDuration:number;swingAt:number;hitUntil:number;
 };
 type Strike={warn:Warning;born:number;origin:Point;focus:Point;tiles:Point[]};
 const world=(tile:Point):Point=>({x:(tile.x+.5)*TILE,y:(tile.y+.5)*TILE});
 
 export function preloadStormCombat(scene:Phaser.Scene){
+ preloadCardinalMobs(scene,4);
  if(!scene.textures.exists(ROC_WINGS)){
   scene.load.spritesheet(ROC_WINGS,'assets/online/storm-enemies-v2/roc-wingbeats.webp',
    {frameWidth:ROC_CELL,frameHeight:ROC_CELL});
+ }
+ if(!scene.textures.exists(ROC_ATTACK)){
+  scene.load.spritesheet(ROC_ATTACK,'assets/online/mob-cardinals-v1/storm_roc-attack.webp',
+   {frameWidth:192,frameHeight:192});
  }
  for(const sprite of SPRITES){
   const key=PREFIX+sprite;
@@ -42,19 +48,45 @@ export function stormEnemyTexture(enemy:Pick<AdventureEnemy,'key'|'id'|'elite'|'
  return PREFIX+'wisp';
 }
 
+function drawRocFrame(body:Phaser.GameObjects.Image,key:string,frame:number){
+ const newSheet=body.texture.key!==key;
+ if(newSheet||Number(body.frame.name)!==frame)body.setTexture(key,frame);
+ if(newSheet)body.input?.hitArea?.setTo?.(0,0,body.width,body.height);
+}
+
 function drawRocWings(body:Phaser.GameObjects.Image,facing:string,time:number){
  const phase=time%FRAME_END_MS[FRAME_END_MS.length-1];
  const pose=FRAME_END_MS.findIndex(end=>phase<end);
  const row=facing==='up'?2:facing==='down'?0:1;
  const frame=row*FRAME_END_MS.length+pose;
- if(body.texture.key!==ROC_WINGS||Number(body.frame.name)!==frame)body.setTexture(ROC_WINGS,frame);
+ drawRocFrame(body,ROC_WINGS,frame);
  body.setFlipX(facing==='right');
 }
 
-export function updateStormEnemy(unit:Unit,enemy:AdventureEnemy,warning:Warning|undefined,time:number){
+function rocAttackPose(warning:Warning|undefined,swingAge:number,now:number){
+ const end=warning?.resolvesAt;
+ if(end!==undefined){
+  const remain=end-now;
+  if(remain>0){
+   const begin=warning?.castAt??end-(warning?.durationMs??1100);
+   return (now-begin)/Math.max(1,end-begin)<.52?0:1;
+  }
+  if(remain>-420)return remain>-235?2:3;
+ }
+ if(swingAge>=0&&swingAge<420)return swingAge<68?0:swingAge<132?1:swingAge<275?2:3;
+ return undefined;
+}
+
+export function updateStormEnemy(unit:Unit,enemy:AdventureEnemy,warning:Warning|undefined,time:number,now=time){
  const facing=warning?.dir??unit.dir;
  if(enemy.id===ROC||enemy.boss){
-  drawRocWings(unit.body,facing,time);
+  const pose=rocAttackPose(warning,time-unit.swingAt,now);
+  if(pose!==undefined&&unit.body.scene.textures.exists(ROC_ATTACK)){
+   const attackDirection=warning?.dir??(warning?unit.dir:unit.swingDir??unit.dir);
+   const row=CARDINAL_ROW[attackDirection as keyof typeof CARDINAL_ROW]??CARDINAL_ROW.down;
+   drawRocFrame(unit.body,ROC_ATTACK,row*4+pose);
+   unit.body.setFlipX(false);
+  }else drawRocWings(unit.body,facing,time);
   unit.body.setDisplaySize(unit.size,unit.size);
   if(time>unit.hitUntil){
    unit.body.setPosition(0,-6).setAngle(0);
@@ -302,5 +334,6 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
  return {area,updateCamera,update,activeCast,destroy(){
   graphics.destroy();ceremony.destroy();strikes.length=0;
   for(const picture of pictures)picture.destroy();
+  if(scene.textures.exists(ROC_ATTACK))scene.textures.remove(ROC_ATTACK);
  }};
 }

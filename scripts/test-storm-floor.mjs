@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {makeHousingDb} from './housing-test-db.mjs';
 
-const layout=JSON.parse(readFileSync(new URL('../src/online/adventure/floor4-storm.json',import.meta.url),'utf8'));
-const magma=JSON.parse(readFileSync(new URL('../src/online/adventure/floor3-magma.json',import.meta.url),'utf8'));
 const migration='202612010002_online_storm_floor.sql';
+const historicalLayout=file=>JSON.parse(readFileSync(new URL('../supabase/migrations/'+file,import.meta.url),'utf8').split('$layout$')[1]);
+const layout=historicalLayout(migration);
+const magma=historicalLayout('202612010001_online_magma_floor.sql');
 const {db,login,rpc}=await makeHousingDb({before:migration});
 const users=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222',
  '33333333-3333-4333-8333-333333333333'];
@@ -74,9 +75,7 @@ try{
  const priorFinish=await query('select finished_at::text v from online_adventure_members where room_id=$1',[priorRoom]);
 
  await db.exec(readFileSync(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8'));
- assert.deepEqual(await query('select online_storm_plan() v'),{...layout,
-  effectPanels:layout.effectPanels.filter(p=>!['attack_up','defense_up'].includes(p.kind))},
- 'initial storm layout predates the arena support panel migration');
+ assert.deepEqual(await query('select online_storm_plan() v'),layout);
  assert.equal(await query("select has_function_privilege('authenticated','online_storm_enter(uuid)','execute') v"),false);
  assert.equal(await query("select has_table_privilege('authenticated','online_adventure_storm','select') v"),false);
  assert.equal(await query('select finished_at::text v from online_adventure_members where room_id=$1',[priorRoom]),priorFinish);

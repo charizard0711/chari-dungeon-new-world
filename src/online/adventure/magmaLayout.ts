@@ -36,7 +36,7 @@ export function magmaBarrier(x:number,y:number,state?:MagmaSnapshot){
  return tile==='#'||tile==='R'&&magmaGateClosed(state);
 }
 export function magmaBlocked(x:number,y:number,state?:MagmaSnapshot){
- if(magmaTile(x,y)==='M'||magmaBarrier(x,y,state))return true;
+ if(magmaTile(x,y)==='T'||magmaTile(x,y)==='M'||magmaBarrier(x,y,state))return true;
  const prop=magmaPropAt(x,y);
  if(!prop)return false;
  if(prop.id==='magma_reward'||prop.id==='magma_exit')return !!state?.stairs;

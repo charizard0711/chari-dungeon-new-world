@@ -4,7 +4,7 @@ import {BOSS_ENTRY_SEALED,mountTriggerPanel} from './triggerPanels';
 import {MAGMA_FLOOR as F,magmaGateClosed,magmaTile,magmaWallSurface,type MagmaSnapshot} from './magmaLayout';
 import {streamTerrain,TERRAIN_CHUNK} from './terrainChunks';
 import {mountMagmaFlame,preloadMagmaFlame} from './magmaFlame';
-import {paintMagmaEmbers} from './magmaEmbers';
+import {paintMagmaEmbers,paintVolcanicAsh} from './magmaEmbers';
 
 const TILE=48;
 const PATH='assets/online/magma-floor-v1/';
@@ -289,6 +289,7 @@ export function mountMagmaScenery(scene:MagmaScene){
    lastFX=clock;
    particles.clear();
    light.clear();
+   paintVolcanicAsh(particles,clock,camera,TILE,canSee);
    const glow=(x:number,y:number,intensity:number)=>{
     light.fillStyle(0xe15c20,intensity*.08).fillEllipse(x,y,102,48)
      .fillStyle(0xffa053,intensity*.10).fillEllipse(x,y,68,30)

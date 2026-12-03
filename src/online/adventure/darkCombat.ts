@@ -6,6 +6,7 @@ import optimizedPaths from '../../optimizedAssetPaths.json';
 import { actionSoundVolume } from '../actionAudio';
 import { DARK_BRAZIER_RADIUS, DARK_FLOOR, inDarkArena } from './darkLayout';
 import type { AdventureEnemy, AdventureSnapshot } from './types';
+import {preloadCardinalMobs} from './mobCardinalArt';
 import { drawDeepBossCeremony, drawDeepBossMotion, drawDeepBossSignature, preloadDeepBossMotion,
   releaseDeepBossMotion, type BossMotionCue } from './deepBossMotion';
 
@@ -56,6 +57,7 @@ const center = (tile: Point): Point => ({ x: (tile.x + .5) * TILE, y: (tile.y + 
 const distance = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 export function preloadDarkCombat(scene: Phaser.Scene) {
+ preloadCardinalMobs(scene,5);
   for (const sprite of SPRITES) {
     if (!scene.textures.exists(textureKey(sprite))) {
       scene.load.image(textureKey(sprite), DARK_ART + sprite + '.webp');

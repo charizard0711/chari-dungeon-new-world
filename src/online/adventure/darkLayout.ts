@@ -56,7 +56,7 @@ export function darkBarrier(x: number, y: number, state?: DarkSnapshot) {
 }
 
 export function darkBlocked(x: number, y: number, state?: DarkSnapshot) {
- if (darkTile(x, y) === 'M' || darkBarrier(x, y, state)) return true;
+ if (darkTile(x, y) === 'T' || darkTile(x, y) === 'M' || darkBarrier(x, y, state)) return true;
  const prop = darkPropAt(x, y);
  if (!prop) return false;
  if (prop.id === 'dark_reward' || prop.id === 'dark_exit') return !!state?.stairs;

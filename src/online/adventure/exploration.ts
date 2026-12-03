@@ -1,11 +1,12 @@
 import {ADVENTURE_CONFIG as C,ADVENTURE_AREAS} from './layout';
-import {SNOW_FLOOR,inSnowStation} from './snowLayout';
+import {SNOW_FLOOR} from './snowLayout';
 import {MAGMA_FLOOR,magmaTile,inMagmaArena} from './magmaLayout';
 import {STORM_FLOOR,stormTile,inStormArena} from './stormLayout';
 import {DARK_FLOOR,darkTile,inDarkArena} from './darkLayout';
+import {railStationAt,railTrackAt} from './railRoute';
 import type {ExplorationMap} from './types';
 export const adventureMapSize=(floor:number)=>floor===2?{w:SNOW_FLOOR.width,h:SNOW_FLOOR.height}:floor===3?{w:MAGMA_FLOOR.width,h:MAGMA_FLOOR.height}:floor===4?{w:STORM_FLOOR.width,h:STORM_FLOOR.height}:floor===5?{w:DARK_FLOOR.width,h:DARK_FLOOR.height}:{w:C.width,h:C.height};
-export const mapStationHidden=(x:number,y:number,floor=1)=>floor===2?inSnowStation(x,y):floor===1&&C.railway.stations.some(s=>x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h);
+export const mapStationHidden=(x:number,y:number,floor=1)=>!!railStationAt(floor,x,y)||floor>=3&&railTrackAt(floor,x,y);
 /** Hex bitset from the server: one bit per visited tile, shared only within this room/floor. */
 const decoded=new Map<string,Uint8Array>();
 export function explored(map:ExplorationMap|undefined,x:number,y:number,floor=1){const {w,h}=adventureMapSize(floor);if(x<0||y<0||x>=w||y>=h||mapStationHidden(x,y,floor))return false;const hex=map?.tiles??'';let bits=decoded.get(hex);if(!bits){bits=Uint8Array.from(hex.match(/../g)??[],b=>parseInt(b,16));decoded.set(hex,bits);if(decoded.size>8)decoded.delete(decoded.keys().next().value!);}const i=y*w+x;return !!(bits[i>>3]&(1<<(i&7)));}

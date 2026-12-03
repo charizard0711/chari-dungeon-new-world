@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 
 const EMBER_LANES = 4;
 const EMBER_COLORS = [0xffc76c, 0xff9a48, 0xff7433] as const;
+const ASH_COUNT = 20;
 
 /** Paints a few rising sparks from a fixed emitter, using the scene's ambient Graphics. */
 export function paintMagmaEmbers(
@@ -35,5 +36,31 @@ export function paintMagmaEmbers(
 
     graphics.fillStyle(color, alpha * .16).fillCircle(px, py, radius + .8);
     graphics.fillStyle(color, alpha * .82).fillCircle(px, py, radius);
+  }
+}
+
+export function paintVolcanicAsh(
+  graphics: Phaser.GameObjects.Graphics,
+  timeMs: number,
+  view: Phaser.Geom.Rectangle,
+  tileSize: number,
+  canSee: (x: number, y: number) => boolean,
+) {
+  if (view.width <= 0 || view.height <= 0) return;
+  const margin = 20;
+  const width = view.width + margin * 2;
+  const height = view.height + margin * 2;
+
+  for (let i = 0; i < ASH_COUNT; i++) {
+    const fall = timeMs * (.018 + i % 5 * .003);
+    const drift = timeMs * (.008 + i % 4 * .0025) + 8 * Math.sin(timeMs * .0017 + i * 2.4);
+    const x = view.x - margin + ((width + i * 149 + drift % width) % width);
+    const y = view.y - margin + ((i * 113 + fall) % height);
+    if (!view.contains(x, y) || !canSee(Math.floor(x / tileSize), Math.floor(y / tileSize))) continue;
+
+    const large = i % 5 === 0;
+    const alpha = (.28 + i % 4 * .045) * (.86 + .14 * Math.sin(timeMs * .0018 + i));
+    graphics.fillStyle(i % 3 === 0 ? 0xd7b6a0 : 0xbbb0a7, alpha)
+      .fillEllipse(x, y, large ? 3 : 1.9, large ? 1.8 : 1.25);
   }
 }

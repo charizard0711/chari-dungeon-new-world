@@ -154,11 +154,14 @@ try{
  await button('閉じた圧力錠').click();
  await page.waitForFunction(()=>{
   const scene=window.__game.scene.keys.OnlineTownScene;
-  return scene.player.x===33&&scene.player.y===18&&scene.children.getByName('magma-lava-current')?.visible;
+  const lava=scene.children.getByName('magma-lava-current');
+  return scene.player.x===33&&scene.player.y===18&&!scene.busy&&lava?.visible&&
+   scene.cameras.main.worldView.contains(33.5*48,18.5*48);
  });
  const current=await page.evaluate(()=>{
   const lava=window.__game.scene.keys.OnlineTownScene.children.getByName('magma-lava-current');
-  const image=lava.list.find(image=>image.visible);
+  const image=lava.list.filter(image=>image.visible).sort((a,b)=>
+   Math.hypot(a.x-33.5*48,a.y-18.5*48)-Math.hypot(b.x-33.5*48,b.y-18.5*48))[0];
   return {x:image.x,y:image.y,frame:image.frame.name,key:image.texture.key,blocks:lava.list.length,masked:!!lava.mask};
  });
  assert.equal(current.key,'magma-lava-motion');
@@ -166,8 +169,8 @@ try{
  assert.ok(current.blocks<=12,'Lava only keeps visible blocks');
  await page.waitForFunction(({x,y,frame})=>{
   const lava=window.__game.scene.keys.OnlineTownScene.children.getByName('magma-lava-current');
-  const image=lava.list.find(image=>image.visible);
-  return image?.x===x&&image.y===y&&image.frame.name!==frame;
+  const image=lava.list.find(image=>image.visible&&image.x===x&&image.y===y);
+  return image&&image.frame.name!==frame;
  },current);
  await page.waitForTimeout(320);
  await snap('lava-lock');

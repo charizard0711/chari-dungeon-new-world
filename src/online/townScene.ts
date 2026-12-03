@@ -23,11 +23,11 @@ import {preloadPanelAudio,playPanelChanges} from './adventure/panelAudio';
 import {preloadEffectPanels} from './adventure/effectPanels';
 import {preloadBossCinematic,bossCinematicLocked,preloadBossStairsArt} from './adventure/bossCinematic';
 import {RAIL_AUDIO} from './adventure/railAudio';
-import {bossStage,inStage,BOARDING_PANELS} from './adventure/stage';
+import {bossStage,inStage} from './adventure/stage';
 import {emoteText,speakEmote,emoteFromMessage,emoteFrame,EMOTE_ART,prepareEmoteArt,preloadEmoteVoices,installEmoteVoice} from './emotes';
 import {mountInbox} from './inbox';
 import {neutralHudPanel,crystalPanel,crystalMenu,crystalStatus,crystalFrames,crystalRefresh,crystalMiniMap,MENU_ART_KEY,MENU_ART_PATH,refreshRequestBadges} from './crystalHud';
-import {railPose} from './adventure/railRoute';
+import {railPose,railPropSide,railwayForFloor} from './adventure/railRoute';
 import {renderRailActor,railNow} from './adventure/railway';
 import {movementStepMs,attackTiming,weaponAttackSpeed,enemyAttackSpeed} from './adventure/combatProfiles';
 import {originalMuzzle} from '../motionLab/originalWeaponRig';
@@ -55,7 +55,7 @@ import {installTownTextInput} from './textInput';
 import {WEAPON_AUDIO,playTownWeaponSound} from './weaponAudio';
 import type Phaser from 'phaser';
 import {preloadSnowArt} from './adventure/snowArt';
-import {SNOW_FLOOR,snowRailPanels} from './adventure/snowLayout';
+import {SNOW_FLOOR} from './adventure/snowLayout';
 import {MAGMA_FLOOR} from './adventure/magmaLayout';
 import {preloadMagmaArt} from './adventure/magmaArt';
 import {preloadMagmaCombat} from './adventure/magmaCombat';
@@ -88,7 +88,7 @@ import {groundLootPose,walkoverDrop} from './groundLoot';
 import {townPath,type TownTile} from './gridPath';
 import { versionedPlayerAssetPath,playerFrameIndex, playerSheetKey,makePlayerArmor,isPlayerArmor } from '../playerAppearance';
 import { IS_MOBILE, MAP_X,MAP_Y,MAP_W,MAP_H,GAME_W,GAME_H } from '../layout';
-import { world, dungeonAttack, type OnlineCharacter, type WorldState, type WorldPlayer, type TrainingHit } from './worldApi';
+import { world, dungeonAttack, type GroundItem, type OnlineCharacter, type WorldState, type WorldPlayer, type TrainingHit } from './worldApi';
 import { getSpiritEgg, spiritEggElement } from './spiritEggs';
 import { SPIRIT_SKILLS, SPIRIT_SKILL_POWER, SPIRIT_SKILL_STEPS, spiritSkillTiles } from './spiritSkills';
 import { combatPointVisible, mountCombatFeedback } from './combatFeedback';
@@ -130,7 +130,6 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.stopClickPath();
    this.clearMoveInput();
    this.moveQueue.length=0;
-   this.pickupTarget=undefined;
    this.skillArmed=false;
    const self=this.actors.get(this.packet.active?.id??'');
    if(self){
@@ -258,7 +257,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   actors=new Map<string,{aura?:ReturnType<typeof createCelestialAura>;auraColor?:CelestialAuraColor;guildFlag?:any;body:any;anchor:any;shadow:any;leftFoot:any;rightFoot:any;label:any;x:number;y:number;dir:WorldPlayer['dir'];movingUntil:number;animation:PlayerAnimation;lastSnapshotAt:number;distance:number;weight:number;lastPoseTime:number;previousX:number;previousY:number;attackUntil:number;attackStarted:number;attackWindup:number;projectileLaunched:boolean;attackPoint?:{x:number;y:number};culled?:boolean;appearance?:WorldPlayer;weaponKey?:string|null;shieldKey?:string|null;renderer:EquipmentRenderer;weapon:Weapon|null;shield:Shield|null;stepMs?:number;queue:TownTile[];stepTarget?:TownTile;stepping:boolean;lastFacing:WorldPlayer['dir'];fall?:ActorFall;knockbackAt?:number}>();
   combatFeedback?:ReturnType<typeof mountCombatFeedback>;
   combatImpactUntil=0;attackVisualUntil=0;bubbles=new Map<string,{root:any;until:number}>();lastBubbleId:number|undefined;lastHitId:number|undefined;trainingBarrel:any;attackTarget=false;lastAttackAttempt=-1000;spaceKey:any;
-  cursorTile:any;groundSprites:any[]=[];groundMotions:{sprite:any;glow:any;glints:any;starred:boolean;x:number;y:number;phase:number}[]=[];autoPickupIgnored=new Set<string>();groundSignature='';pickupTarget?:string;dropArtPending=new Set<string>();
+  cursorTile:any;groundSprites:any[]=[];groundMotions:{sprite:any;glow:any;glints:any;starred:boolean;x:number;y:number;phase:number}[]=[];autoPickupIgnored=new Set<string>();groundSignature='';dropArtPending=new Set<string>();
   entryLoading?:TownLoading;chatAfterId=0;
   chat?:ReturnType<typeof mountTownChat>;pollTimer?:ReturnType<typeof setInterval>;requestBusy=false;pollBusy=false;requestRevision=0;generation=0;lastMove=0;destination?:{x:number;y:number};hud:any;cursors:any;movementKeys?:ReturnType<typeof installMovementKeys>;
   get playerArmor(){return this.player.armor?.key??'leather';}
@@ -272,7 +271,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    else if(this.inDungeon&&this.packet.adventure?.floor===3){preloadMagmaArt(this);preloadMagmaCombat(this);preloadBossStairsArt(this);}
    else if(this.inDungeon&&this.packet.adventure?.floor===2)preloadSnowArt(this);
    else if(this.inDungeon&&this.packet.adventure?.floor===1)preloadFloorMechanisms(this);
-   if(this.inDungeon&&(this.packet.adventure?.floor===1||this.packet.adventure?.floor===2))preloadCoveredSiding(this,this.packet.adventure.floor===2);
+   if(this.inDungeon)preloadCoveredSiding(this,this.packet.adventure?.floor===2);
    this.load.image('online_emotes_v1',EMOTE_ART);preloadEmoteVoices(this);
    this.load.svg('crystal_corner','assets/ui/auth-corner.svg',{width:64,height:64});
    if(!this.inDungeon&&!this.inHouse)preloadGarden(this);
@@ -318,7 +317,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.cameras.main.setZoom(1);if(this.inHouse){this.npcSprites.clear();this.groundSprites=[];this.groundMotions=[];this.groundSignature='';this.trainingBarrel=undefined;if(this.inInn)mountInnInterior(this);else mountHouseInterior(this);this.cursorTile=this.add.rectangle(0,0,TILE,TILE,0xffffff,.12).setStrokeStyle(1,0xffffff,.3).setDepth(34).setVisible(false);}else if(this.inDungeon){this.npcSprites.clear();this.groundSprites=[];this.groundMotions=[];this.groundSignature='';this.trainingBarrel=undefined;this.adventureView=mountAdventureView(this);const adventureView=this.adventureView;this.events.once('shutdown',()=>adventureView.destroy());this.cursorTile=this.add.rectangle(0,0,TILE,TILE,0xffffff,.12).setStrokeStyle(1,0xffffff,.3).setDepth(34).setVisible(false);}else{
    this.cameras.main.setViewport(MAP_X,MAP_Y,MAP_W,MAP_H).setBounds(TOWN_MIN_X*TILE,TOWN_MIN_Y*TILE,TOWN_COLUMNS*TILE,TOWN_ROWS*TILE).setBackgroundColor('#253c33');
    const garden=mountHousingTown(this);
-   this.groundSprites=[];this.groundMotions=[];this.groundSignature='';this.pickupTarget=undefined;this.dropArtPending.clear();
+   this.groundSprites=[];this.groundMotions=[];this.groundSignature='';this.dropArtPending.clear();
    const door=garden.plaza.get('倉庫')!.setInteractive();door.on('pointerover',()=>this.hoverInteraction=WAREHOUSE_DOOR);door.on('pointerout',()=>this.hoverInteraction=undefined);door.on('pointerdown',(_p:any,_x:any,_y:any,event:any)=>{event?.stopPropagation();this.approachWarehouse();});
    const board=this.add.image(3.5*TILE,10*TILE,'adventure_props',8).setOrigin(.5,1).setDisplaySize(98,100).setDepth(10).setInteractive();board.on('pointerdown',(_p:any,_x:any,_y:any,e:any)=>{e?.stopPropagation();this.approachAdventureBoard();});
    this.add.text(3.5*TILE,10*TILE+3,'冒険の掲示板',{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe3a2',backgroundColor:'#0d2020ba',padding:{x:4,y:2}}).setOrigin(.5).setDepth(90);
@@ -566,7 +565,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    for(let i=fresh.length-1;i>=0;i--)this.showTrainingHit(fresh[i]);
   }
   showBubble(id:string,message:string){this.bubbles.get(id)?.root.destroy();const emote=emoteFromMessage(message);if(emote&&this.textures.exists('online_emotes_v1')){const sticker=this.add.image(0,0,'online_emotes_v1','emote-'+emoteFrame(emote.id)).setOrigin(.5,1).setDisplaySize(66,66);const root=this.add.container(0,0,[sticker]).setDepth(120);root.setScale(.65);this.tweens.add({targets:root,scaleX:1,scaleY:1,duration:200,ease:'Back.easeOut'});this.bubbles.set(id,{root,until:this.time.now+4500});return;}message=emoteText(message);const text=this.add.text(0,0,chatBubbleText(message),{fontFamily:'Meiryo',fontSize:'12px',color:'#17241f',wordWrap:{width:164,useAdvancedWrap:true},lineSpacing:3}).setOrigin(.5,1);const w=Math.max(36,text.width+18),h=text.height+14;const bg=this.add.graphics();bg.fillStyle(0xfff9e8,.97).fillRoundedRect(-w/2,-h,w,h,8);bg.lineStyle(1,0x9f8960,.95).strokeRoundedRect(-w/2,-h,w,h,8);bg.fillStyle(0xfff9e8,.97).fillTriangle(-5,0,5,0,0,7);text.setY(-7);const root=this.add.container(0,0,[bg,text]).setDepth(120);this.bubbles.set(id,{root,until:this.time.now+6000});}
-  queueTraining(){this.attackTarget=true;this.destination=undefined;this.pickupTarget=undefined;}
+  queueTraining(){this.attackTarget=true;this.destination=undefined;}
   tryTraining(){const dx=TRAINING_TARGET.x-this.player.x,dy=TRAINING_TARGET.y-this.player.y;const type=this.player.weapon?.weaponType;const reach=type==='bow'||type==='handgun'?3:type==='lance'?2:1;
    if((dx===0||dy===0)&&Math.abs(dx)+Math.abs(dy)<=reach){if(this.time.now-this.lastAttackAttempt<this.playerAttackMs)return;this.attackTarget=false;this.destination=undefined;this.lastAttackAttempt=this.time.now;void this.action('train').catch(e=>this.log(e.message));return;}
    if(!this.destination){const options=[[0,1],[-1,0],[1,0],[0,-1]].map(([dx,dy])=>({x:TRAINING_TARGET.x+dx,y:TRAINING_TARGET.y+dy})).filter(p=>!townBlocked(p.x,p.y)&&!this.occupiedByOther(p.x,p.y));options.sort((a,b)=>Math.abs(a.x-this.player.x)+Math.abs(a.y-this.player.y)-Math.abs(b.x-this.player.x)-Math.abs(b.y-this.player.y));this.destination=options[0];if(!this.destination){this.attackTarget=false;this.log('樽の周りが埋まっています。');}}
@@ -717,11 +716,28 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     this.ensureDropArt(info.texture);
     const glow=this.add.ellipse(pose.x,(item.y+.5)*TILE+4,size,9,spiritEgg?0xe7a6ff:0x9de1c0,.16).setDepth(item.y+.4);
     const icon=this.add.image(pose.x,pose.y,this.textures.exists(info.texture)?info.texture:'ui_nav_inventory').setDisplaySize(size,size).setDepth(item.y+.5).setName('online-ground-drop').setData('dropId',item.id).setInteractive({useHandCursor:true});
-    icon.on('pointerdown',(pointer:any)=>{if(pointer.rightButtonDown()||this.hud?.overlayMode!=='none')return;this.autoPickupIgnored.delete(item.id);this.pickupTarget=item.id;this.destination={x:item.x,y:item.y};});
+    icon.on('pointerdown',(pointer:any,_x:number,_y:number,event:any)=>{
+     if(!isPrimaryAction(pointer)||this.busy||this.housingModal||this.hud?.overlayMode!=='none')return;
+     event?.stopPropagation();
+     this.warehousePending=false;
+     startTapAction(this,{
+      x:item.x,y:item.y,reach:1,
+      valid:()=>!!this.packet.drops?.some(drop=>drop.id===item.id),
+      run:()=>this.pickupDrop(item),
+     });
+    });
     const glints=this.add.graphics().setDepth(item.y+.6);
     this.groundSprites.push(glow,icon,glints);
     this.groundMotions.push({sprite:icon,glow,glints,starred:spiritEgg||item.kind.startsWith('star_'),x:item.x,y:item.y,phase});
    }
+  }
+  private pickupDrop(item:GroundItem){
+   void this.action('pickup_item',{drop_id:item.id}).then(()=>{
+    if(!this.packet.drops?.some(drop=>drop.id===item.id))this.log(this.groundItemInfo(item).name+'を拾いました。');
+   }).catch(error=>{
+    this.autoPickupIgnored.add(item.id);
+    this.log(error.message);
+   });
   }
   ignoreOwnDrops(previous:Set<string>){for(const item of this.packet.drops??[])if(!previous.has(item.id)&&item.x===this.player.x&&item.y===this.player.y)this.autoPickupIgnored.add(item.id);}
 
@@ -734,15 +750,15 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const a=before?.adventure,b=after.adventure;if(!a||!b||a.id!==b.id||b.snapshot.turnResolved===undefined||a.snapshot.turnResolved===b.snapshot.turnResolved)return;
    for(const r of b.snapshot.turnResults??[]){if(r.characterId!==after.active?.id)continue;if(r.message)this.log(r.message);else if(r.action==='use_item'&&r.kind==='potion')void Audio.playSe('heal');}
   }
-  async action(action:string,payload:Record<string,unknown>={}){if(this.pendingBossWarp)throw Error('ボス部屋へ移動しています。');if(this.inDungeon&&this.moveSending&&!this.preview){if(this.motionPause)throw Error('処理中です。');const generation=this.generation;this.motionPause=true;this.destination=undefined;while(this.moveSending&&generation===this.generation)await new Promise(r=>setTimeout(r,16));if(generation!==this.generation)return;this.motionPause=false;if(this.pendingBossWarp)throw Error('ボス部屋へ移動しています。');}if(bossCinematicLocked(this.packet.adventure,railNow(this))&&!['poll','list','chat','channel_chat'].includes(action)){this.stopClickPath();this.clearMoveInput();this.moveQueue.length=0;if(action==='use_item'||action==='cast_character_skill')throw Error('演出中は使えません。');return;}if(this.deathPlaying||this.packet.adventure?.railTrip&&!['poll','chat'].includes(action)){if(action==='use_item'||action==='cast_character_skill')throw Error('今は使えません。');return;}const selected=this.packet.adventure?.intent;if(this.bossPlanning&&selected?.action===action&&JSON.stringify(selected.payload)===JSON.stringify(payload))return;if(this.requestBusy)throw Error('処理中です。少し待ってからお試しください。');this.requestBusy=true;this.requestRevision++;const gen=this.generation;const travel=action==='room_board_leave'&&this.inDungeon||['room_board_create','room_board_join','room_board_resume','room_create','room_join','room_enter','room_teleport','room_return','room_finish','room_stairs','house_enter','house_exit','inn_enter','inn_exit','boss_test_warp'].includes(action)||action==='interact'&&['stairs','snow_stairs','magma_exit','storm_exit','dark_exit'].includes(String(payload.id))||action==='use_item'&&payload.kind==='warp';const rail=action==='interact'&&['rail_entry','rail_boss','snow_rail_entry','snow_rail_boss'].includes(String(payload.id));const recall=action==='use_item'&&payload.kind==='warp';let loading=travel&&!recall?mountTownLoading(this as Phaser.Scene,['room_board_leave','room_return','room_finish','house_exit','inn_exit'].includes(action)?undefined:action==='inn_enter'?'酒場へ':action==='house_enter'?'住まいへ':payload.id==='magma_exit'?'第4層へ':payload.id==='storm_exit'?'第5層へ':payload.id==='dark_exit'?'はじまりの町へ':'ダンジョンへ'):undefined;const apply=(state:WorldState)=>{if(this.applyBossWarpPacket(state,loading))return;if(this.pendingBossWarp){loading?.destroy();return;}state=reconcileWorldMetadata(state,this.confirmedPacket);const previous=this.confirmedPacket;playPanelChanges(this as Phaser.Scene,previous,state);this.sharedTurnFeedback(previous,state);this.confirmedPacket=state;const moving=action==='move'||action==='walk_batch';this.lastBatchAccepted=action==='walk_batch'?state.walkBatch?.accepted??0:1;const rest=moving?this.moveQueue.slice(this.lastBatchAccepted):[];const valid=action==='walk_batch'?!state.walkBatch?.stopped:action!=='move'||movementAccepted(state,payload);if(!valid){this.moveQueue.splice(Math.max(1,this.lastBatchAccepted));this.destination=undefined;}this.packet=predictedWorld(state,valid?rest:[]);if(state.adventure?.railTrip)this.stopClickPath();this.syncPlayer();if(action==='cast_character_skill'&&payload.key!=='spirit'||action==='use_item'&&payload.kind==='mystery_bread')void Audio.playSe('heal');if(!previous?.adventure?.snapshot.turn&&action==='use_item'&&payload.kind==='potion'&&(state.active?.inventory.potion??0)<(previous?.active?.inventory.potion??0))void Audio.playSe('heal');if(action==='use_item'&&payload.kind==='warp'&&(state.active?.inventory.warp??0)<(previous?.active?.inventory.warp??0))void Audio.playSe('warp');const sound=lootSoundForAction(action,previous,state);if(sound)playTownSound(this as Phaser.Scene,sound);if(loading){this.transitioning=true;this.scene.restart({state,preview:this.preview,entryLoading:loading});}else this.drawPlayers();};try{if(recall){await playRecallEffect(this);if(gen!==this.generation)return;loading=mountTownLoading(this as Phaser.Scene,'階層の入口へ');}if(this.preview){if(action==='map_pin')this.packet.mapPins=[{characterId:this.packet.active!.id,name:this.packet.active!.name,scope:payload.scope as 'party'|'room',floor:this.packet.adventure?.floor??1,x:Number(payload.x),y:Number(payload.y)}];
+  async action(action:string,payload:Record<string,unknown>={}){if(this.pendingBossWarp)throw Error('ボス部屋へ移動しています。');if(this.inDungeon&&this.moveSending&&!this.preview){if(this.motionPause)throw Error('処理中です。');const generation=this.generation;this.motionPause=true;this.destination=undefined;while(this.moveSending&&generation===this.generation)await new Promise(r=>setTimeout(r,16));if(generation!==this.generation)return;this.motionPause=false;if(this.pendingBossWarp)throw Error('ボス部屋へ移動しています。');}if(bossCinematicLocked(this.packet.adventure,railNow(this))&&!['poll','list','chat','channel_chat'].includes(action)){this.stopClickPath();this.clearMoveInput();this.moveQueue.length=0;if(action==='use_item'||action==='cast_character_skill')throw Error('演出中は使えません。');return;}if(this.deathPlaying||this.packet.adventure?.railTrip&&!['poll','chat'].includes(action)){if(action==='use_item'||action==='cast_character_skill')throw Error('今は使えません。');return;}const selected=this.packet.adventure?.intent;if(this.bossPlanning&&selected?.action===action&&JSON.stringify(selected.payload)===JSON.stringify(payload))return;if(this.requestBusy)throw Error('処理中です。少し待ってからお試しください。');this.requestBusy=true;this.requestRevision++;const gen=this.generation;const travel=action==='room_board_leave'&&this.inDungeon||['room_board_create','room_board_join','room_board_resume','room_create','room_join','room_enter','room_teleport','room_return','room_finish','room_stairs','house_enter','house_exit','inn_enter','inn_exit','boss_test_warp'].includes(action)||action==='interact'&&['stairs','snow_stairs','magma_exit','storm_exit','dark_exit'].includes(String(payload.id))||action==='use_item'&&payload.kind==='warp';const rail=action==='interact'&&/^(?:(?:snow|magma|storm|dark)_)?rail_(entry|boss)$/.test(String(payload.id));const recall=action==='use_item'&&payload.kind==='warp';let loading=travel&&!recall?mountTownLoading(this as Phaser.Scene,['room_board_leave','room_return','room_finish','house_exit','inn_exit'].includes(action)?undefined:action==='inn_enter'?'酒場へ':action==='house_enter'?'住まいへ':payload.id==='magma_exit'?'第4層へ':payload.id==='storm_exit'?'第5層へ':payload.id==='dark_exit'?'はじまりの町へ':'ダンジョンへ'):undefined;const apply=(state:WorldState)=>{if(this.applyBossWarpPacket(state,loading))return;if(this.pendingBossWarp){loading?.destroy();return;}state=reconcileWorldMetadata(state,this.confirmedPacket);const previous=this.confirmedPacket;playPanelChanges(this as Phaser.Scene,previous,state);this.sharedTurnFeedback(previous,state);this.confirmedPacket=state;const moving=action==='move'||action==='walk_batch';this.lastBatchAccepted=action==='walk_batch'?state.walkBatch?.accepted??0:1;const rest=moving?this.moveQueue.slice(this.lastBatchAccepted):[];const valid=action==='walk_batch'?!state.walkBatch?.stopped:action!=='move'||movementAccepted(state,payload);if(!valid){this.moveQueue.splice(Math.max(1,this.lastBatchAccepted));this.destination=undefined;}this.packet=predictedWorld(state,valid?rest:[]);if(state.adventure?.railTrip)this.stopClickPath();this.syncPlayer();if(action==='cast_character_skill'&&payload.key!=='spirit'||action==='use_item'&&payload.kind==='mystery_bread')void Audio.playSe('heal');if(!previous?.adventure?.snapshot.turn&&action==='use_item'&&payload.kind==='potion'&&(state.active?.inventory.potion??0)<(previous?.active?.inventory.potion??0))void Audio.playSe('heal');if(action==='use_item'&&payload.kind==='warp'&&(state.active?.inventory.warp??0)<(previous?.active?.inventory.warp??0))void Audio.playSe('warp');const sound=lootSoundForAction(action,previous,state);if(sound)playTownSound(this as Phaser.Scene,sound);if(loading){this.transitioning=true;this.scene.restart({state,preview:this.preview,entryLoading:loading});}else this.drawPlayers();};try{if(recall){await playRecallEffect(this);if(gen!==this.generation)return;loading=mountTownLoading(this as Phaser.Scene,'階層の入口へ');}if(this.preview){if(action==='map_pin')this.packet.mapPins=[{characterId:this.packet.active!.id,name:this.packet.active!.name,scope:payload.scope as 'party'|'room',floor:this.packet.adventure?.floor??1,x:Number(payload.x),y:Number(payload.y)}];
     if((import.meta as any).env.DEV){const transport=this.registry.get('townTestTransport');if(transport){apply(await transport(action,payload));return this.packet;}}
     const c=this.packet.active!,me=this.packet.players.find(p=>p.character_id===c.id)!;
     if(action==='set_quick_slot'){c.quickSlots=quickSlots(c.quickSlots);c.quickSlots[Number(payload.index)]=payload.ref as any;}
     else if(action==='swap_quick_slots'){c.quickSlots=quickSlots(c.quickSlots);const a=Number(payload.from),b=Number(payload.to);[c.quickSlots[a],c.quickSlots[b]]=[c.quickSlots[b],c.quickSlots[a]];}
     else if(action==='equip'){const slot=String(payload.slot);(c.gear as any)[slot]=!!payload.equipped;(c.gear as any)[slot+'_key']=payload.key;if(slot==='weapon')me.weapon=payload.equipped?String(payload.key):null;}
     if(action==='wait'){c.skillStepsRemaining=Math.max(0,(c.skillStepsRemaining??0)-1);c.timeStopTurns=Math.max(0,(c.timeStopTurns??0)-1);this.packet.trainingHits??=[];this.packet.trainingHits.push({id:Math.max(0,...this.packet.trainingHits.map(h=>h.id))+1,character_id:c.id,damage:0,dir:me.dir,action_kind:'wait',hit_target:false});}
-    else if(action==='move'){c.spiritSkillStepsRemaining=Math.max(0,(c.spiritSkillStepsRemaining??0)-1);c.skillStepsRemaining=Math.max(0,(c.skillStepsRemaining??0)-1);c.timeStopTurns=Math.max(0,(c.timeStopTurns??0)-1);const nx=Number(payload.x),ny=Number(payload.y);me.dir=nx>me.x?'right':nx<me.x?'left':ny>me.y?'down':'up';me.x=nx;me.y=ny;const a=this.packet.adventure;if(a){a.x=nx;a.y=ny;const gate=(a.floor===2?snowRailPanels:a.floor===1?BOARDING_PANELS:[]).find(p=>p.x===nx&&p.y===ny)?.id;if(gate&&a.railGates?.[gate]&&(c.gold??0)>=500){c.gold=(c.gold??0)-500;a.railTrip={started:Date.now(),duration:20000,reverse:gate==='boss'};me.railTrip=a.railTrip;this.stopClickPath();}}}
-    else if(action==='interact'&&String(payload.id).startsWith('rail_')){const a=this.packet.adventure!;if(!a.railUnlocked)throw Error('ボス戦に参加すると解放されます。');const gate=String(payload.id).endsWith('entry')?'entry':'boss';a.railGates??={};if(rail){a.railGates[gate]=true;}else{if(!a.railGates[gate])throw Error('先に改札を開けてください。');if((c.gold??0)<500)throw Error('乗車には500G必要です。');c.gold=(c.gold??0)-500;a.railTrip={started:Date.now(),duration:20000,reverse:gate==='boss'};me.railTrip=a.railTrip;this.stopClickPath();}}
+    else if(action==='move'){c.spiritSkillStepsRemaining=Math.max(0,(c.spiritSkillStepsRemaining??0)-1);c.skillStepsRemaining=Math.max(0,(c.skillStepsRemaining??0)-1);c.timeStopTurns=Math.max(0,(c.timeStopTurns??0)-1);const nx=Number(payload.x),ny=Number(payload.y);me.dir=nx>me.x?'right':nx<me.x?'left':ny>me.y?'down':'up';me.x=nx;me.y=ny;const a=this.packet.adventure;if(a){a.x=nx;a.y=ny;const gate=railwayForFloor(a.floor).stations.find(p=>p.padX===nx&&p.padY===ny)?.id;if(gate&&a.railGates?.[gate]&&(c.gold??0)>=500){c.gold=(c.gold??0)-500;a.railTrip={started:Date.now(),duration:20000,reverse:gate==='boss'};me.railTrip=a.railTrip;this.stopClickPath();}}}
+    else if(action==='interact'&&(rail||/^(?:(?:snow|magma|storm|dark)_)?(?:rail_)?board_(entry|boss)$/.test(String(payload.id)))){const a=this.packet.adventure!;if(!a.railUnlocked)throw Error('ボス戦に参加すると解放されます。');const gate=railPropSide(String(payload.id));a.railGates??={};if(rail){a.railGates[gate]=true;}else{if(!a.railGates[gate])throw Error('先に改札を開けてください。');if((c.gold??0)<500)throw Error('乗車には500G必要です。');c.gold=(c.gold??0)-500;a.railTrip={started:Date.now(),duration:20000,reverse:gate==='boss'};me.railTrip=a.railTrip;this.stopClickPath();}}
     else if(action==='use_item'&&payload.kind==='invis'){if(!this.inDungeon||(c.inventory.invis??0)<1)throw Error('透明ポーションを持っていません。');c.inventory.invis--;c.invisibleUntil=Date.now()+10000;me.invisibleUntil=c.invisibleUntil;}
     else if(action==='use_item'&&payload.kind==='warp'){if(!this.packet.adventure?.inside)throw Error('ダンジョン内で使ってください。');if(!(c.inventory.warp>0))throw Error('リコールベルを持っていません。');const end=this.packet.adventure.floor===1?{x:49,y:77}:this.packet.adventure.floor===2?SNOW_FLOOR.spawn:this.packet.adventure.floor===3?MAGMA_FLOOR.spawn:this.packet.adventure.floor===4?STORM_FLOOR.spawn:DARK_FLOOR.spawn;if(me.x!==end.x||me.y!==end.y){c.inventory.warp--;me.x=this.packet.adventure.x=end.x;me.y=this.packet.adventure.y=end.y;}}
     else if(action==='appearance_hair'){c.hair_color=String(payload.hair_color);me.hair_color=c.hair_color;}
@@ -811,7 +827,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     this.combatImpactUntil=0;
     this.adventureView?.sync();
    }
-   if(this.preview&&this.packet.adventure?.railTrip){const a=this.packet.adventure,t=a.railTrip!,me=this.packet.players.find(p=>p.character_id===this.packet.active?.id)!;const pose=railPose(t,Date.now(),a.floor);me.x=a.x=Math.round(pose.x);me.y=a.y=Math.round(pose.y);if(pose.progress>=1){const end=(a.floor===2?snowRailPanels:BOARDING_PANELS).find(p=>p.id===(t.reverse?'entry':'boss'))!;me.x=a.x=end.x;me.y=a.y=end.y;me.railTrip=undefined;a.railTrip=null;this.drawPlayers();}}if(this.housingModal)return;if(this.deathPlaying&&!this.deathReveal){
+   if(this.preview&&this.packet.adventure?.railTrip){const a=this.packet.adventure,t=a.railTrip!,me=this.packet.players.find(p=>p.character_id===this.packet.active?.id)!;const pose=railPose(t,Date.now(),a.floor);me.x=a.x=Math.round(pose.x);me.y=a.y=Math.round(pose.y);if(pose.progress>=1){const end=railwayForFloor(a.floor).stations.find(p=>p.id===(t.reverse?'entry':'boss'))!;me.x=a.x=end.padX;me.y=a.y=end.padY;me.railTrip=undefined;a.railTrip=null;this.drawPlayers();}}if(this.housingModal)return;if(this.deathPlaying&&!this.deathReveal){
    const id=this.packet.active?.id??'',a=this.actors.get(id);
    if(a?.fall){a.aura?.hide();this.renderActorFall(a,time);}
    return;
@@ -900,16 +916,15 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(this.confirmedDungeonWalk?(self?.queue.length??0)>2:stillWalking)return;
    if(!this.inDungeon&&!this.moveSending&&!this.requestBusy&&this.warehousePending&&this.player.x===WAREHOUSE_DOOR.x&&this.player.y===WAREHOUSE_DOOR.y+1){this.warehousePending=false;this.approachWarehouse();return;}
    if(!this.inDungeon&&this.spaceKey?.isDown)this.queueTraining();if(!this.inDungeon&&this.attackTarget)this.tryTraining();if((this.requestBusy&&!this.moveSending)||this.attackTarget&&!this.destination||time<(this.actors.get(this.packet.active?.id??'')?.attackStarted??-1000)+80)return;
-   if(this.pickupTarget&&!this.packet.drops?.some(d=>d.id===this.pickupTarget)){this.pickupTarget=undefined;this.destination=undefined;}
-   const loot=walkoverDrop(this.packet.drops??[],this.player,this.autoPickupIgnored);if(loot){if(this.moveSending||stillWalking)return;this.pickupTarget=undefined;void this.action('pickup_item',{drop_id:loot.id}).then(()=>this.log(this.groundItemInfo(loot).name+'を拾いました。')).catch(e=>{this.autoPickupIgnored.add(loot.id);this.log(e.message);});return;}
+   const loot=walkoverDrop(this.packet.drops??[],this.player,this.autoPickupIgnored);if(loot){if(this.moveSending||stillWalking)return;this.pickupDrop(loot);return;}
 
    let dir=this.touchDir??this.movementKeys?.direction()??null;
-   if(dir){this.tapTarget=undefined;this.destination=undefined;this.pickupTarget=undefined;this.attackTarget=false;}
+   if(dir){this.tapTarget=undefined;this.destination=undefined;this.attackTarget=false;}
    else if(this.destination){const dx=this.destination.x-this.walkOrigin.x,dy=this.destination.y-this.walkOrigin.y;if(!dx&&!dy){if(!buffered)this.destination=undefined;}else dir=this.pathStep(this.destination.x,this.destination.y);}
    if(!dir)return;
    const origin=this.walkOrigin,x=origin.x+(dir==='left'?-1:dir==='right'?1:0),y=origin.y+(dir==='up'?-1:dir==='down'?1:0);
    const enemy=this.enemyAt(x,y);
-   const prop=this.inDungeon?this.adventureProps.find(p=>p.x===x&&p.y===y&&(!['decor','pad','start','gate'].includes(p.kind))&&(!['stairs','snow_stairs','magma_exit','magma_reward','storm_exit','storm_reward','dark_exit','dark_reward'].includes(p.id)||this.packet.adventure?.snapshot.stairs)&&!(p.kind==='rail'&&this.packet.adventure?.railGates?.[p.id.endsWith('entry')?'entry':'boss'])&&!(p.kind==='rail_board'&&this.packet.adventure?.floor===2)):undefined;
+   const prop=this.inDungeon?this.adventureProps.find(p=>p.x===x&&p.y===y&&(!['decor','pad','start','gate'].includes(p.kind))&&(!['stairs','snow_stairs','magma_exit','magma_reward','storm_exit','storm_reward','dark_exit','dark_reward'].includes(p.id)||this.packet.adventure?.snapshot.stairs)&&!(p.kind==='rail'&&this.packet.adventure?.railGates?.[p.id.endsWith('entry')?'entry':'boss'])&&!(p.kind==='rail_board'&&(this.packet.adventure?.floor??0)>=2)):undefined;
    if((buffered||stillWalking)&&(enemy||prop))return;
    this.lastMove=time;
    if(!this.inHouse&&!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y){this.queueTraining();this.tryTraining();return;}

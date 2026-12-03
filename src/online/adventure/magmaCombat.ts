@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type {AdventureEnemy,AdventureSnapshot} from './types';
+import {preloadCardinalMobs} from './mobCardinalArt';
 import {MAGMA_FLOOR,inMagmaArena} from './magmaLayout';
 import {actionSoundVolume} from '../actionAudio';
 import {Audio} from '../../audio/manager';
@@ -14,6 +15,7 @@ const dragonId = 'magma_dragon';
 const clamp = (v:number) => Math.max(0,Math.min(1,v));
 
 export function preloadMagmaCombat(scene: Phaser.Scene) {
+ preloadCardinalMobs(scene,3);
  for (const name of ASSETS) {
   const key = 'magma-' + name;
   if (!scene.textures.exists(key)) scene.load.image(key, ASSET_DIR + name + '.webp');
