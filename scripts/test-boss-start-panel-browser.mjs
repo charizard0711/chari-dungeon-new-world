@@ -6,6 +6,7 @@ import {chromium} from 'playwright';
 const [port='5694',screenshots]=process.argv.slice(2);
 const url=`http://localhost:${port}/snow-floor-check.html?mute=1&clean=1`;
 const themes=['maze','snow','magma','storm','dark'];
+const poses=['vesper-intro-pose','snow-intro-behemoth','magma-dragon-ceremony','storm-roc-ceremony','dark-lord-ceremony'];
 const plans=await Promise.all(themes.map(async (theme,index)=>
  JSON.parse(await readFile(new URL(`../src/online/adventure/floor${index+1}-${theme}.json`,import.meta.url),'utf8'))));
 const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -64,19 +65,110 @@ try{
    scene.adventureView.sync();
   });
   await page.waitForFunction(()=>!window.__game.scene.keys.OnlineTownScene.children.getByName('boss-start-panel')?.visible);
-  const camera=await page.evaluate(async()=>{
-   const states=[];
-   for(let sample=0;sample<5;sample++){
-    await new Promise(requestAnimationFrame);
-    const scene=window.__game.scene.keys.OnlineTownScene;
-    const view=scene.cameras.main,actor=scene.actors.get(scene.packet.active?.id);
-    states.push([view.zoom,view.followOffset.x,view.followOffset.y,view._follow===actor.anchor,
-     Math.abs(view.worldView.centerX-actor.anchor.x)<1,Math.abs(view.worldView.centerY-actor.anchor.y)<1]);
-   }
-   return states;
+  await page.waitForFunction(({name,poseName})=>{
+   const scene=window.__game.scene.keys.OnlineTownScene;
+   const camera=scene.cameras.main,focus=scene.children.getByName('boss-intro-focus');
+   const title=scene.children.getByName('boss-intro-name'),pose=scene.children.getByName(poseName);
+   if(!title?.visible||title.text!==name||!pose?.visible||pose.alpha<.7||camera._follow!==focus)return false;
+   const bounds=pose.getBounds(),view=camera.worldView;
+   return camera.zoom===1&&Math.abs(view.centerX-focus.x)<1&&Math.abs(view.centerY-focus.y)<1&&
+    bounds.left>=view.left&&bounds.right<=view.right&&bounds.top>=view.top&&bounds.bottom<=view.bottom;
+  },{name:floor===1?'結晶門の守護者 ヴェスパー':plan.boss.name,poseName:poses[i]});
+  assert.ok(await page.evaluate(()=>{
+   const scene=window.__game.scene.keys.OnlineTownScene,camera=scene.cameras.main;
+   const focus=camera._follow;
+   scene.drawPlayers();
+   return !!focus&&camera._follow===focus&&focus.name==='boss-intro-focus'&&scene.bossCinematicActive;
+  }),`floor ${floor} retains boss focus during party snapshot refresh`);
+  if(screenshots)await page.screenshot({path:join(screenshots,`floor-${floor}-intro.png`)});
+
+  await page.evaluate(()=>{
+   const scene=window.__game.scene.keys.OnlineTownScene;
+   scene.packet.adventure.snapshot.bossEncounter={phase:'battle',at:Date.now()};
+   scene.adventureView.sync();
   });
-  assert.deepEqual(camera,Array.from({length:5},()=>[1,0,0,true,true,true]),`floor ${floor} opening keeps the ordinary player camera`);
+  await page.waitForFunction(()=>{
+   const scene=window.__game.scene.keys.OnlineTownScene;
+   const actor=scene.actors.get(scene.packet.active?.id),camera=scene.cameras.main;
+   return camera.zoom===1&&camera._follow===actor?.anchor&&
+    Math.abs(camera.worldView.centerX-actor.anchor.x)<1&&Math.abs(camera.worldView.centerY-actor.anchor.y)<1&&
+    !scene.children.getByName('boss-intro-name')?.visible&&!scene.bossCinematicActive;
+  });
  }
+
+ // The same opening reaches players at different positions on separate clients.
+ const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ mobile.on('pageerror',error=>errors.push(error.message));
+ await mobile.goto(url);
+ await mobile.waitForFunction(()=>{
+  const scene=window.__game?.scene.keys.OnlineTownScene;
+  return scene?.preview&&scene.adventureView&&scene.game.config.audio.noAudio;
+ });
+ const party=await page.evaluate(()=>{
+  const state=structuredClone(window.__game.scene.keys.OnlineTownScene.packet);
+  const member={...state.active,id:'qa-boss-camera-ally',name:'同行者'};
+  Object.assign(state.players[0],{x:35,y:14});
+  state.characters.push(member);
+  state.players.push({...state.players[0],character_id:member.id,name:member.name,x:38,y:16});
+  return state;
+ });
+ const clients=[{page,member:party.characters.find(character=>character.id===party.active.id)},
+  {page:mobile,member:party.characters.at(-1)}];
+ await Promise.all(clients.map(async ({page:tab,member})=>{
+  await tab.evaluate(({state,member})=>{
+   const scene=window.__game.scene.keys.OnlineTownScene;
+   const {x,y}=state.players.find(player=>player.character_id===member.id);
+   state.active=member;
+   state.adventure.snapshot.bossEncounter={phase:'waiting',at:Date.now()};
+   Object.assign(state.adventure,{x,y});
+   state.serverTime=Date.now();
+   state.clockReceivedAt=performance.now();
+   scene.scene.restart({state,preview:true});
+  },{state:party,member});
+  await tab.waitForFunction(id=>{
+   const scene=window.__game.scene.keys.OnlineTownScene;
+   return scene.packet.active.id===id&&scene.packet.adventure.snapshot.bossEncounter.phase==='waiting'&&
+    scene.actors.has(id)&&scene.game.config.audio.noAudio;
+  },member.id);
+ }));
+ const openingAt=Date.now();
+ await Promise.all(clients.map(async ({page:tab})=>{
+  await tab.evaluate(at=>{
+   const scene=window.__game.scene.keys.OnlineTownScene;
+   scene.packet.adventure.snapshot.bossEncounter={phase:'opening',at};
+   scene.adventureView.sync();
+  },openingAt);
+  await tab.waitForFunction(()=>{
+   const scene=window.__game.scene.keys.OnlineTownScene;
+   return scene.cameras.main._follow?.name==='boss-intro-focus'&&scene.children.getByName('boss-intro-name')?.visible;
+  });
+ }));
+ await Promise.all(clients.map(async ({page:tab,member})=>{
+  await tab.evaluate(rejoin=>{
+   const scene=window.__game.scene.keys.OnlineTownScene;
+   const state=rejoin?structuredClone(scene.packet):scene.packet;
+   state.adventure.snapshot.bossEncounter={phase:'battle',at:Date.now()};
+   if(rejoin)scene.scene.restart({state,preview:true});
+   else scene.adventureView.sync();
+  },tab===mobile);
+  try{
+   await tab.waitForFunction(id=>{
+    const scene=window.__game.scene.keys.OnlineTownScene;
+    const self=scene.actors?.get(id)?.anchor,camera=scene.cameras?.main;
+    return self&&camera?._follow===self&&Math.abs(camera.worldView.centerX-self.x)<1&&
+     Math.abs(camera.worldView.centerY-self.y)<1&&!scene.children.getByName('boss-intro-name')?.visible;
+   },member.id);
+  }catch(error){
+   const state=await tab.evaluate(id=>{
+    const scene=window.__game.scene.keys.OnlineTownScene,camera=scene.cameras?.main;
+    const self=scene.actors?.get(id)?.anchor,follow=camera?._follow;
+    return {active:scene.packet.active?.id,phase:scene.packet.adventure?.snapshot.bossEncounter?.phase,
+     self:self&&[self.x,self.y],camera:camera&&[camera.worldView.centerX,camera.worldView.centerY],
+     follow:follow&&[follow.name,follow.x,follow.y],title:scene.children?.getByName('boss-intro-name')?.visible};
+   },member.id);
+   throw new Error(`${tab===mobile?'mobile':'desktop'} battle did not restore self-follow: ${JSON.stringify(state)}. ${errors.join(', ')}`,{cause:error});
+  }
+ }));
  assert.deepEqual(errors,[]);
- console.log('PASS identical visible 48px step-only boss start panel on floors 1–5; hides during opening');
+ console.log('PASS named zoom-1 opening on floors 1–5 and return to each player on desktop and mobile');
 }finally{await browser.close();}

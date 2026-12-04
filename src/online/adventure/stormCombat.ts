@@ -320,7 +320,7 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
   return strikes.find(strike=>strike.warn.source===ROC&&scene.time.now-strike.born<420)?.warn;
  }
 
- return {area,update,activeCast,destroy(){
+ return {introPose:ceremony,area,update,activeCast,destroy(){
   graphics.destroy();ceremony.destroy();strikes.length=0;
   for(const picture of pictures)picture.destroy();
   if(scene.textures.exists(ROC_ATTACK))scene.textures.remove(ROC_ATTACK);

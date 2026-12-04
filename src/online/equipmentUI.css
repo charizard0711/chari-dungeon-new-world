@@ -219,3 +219,49 @@
 .town-spirit-skill-option{display:flex;align-items:flex-start;gap:14px}
 .town-spirit-skill-option .spirit-egg-picture{width:56px;flex:none;margin:0}
 .town-spirit-skill-option p:last-child{margin-bottom:0}
+
+.town-inventory-controls {
+ display: grid;
+ grid-template-columns: minmax(180px, 1fr) minmax(130px, .42fr) auto auto;
+ align-items: center;
+ flex-shrink: 0;
+ gap: 8px;
+ padding: 10px 20px 0;
+}
+.town-window:not([data-mode="inventory"]) > .town-inventory-controls { display: none; }
+.town-inventory-controls :is(input, select, button) {
+ box-sizing: border-box;
+ width: 100%;
+ min-width: 0;
+ min-height: 38px;
+ padding: 6px 10px;
+ border: 1px solid #718998;
+ border-radius: 5px;
+ background: #0a151e;
+ color: #e8eff4;
+ font-size: 14px;
+}
+.town-inventory-controls input::placeholder { color: #9baeb9; }
+.town-inventory-controls button { min-width: 72px; }
+.town-equipment-capacity {
+ padding: 6px 10px;
+ border: 1px solid #667687;
+ border-radius: 5px;
+ background: #121f2a;
+ color: #dfd6bd;
+ font: 600 12px/1.4 Meiryo, sans-serif;
+ font-variant-numeric: tabular-nums;
+ white-space: nowrap;
+}
+.town-equipment-capacity.at-limit { color: #ffccb0; border-color: #bb765b; }
+.town-equipment-ui.mobile .town-inventory-controls {
+ grid-template-columns: repeat(2, minmax(0,1fr));
+ gap: 5px;
+ padding: 8px 8px 0;
+}
+.town-equipment-ui.mobile .town-inventory-controls :is(input, select, button) { min-height: 44px; font-size: 16px; }
+.town-equipment-ui.mobile .town-equipment-capacity { align-self: stretch; display: grid; place-items: center; }
+.town-window[data-mode="inventory"] .town-icon-grid > p { grid-column: 1 / -1; }
+@media (max-width: 350px), (max-height: 700px) {
+ .town-equipment-ui.mobile .town-inventory-controls :is(input, select, button) { min-height: 66px; }
+}

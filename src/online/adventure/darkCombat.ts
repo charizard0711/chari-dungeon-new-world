@@ -392,7 +392,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
       if (veil) blinkBurst({x:veil.fromX,y:veil.fromY}, now - veil.at, canSee, false);
       if (blink) {
         const age = now - blink.at;
-        if (!veil || blink.at - veil.at > 3400)
+        if (blink.at !== veil?.revealedAt)
           blinkBurst({x:blink.fromX,y:blink.fromY}, age, canSee, false);
         blinkBurst({x:blink.toX,y:blink.toY}, age, canSee, true);
         if (age >= 0 && age < 450 && blinkSoundAt !== blink.at) {
@@ -441,7 +441,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
   }
 
   return {
-    area, update, roseAura,
+    introPose: figure, area, update, roseAura,
     activeCast() {
       return strikes.find(strike => strike.warning.source === BOSS && scene.time.now - strike.at < 420)?.warning;
     },

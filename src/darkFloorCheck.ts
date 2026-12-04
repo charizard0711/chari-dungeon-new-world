@@ -137,15 +137,19 @@ if ((import.meta as ImportMeta & {env: {DEV: boolean}}).env.DEV && new URLSearch
       const snapshot = town.packet.adventure.snapshot as AdventureSnapshot;
       const boss = snapshot.enemies.find(enemy => enemy.id === floor.boss.id)!;
       const at = Date.now();
+      const veilMs = 1000;
       const next = { x: boss.x + 3, y: boss.y + 2 };
+      const view = town.adventureView;
       boss.hp = boss.max / 2;
       snapshot.darkKingSplit = { at: at - 4000, fighting: [character.id] };
-      town.adventureView.sync();
+      view.sync();
       pending = setTimeout(() => {
+        if (town.adventureView !== view) return;
         const vanishedAt = Date.now();
-        snapshot.darkKingVeil = { at: vanishedAt, until: vanishedAt + 3000, fromX: boss.x, fromY: boss.y };
-        town.adventureView.sync();
+        snapshot.darkKingVeil = { at: vanishedAt, until: vanishedAt + veilMs, fromX: boss.x, fromY: boss.y };
+        view.sync();
         pending = setTimeout(() => {
+          if (town.adventureView !== view) return;
           const castAt = Date.now();
           snapshot.darkKingVeil!.revealedAt = castAt;
           snapshot.darkKingBlink = { at: castAt, fromX: boss.x, fromY: boss.y, toX: next.x, toY: next.y };
@@ -153,12 +157,13 @@ if ((import.meta as ImportMeta & {env: {DEV: boolean}}).env.DEV && new URLSearch
           snapshot.telegraphs = [{source: boss.id, kind: 'dark-rose-ambush', id: 'rose-ambush-preview',
             pattern: 2, dir: 'left', originX: boss.x, originY: boss.y, damage: 0, remaining: 2,
             name: '紅蝕の奇襲', castAt, resolvesAt: castAt + 1300, tiles:[{x:boss.x - 1,y:boss.y}]}];
-          town.adventureView.sync();
+          view.sync();
           pending = setTimeout(() => {
+            if (town.adventureView !== view) return;
             snapshot.telegraphs = [];
-            town.adventureView.sync();
+            view.sync();
           }, 1350);
-        }, 3000);
+        }, veilMs);
       }, 650);
     });
   });

@@ -150,6 +150,7 @@ export function mountSnowScenery(scene:any){
   effect.sprite.setPosition((tile.x+.5)*T,(tile.y+.55)*T+offset).setAlpha(0).setVisible(true);
  }
  return {
+  introPose:bossBody,
   bossCastRow(){return bossCastRow;},
   slide(route:readonly {x:number;y:number}[]){
    const index=route.findIndex(p=>snowTile(p.x,p.y)==='I');
@@ -179,7 +180,6 @@ export function mountSnowScenery(scene:any){
   update(canSee:(x:number,y:number)=>boolean,stairsOpen:boolean,canSeeBody=canSee){
    const s=scene.packet.adventure.snapshot,{phase,at}=s.bossEncounter??{phase:'waiting',at:0},t:number=scene.time.now,now=railNow(scene);
    const inArena=inSnowArena(scene.player.x,scene.player.y),intro=phase==='opening'&&inArena;
-   scene.bossCinematicActive=intro;
    panels.update(canSee);
    structures.update(canSee,!!s.snowHearthUsed?.includes(scene.packet.active?.id),!!(s.snowCore||s.snowGateOpen));
    const progress=intro?Math.max(0,Math.min(1,(now-at)/2400)):0;
@@ -199,12 +199,12 @@ export function mountSnowScenery(scene:any){
    wasIntro=intro;
    const sealed=phase==='opening'||phase==='battle';
    const nearSealedEntry=!inArena&&sealed&&seals.some(({p})=>near(p)<=5);
-   const showCue=scene.hud?.overlayMode==='none'&&(nearSealedEntry||inArena&&(phase==='cleared'?stairsOpen:phase!=='battle'));
+   const showCue=scene.hud?.overlayMode==='none'&&(nearSealedEntry||inArena&&!intro&&(phase==='cleared'?stairsOpen:phase!=='battle'));
    if(showCue&&!introText)introText=scene.hud.add.text(MAP_X+MAP_W/2,MAP_Y+12,'',{
     fontFamily:'Meiryo',fontSize:'16px',color:'#e4faff',backgroundColor:'#081523e5',padding:{x:13,y:7},
    }).setOrigin(.5,0).setDepth(890).setName('snow-cinematic-cue');
    introText?.setVisible(showCue);
-   if(showCue)introText?.setText(nearSealedEntry?BOSS_ENTRY_SEALED:phase==='opening'?'氷晶王ベヒーモスが現れた！':phase==='cleared'?'討伐成功　地下への階段が開きました':'「ボス開始」を踏むと戦闘開始');
+   if(showCue)introText?.setText(nearSealedEntry?BOSS_ENTRY_SEALED:phase==='cleared'?'討伐成功　地下への階段が開きました':'「ボス開始」を踏むと戦闘開始');
    for(const {p,img} of props)img.setVisible((p.id!=='snow_bell'||!s.stairs)&&canSee(p.x,p.y));
    titles.forEach((label,i)=>{
     const a=F.areas[i],fighting=a.id==='boss'&&(phase==='opening'||phase==='battle');

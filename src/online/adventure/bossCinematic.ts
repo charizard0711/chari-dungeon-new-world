@@ -45,13 +45,13 @@ export function applyVesperGroundStab(body:any,passed:number){
 }
 export function mountBossCinematic(scene:any){
  const T=48,costume=scene.textures.exists(INTRO)?INTRO:'vesper_greatsword';
- const body=scene.add.image(0,0,costume,0).setDepth(BOSS_PRESENTATION_DEPTH).setVisible(false).setName('vesper-intro-pose'),shadow=scene.add.ellipse(0,0,92,24,0x000000,.5).setDepth(1).setVisible(false),fx=scene.add.graphics().setDepth(45),label=scene.add.text(0,0,'',{fontFamily:'Meiryo',fontSize:'20px',color:'#f2e2ff',stroke:'#110a20',strokeThickness:4}).setScrollFactor(0).setDepth(2201).setOrigin(.5);
+ const body=scene.add.image(0,0,costume,0).setDepth(BOSS_PRESENTATION_DEPTH).setVisible(false).setName('vesper-intro-pose'),shadow=scene.add.ellipse(0,0,92,24,0x000000,.5).setDepth(1).setVisible(false),fx=scene.add.graphics().setDepth(45);
  const rubble=new Map<string,any>();let lastStamp='';
  const doorwayShape=scene.make.graphics({add:false});
  doorwayShape.fillStyle(0xffffff).fillRect(49.5*T,3.45*T,2.0*T,2.56*T).fillRect(40*T,6*T,20*T,18*T);
  const doorwayMask=doorwayShape.createGeometryMask();
  const now=()=>(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now());
- return {update(canSeeBody:(x:number,y:number)=>boolean){const a=scene.packet.adventure,b=a?.snapshot.bossEncounter,stamp=now(),active=bossCinematicLocked(a,stamp);scene.bossCinematicActive=active;body.setVisible(active);shadow.setVisible(active);fx.clear();label.setVisible(active);
+ return {introPose:body,update(canSeeBody:(x:number,y:number)=>boolean){const a=scene.packet.adventure,b=a?.snapshot.bossEncounter,stamp=now(),active=bossCinematicLocked(a,stamp);body.setVisible(active);shadow.setVisible(active);fx.clear();
   const tiles=a?.snapshot.brokenFloors??[];const needed=new Set<string>();
   for(const p of tiles){const id=p.x+','+p.y;needed.add(id);if(!rubble.has(id))rubble.set(id,scene.add.image((p.x+.5)*T,(p.y+.5)*T,fracturedFloorTexture(scene,terrainFrame(undefined,p.x,p.y))).setDisplaySize(T,T).setDepth(-3.8));}
   if(bossStage(a)&&b?.phase==='opening'&&stamp-b.at>=9670){
@@ -60,9 +60,6 @@ export function mountBossCinematic(scene:any){
   }
   for(const [id,o]of rubble)if(!needed.has(id)){o.destroy();rubble.delete(id);}
   if(!active){body.clearMask(false);return;}
-  if(scene.hud?.overlayMode==='inbox')scene.hud.inboxUI?.close();
-  if(scene.hud?.overlayMode&&scene.hud.overlayMode!=='none')scene.hud.setOverlay('none');
-  scene.stopClickPath();scene.clearMoveInput();scene.moveQueue.length=0;
   const intro=b.phase==='opening',smash=b.smash,passed=now()-(intro?b.at:smash.at),t=intro?passed:passed<1800?8370+passed*1300/1800:9670+(passed-1800),bx=intro?50:smash.x,by=intro?10:smash.y,end=(by+1.08)*T;
   let f=8,x=(bx+.5)*T,y=end,scale=1,opacity=1;
   if(intro&&t<6300){
@@ -81,9 +78,8 @@ export function mountBossCinematic(scene:any){
   if(intro&&y<7.3*T)body.setMask(doorwayMask);else body.clearMask(false);
   const seen=canSeeBody(Math.floor(x/T),Math.floor(y/T));
   applyIntroPose(body,f,178.5*scale/300);body.setPosition(x,y).setAlpha(opacity).setVisible(seen);shadow.setPosition(x,y-4).setScale(scale).setAlpha(y>5.85*T?.45*opacity:0).setVisible(seen);
-  const vp=scene.cameras.main;label.setPosition(vp.width/2,vp.height-28).setText(intro?(t>10900?'結晶門の守護者 ヴェスパー':''):passed<1800?'大地が震える…':'結晶の衝撃');
   if(t>=7500&&t<7970){const q=clamp((t-7500)/220),fade=1-clamp((t-7720)/250);for(let i=0;i<5;i++){const endAngle=.05+q*Math.PI,start=Math.max(.05,endAngle-(.35+q*1.7));fx.lineStyle(8-i*1.3,i?0xa65dff:0xf4deff,fade*(.6-i*.1));fx.beginPath();for(let n=0;n<=32;n++){const an=start+(endAngle-start)*n/32,px=(bx+.5)*T+Math.cos(an)*(115+i),py=end-84+Math.sin(an)*(30+i);if(n===0)fx.moveTo(px,py);else fx.lineTo(px,py);}fx.strokePath();}}
   const hit=t-9670;if(hit>=0&&hit<1100){const q=hit/1100;fx.lineStyle(3,0xd0a0ff,(1-q)*.8).strokeEllipse((bx+.5)*T,(by+1.5)*T,35+q*350,12+q*90);for(let i=0;i<22;i++){const an=i*2.39996,d=(30+i%5*9)*Math.min(1,hit/400),lift=Math.sin(Math.min(1,hit/800)*Math.PI)*(18+i%4*6);fx.fillStyle(0xc4a4b6,(1-q)*.7).fillTriangle((bx+.5)*T+Math.cos(an)*d,(by+1.5)*T+Math.sin(an)*d*.3-lift,(bx+.5)*T+Math.cos(an)*d+4,(by+1.5)*T+Math.sin(an)*d*.3-lift+3,(bx+.5)*T+Math.cos(an)*d+1,(by+1.5)*T+Math.sin(an)*d*.3-lift-4);}
    const stamp=(intro?b.at:smash.at)+':impact';if(lastStamp!==stamp){lastStamp=stamp;scene.cameras.main.shake(260,.004);if(hit<250)playBossStab(scene);}}
- },destroy(){body.clearMask(false);doorwayMask.destroy();doorwayShape.destroy();body.destroy();shadow.destroy();fx.destroy();label.destroy();for(const o of rubble.values())o.destroy();scene.bossCinematicActive=false;}};
+ },destroy(){body.clearMask(false);doorwayMask.destroy();doorwayShape.destroy();body.destroy();shadow.destroy();fx.destroy();for(const o of rubble.values())o.destroy();}};
 }

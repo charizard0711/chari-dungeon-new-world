@@ -54,8 +54,10 @@ async function seated(page) {
     const scene = window.__game.scene.keys.OnlineTownScene;
     const boss = scene.children.getByName('dark-lord-ceremony');
     if (!boss?.visible || boss.texture.key !== 'dark-lord-throne-poses' || Number(boss.frame.name) !== 0) return false;
+    const throne = scene.children.getByName('dark-throne-decor');
     const bounds = boss.getBounds(), area = scene.cameras.main.worldView;
-    return !boss.input && !scene.enemyAt(35, 3) && !scene.enemyAt(35, 8) &&
+    return throne?.visible && boss.depth > throne.depth && bounds.bottom > throne.getBounds().top &&
+      !boss.input && !scene.enemyAt(35, 3) && !scene.enemyAt(35, 8) &&
       scene.cameras.main.zoom === 1 && bounds.bottom > area.top && bounds.top < area.bottom;
   });
 }
@@ -73,7 +75,7 @@ async function roseForm(page) {
     const scene = window.__game.scene.keys.OnlineTownScene;
     const root = scene.children.getByName('adventure-enemy-dark_lord');
     const veil = scene.packet.adventure.snapshot.darkKingVeil;
-    return veil?.until - veil?.at === 3000 && root?.visible === false && !root.list[1].input.enabled &&
+    return veil?.until - veil?.at === 1000 && root?.visible === false && !root.list[1].input.enabled &&
       !scene.enemyAt(veil.fromX, veil.fromY) && !scene.children.getByName('dark-lord-rose-aura-front')?.visible;
   });
   await page.waitForFunction(() => {
@@ -96,7 +98,8 @@ async function edgeVisibility(page) {
     const scene = window.__game.scene.keys.OnlineTownScene;
     const packet = structuredClone(scene.packet);
     const snapshot = packet.adventure.snapshot;
-    Object.assign(snapshot.enemies.find(enemy => enemy.id === 'dark_lord'), { x: 35, y: 4 });
+    const boss = snapshot.enemies.find(enemy => enemy.id === 'dark_lord');
+    Object.assign(boss, { x: 35, y: 4, hp: boss.max / 2 });
     Object.assign(packet.adventure, { x: 35, y: 6 });
     Object.assign(packet.players[0], { x: 35, y: 6 });
     scene.scene.restart({ state: packet, preview: true });
@@ -105,12 +108,19 @@ async function edgeVisibility(page) {
     const scene = window.__game.scene.keys.OnlineTownScene;
     const boss = scene.children.getByName('adventure-enemy-dark_lord');
     const body = boss?.list[1];
+    const throne = scene.children.getByName('dark-throne-decor');
     const fog = scene.children.getByName('party-sight-fog');
     const haze = scene.children.getByName('dark-abyss-fog');
     const camera = scene.cameras.main;
-    return boss?.visible && body.getBounds().top < 3 * 48 && camera.zoom === 1 &&
-      scene.children.getAll('name', 'boss-fog-overhang').some(image => image.visible &&
-        image.texture === body.texture && image.depth > haze.depth && image.mask?.geometryMask === fog);
+    if (!boss?.visible || !throne?.visible || body.texture.key !== 'dark-lord-rose-armor') return false;
+    const bodyBounds = body.getBounds(), chairBounds = throne.getBounds();
+    const copies = scene.children.getAll('name', 'boss-fog-overhang').filter(image => image.visible);
+    const bossCopy = copies.find(image => image.texture === body.texture);
+    const throneCopy = copies.find(image => image.texture === throne.texture);
+    return boss.depth > throne.depth && bodyBounds.top < chairBounds.bottom && bodyBounds.bottom > chairBounds.top &&
+      bodyBounds.left < chairBounds.right && bodyBounds.right > chairBounds.left && camera.zoom === 1 &&
+      bossCopy?.depth > throneCopy?.depth && throneCopy?.depth > haze.depth &&
+      bossCopy.mask?.geometryMask === fog && throneCopy.mask?.geometryMask === fog;
   });
   await capture(page, 'unshaded-overhang');
   await page.evaluate(() => {
@@ -122,7 +132,8 @@ async function edgeVisibility(page) {
   await page.waitForFunction(() => {
     const scene = window.__game.scene.keys.OnlineTownScene;
     const boss = scene.children.getByName('adventure-enemy-dark_lord');
-    return boss?.visible === false && !scene.children.getAll('name', 'boss-fog-overhang').some(image => image.visible);
+    return boss?.visible === false && !scene.children.getAll('name', 'boss-fog-overhang')
+      .some(image => image.visible && image.texture.key !== 'dark-throne');
   });
 }
 

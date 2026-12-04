@@ -192,7 +192,7 @@ export function mountMagmaCombat(scene:any) {
   return strikes.find(strike=>strike.pose&&scene.time.now-strike.start<(strike.warn.pattern===0?585:420))?.pose;
  }
 
- return {area,update,activeCast,destroy(){
+ return {introPose:ceremony,area,update,activeCast,destroy(){
   gfx.destroy();ceremony.destroy();strikes.length=0;
   effects.destroy();
   releaseDeepBossMotion(scene,'magma-dragon');

@@ -1,6 +1,7 @@
 import {WALL_MATERIAL_KEY,WALL_MATERIAL_PATH} from './adventure/wallMasonry';
 import {innBlocked,innInteractionAt,mountInnInterior,preloadInn} from './inn';
 import {preloadVesper} from './adventure/vesperArt';
+import {preloadVesperArenaArt} from './adventure/vesperArenaArt';
 import {preloadBossDefeat} from './adventure/bossDefeat';
 import {preloadNpcVoices,installNpcVoice,playNpcVoice} from './npcVoices';
 import {mountFloorRoster} from './floorHud';
@@ -286,6 +287,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   rigReady:Promise<unknown>=Promise.resolve();
   preload(){
    if(this.inDungeon)preloadBossStartPanel(this);
+   if(bossStage(this.packet.adventure))preloadVesperArenaArt(this);
    if(this.inDungeon&&this.packet.adventure?.floor===5){preloadDarkArt(this);preloadDarkCombat(this);preloadBossStairsArt(this);}
    else if(this.inDungeon&&this.packet.adventure?.floor===4){preloadStormArt(this);preloadStormCombat(this);preloadBossStairsArt(this);}
    else if(this.inDungeon&&this.packet.adventure?.floor===3){preloadMagmaArt(this);preloadMagmaCombat(this);preloadBossStairsArt(this);}
@@ -307,7 +309,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.load.image('online_chest_diamond_open','assets/treasury/diamond-chest-open.png');
    for(const type of IMPACT_TYPES)if(!this.cache.audio.exists(`online_impact_${type}`))this.load.audio(`online_impact_${type}`,impactPath(type));
    for(const [kind,path]of Object.entries(WEAPON_AUDIO))if(!this.cache.audio.exists(`online_weapon_${kind}`))this.load.audio(`online_weapon_${kind}`,path);
-   for(const [name,path]of Object.entries(RAIL_AUDIO))this.load.audio('rail_'+name,path);preloadEffectPanels(this);preloadPanelAudio(this);if(this.packet.adventure?.inside&&this.packet.adventure.floor===1)preloadBossCinematic(this);if(bossStage(this.packet.adventure)||this.packet.adventure?.floor===2)preloadBossDefeat(this);if(this.packet.adventure?.inside&&this.packet.adventure.floor===1)preloadVesper(this,bossStage(this.packet.adventure));preloadEnemyEffects(this);preloadPlayerEffects(this);preloadElementImpacts(this);preloadBoots(this);preloadNpcVoices(this);preloadGloves(this);this.load.image('station_modules_v4','assets/online/railway-v4/modules.png');this.load.image('rail_gate_v5','assets/online/gate-v5/gates.png');this.load.image('maze_station_v3','assets/online/railway-v3/station.png');this.load.image('maze_rail_directions','assets/online/railway-v2/tram-directions.png');this.load.image('maze_tracks','assets/online/railway-v2/tracks.png');this.load.image(WALL_MATERIAL_KEY,WALL_MATERIAL_PATH);this.load.image('maze_rail_atlas','assets/online/railway-v1/station-tram.png');this.load.image('adventure_web','assets/online/web-v1/web.png');this.load.image('online_bullet','assets/online/projectile-v1/bullet.png');this.load.spritesheet('maze_floor','assets/online/maze-v1/floors.webp',{frameWidth:128,frameHeight:128});this.load.image('maze_boss_wall','assets/treasury/gilded-wall.png');for(const kind of ['healing','silver','gold'])this.load.image('maze_fountain_'+kind,`assets/terrain/objects/${kind}-fountain-pixel.png`);for(const state of ['closed','open'])this.load.image('maze_cage_'+state,`assets/online/maze-v2/cage-${state}.png`);this.load.audio('maze_motor','assets/online/maze-v1/motor.wav');
+   for(const [name,path]of Object.entries(RAIL_AUDIO))this.load.audio('rail_'+name,path);preloadEffectPanels(this);preloadPanelAudio(this);if(this.packet.adventure?.inside&&this.packet.adventure.floor===1)preloadBossCinematic(this);if(bossStage(this.packet.adventure)||this.packet.adventure?.floor===2)preloadBossDefeat(this);if(this.packet.adventure?.inside&&this.packet.adventure.floor===1)preloadVesper(this,bossStage(this.packet.adventure));preloadEnemyEffects(this);preloadPlayerEffects(this);preloadElementImpacts(this);preloadBoots(this);preloadNpcVoices(this);preloadGloves(this);this.load.image('station_modules_v4','assets/online/railway-v4/modules.png');this.load.image('rail_gate_v5','assets/online/gate-v5/gates.png');this.load.image('maze_station_v3','assets/online/railway-v3/station.png');this.load.image('maze_rail_directions','assets/online/railway-v2/tram-directions.png');this.load.image('maze_tracks','assets/online/railway-v2/tracks.png');this.load.image(WALL_MATERIAL_KEY,WALL_MATERIAL_PATH);this.load.image('maze_rail_atlas','assets/online/railway-v1/station-tram.png');this.load.image('adventure_web','assets/online/web-v1/web.png');this.load.image('online_bullet','assets/online/projectile-v1/bullet.png');this.load.spritesheet('maze_floor','assets/online/maze-v1/floors.webp',{frameWidth:128,frameHeight:128});this.load.image('maze_boss_wall','assets/treasury/gilded-wall.png');for(const kind of ['healing','silver','gold'])this.load.image('maze_fountain_'+kind,`assets/terrain/objects/${kind}-fountain-pixel.png`);this.load.audio('maze_motor','assets/online/maze-v1/motor.wav');
    this.load.spritesheet('adventure_props','assets/online/adventure-v1/props.webp',{frameWidth:256,frameHeight:256});this.load.image('boss_vesper','assets/online/adventure-v1/boss.webp');this.load.image('adventure_wall','assets/terrain/ruins-low-v1/1/wall-a.png');
    this.load.on('progress',(progress:number)=>this.entryLoading?.update(.12+progress*.84));
    for(const kind of ['hit','step','equip','jingle','pickup','drop','deny'] as const)if(!this.cache.audio.exists(`online_charia_${kind}`))this.load.audio(`online_charia_${kind}`,`assets/online/${kind==='pickup'||kind==='drop'?'loot':kind==='equip'||kind==='jingle'?'equipment':'charia'}-${kind}-v1.wav`);
@@ -876,10 +878,13 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const p=bossChest??this.adventureProps.find(prop=>prop.id===id);
    if(!p)return;
    if(bossChest&&!bossChest.eligible){this.log('この宝箱はボス戦に参加した人が開けられます。');return;}
-   if(bossChest?.opened||state?.personalChests?.[this.packet.active?.id??'']?.includes(id))return;
+   if(bossChest?bossChest.opened:state?.personalChests?.[this.packet.active?.id??'']?.includes(id))return;
    const chest=!!bossChest||'kind' in p&&p.kind==='chest';
    startTapAction(this,{x:p.x,y:p.y,reach:chest?CHEST_REACH:1,
-    valid:bossChest?()=>this.packet.adventure?.snapshot.bossChest?.id===id:undefined,
+    valid:bossChest?()=>{
+     const current=this.packet.adventure?.snapshot.bossChest;
+     return current?.id===id&&current.x===bossChest.x&&current.y===bossChest.y&&current.eligible&&!current.opened;
+    }:undefined,
     run:()=>this.interactAdventure(id)});
   }
   tapNpc(n:TownInteraction){startTapAction(this,{x:n.x,y:n.y,reach:2,run:()=>void this.tryInteract(n)});}
@@ -1013,10 +1018,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   }
   interactAdventure(id:string){
    const previous=this.packet.adventure?.snapshot;
-   const bossChest=previous?.bossChest;
-   if(previous?.personalChests?.[this.packet.active?.id??'']?.includes(id)||bossChest?.id===id&&bossChest.opened)return;
+   const bossReward=BOSS_CHEST_IDS.has(id);
+   const bossChest=bossReward?previous?.bossChest:undefined;
+   if(bossReward?bossChest?.id!==id||!bossChest.eligible||bossChest.opened:previous?.personalChests?.[this.packet.active?.id??'']?.includes(id))return;
    if(this.requestBusy||this.hud?.overlayMode!=='none')return;
-   if(BOSS_CHEST_IDS.has(id)&&(!bossChest||bossChest.id!==id||!bossChest.eligible))return;
    const prop=this.adventureProps.find(p=>p.id===id);
    this.stopClickPath();
    void this.action('interact',id==='storm_exit'?{id,nextFloor:5}:{id}).then(()=>{
@@ -1027,8 +1032,11 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     }else if(id==='dark_hearth'&&current?.darkHearthUsed?.includes(this.packet.active?.id??'')){
      this.log('篝火のそばで体力が回復しました。');void Audio.playSe('heal');
     }else if(id==='snow_furnace')this.log('炉心が灯り、氷鐘堂への門が開きました。');
-    else if(BOSS_CHEST_IDS.has(id)){
-     if(current?.bossChest?.id===id&&current.bossChest.opened){this.log('ダイヤの宝箱を開け、武器を手に入れました。');void Audio.playSe('chest');}
+    else if(bossReward){
+     if(current?.bossChest?.id===id&&current.bossChest.opened){
+      this.log(bossChest?.rewardPending===false?'再戦のダイヤの宝箱を開けました。':'ダイヤの宝箱を開け、武器を手に入れました。');
+      void Audio.playSe('chest');
+     }
     }else if(prop?.kind==='chest'){
      if(current?.personalChests?.[this.packet.active?.id??'']?.includes(id)){this.log('宝箱を開けました。');void Audio.playSe('chest');}
     }

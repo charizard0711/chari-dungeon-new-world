@@ -2,12 +2,13 @@ import {VESPER_ART,RETAINER_ART,VESPER_STRIKE_MS,VESPER_SWING_MS,prepareVesperMo
 import {mountArenaCombatEffects} from './arenaCombatEffects';
 import {applyVesperGroundStab,bossCinematicLocked} from './bossCinematic';
 import {mountBossDefeat} from './bossDefeat';
+import {mountBossIntroPresentation} from './bossIntroPresentation';
 import {mountBossOverhang,PARTY_FOG_DEPTH} from './bossPresentation';
 import {enemyAttackElement} from './elementEffects';
 import {actionSoundVolume}from '../actionAudio';
 import {mountEnemyEffects}from './enemyEffects';
 import {bossTurnLabel} from './bossTurns';
-import {bossStage,bossStairsVisible,inStage,stationDecorVisible} from './stage';
+import {bossStage,bossStairsVisible,inBossRoom,inStage,stationDecorVisible} from './stage';
 import {railPose,railStationAt,railTrackAt} from './railRoute';
 import {railNow} from './railway';
 import {prepareRailArt,mountRailStations} from './railway';
@@ -24,10 +25,10 @@ import {SNOW_FLOOR,inSnowArena,snowBarrier,snowTile} from './snowLayout';
 import {drawSnowGround,mountSnowScenery,snowEnemyFrame} from './snowArt';
 import {snowPropArt} from './snowStructures';
 import {applySnowBossMotion,SNOW_BOSS_STRIKE_MS,SNOW_BOSS_SWING_MS} from './snowBossMotion';
-import {MAGMA_FLOOR,magmaGround,magmaBarrier} from './magmaLayout';
+import {MAGMA_FLOOR,inMagmaArena,magmaGround,magmaBarrier} from './magmaLayout';
 import {drawMagmaGround,mountMagmaScenery,magmaPropArt} from './magmaArt';
 import {magmaEnemyTexture,updateMagmaEnemy,mountMagmaCombat} from './magmaCombat';
-import {STORM_FLOOR,stormGround,stormBarrier,stormWallCorners} from './stormLayout';
+import {STORM_FLOOR,inStormArena,stormGround,stormBarrier,stormWallCorners} from './stormLayout';
 import {drawStormGround,mountStormFog,mountStormScenery,stormPropArt} from './stormArt';
 import {stormEnemyTexture,updateStormEnemy,mountStormCombat} from './stormCombat';
 import {DARK_FLOOR,darkGround,darkBarrier,darkTile,darkWallCorners,inDarkArena} from './darkLayout';
@@ -91,10 +92,14 @@ export function mountAdventureView(scene:any){
  const stormScenery=floor===4?mountStormScenery(scene):undefined;
  const stormFog=floor===4?mountStormFog(scene,fog):undefined;
  const stormCombat=floor===4?mountStormCombat(scene):undefined;
- const darkScenery=floor===5?mountDarkScenery(scene):undefined;
+ const darkScenery=floor===5?mountDarkScenery(scene,(image,depthOffset)=>overhang.show(image,tileCovered,undefined,depthOffset)):undefined;
  const darkFog=floor===5?mountDarkFog(scene,fog):undefined;
  const darkCombat=floor===5?mountDarkCombat(scene):undefined;
  const floorCombat=magmaCombat??stormCombat??darkCombat;
+ const inOpeningRoom=floor===1?inBossRoom:floor===2?inSnowArena:floor===3?inMagmaArena:floor===4?inStormArena:inDarkArena;
+ const introPose=mechanisms?.introPose??snow?.introPose??floorCombat?.introPose;
+ const bossIntro=mountBossIntroPresentation(scene,floor===1?'結晶門の守護者 ヴェスパー':
+  (floor===2?SNOW_FLOOR:floor===3?MAGMA_FLOOR:floor===4?STORM_FLOOR:DARK_FLOOR).boss.name);
  const floorPanels=floor>=3?mountEffectPanels(scene):undefined;
  if(!arena)prepareRailArt(scene);
  if(floor===1){
@@ -229,7 +234,7 @@ export function mountAdventureView(scene:any){
   const prop=interactProps.find(p=>p.kind==='chest'&&p.x===x&&p.y===y);
   return prop&&!openedChests.has(prop.id)&&props.get(prop.id)?.input?.enabled?prop.id as string:undefined;
  }
- sync();return{sync,chestAt,slide:snow?.slide,update(){if(floor>=4)scene.bossCinematicActive=bossCinematicLocked(scene.packet.adventure,railNow(scene));
+ sync();return{sync,chestAt,slide:snow?.slide,update(){overhang.begin();
  stormFog?.update();darkFog?.update();const source=scene.packet.adventure.snapshot.enemies;if(source!==sourceEnemies){sourceEnemies=source;enemyIndex=new Map(source.map((e:any)=>[e.id,e]));}const target=hoverEnemy&&enemies.get(hoverEnemy),info=hoverEnemy?enemyIndex.get(hoverEnemy):undefined;if(!enemyDetail&&scene.hud){enemyDetail=scene.hud.add.text(scene.scale.width<600?scene.scale.width-220:1048,53,'',{fontFamily:'Meiryo',fontSize:'13px',color:'#f0f4f8',backgroundColor:'#101923',padding:{x:12,y:12},wordWrap:{width:195}}).setDepth(900).setName('enemy-hover-detail');}if(enemyDetail){const visible=!!target&&!target.dead&&target.root.visible&&target.body.input?.enabled&&info?.hp>0&&scene.hud?.overlayMode==='none';enemyDetail.setVisible(visible);if(visible){const move=info.moveIntervalMs??152,attack=info.attackIntervalMs??1050;enemyDetail.setText(`${info.name}\nHP ${info.hp} / ${info.max}\n移動 ${(1000/move).toFixed(1)}マス/秒\n攻撃 ${(1000/attack).toFixed(1)}回/秒`);}}const now=encounterClock.now(performance.now());for(const [key,item]of areaPending)if(now>=item.deadline){playArea(key,item.warn);areaPending.delete(key);}const turn=scene.bossPlanning?scene.packet.adventure.snapshot.turn:undefined;turnText.setVisible(!!turn);if(turn)turnText.setText(bossTurnLabel(turn,!!scene.packet.adventure.intent,now));intentMarkers.clear();for(const intent of scene.packet.adventure.intents??[]){if(intent.action==='move'&&intent.payload.x!==undefined&&intent.payload.y!==undefined)intentMarkers.lineStyle(3,intent.characterId===scene.packet.active?.id?0x63cfff:0x81e7ac,.95).strokeRect(intent.payload.x*T+4,intent.payload.y*T+4,T-8,T-8);}for(const n of numbers){if(!n.text.visible)continue;const label=n.turns!==undefined?`${n.turns}`:telegraphLabel(n.deadline,now);if(label!==n.lastLabel){n.text.setText(label);n.lastLabel=label;}}const view=scene.cameras.main.worldView;
  const clip={x:Math.floor(view.x/T)-1,y:Math.floor(view.y/T)-1,r:Math.ceil(view.right/T)+1,b:Math.ceil(view.bottom/T)+1};
  const state=scene.packet.adventure.snapshot as AdventureSnapshot;
@@ -239,7 +244,13 @@ export function mountAdventureView(scene:any){
   const pose=railPose(p.railTrip,railNow(scene),floor);
   return {...p,x:Math.round(pose.x),y:Math.round(pose.y)};
  });
- const cinematic=floor===1&&bossCinematicLocked(scene.packet.adventure,now);
+ const opening=!scene.deathPlaying&&!riding&&bossCinematicLocked(scene.packet.adventure,now);
+ scene.bossCinematicActive=opening;
+ if(opening){
+  if(scene.hud?.overlayMode==='inbox'||scene.hud?.overlayMode==='emotes')scene.hud.inboxUI?.close();
+  if(scene.hud?.overlayMode&&scene.hud.overlayMode!=='none')scene.hud.setOverlay('none');
+  scene.stopClickPath();scene.clearMoveInput();scene.moveQueue.length=0;
+ }
  const eclipse=floor===5&&state.bossEncounter?.phase==='battle'&&inDarkArena(scene.player.x,scene.player.y)
   ?state.telegraphs.find(warn=>warn.kind==='eclipse'&&warn.arenaWide&&(warn.resolvesAt??0)>now):undefined;
  if(eclipse&&scene.hud&&!eclipseHint){
@@ -250,7 +261,7 @@ export function mountAdventureView(scene:any){
  eclipseHint?.setVisible(!!eclipse&&scene.hud?.overlayMode==='none');
  if(eclipse)eclipseHint?.setText('黒蝕まで '+telegraphLabel(eclipse.resolvesAt!,now)+'　篝火を灯し、光の輪へ');
  const radius=riding?Infinity:partySightRadius(state);
- const sig=JSON.stringify([clip,cinematic,riding,radius,state.lightTurns,state.keys,state.snowGateOpen,state.magmaGateOpen,
+ const sig=JSON.stringify([clip,opening,riding,radius,state.lightTurns,state.keys,state.snowGateOpen,state.magmaGateOpen,
   state.stormGateOpen,state.darkGateOpen,state.iceWalls,state.bossEncounter?.phase,allies.map((p:any)=>[p.x,p.y]),
   eclipse?.id??eclipse?.resolvesAt,eclipse?warningSignature:undefined]);
  if(sig!==visibilitySignature){
@@ -261,7 +272,7 @@ export function mountAdventureView(scene:any){
   if(!belongs(x,y)||x<0||x>=w||y<0||y>=h)return false;
   const key=y*w+x,cached=sightCache.get(key);
   if(cached!==undefined)return cached;
-  const visible=!!(cinematic&&x>=41&&x<=58&&y>=3&&y<=22||partyCanSee(x,y,allies,radius,riding?undefined:sightWall,state));
+  const visible=!!(opening&&inOpeningRoom(x,y)||partyCanSee(x,y,allies,radius,riding?undefined:sightWall,state));
   sightCache.set(key,visible);return visible;
  };
  const canSeeNormal=(x:number,y:number)=>x>=clip.x&&x<=clip.r&&y>=clip.y&&y<=clip.b&&tileSight(x,y);
@@ -271,6 +282,8 @@ export function mountAdventureView(scene:any){
  // Tall sprites can enter the view before their feet; use the same wall and Eclipse sight checks.
  const canSeeBody=(x:number,y:number)=>x>=clip.x-3&&x<=clip.r+3&&y>=clip.y&&y<=clip.b+5
   &&tileSight(x,y)&&eclipseSight(x,y);
+ // The first frame of the cut may start beyond the player's old camera bounds.
+ const canSeePresentation=(x:number,y:number)=>opening&&inOpeningRoom(x,y)||canSeeBody(x,y);
  if(sig!==sightSignature){
   sightSignature=sig;
   const stationVisible=(x:number,y:number)=>floor>=2?!!railStationAt(floor,x,y)&&allies.some((p:any)=>railStationAt(floor,p.x,p.y)&&Math.abs(p.y-y)<9):!arena&&stationDecorVisible(x,y,allies);
@@ -310,8 +323,9 @@ export function mountAdventureView(scene:any){
  }
  const endingActive=ending?.update(arena||floor===2&&inSnowArena(scene.player.x,scene.player.y),now,canSeeBody);
  const stairsOpen=bossStairsVisible(state,now,bossId,endingActive);
- mechanisms?.update(stairsOpen,canSee,canSeeBody);railway?.update(canSee);snow?.update(canSee,stairsOpen,canSeeBody);
- const defeatActive=floorCombat?.update(state,now,canSee,canSeeBody);
+ mechanisms?.update(stairsOpen,canSee,canSeePresentation);railway?.update(canSee);snow?.update(canSee,stairsOpen,canSeePresentation);
+ const defeatActive=floorCombat?.update(state,now,canSee,canSeePresentation);
+ bossIntro.update(opening?introPose:undefined);
  const floorStairsOpen=scene.packet.adventure.snapshot.stairs&&!defeatActive;
  const bossChest=state.bossChest;
  const bossChestVisible=!!bossChest&&(floor>=3?floorStairsOpen:stairsOpen)&&belongs(bossChest.x,bossChest.y)&&canSee(bossChest.x,bossChest.y);
@@ -334,7 +348,6 @@ export function mountAdventureView(scene:any){
  if(bossChestImage){bossChestImage.setVisible(bossChestVisible);bossChestImage.input.enabled=bossChestVisible&&!bossChest?.opened;}
  magmaScenery?.update(canSee,floorStairsOpen);stormScenery?.update(canSee,floorStairsOpen);darkScenery?.update(canSee,floorStairsOpen);floorPanels?.update(canSee);objectLights?.update(canSee);for(const p of interactProps){const image=props.get(p.id);if(p.kind==='rail_board')image?.setVisible(canSee(p.x,p.y)&&!scene.packet.players.some((r:any)=>r.railTrip&&r.railTrip.reverse===p.id.endsWith('boss')));if(p.id==='stairs')image?.setVisible(stairsOpen);if(p.id==='snow_stairs')image?.setVisible(stairsOpen&&canSee(p.x,p.y));if(floor>=3&&(p.kind==='stairs'||p.id==='magma_reward'||p.id==='storm_reward'||p.id==='dark_reward'))image?.setVisible(floorStairsOpen&&canSee(p.x,p.y));if(floor===3&&p.kind==='hearth')image?.setAlpha(scene.packet.adventure.snapshot.magmaHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='storm_hearth')image?.setAlpha(scene.packet.adventure.snapshot.stormHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='dark_hearth')image?.setAlpha(scene.packet.adventure.snapshot.darkHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_hearth')image?.setAlpha(scene.packet.adventure.snapshot.snowHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_start')image?.setVisible(scene.packet.adventure.snapshot.bossEncounter?.phase==='waiting'&&canSee(p.x,p.y));const clickable=image?.visible&&canSee(p.x,p.y)&&!(p.kind==='chest'&&openedChests.has(p.id));if(image?.input)image.input.enabled=clickable;if(scene.adventureHover===p.id&&!clickable)scene.adventureHover=undefined;}flow.clear();if(floor===1){for(const f of falls){for(let i=0;i<8;i++){const dy=(scene.time.now*.14+i*f.h/8)%f.h;flow.lineStyle(1.4,0xc2fffa,.2+(i%3)*.12).lineBetween(f.x-6+(i%3)*5,f.y-f.h+dy,f.x-6+(i%3)*5,f.y-f.h+Math.min(f.h,dy+16));}flow.lineStyle(1,0x9ff9ff,.25).strokeEllipse(f.x,f.y-4,14+(scene.time.now*.04)%22,4);}}swordArc.clear();const lightVisible=partyHasLight(allies,state);
  const veil=floor===5&&darkLordVeiled(state,now);
- overhang.begin();
  let roseAuraPoint: {x:number;y:number}|undefined;
  let roseAuraDepth=0;
  for(const [id,n]of enemies){
@@ -423,5 +436,5 @@ export function mountAdventureView(scene:any){
    overhang.show(aura.front,tileCovered,undefined,.03);
   }
  }
- arenaFX.update(arena,belongs);if(scene.packet.adventure?.snapshot.telegraphs.length)danger.setAlpha(.75+Math.sin(scene.time.now*.012)*.2);},destroy(){if(floor>=4)scene.bossCinematicActive=false;ending?.destroy();overhang.destroy();arenaFX.destroy();swordArc.destroy();for(const n of enemies.values()){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();}enemies.clear();releaseCardinalMobs(scene,floor);for(const image of webSprites.values())image.destroy();webSprites.clear();enemyEffects.destroy();enemyDetail?.destroy();mechanisms?.destroy();railway?.destroy();snow?.destroy();magmaScenery?.destroy();stormScenery?.destroy();stormFog?.destroy();darkScenery?.destroy();darkFog?.destroy();eclipseMarkers?.destroy();eclipseHint?.destroy();floorCombat?.destroy();floorPanels?.destroy();objectLights?.destroy();}};
+ arenaFX.update(arena,belongs);if(scene.packet.adventure?.snapshot.telegraphs.length)danger.setAlpha(.75+Math.sin(scene.time.now*.012)*.2);},destroy(){scene.bossCinematicActive=false;bossIntro.destroy();ending?.destroy();overhang.destroy();arenaFX.destroy();swordArc.destroy();for(const n of enemies.values()){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();}enemies.clear();releaseCardinalMobs(scene,floor);for(const image of webSprites.values())image.destroy();webSprites.clear();enemyEffects.destroy();enemyDetail?.destroy();mechanisms?.destroy();railway?.destroy();snow?.destroy();magmaScenery?.destroy();stormScenery?.destroy();stormFog?.destroy();darkScenery?.destroy();darkFog?.destroy();eclipseMarkers?.destroy();eclipseHint?.destroy();floorCombat?.destroy();floorPanels?.destroy();objectLights?.destroy();}};
 }

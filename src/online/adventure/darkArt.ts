@@ -7,7 +7,6 @@ import {
 } from './darkLayout';
 import {streamTerrain, TERRAIN_CHUNK} from './terrainChunks';
 import {paintAbyssWallCorners} from './abyssWallCorners';
-import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
 
 const TILE = 48;
 const PATH = 'assets/online/dark-floor-v1/';
@@ -218,7 +217,7 @@ function shadowWisp(g: Phaser.GameObjects.Graphics, x: number, y: number, age: n
   .fillStyle(base, (1 - age) * .77).fillCircle(px + 2, py - 2, 1.2 + age * .78);
 }
 
-export function mountDarkScenery(scene: DarkScene) {
+export function mountDarkScenery(scene: DarkScene, paintOverhang: (image: Phaser.GameObjects.Image, depthOffset: number) => void) {
  prepareDarkHitArea(scene);
  const titleSigns = floor.areas.filter(area => area.id !== 'gate').map(area => {
   const x = area.sign.x + .5, y = area.sign.y + .15;
@@ -228,7 +227,8 @@ export function mountDarkScenery(scene: DarkScene) {
  const decor = floor.decor.map(prop => {
   const [width, height] = propSize[prop.art] ?? propSize.pillar;
   const view = fitProp(scene.add.image((prop.x + .5) * TILE, (prop.y + 1) * TILE, 'dark-' + prop.art), width, height)
-   .setOrigin(.5, 1).setDepth(prop.art === 'throne' ? BOSS_PRESENTATION_DEPTH - .1 : prop.y + .66).setVisible(false);
+   .setOrigin(.5, 1).setDepth(prop.y + .66).setVisible(false);
+  if (prop.art === 'throne') view.setName('dark-throne-decor');
   return {prop, view};
  });
  const directions = ['西', '東', '北'];
@@ -285,6 +285,8 @@ export function mountDarkScenery(scene: DarkScene) {
    }
    for (const {prop, view} of decor) {
     view.setVisible((prop.art !== 'throne' || !stairsOpen) && canSee(prop.x, prop.y));
+    // Copy the crown over the fog without covering the boss in the arena.
+    if (prop.art === 'throne') paintOverhang(view, -.1);
    }
    for (const seal of seals) {
     const {p, view, sign} = seal;

@@ -49,6 +49,9 @@ try{
  assert.deepEqual(await value('select online_boss_chest_position($1,2) value',[legacy]),{id:'snow_reward',x:39,y:15});
  assert.equal(await value('select claimed_at is not null value from online_boss_chest_claims where room_id=$1 and floor=5',[legacy]),true);
  await db.query('update online_adventure_members set finished_at=now() where room_id=$1',[legacy]);
+ for(const patch of ['202612040005_online_dark_lord_phase_two.sql','202612040006_online_dark_veil_duration.sql','202612040007_online_boss_replay_chests.sql']){
+  await db.exec(await readFile('supabase/migrations/'+patch,'utf8'));
+ }
 
  const room=await create('Kill location and passage');
  for(let floor=1;floor<=5;floor++){
@@ -77,7 +80,7 @@ try{
   const through=await walk(0,room,floor,[death,{x:death.x,y:death.y-1}]);
   assert.equal(through.ack.accepted,2,`floor ${floor} passes through claimed chest`);
   assert.equal((await walk(1,room,floor,[death])).ack.accepted,0,`floor ${floor} other player's chest still blocks`);
-  assert.equal((await act(1,'interact',{id:chestId})).adventure.snapshot.bossChest.opened,true);
+  if(floor!==5)assert.equal((await act(1,'interact',{id:chestId})).adventure.snapshot.bossChest.opened,true);
   await assert.rejects(act(0,'interact',{id:chestId}),/開封済み/);
 
   // Check that both the key-driven walk RPC and click path can traverse a
@@ -103,10 +106,39 @@ try{
   assert.equal((await walk(0,room,floor,[p,exit])).ack.accepted,2,`floor ${floor} opened corridor is passable`);
  }
 
- const before=await value('select online_boss_chest_position($1,5) value',[room]);
- const live=await snapshot(room,5);
- await db.query('select online_rearm_boss_for_test($1,5,$2)',[room,JSON.stringify(live)]);
- await db.query('select online_floor_kill($1,5,$2,$3)',[room,players[0],JSON.stringify({...live.enemies.find((e:any)=>e.boss),x:40,y:11})]);
- assert.deepEqual(await value('select online_boss_chest_position($1,5) value',[room]),before);
- console.log('PASS all five death tiles, per-player claim collisions and click paths, existing claims and replay positions');
+ const firstDeath=await value('select online_boss_chest_position($1,5) value',[room]);
+ const activeGear=async (i:number)=>(await act(i,'poll')).active.instances.weapon.length;
+ await db.query('update online_profiles set super_account=true where user_id=$1',[users[0]]);
+ await position(0,5,firstDeath.x,firstDeath.y+1);
+ const beforeReplay=await activeGear(0);
+ const pendingGear=await activeGear(1);
+ const rearmed=await act(0,'boss_test_warp');
+ assert.equal(rearmed.adventure.snapshot.bossChest,undefined,'no diamond chest during the next fight');
+ const cfg=await config(5);
+ const replayTile={x:40,y:11};
+ assert.notDeepEqual(replayTile,{x:firstDeath.x,y:firstDeath.y});
+ await save(room,5,{...await snapshot(room,5),stairs:false,telegraphs:[],darkEclipsesDone:3,
+  personalChests:{[players[0]]:['dark_reward']},
+  bossEncounter:{phase:'battle',at:Date.now()-3500,participants:players},
+  enemies:[{...cfg.boss,...replayTile,hp:1,nextMoveAt:9e12,nextAttackAt:9e12,nextAreaAt:9e12}]});
+ await position(0,5,replayTile.x,replayTile.y+1);
+ await position(1,5,replayTile.x-1,replayTile.y);
+ const replay=(await act(0,'attack',{dir:'up'})).adventure.snapshot;
+ const chest={id:'dark_reward',...replayTile,eligible:true,opened:false};
+ assert.deepEqual(replay.bossChest,{...chest,rewardPending:false},'claimed player sees a closed chest at the replay defeat tile');
+ assert(!replay.personalChests[players[0]].includes(chest.id),'a saved first-clear opening is not passed off as the current opening');
+ assert.deepEqual((await act(1,'poll')).adventure.snapshot.bossChest,{...chest,rewardPending:true});
+ assert.equal((await walk(0,room,5,[replayTile])).ack.accepted,0,'the replay chest blocks its new tile before opening');
+ const replayOpen=(await act(0,'interact',{id:chest.id})).adventure.snapshot;
+ assert.deepEqual(replayOpen.bossChest,{...chest,opened:true,rewardPending:false});
+ assert.equal(await activeGear(0),beforeReplay,'a replay opening cannot grant first-clear loot twice');
+ assert.equal((await walk(0,room,5,[replayTile])).ack.accepted,1,'the cleared tile can be crossed after opening');
+ await assert.rejects(act(0,'interact',{id:chest.id}),/開封済み/);
+ assert.equal((await act(1,'poll')).adventure.snapshot.bossChest.opened,false,'the teammate still sees their own unopened chest');
+ await act(1,'interact',{id:chest.id});
+ assert.equal(await activeGear(1),pendingGear+1,'unclaimed first-clear loot is delivered at the replay chest');
+ assert.deepEqual(await value('select online_boss_chest_position($1,5) value',[room]),firstDeath,'the saved first-clear position remains available');
+ await act(0,'boss_test_warp');
+ assert.equal((await snapshot(room,5)).replayChestOpened,undefined,'the next replay clears the prior replay opening');
+ console.log('PASS all five death tiles, per-player collisions and claims, closed chest at replay defeat, one-time equipment rewards.');
 }finally{await db.close();}

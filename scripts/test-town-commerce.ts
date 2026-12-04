@@ -19,7 +19,7 @@ try{
  await assert.rejects(call('market_sell',{category:'item',key:'potion',price:900}),/3品/);
  await assert.rejects(call('market_buy',{listingId:first.listingId}),/自分/);
  await login(buyer);await assert.rejects(call('market_cancel',{listingId:first.listingId}),/出品した/);
- await db.query("update online_characters set inventory=jsonb_set(inventory,'{potion}','9999')where id=$1",[bid]);
+ await db.query("update online_characters set inventory=jsonb_set(inventory,'{potion}','300')where id=$1",[bid]);
  await assert.rejects(call('market_buy',{listingId:first.listingId}),/所持上限/);assert.equal(await gold(bid),100000);assert.equal(await gold(sid),100000);
  assert.equal((await db.query('select status from online_market_listings where id=$1',[first.listingId])).rows[0].status,'active');
  await db.query("update online_characters set inventory=jsonb_set(inventory,'{potion}','3')where id=$1",[bid]);
@@ -27,9 +27,11 @@ try{
  assert.equal(await gold(sid),100500);assert.equal(await gold(bid),99500);assert.equal((await character(bid)).inventory.potion,4);
  await assert.rejects(call('market_buy',{listingId:first.listingId}),/終了/);
  await login(seller);let board=await call('market_list');assert.equal(board.mine.length,2);await call('market_cancel',{listingId:board.mine[0].id});assert.equal((await character(sid)).inventory.potion,1);
- // An instance, including its rare color and worn durability, survives escrow and purchase.
- await db.query("select online_give_equipment($1,'w_iron_dagger',true)",[sid]);let c=await character(sid);const gear=c.instances.weapon[1];await db.query("update online_characters set instances=jsonb_set(instances,'{weapon,1,dur}','17') where id=$1",[sid]);
- const equipment=await call('market_sell',{category:'weapon',instanceId:gear.id,price:1234});await login(buyer);await call('market_buy',{listingId:equipment.listingId});c=await character(bid);const received=c.instances.weapon.find((i:any)=>i.id===gear.id);assert.equal(received.key,'star_w_iron_dagger');assert.equal(received.dur,17);
+ // The same rare-color instance survives escrow and purchase under the current equipment rules.
+ await db.query("select online_give_equipment($1,'w_iron_dagger',true)",[sid]);const gear=(await character(sid)).instances.weapon[1];
+ const equipment=await call('market_sell',{category:'weapon',instanceId:gear.id,price:1234});await login(buyer);await call('market_buy',{listingId:equipment.listingId});
+ const received=(await character(bid)).instances.weapon.find((i:any)=>i.id===gear.id);
+ assert.ok(received);assert.equal(received.key,'star_w_iron_dagger');assert.equal(received.dur,0);assert.equal(received.max,0);
  // Another character on the same account shares the three listing slots.
  await login(seller);board=await call('market_list');while(board.mine.length<3){await db.query("update online_characters set inventory=jsonb_set(inventory,'{potion}','3')where id=$1",[sid]);await call('market_sell',{category:'item',key:'potion',price:10});board=await call('market_list');}
  const second=(await rpc('create_character',{name:'Seller Two',gender:'female'})).characters.find((x:any)=>x.id!==sid).id;await rpc('join',{character_id:second});await db.query('update online_presence set x=22,y=8 where user_id=$1',[seller]);await assert.rejects(call('market_sell',{category:'item',key:'potion',price:10}),/3品/);
@@ -41,5 +43,5 @@ try{
  assert.deepEqual(TRAINING_TARGET,{x:8,y:9});assert(townBlocked(8,9));assert(!townBlocked(22,13));
  for(const p of [{x:8,y:9},{x:22,y:7},{x:17,y:18},{x:12,y:0},{x:24,y:9},{x:12,y:18},{x:0,y:9}])assert.equal((await db.query('select online_town_blocked($1,$2)b',[p.x,p.y])).rows[0].b,townBlocked(p.x,p.y));
  await db.exec('set role authenticated');await assert.rejects(db.query('select * from online_market_listings'),/permission denied/);await db.exec('reset role');
- console.log('PASS: account-wide 3 slots; escrow, payment, cancel, rare/worn gear preserved; idempotent purchases and lottery; ownership/distance/price checks; barrel and server collision; tables inaccessible.');
+ console.log('PASS: account-wide 3 slots; escrow, payment, cancel and rare gear identity; idempotent purchases and lottery; ownership/distance/price checks; barrel and server collision; tables inaccessible.');
 }finally{await db.close();}

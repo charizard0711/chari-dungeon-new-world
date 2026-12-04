@@ -1,3 +1,48 @@
-import assert from 'node:assert/strict';import {partyCanSee,partySightRadius} from '../src/online/adventure/visibility';import {BRIDGES} from '../src/online/adventure/scenery';import {adventureBlocked,ADVENTURE_AREAS} from '../src/online/adventure/layout';
-for(const [dx,dy]of [[4,0],[-4,0],[0,4],[0,-4],[4,4]])assert.ok(partyCanSee(10+dx,10+dy,[{x:10,y:10}]));assert.equal(partyCanSee(15,10,[{x:10,y:10}]),false);assert.ok(partyCanSee(30,34,[{x:10,y:10},{x:30,y:30}]));assert.equal(partySightRadius({enemies:[{key:'m_mush',hp:0}]}),5);assert.equal(partySightRadius({enemies:[{key:'m_mush',hp:1}]}),4);assert.ok(partyCanSee(15,10,[{x:10,y:10}],5));
-for(const b of BRIDGES){for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)assert.equal(adventureBlocked(x,y,{keys:['amber','violet']}),false,`bridge deck ${x},${y}`);if(b.vertical)for(let y=b.y;y<b.y+b.h;y++)for(const x of[b.x-1,b.x+b.w])assert.ok(adventureBlocked(x,y));else for(let x=b.x;x<b.x+b.w;x++)for(const y of[b.y-1,b.y+b.h])assert.ok(adventureBlocked(x,y));}assert.ok(ADVENTURE_AREAS.find(a=>a.id==='tree')!.w>=18);console.log('PASS: shared four/five-cell party light, lantern effect, broad walkable bridge deck and non-walkable side cells, larger chambers.');
+import assert from 'node:assert/strict';
+import { ADVENTURE_AREAS, ADVENTURE_CONFIG, adventureBlocked, mazeStageGround } from '../src/online/adventure/layout';
+import { enemyVisible, partyCanSee, partySightRadius } from '../src/online/adventure/visibility';
+
+const entry = ADVENTURE_AREAS.find(area => area.id === 'entry');
+assert.ok(entry, 'the floor-one entrance room is configured');
+
+const player = { x: entry.sx, y: entry.sy, character_id: 'player' };
+const wall = (x: number, y: number) => !mazeStageGround(false, x, y);
+const radius = partySightRadius({});
+assert.equal(radius, Infinity, 'the viewport determines ordinary sight range');
+assert.ok(player.y - entry.y > 5, 'the entrance spans farther than the old sight limit');
+for (let y = entry.y; y < entry.y + entry.h; y++) {
+  for (let x = entry.x; x < entry.x + entry.w; x++) {
+    assert.ok(!wall(x, y), `entrance floor at ${x},${y}`);
+    assert.ok(partyCanSee(x, y, [player], radius, wall), `the open entrance is visible at ${x},${y}`);
+  }
+}
+
+const northWall = { x: player.x, y: entry.y - 1 };
+const passage = { x: player.x, y: entry.y - 2 };
+assert.ok(wall(northWall.x, northWall.y), 'there is a wall beyond the north edge of the entrance');
+assert.ok(!wall(passage.x, passage.y), 'a passage lies beyond the wall');
+assert.ok(partyCanSee(northWall.x, northWall.y, [player], radius, wall), 'the wall surface itself is visible');
+assert.ok(!partyCanSee(passage.x, passage.y, [player], radius, wall), 'ordinary sight stops at the wall');
+
+const scout = { x: passage.x - 1, y: passage.y, character_id: 'scout' };
+assert.ok(!wall(scout.x, scout.y), 'the scout is in the passage');
+assert.ok(partyCanSee(passage.x, passage.y, [player, scout], radius, wall), 'an ally contributes their view');
+
+const lantern = { lightTurns: { player: 5 } };
+assert.ok(partyCanSee(passage.x, passage.y, [player], radius, wall, lantern), 'lantern light reveals the passage');
+assert.ok(enemyVisible(true, [player], lantern), 'lantern light reveals transparent enemies');
+assert.ok(!enemyVisible(true, [player], { lightTurns: { player: 0 } }), 'transparent enemies stay hidden after the light expires');
+console.log('PASS: viewport-range entrance sight, visible wall surfaces, hidden passages, shared ally and lantern sight.');
+
+const bridge = ADVENTURE_CONFIG.cooperative.bridge;
+const keys = ['amber', 'violet'];
+const raised = { keys, bridge: { phase: 'up' } };
+for (let x = bridge.x; x < bridge.x + bridge.w; x++) {
+  for (let y = bridge.y; y < bridge.y + bridge.h; y++) {
+    assert.ok(adventureBlocked(x, y, { keys, bridge: { phase: 'down' } }), `lowered bridge blocks ${x},${y}`);
+    assert.ok(!adventureBlocked(x, y, raised), `raised bridge opens ${x},${y}`);
+  }
+  assert.ok(adventureBlocked(x, bridge.y - 1, raised), `north wall stays closed beside the bridge at x=${x}`);
+  assert.ok(adventureBlocked(x, bridge.y + bridge.h, raised), `south wall stays closed beside the bridge at x=${x}`);
+}
+console.log('PASS: first-floor cooperative bridge opens only when raised and preserves its side walls.');

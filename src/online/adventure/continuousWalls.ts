@@ -58,7 +58,13 @@ export function drawContinuousWalls(scene: Phaser.Scene, area: WallArea) {
     const chunk = document.createElement('canvas');
     chunk.width = canvas.width;
     chunk.height = canvas.height;
-    chunk.getContext('2d')!.drawImage(canvas, 0, 0);
+    const chunkContext = chunk.getContext('2d')!;
+    chunkContext.drawImage(canvas, 0, 0);
+    if (area === 'arena') {
+      chunkContext.globalCompositeOperation = 'source-atop';
+      chunkContext.fillStyle = 'rgba(85,60,84,.44)';
+      chunkContext.fillRect(0, 0, chunk.width, chunk.height);
+    }
     scene.textures.addCanvas(key, chunk);
     const image = scene.add.image(cx * TILE, cy * TILE, key).setOrigin(0).setDepth(-4);
     return {destroy() {image.destroy();scene.textures.remove(key);chunk.width = chunk.height = 1;}};

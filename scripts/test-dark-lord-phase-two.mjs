@@ -101,11 +101,11 @@ try {
  const vanishing=await tick(crossWarning.resolvesAt-zero+555);
  const veil=vanishing.darkKingVeil;
  assert(veil);
- assert.equal(veil.until-veil.at,3000);
+ assert.equal(veil.until-veil.at,1000);
  assert.equal(phaseWarning(vanishing),undefined);
  const hidingBoss=await boss();
  await put(0,hidingBoss.x,hidingBoss.y+1);
- await awaitTime(veil.at-zero+1000);
+ await awaitTime(veil.at-zero+700);
  await login(users[0]);
  await rpc('attack',{dir:'up'});
  assert.equal((await boss()).hp,hidingBoss.hp,'ordinary hits cannot hit a hidden boss');
@@ -118,17 +118,33 @@ try {
  assert.equal((await boss()).hp,hidingBoss.hp,'spirit attacks cannot hit a hidden boss');
  await put(0,42,15);
  assert.equal((await tick(veil.until-zero-1)).darkKingVeil.revealedAt,undefined);
- const revealed=await tick(veil.until-zero+110);
+ assert.equal(await val('select online_dark_targetable($1,$2,$3) v',[await state(),hidingBoss,veil.until]),false,
+  'targeting stays locked until the authoritative reappearance');
+ const revealed=await tick(veil.until-zero);
  assert.equal(phaseWarning(revealed).kind,'dark-rose-ambush');
- assert.equal(revealed.darkKingVeil.revealedAt,revealed.darkKingBlink.at);
+ assert.equal(revealed.darkKingVeil.revealedAt,veil.until);
+ assert.equal(revealed.darkKingBlink.at,veil.until);
+ assert.equal(await val('select online_dark_targetable($1,$2,$3) v',[revealed,await boss(),veil.until]),true);
  assert.equal((await boss()).hp,hidingBoss.hp);
  const packed=await val('select online_motion_state($1) v',[ids[0]]);
  assert.deepEqual(packed.snapshot.darkKingSplit,split);
  assert.deepEqual(packed.snapshot.darkKingBlink,revealed.darkKingBlink);
  assert.deepEqual(packed.snapshot.bossEncounter,revealed.bossEncounter);
 
+ const nextVeilAt=veil.until+400;
+ const readyToReappear=nextVeilAt+1000;
+ const visibleBoss=await boss();
+ await db.query("update online_characters set invisible_until=clock_timestamp()+interval '1 minute' where id=any($1::uuid[])",[ids]);
+ await save({telegraphs:[],darkKingVeil:{
+  at:nextVeilAt,until:readyToReappear,fromX:visibleBoss.x,fromY:visibleBoss.y}});
+ await setBoss({rosePattern:2,nextAttackAt:readyToReappear,nextMoveAt:readyToReappear});
+ const allConcealed=await tick(readyToReappear-zero);
+ assert.equal(allConcealed.darkKingVeil.revealedAt,readyToReappear,'expiry reveals the boss even without a visible target');
+ assert.equal(phaseWarning(allConcealed),undefined);
+ assert.equal((await boss()).rosePattern,0,'skip the untargeted ambush instead of entering another veil');
+
  await put(0,35,20);await put(1,36,20);
- const waiting=await tick(veil.until-zero+300);
+ const waiting=await tick(readyToReappear-zero+300);
  assert.deepEqual(waiting.bossEncounter.phase,'waiting');
  for(const key of ['darkKingVeil','darkKingSplit','darkKingBlink','darkKingKnockback']){
   assert.equal(waiting[key],undefined,key+' cleared on wipe');
