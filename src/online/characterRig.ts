@@ -18,7 +18,6 @@ const images=new Map<string,Promise<HTMLImageElement>>(),looks=new Map<string,Pr
 const catalog=assets as Record<string,CostumeAsset>;
 const weaponByKey=new Map(weapons.map(weapon=>[weapon.key,weapon]));
 let blankWeapon:HTMLCanvasElement|undefined;
-export function cropPortrait(canvas:HTMLCanvasElement){const out=document.createElement('canvas');out.width=out.height=176;const pixels=canvas.getContext('2d')!.getImageData(0,0,256,256).data;let x0=256,y0=256,x1=0,y1=0;for(let y=0;y<256;y++)for(let x=0;x<256;x++)if(pixels[(y*256+x)*4+3]>20){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}if(x1>=x0){const w=x1-x0+1,h=y1-y0+1,s=Math.min(160/w,160/h);out.getContext('2d')!.drawImage(canvas,x0,y0,w,h,(176-w*s)/2,(176-h*s)/2,w*s,h*s);}return out;}
 export function loadRigImage(path:string){let promise=images.get(path);if(!promise){promise=new Promise<HTMLImageElement>((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>{images.delete(path);reject(Error('Character asset failed: '+path));};i.src=path;});images.set(path,promise);}return promise;}
 export function loadCharacterRig(gender:PlayerGender,armor:string,hair='brown'){
  const base=baseEquipmentKey(armor).replace(/^armor_/,'');

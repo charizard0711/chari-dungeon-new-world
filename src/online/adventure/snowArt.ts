@@ -10,6 +10,7 @@ import {drawPanelGloss} from './panelGloss';
 import {BOSS_ENTRY_SEALED,mountRisingBridge,mountTriggerPanel} from './triggerPanels';
 import {mountDungeonSign} from './dungeonSign';
 import {preloadBossStairsArt} from './bossCinematic';
+import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
 import {mountSnowGate,mountSnowHeat,preloadSnowStructures,snowPropArt} from './snowStructures';
 import {applySnowBossMotion,preloadSnowBossMotion} from './snowBossMotion';
 import type {AdventureSnapshot} from './types';
@@ -115,7 +116,7 @@ export function mountSnowScenery(scene:any){
  const gates=F.gateTiles.filter((p,i)=>i===0||p.y!==F.gateTiles[i-1].y)
   .map(p=>({p,gate:mountSnowGate(scene,p,T*2.05)}));
  const seals=[{x:34,y:25},{x:42,y:10}].map(p=>({p,gate:mountSnowGate(scene,p,T*1.8)}));
- const bossBody=scene.add.image((F.boss.x+.5)*T,(F.arena.y+1)*T,'snow_behemoth',0).setOrigin(.5,1).setTint(0xacc9fa).setDisplaySize(112,112).setDepth(20).setVisible(false).setName('snow-intro-behemoth');
+ const bossBody=scene.add.image((F.boss.x+.5)*T,(F.arena.y+1)*T,'snow_behemoth',0).setOrigin(.5,1).setTint(0xacc9fa).setDisplaySize(112,112).setDepth(BOSS_PRESENTATION_DEPTH).setVisible(false).setName('snow-intro-behemoth');
  const particles=scene.add.graphics().setDepth(42);
  const lights=scene.add.graphics().setDepth(-.7);
  const flash=scene.add.graphics().setDepth(52);
@@ -175,7 +176,7 @@ export function mountSnowScenery(scene:any){
    }
    if(bursts.length>66)bursts.splice(0,bursts.length-66);
   },
-  update(canSee:(x:number,y:number)=>boolean,stairsOpen:boolean){
+  update(canSee:(x:number,y:number)=>boolean,stairsOpen:boolean,canSeeBody=canSee){
    const s=scene.packet.adventure.snapshot,{phase,at}=s.bossEncounter??{phase:'waiting',at:0},t:number=scene.time.now,now=railNow(scene);
    const inArena=inSnowArena(scene.player.x,scene.player.y),intro=phase==='opening'&&inArena;
    scene.bossCinematicActive=intro;
@@ -186,21 +187,15 @@ export function mountSnowScenery(scene:any){
     const walk=Math.max(0,Math.min(1,(progress-.13)/.72));
     const emerge=walk*walk*(3-2*walk);
     applySnowBossMotion(bossBody,0,walk>0&&walk<1?(walk*4)%1:undefined,-1,118*(.62+.38*emerge));
-    bossBody.setVisible(true).setPosition((F.boss.x+.5)*T,(F.arena.y+1.15+(F.boss.y-F.arena.y-.2)*emerge)*T)
-     .setAlpha(Math.min(1,progress*4.4));
-    introPulse.setVisible(progress>.12).setPosition(bossBody.x,bossBody.y-4)
+    const feet=F.arena.y+1.15+(F.boss.y-F.arena.y-.2)*emerge,seen=canSeeBody(F.boss.x,Math.floor(feet));
+    bossBody.setVisible(seen).setPosition((F.boss.x+.5)*T,feet*T).setAlpha(Math.min(1,progress*4.4));
+    introPulse.setVisible(seen&&progress>.12).setPosition(bossBody.x,bossBody.y-4)
      .setFrame(String(8+Math.min(3,Math.floor(progress*4)))).setDisplaySize(114+progress*82,51+progress*29)
      .setAlpha(Math.sin(progress*Math.PI)*.81);
    }else if(wasIntro){
     bossBody.setVisible(false);
     introPulse.setVisible(false);
    }
-   const camera=scene.cameras.main,center=scene.actors.get(scene.packet.active?.id)?.anchor;
-   if(intro&&center){
-    scene.cameraFollow?.stop();
-    const q=Math.pow(Math.max(0,(progress-.56)/.44),.85);
-    camera.centerOn(bossBody.x*(1-q)+center.x*q,(bossBody.y-36)*(1-q)+center.y*q);
-   }else if(wasIntro&&center)scene.cameraFollow?.follow(center);
    wasIntro=intro;
    const sealed=phase==='opening'||phase==='battle';
    const nearSealedEntry=!inArena&&sealed&&seals.some(({p})=>near(p)<=5);

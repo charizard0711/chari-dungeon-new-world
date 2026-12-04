@@ -47,7 +47,7 @@ if((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV && options.get('mut
  button('閉じた圧力錠',()=>position(33,18));
  button('竜の門',()=>position(33,18,'waiting',true));
  button('ドラゴン登場',()=>{
-  position(33,12,'opening',true);
+  position(floor.boss.x,floor.boss.y+2,'opening',true);
   pendingAttacks=setTimeout(()=>position(33,11,'battle',true),2750);
  });
  function fire(pattern:number){

@@ -25,7 +25,6 @@ const AURA_FRAMES = 16;
 const AURA_FRAME_MS = 60;
 const AURA_DISPLAY_HEIGHT = 270;
 const AURA_FOOT = .9;
-export const DARK_ROSE_AURA_RISE = AURA_DISPLAY_HEIGHT * AURA_FOOT;
 const FACING = {down:0,left:1,right:2,up:3};
 const clamp = (value:number) => Math.min(1, Math.max(0, value));
 
@@ -122,5 +121,5 @@ export function mountDarkRoseAura(scene:Phaser.Scene) {
   front.setFrame(frame + AURA_FRAMES);
  }
 
- return {update, destroy() {rear.destroy();front.destroy();}};
+ return {rear, front, update, destroy() {rear.destroy();front.destroy();}};
 }

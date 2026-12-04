@@ -40,16 +40,15 @@ export function preloadStormArt(scene: Phaser.Scene) {
 
 export function mountStormFog(scene: Phaser.Scene, fog: Phaser.GameObjects.Graphics) {
  const camera = scene.cameras.main;
- // Size for the boss intro's widest view once, so camera zoom never resizes the texture.
- const minZoom = Math.min(.72, camera.height / 645);
- const width = Math.ceil(camera.width / minZoom) + 4, height = Math.ceil(camera.height / minZoom) + 4;
- const clouds = scene.add.tileSprite(0, 0, width, height, 'storm_fog_clouds').setOrigin(0).setDepth(fog.depth + 1)
+ const clouds = scene.add.tileSprite(0, 0, camera.width + 4, camera.height + 4, 'storm_fog_clouds').setOrigin(0).setDepth(fog.depth + 1)
   .setTint(0x9d91cf).setAlpha(.71).setName('storm-fog-clouds');
  const mask = fog.createGeometryMask();
  clouds.setMask(mask);
  return {
   update() {
    const view = camera.worldView;
+   if (clouds.width !== camera.width + 4 || clouds.height !== camera.height + 4)
+    clouds.setSize(camera.width + 4, camera.height + 4);
    clouds.setPosition(view.x - 2, view.y - 2);
    const x = Math.round(view.x * .28), y = Math.round(view.y * .28);
    if (x !== clouds.tilePositionX || y !== clouds.tilePositionY) clouds.setTilePosition(x, y);

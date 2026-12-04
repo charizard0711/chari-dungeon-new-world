@@ -42,7 +42,8 @@ import {windEquipmentKey} from '../windEquipment';
 import {Audio} from '../audio/manager';
 import {onlineCameraFollow} from './cameraFollow';
 import {mountDeathTransition} from './deathTransition';
-import {actorFallPose,type ActorFall} from './actorFall';
+import {ACTOR_FALL_DURATION,actorFallPose,type ActorFall} from './actorFall';
+import {mountActorFallArt,prepareActorFallArt,type ActorFallLook} from './actorFallArt';
 import {GUILD_FLAGS} from './guildFlags';
 import {openCommerce} from './commerceUI';
 import {openBarber,drawBarber} from './barber';
@@ -273,7 +274,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   busy=false;gameEnded=false;reviving=false;inBossRoom=false;floorBossDefeated=true;bossRewardClaimed=false;pendingEquipment=null;
   secretDualUnlocked=false;transformation=null;timeStopTurns=0;lanceSkillTurns=0;skillStepsRemaining=0;skillChargeRequired=100;skillArmed=false;skillPreview:any;
   holdBoostTier=0;holdStartedAt=0;heldDir=null;touchDir:string|null=null;shopRemaining={};weaponWonThisFloor=false;
-  actors=new Map<string,{aura?:ReturnType<typeof createCelestialAura>;auraColor?:CelestialAuraColor;guildFlag?:any;body:any;anchor:any;shadow:any;leftFoot:any;rightFoot:any;label:any;x:number;y:number;dir:WorldPlayer['dir'];movingUntil:number;animation:PlayerAnimation;lastSnapshotAt:number;distance:number;weight:number;lastPoseTime:number;previousX:number;previousY:number;attackUntil:number;attackStarted:number;attackWindup:number;projectileLaunched:boolean;attackPoint?:{x:number;y:number};culled?:boolean;appearance?:WorldPlayer;weaponKey?:string|null;shieldKey?:string|null;renderer:EquipmentRenderer;weapon:Weapon|null;shield:Shield|null;stepMs?:number;queue:TownTile[];stepTarget?:TownTile;stepping:boolean;lastFacing:WorldPlayer['dir'];fall?:ActorFall;knockbackAt?:number}>();
+  actors=new Map<string,{aura?:ReturnType<typeof createCelestialAura>;auraColor?:CelestialAuraColor;guildFlag?:any;body:any;anchor:any;shadow:any;leftFoot:any;rightFoot:any;label:any;x:number;y:number;dir:WorldPlayer['dir'];movingUntil:number;animation:PlayerAnimation;lastSnapshotAt:number;distance:number;weight:number;lastPoseTime:number;previousX:number;previousY:number;attackUntil:number;attackStarted:number;attackWindup:number;projectileLaunched:boolean;attackPoint?:{x:number;y:number};culled?:boolean;appearance?:WorldPlayer;weaponKey?:string|null;shieldKey?:string|null;renderer:EquipmentRenderer;weapon:Weapon|null;shield:Shield|null;stepMs?:number;queue:TownTile[];stepTarget?:TownTile;stepping:boolean;lastFacing:WorldPlayer['dir'];fall?:ActorFall;fallArt?:ReturnType<typeof mountActorFallArt>;knockbackAt?:number}>();
   combatFeedback?:ReturnType<typeof mountCombatFeedback>;
   combatImpactUntil=0;attackVisualUntil=0;bubbles=new Map<string,{root:any;until:number}>();lastBubbleId:number|undefined;lastHitId:number|undefined;trainingBarrel:any;attackTarget=false;lastAttackAttempt=-1000;spaceKey:any;
   cursorTile:any;groundSprites:any[]=[];groundMotions:{sprite:any;glow:any;glints:any;starred:boolean;x:number;y:number;phase:number}[]=[];autoPickupIgnored=new Set<string>();groundSignature='';dropArtPending=new Set<string>();
@@ -295,6 +296,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.load.svg('crystal_corner','assets/ui/auth-corner.svg',{width:64,height:64});
    if(!this.inDungeon&&!this.inHouse)preloadGarden(this);
    this.rigReady=Promise.allSettled(this.packet.players.map(p=>prepareCharacterAppearance(p.gender,p.armor??'leather',p.hair_color??'brown',p.weapon)));
+   for(const player of this.packet.players)prepareActorFallArt(this as Phaser.Scene,this.actorFallLook(player));
    if(!this.inDungeon&&!this.inHouse){for(const d of ['north','east','south','west'])if(!this.textures.exists('housing_'+d))this.load.spritesheet('housing_'+d,`assets/online/housing-v1/${d}.webp`,{frameWidth:512,frameHeight:512});if(!this.textures.exists('housing_booth'))this.load.image('housing_booth','assets/online/housing-v1/booth.webp');}
    if(this.inInn)preloadInn(this);
    if(this.inHouse&&!this.inInn){if(!this.textures.exists('housing_furniture'))this.load.spritesheet('housing_furniture','assets/online/housing-v1/furniture.webp',{frameWidth:384,frameHeight:384});if(!this.textures.exists('housing_floor'))this.load.spritesheet('housing_floor','assets/online/housing-v1/floors.webp',{frameWidth:256,frameHeight:256});}
@@ -479,14 +481,33 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    }
    this.events.emit('refresh');
   }
+  actorFallLook(player?:WorldPlayer):ActorFallLook{
+   const local=player&&player.character_id===this.packet.active?.id?this.packet.active:undefined;
+   return {
+    gender:local?.gender??player?.gender??'male',
+    armor:(local?(local.gear.armor?local.gear.armor_key:null):player?.armor)??'leather',
+    hair:local?.hair_color??player?.hair_color??'brown',
+   };
+  }
   renderActorFall(a:typeof this.actors extends Map<string,infer T>?T:never,time:number){
    if(!a.fall)return;
    const pose=actorFallPose(a.fall,time);
-   a.body.setData('seated',pose.seated).setPosition(a.anchor.x+pose.x,a.anchor.y+pose.y).setAngle(pose.angle).setFrame(playerFrameIndex(a.dir,'idle'));
-   a.shadow.setPosition(a.anchor.x,a.anchor.y+27).setScale(a.fall.kind==='death'?1+Math.abs(pose.angle)/95:1);
+   if(!a.fallArt){
+    a.fallArt=mountActorFallArt(this as Phaser.Scene);
+    a.body.once('destroy',()=>a.fallArt?.destroy());
+   }
+   const depth=a.anchor.y/TILE+.2,ground=a.anchor.y+26;
+   a.fallArt.update(a.body,pose,this.actorFallLook(a.appearance),a.dir,a.fall,a.anchor.x,ground,depth);
+   a.shadow.setPosition(a.anchor.x+pose.x,ground+1).setScale(pose.shadowWidth,1).setDepth(depth-.03);
+   a.label.setPosition(a.anchor.x,a.anchor.y+30);
+   a.guildFlag?.setPosition(a.label.x-a.label.width/2-10,a.label.y);
    a.leftFoot.setVisible(false);a.rightFoot.setVisible(false);
-   const gender=a.appearance?.gender??(this.playerGender==='female'?'female':'male');
-   a.renderer.update(a.body,a.weapon,a.shield,a.dir,'idle',gender,0,true);
+   a.renderer.hide();
+  }
+  finishActorFall(a:typeof this.actors extends Map<string,infer T>?T:never){
+   a.fall=undefined;
+   a.fallArt?.hide();
+   a.body.setVisible(true);
   }
   playDeathReturn(){
    if(actionSoundVolume(this as Phaser.Scene)>0)void Audio.playSe('hurt');
@@ -502,7 +523,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      });
     }
     this.deathReveal=true;const self=this.packet.players.find(p=>p.character_id===id),actor=self&&this.actors.get(id);
-    if(self&&actor){const x=(self.x+.5)*TILE,y=(self.y+.45)*TILE;actor.fall=undefined;actor.anchor.setPosition(x,y);actor.x=self.x;actor.y=self.y;actor.previousX=x;actor.previousY=y;actor.weight=0;actor.attackUntil=0;actor.animation.play('idle',this.time.now);}
+    if(self&&actor){const x=(self.x+.5)*TILE,y=(self.y+.45)*TILE;this.finishActorFall(actor);actor.anchor.setPosition(x,y);actor.x=self.x;actor.y=self.y;actor.previousX=x;actor.previousY=y;actor.weight=0;actor.attackUntil=0;actor.animation.play('idle',this.time.now);}
     this.drawPlayers();this.update(this.time.now);this.cameras.main.preRender();this.deathReveal=false;
    },()=>{this.deathPlaying=false;this.busy=false;this.log('ダンジョンの入口で目を覚ましました。');this.drawPlayers();});
   }
@@ -545,6 +566,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      else this.moveActor(a,p);
     }
     a.appearance=p;
+    prepareActorFallArt(this as Phaser.Scene,this.actorFallLook(p));
     if(p.character_id===this.packet.active?.id){
      a.weapon=this.player.weapon;
      a.shield=this.player.shield;
@@ -892,6 +914,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      if(!a.culled){
       a.body.setVisible(false);a.shadow.setVisible(false);a.label.setVisible(false);
       a.leftFoot.setVisible(false);a.rightFoot.setVisible(false);a.guildFlag?.setVisible(false);
+      a.fallArt?.hide();
       a.renderer.hide();a.aura?.hide();a.culled=true;
      }
      a.previousX=a.anchor.x;a.previousY=a.anchor.y;a.lastPoseTime=time;a.weight=0;
@@ -907,9 +930,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      this.bubbles.get(actorId)?.root.setVisible(true);
     }
     if(a.fall){
-     const duration=a.fall.kind==='death'?850:760;
-     if(time-a.fall.at<duration){a.aura?.hide();this.renderActorFall(a,time);continue;}
-     a.fall=undefined;
+     if(time-a.fall.at<ACTOR_FALL_DURATION[a.fall.kind]){a.aura?.hide();this.renderActorFall(a,time);continue;}
+     this.finishActorFall(a);
     }
     a.body.setData('seated',false);a.shadow.setScale(1);a.leftFoot.setVisible(true);a.rightFoot.setVisible(true);
     const appearance=a.appearance;

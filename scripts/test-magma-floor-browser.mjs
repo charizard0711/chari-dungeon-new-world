@@ -78,7 +78,7 @@ async function startDragon(page){
   const frame=scene.cameras.main.worldView;
   if(!dragon?.visible||dragon.alpha<.75||dragon.texture.key!=='deep-boss-motion-magma-dragon-ceremony')return false;
   const bounds=dragon.getBounds();
-  return bounds.top>=frame.top&&bounds.bottom<=frame.bottom;
+  return scene.cameras.main.zoom===1&&bounds.bottom>frame.top&&bounds.top<frame.bottom;
  });
 }
 

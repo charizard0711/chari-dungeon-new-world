@@ -8,10 +8,11 @@ import { DARK_BRAZIER_RADIUS, DARK_FLOOR, DARK_THRONE, inDarkArena } from './dar
 import type { AdventureEnemy, AdventureSnapshot } from './types';
 import {preloadCardinalMobs} from './mobCardinalArt';
 import { mountDarkRift, playDarkLordRoar, preloadDarkLordRoar } from './darkRift';
-import { DARK_ROSE_AURA_RISE, darkLordVeiled, drawDarkRosePose, drawDarkThronePose, hasDarkLordRose, mountDarkRoseAura,
+import { darkLordVeiled, drawDarkRosePose, drawDarkThronePose, hasDarkLordRose, mountDarkRoseAura,
   preloadDarkLordArt, releaseDarkLordArt } from './darkLordArt';
 import { drawDeepBossCeremony, drawDeepBossMotion, drawDeepBossSignature, preloadDeepBossMotion,
   releaseDeepBossMotion, type BossMotionCue } from './deepBossMotion';
+import { BOSS_PRESENTATION_DEPTH } from './bossPresentation';
 
 const TILE = 48;
 const BOSS = 'dark_lord';
@@ -123,7 +124,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
   const kingSplit = mountDarkRift(scene);
   const roseAura = mountDarkRoseAura(scene);
   const graphics = scene.add.graphics().setDepth(103).setName('dark-combat-effects');
-  const figure = scene.add.image(0, 0, textureKey('front')).setDepth(104).setOrigin(.5, .95)
+  const figure = scene.add.image(0, 0, textureKey('front')).setDepth(BOSS_PRESENTATION_DEPTH).setOrigin(.5, .95)
     .setVisible(false).setName('dark-lord-ceremony');
   const strikes: Strike[] = [];
   const stamps: Phaser.GameObjects.Image[] = [];
@@ -140,42 +141,6 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     if (actionSoundVolume(scene) <= 0 || scene.time.now - lastAudioAt < 200) return;
     lastAudioAt = scene.time.now;
     void Audio.playSe(key);
-  }
-
-  function updateCamera(snapshot: AdventureSnapshot) {
-    const camera = scene.cameras.main;
-    const inside = inDarkArena(scene.player.x, scene.player.y);
-    const waiting = inside && !!snapshot.darkGateOpen && !snapshot.stairs &&
-      (!snapshot.bossEncounter || snapshot.bossEncounter.phase === 'waiting');
-    const opening = inside && snapshot.bossEncounter?.phase === 'opening';
-    const showingDefeat = inside && snapshot.bossEncounter?.phase === 'cleared' &&
-      (encounterStamp !== snapshot.bossEncounter.at || defeatAt !== undefined && scene.time.now - defeatAt < DEFEAT_MS);
-    const boss = inside ? snapshot.enemies.find(enemy => enemy.id === BOSS && (enemy.hp > 0 || showingDefeat)) : undefined;
-    const atThrone = waiting || opening;
-    const distance = atThrone ? Math.max(0, (scene.player.y + .45) * TILE - throne.y) :
-      boss ? Math.max(0, (scene.player.y - boss.y + 2) * TILE) : 0;
-    const cinematic = opening || (showingDefeat && boss?.hp === 0);
-    let targetZoom = atThrone ? Math.min(1, camera.height / Math.max(340, distance + 235)) :
-      cinematic ? Math.min(.83, camera.height / Math.max(550, distance + 90)) :
-      1 - clamp((distance - 110) / 240) * (camera.height < 400 ? .27 : .13);
-    let targetOffset = atThrone ? (distance + 175) * .48 : cinematic ? distance * .56 : distance * .23;
-    if (!atThrone && boss && boss.hp > 0 && hasDarkLordRose(snapshot, boss.hp, boss.max)) {
-      // Fit the flame and the player together while keeping enough room to see nearby hazards.
-      const playerY = (scene.player.y + .45) * TILE;
-      const bossFeet = (boss.y + .95) * TILE;
-      const top = Math.min(playerY - 64, bossFeet - DARK_ROSE_AURA_RISE - 8);
-      const bottom = Math.max(playerY + 68, bossFeet + 32);
-      targetZoom = Math.min(targetZoom, Math.max(.69, camera.height / (bottom - top)));
-      const halfView = camera.height / (2 * targetZoom);
-      const centerY = Math.max(bottom - halfView, Math.min(playerY - targetOffset, top + halfView));
-      targetOffset = playerY - centerY;
-    }
-    const ease = (from: number, to: number, epsilon: number) =>
-      Math.abs(from - to) <= epsilon ? to : from + (to - from) * .18;
-    const zoom = ease(camera.zoom, targetZoom, .002);
-    const offset = ease(camera.followOffset.y, targetOffset, .3);
-    if (zoom !== camera.zoom) camera.setZoom(zoom);
-    if (offset !== camera.followOffset.y) camera.setFollowOffset(0, offset);
   }
 
   function area(warning: Warning, caster?: Point) {
@@ -353,7 +318,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
       if (figure.texture.key !== key) figure.setTexture(key);
       figure.setDisplaySize(size * figure.width / figure.height, size);
     }
-    figure.setVisible(true).setPosition(x, y).setAlpha(alpha).setDepth(104).clearTint();
+    figure.setVisible(true).setPosition(x, y).setAlpha(alpha).setDepth(BOSS_PRESENTATION_DEPTH).clearTint();
   }
 
   function throneScene(progress: number, canSee: Visible) {
@@ -373,7 +338,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     }
     // The throne and the crown extend into the void above the north wall.
     figure.setVisible(true).setPosition(throne.x, y).setAlpha(1)
-      .setDepth(walk < .32 ? 1000.2 : y / TILE - .1).clearTint();
+      .setDepth(BOSS_PRESENTATION_DEPTH).clearTint();
   }
 
   function blinkBurst(position: Point, age: number, canSee: Visible, arriving: boolean) {
@@ -388,7 +353,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     sparks({x:p.x,y:p.y - 38}, t, 107, power, 7);
   }
 
-  function update(snapshot: AdventureSnapshot, now: number, canSee: Visible) {
+  function update(snapshot: AdventureSnapshot, now: number, canSee: Visible, canSeeBody = canSee) {
     graphics.clear();
     figure.setVisible(false);
     stampCount = 0;
@@ -404,12 +369,12 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     const opening = inside && encounter?.phase === 'opening';
     kingSplit.update(snapshot.darkKingSplit, now, inside);
     if (inside && snapshot.darkGateOpen && !snapshot.stairs && (!encounter || encounter.phase === 'waiting')) {
-      throneScene(0, canSee);
+      throneScene(0, canSeeBody);
     }
     if (opening) {
       if (!inOpening) strikes.length = 0;
       const t = clamp((now - encounter.at) / OPENING_MS);
-      throneScene(t, canSee);
+      throneScene(t, canSeeBody);
       if (figure.visible && t > .17 && t < .55) {
         const glow = Math.sin(Math.PI * clamp((t - .17) / .38));
         rune({x:throne.x,y:throne.y + 8}, 85 + glow * 65, glow * .74, 0xda9bff);
@@ -422,7 +387,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     }
     inOpening = opening;
     if (inside && encounter?.phase === 'battle') {
-      windup(snapshot, now, canSee);
+      windup(snapshot, now, canSeeBody);
       const blink = snapshot.darkKingBlink, veil = snapshot.darkKingVeil;
       if (veil) blinkBurst({x:veil.fromX,y:veil.fromY}, now - veil.at, canSee, false);
       if (blink) {
@@ -446,7 +411,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
       }
       const age = defeatAt === undefined ? 0 : scene.time.now - defeatAt;
       disappearing = age < DEFEAT_MS;
-      if (disappearing && defeatAt !== undefined) {
+      if (disappearing && defeatAt !== undefined && canSeeBody(boss.x, boss.y)) {
         const p = center(boss), feet = p.y + TILE * .45;
         const lift = clamp((age - 610) / (DEFEAT_MS - 610));
         const rise = lift * lift;
@@ -476,7 +441,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
   }
 
   return {
-    area, updateCamera, update, roseAura,
+    area, update, roseAura,
     activeCast() {
       return strikes.find(strike => strike.warning.source === BOSS && scene.time.now - strike.at < 420)?.warning;
     },

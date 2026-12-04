@@ -6,6 +6,7 @@ import {actionSoundVolume} from '../actionAudio';
 import {Audio} from '../../audio/manager';
 import {mountMagmaTechniqueEffects,preloadMagmaTechniqueEffects,prepareMagmaStrike,type MagmaStrike} from './magmaTechniqueEffects';
 import {drawDeepBossCeremony,drawDeepBossMotion,preloadDeepBossMotion,releaseDeepBossMotion,type BossMotionCue} from './deepBossMotion';
+import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
 
 const T = 48;
 const ASSET_DIR = 'assets/online/magma-enemies-v1/';
@@ -70,31 +71,12 @@ export function updateMagmaEnemy(unit:Unit,enemy:AdventureEnemy,warning:BossMoti
 export function mountMagmaCombat(scene:any) {
  const gfx:Phaser.GameObjects.Graphics = scene.add.graphics().setDepth(103).setName('magma-combat-effects');
  const ceremony:Phaser.GameObjects.Image = scene.add.image(0,0,'magma-dragon-roar')
-  .setOrigin(.5,.93).setDepth(104).setVisible(false).setName('magma-dragon-ceremony');
+  .setOrigin(.5,.93).setDepth(BOSS_PRESENTATION_DEPTH).setVisible(false).setName('magma-dragon-ceremony');
  const strikes:(MagmaStrike & {pose?:BossMotionCue})[] = [];
  const effects=mountMagmaTechniqueEffects(scene,gfx);
  let nextMeteor:MagmaStrike|undefined;
  let lastPaint=-Infinity,painted=false;
  let seenPhase:string|undefined, seenAt:number|undefined, lastSound=-Infinity, defeatStart=-1, finished=false;
-
- function updateCamera(state:AdventureSnapshot) {
-  const camera=scene.cameras.main as Phaser.Cameras.Scene2D.Camera;
-  const dragon=state.enemies.find(enemy=>enemy.id===dragonId);
-  const inside=inMagmaArena(scene.player.x,scene.player.y);
-  const opening=inside&&state.bossEncounter?.phase==='opening';
-  const showingDefeat=inside&&dragon?.hp===0&&state.bossEncounter?.phase==='cleared'&&
-   (!finished||seenAt!==state.bossEncounter.at);
-  const distant=dragon&&(dragon.hp>0||showingDefeat)&&inside
-   ?clamp((scene.player.y-dragon.y-2)/4):0;
-  const zoom=opening||showingDefeat ? Math.min(.73,camera.height/640) : 1-(camera.height<400 ? .32 : .19)*distant;
-  const offset=opening?149:showingDefeat?Math.max(149,((scene.player.y-dragon!.y)*T+70)*.5):193*distant;
-  const nextZoom=camera.zoom+(zoom-camera.zoom)*.16;
-  const nextOffset=camera.followOffset.y+(offset-camera.followOffset.y)*.16;
-  if(Math.abs(camera.zoom-zoom)>.002)camera.setZoom(nextZoom);
-  else if(camera.zoom!==zoom)camera.setZoom(zoom);
-  if(Math.abs(camera.followOffset.y-offset)>.25) camera.setFollowOffset(0,nextOffset);
-  else if(camera.followOffset.y!==offset) camera.setFollowOffset(0,offset);
- }
 
  function sound(name:'dynamite'|'elementFire'|'seal') {
   if (actionSoundVolume(scene)<=0||scene.time.now-lastSound<220) return;
@@ -136,7 +118,7 @@ export function mountMagmaCombat(scene:any) {
   }
  }
 
- function update(state:AdventureSnapshot,now:number,canSee:(x:number,y:number)=>boolean) {
+ function update(state:AdventureSnapshot,now:number,canSee:(x:number,y:number)=>boolean,canSeeBody=canSee) {
   const {bossEncounter}=state,phase=bossEncounter?.phase,stamp=bossEncounter?.at;
   if(phase!==seenPhase||stamp!==seenAt){
    seenPhase=phase;seenAt=stamp;defeatStart=-1;finished=false;
@@ -163,7 +145,7 @@ export function mountMagmaCombat(scene:any) {
    if(!drawDeepBossCeremony(ceremony,'magma-dragon',false,t,size)){
     ceremony.setTexture('magma-dragon-roar').setDisplaySize(size*ceremony.width/Math.max(1,ceremony.height),size);
    }
-   ceremony.setVisible(true).setPosition(x,y).setAlpha(clamp(t*3.5));
+   ceremony.setVisible(canSeeBody(bx,by)).setPosition(x,y).setAlpha(clamp(t*3.5));
    if(paint){
     gfx.fillStyle(0xff5d13,.27*(1-t)).fillEllipse(x,y+9,68+t*104,18+t*28);
     gfx.lineStyle(2.5,0xffbe5d,.92*(1-t)).strokeEllipse(x,y+7,62+t*112,16+t*34);
@@ -188,7 +170,7 @@ export function mountMagmaCombat(scene:any) {
      if(!drawDeepBossCeremony(ceremony,'magma-dragon',true,age/530,159)){
       ceremony.setTexture('magma-dragon-fall').setDisplaySize(159*ceremony.width/Math.max(1,ceremony.height),159);
      }
-     ceremony.setVisible(defeatStart>=0).setPosition(x,y-t*34).setAlpha(1-t);
+     ceremony.setVisible(defeatStart>=0&&canSeeBody(dragon.x,dragon.y)).setPosition(x,y-t*34).setAlpha(1-t);
      if(paint)for(let i=0;i<19;i++){
       const f=(t+i*.077)%1;
       gfx.fillStyle(i%3?0xff761d:0xffe18a,(1-f)*t*.9).fillCircle(
@@ -210,7 +192,7 @@ export function mountMagmaCombat(scene:any) {
   return strikes.find(strike=>strike.pose&&scene.time.now-strike.start<(strike.warn.pattern===0?585:420))?.pose;
  }
 
- return {area,updateCamera,update,activeCast,destroy(){
+ return {area,update,activeCast,destroy(){
   gfx.destroy();ceremony.destroy();strikes.length=0;
   effects.destroy();
   releaseDeepBossMotion(scene,'magma-dragon');

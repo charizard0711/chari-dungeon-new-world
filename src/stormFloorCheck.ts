@@ -48,8 +48,7 @@ if((import.meta as ImportMeta&{env:{DEV:boolean}}).env.DEV&&options.get('mute')=
  button('東の導雷器',()=>position(floor.relays[1].x-1,floor.relays[1].y,'waiting',false,true));
  button('雷冠の大門',()=>position(floor.gate.x+1,floor.gate.y+3,'waiting',true));
  button('雷冠鳥登場',()=>{
-  const pad=floor.bossPad;
-  position(pad.x,pad.y,'opening',true);
+  position(floor.boss.x,floor.boss.y+2,'opening',true);
   timer=setTimeout(()=>{
    const snapshot=town.packet.adventure.snapshot as AdventureSnapshot;
    snapshot.bossEncounter={phase:'battle',at:Date.now()};

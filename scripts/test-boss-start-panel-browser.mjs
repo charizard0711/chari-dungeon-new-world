@@ -64,6 +64,18 @@ try{
    scene.adventureView.sync();
   });
   await page.waitForFunction(()=>!window.__game.scene.keys.OnlineTownScene.children.getByName('boss-start-panel')?.visible);
+  const camera=await page.evaluate(async()=>{
+   const states=[];
+   for(let sample=0;sample<5;sample++){
+    await new Promise(requestAnimationFrame);
+    const scene=window.__game.scene.keys.OnlineTownScene;
+    const view=scene.cameras.main,actor=scene.actors.get(scene.packet.active?.id);
+    states.push([view.zoom,view.followOffset.x,view.followOffset.y,view._follow===actor.anchor,
+     Math.abs(view.worldView.centerX-actor.anchor.x)<1,Math.abs(view.worldView.centerY-actor.anchor.y)<1]);
+   }
+   return states;
+  });
+  assert.deepEqual(camera,Array.from({length:5},()=>[1,0,0,true,true,true]),`floor ${floor} opening keeps the ordinary player camera`);
  }
  assert.deepEqual(errors,[]);
  console.log('PASS identical visible 48px step-only boss start panel on floors 1–5; hides during opening');

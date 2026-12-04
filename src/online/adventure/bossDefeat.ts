@@ -1,4 +1,5 @@
 import {BOSS_ASCENT_MS,defeatedBoss} from './stage';
+import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
 
 const ART='online_boss_kneel';
 const KNEEL_MS=850;
@@ -11,20 +12,14 @@ export function preloadBossDefeat(scene:any){
 }
 
 export function mountBossDefeat(scene:any,bossId:string,winter:boolean,onDefeat:()=>void){
- const sprite=scene.add.image(0,0,ART,winter?1:0).setOrigin(.5,187/192).setDepth(105).setVisible(false).setName('boss-defeat-pose');
+ const sprite=scene.add.image(0,0,ART,winter?1:0).setOrigin(.5,187/192).setDepth(BOSS_PRESENTATION_DEPTH).setVisible(false).setName('boss-defeat-pose');
  const glow=scene.add.graphics().setDepth(104).setVisible(false);
  let clearAt:number|undefined,start:number|undefined,completed=false;
- let focusFrom:{x:number;y:number}|undefined;
  const stop=()=>{
   if(sprite.visible){sprite.setVisible(false);glow.setVisible(false).clear();}
-  if(focusFrom){
-   focusFrom=undefined;
-   const actor=scene.actors.get(scene.packet.active?.id);
-   if(actor)scene.cameraFollow?.follow(actor.anchor);
-  }
  };
  return {
-  update(inArena:boolean,serverNow:number){
+  update(inArena:boolean,serverNow:number,canSeeBody:(x:number,y:number)=>boolean){
    const snapshot=scene.packet.adventure?.snapshot,boss=defeatedBoss(snapshot,bossId);
    const stamp=snapshot?.bossEncounter?.at;
    if(!boss||stamp===undefined||!inArena){
@@ -42,6 +37,7 @@ export function mountBossDefeat(scene:any,bossId:string,winter:boolean,onDefeat:
    }
    const age=time-start;
    if(age>=BOSS_ASCENT_MS){completed=true;stop();return false;}
+   if(!canSeeBody(boss.x,boss.y)){stop();return true;}
    const rise=ease((age-KNEEL_MS)/1650),fade=ease((age-1360)/1570);
    const x=(boss.x+.5)*48,y=(boss.y+.94)*48;
    const settle=1-ease(age/190),bodySize=winter?142:153;
@@ -49,13 +45,6 @@ export function mountBossDefeat(scene:any,bossId:string,winter:boolean,onDefeat:
     .setDisplaySize(bodySize*(1+settle*.07),bodySize*(1+settle*.15)).setAlpha(1-fade);
    if(age<KNEEL_MS)sprite.clearTint();
    else sprite.setTintFill(winter?0xc3f5ff:0xffedfa);
-   const camera=scene.cameras.main;
-   if(!focusFrom){
-    focusFrom={x:camera.midPoint.x,y:camera.midPoint.y};
-    scene.cameraFollow?.stop();
-   }
-   const focus=ease(age/500);
-   camera.centerOn(focusFrom.x+(x-focusFrom.x)*focus,focusFrom.y+(y-58-50*rise-focusFrom.y)*focus);
    glow.setVisible(true).clear().fillStyle(0x040709,.37*(1-rise)).fillEllipse(x,y-2,116,23);
    const light=ease((age-KNEEL_MS+180)/430)*(1-fade);
    if(light>0){

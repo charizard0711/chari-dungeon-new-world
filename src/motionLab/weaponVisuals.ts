@@ -2,7 +2,7 @@ import weapons from './weapons.json';
 import directions from './weapon-directions.json';
 import {ORIGINAL_GRIPS} from './originalWeaponRig';
 import type {Point} from './motion';
-export type WeaponDefinition=typeof weapons[number];
+export type WeaponDefinition=Pick<typeof weapons[number],'key'|'weaponType'|'held'|'directional'|'star'|'icon'|'starIcon'>;
 export type WeaponVisual={image:HTMLImageElement;directional:boolean;options:{grip?:Point;basis?:number;height?:number;verticalArt?:boolean;verticalFrames?:HTMLCanvasElement[]}};
 const cache=new Map<string,Promise<WeaponVisual>>();
 const representatives=new Set(Object.keys(ORIGINAL_GRIPS).map(type=>weapons.find(w=>w.weaponType===type)!.key));

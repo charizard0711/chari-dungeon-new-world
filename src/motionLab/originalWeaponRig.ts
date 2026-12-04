@@ -3,6 +3,7 @@ import {verticalAttack} from './verticalAttack';
 import {rangedPose,drawVerticalRanged} from './verticalRanged';
 import {shieldBack} from './shieldBack';
 import {ROW,type Atlas,type Facing,type Point} from './motion';
+import {drawPortraitStand,portraitStance} from './portraitStand';
 export const ORIGINAL_GRIPS:Record<string,{grip:Point;basis:number;height:number;second?:number}>={
  greatsword:{grip:[.5,.825],basis:-Math.PI/2,height:46,second:-3.6},
  longsword:{grip:[.5,.81],basis:-Math.PI/2,height:36},
@@ -71,30 +72,32 @@ export function parseLimbParts(image:HTMLImageElement):LimbParts{
   const out=document.createElement('canvas');out.width=x1-x0+1;out.height=y1-y0+1;out.getContext('2d')!.drawImage(c,sx+x0,sy+y0,out.width,out.height,0,0,out.width,out.height);parts.push(out);
  }return parts;
 }
-export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:LimbParts,weapon:HTMLImageElement,type:string,directional:boolean,dir:Facing,t:number,attack:boolean,walk:boolean,magnify:number,debug:boolean,options:{grip?:Point;basis?:number;height?:number;verticalArt?:boolean;verticalFrames?:HTMLCanvasElement[];shield?:HTMLImageElement|HTMLCanvasElement;variantNecklace?:string;seated?:boolean;gloves?:string;boots?:string;externalWeapon?:boolean}={}){
+export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:LimbParts,weapon:HTMLImageElement,type:string,directional:boolean,dir:Facing,t:number,attack:boolean,walk:boolean,magnify:number,debug:boolean,options:{grip?:Point;basis?:number;height?:number;verticalArt?:boolean;verticalFrames?:HTMLCanvasElement[];shield?:HTMLImageElement|HTMLCanvasElement;variantNecklace?:string;seated?:boolean;gloves?:string;boots?:string;externalWeapon?:boolean;portrait?:boolean}={}){
  const row=ROW[dir],phase=Math.min(7,Math.floor(t*8)),scale=body.scale;
  const f=attack&&body.attackFrames?body.attackFrames[row*8+phase]:
   body.frames[row*8+(walk?Math.floor(t*8)%8:attack?[0,0,2,2,4,4,2,0][phase]:0)];
  const pose=rigPose(type,t,attack,walk),side=dir==='left'?-1:1,profile=dir==='left'||dir==='right';
  const map=(p:Point):Point=>profile?[p[0]*side,p[1]]:[p[0]*.55-2,p[1]+(dir==='up'?-3:3)];
  const vertical=!profile&&type!=='lance'?(['bow','handgun'].includes(type)?rangedPose(type,dir==='up',t,attack):verticalAttack(type,dir==='up',t,attack)):undefined;
- const hand=vertical?.hand??map(pose.hand),shoulder:Point=profile?[side*2,-26]:[dir==='up'?5:-5,-26],farShoulder:Point=profile?[side*4,-27]:[dir==='up'?-5:5,-26];
- let off=vertical?.off??map(pose.off);
- const angle=vertical?.angle??(profile?(dir==='left'?Math.PI-pose.angle:pose.angle):(dir==='up'?-Math.PI/2:Math.PI/2)+pose.angle*.35);
+ const portrait=options.portrait&&dir==='down'?portraitStance(type,!options.externalWeapon,!!options.shield):undefined;
+ const hand=portrait?.hand??vertical?.hand??map(pose.hand),shoulder:Point=profile?[side*2,-26]:[dir==='up'?5:-5,-26],farShoulder:Point=profile?[side*4,-27]:[dir==='up'?-5:5,-26];
+ let off=portrait?.off??vertical?.off??map(pose.off);
+ const angle=portrait?.angle??vertical?.angle??(profile?(dir==='left'?Math.PI-pose.angle:pose.angle):(dir==='up'?-Math.PI/2:Math.PI/2)+pose.angle*.35);
  const config={...ORIGINAL_GRIPS[type],...(options.grip?{grip:options.grip}:{}),...(options.basis!==undefined?{basis:options.basis}:{}),...(options.height!==undefined?{height:options.height}:{})};
- if(config.second!==undefined){const separation=config.second*(profile?1:.8);off=[hand[0]+Math.cos(angle)*separation,hand[1]+Math.sin(angle)*separation];}
+ if(!portrait&&config.second!==undefined){const separation=config.second*(profile?1:.8);off=[hand[0]+Math.cos(angle)*separation,hand[1]+Math.sin(angle)*separation];}
  if(options.shield&&dir==='up')off=[-9.5,-22+(walk?Math.sin(t*Math.PI*2)*.7:0)];
  const drawWeapon=(at:Point,a:number)=>{const sw=directional?weapon.width/2:weapon.width,sh=directional?weapon.height/2:weapon.height,s=config.height/sh,sourceY=directional&&type==='handgun'?sh:0;
-  if(!profile&&options.verticalFrames){const view=options.verticalFrames[dir==='up'?1:0],scale=type==='bow'?36/view.width:20/view.height,gy=type==='bow'?(dir==='up'?.34:.56):(dir==='up'?.77:.24);g.drawImage(view,at[0]-view.width*scale/2,at[1]-view.height*scale*gy,view.width*scale,view.height*scale);return;}
-  if(!profile&&options.verticalArt!==false&&drawVerticalRanged(g,type,dir==='up',at))return;
-  g.save();g.translate(...at);if(type==='bow'){if(dir!=='left')g.scale(-1,1);if(options.basis!==undefined)g.rotate(-Math.PI/2-config.basis);if(!profile)g.scale(.55,1);}else if(type==='handgun'&&dir==='left'){g.scale(-1,1);g.rotate(Math.PI-a-config.basis);}else{g.rotate(a-config.basis);if(!profile&&type==='lance')g.scale(1,.8);}
+  if(!portrait&&!profile&&options.verticalFrames){const view=options.verticalFrames[dir==='up'?1:0],scale=type==='bow'?36/view.width:20/view.height,gy=type==='bow'?(dir==='up'?.34:.56):(dir==='up'?.77:.24);g.drawImage(view,at[0]-view.width*scale/2,at[1]-view.height*scale*gy,view.width*scale,view.height*scale);return;}
+  if(!portrait&&!profile&&options.verticalArt!==false&&drawVerticalRanged(g,type,dir==='up',at))return;
+  g.save();g.translate(...at);if(type==='bow'){if(dir!=='left')g.scale(-1,1);if(options.basis!==undefined)g.rotate(-Math.PI/2-config.basis);if(portrait)g.rotate(.15);else if(!profile)g.scale(.55,1);}else if(type==='handgun'&&dir==='left'){g.scale(-1,1);g.rotate(Math.PI-a-config.basis);}else{g.rotate(a-config.basis);if(!profile&&!portrait&&type==='lance')g.scale(1,.8);}
   g.drawImage(weapon,0,sourceY,sw,sh,-config.grip[0]*sw*s,-config.grip[1]*sh*s,sw*s,sh*s);g.restore();};
  const segment=(a:Point,b:Point,img:HTMLCanvasElement,width:number)=>{g.save();g.translate(...a);g.rotate(Math.atan2(b[1]-a[1],b[0]-a[0])-Math.PI/2);g.drawImage(img,-width/2,-1,width,Math.hypot(b[0]-a[0],b[1]-a[1])+2);g.restore();};
- const arm=(s:Point,h:Point,far:boolean)=>{const elbow=solveElbow(s,h,Math.sign(h[0]-s[0])||side);g.save();segment(s,elbow,parts[row],3.8);segment(elbow,h,parts[4+row],3.2);g.restore();if(debug){g.strokeStyle=far?'#ffb87b':'#78e8d5';g.lineWidth=.5;g.beginPath();g.moveTo(...s);g.lineTo(...elbow);g.lineTo(...h);g.stroke();}};
+ const elbowAt=(s:Point,h:Point)=>solveElbow(s,h,portrait?(s===shoulder?1:-1):Math.sign(h[0]-s[0])||side);
+ const arm=(s:Point,h:Point,far:boolean)=>{const elbow=elbowAt(s,h);g.save();segment(s,elbow,parts[row],3.8);segment(elbow,h,parts[4+row],3.2);g.restore();if(debug){g.strokeStyle=far?'#ffb87b':'#78e8d5';g.lineWidth=.5;g.beginPath();g.moveTo(...s);g.lineTo(...elbow);g.lineTo(...h);g.stroke();}};
  const gloveFinish=wornGearFinish(options.gloves),handMaterial=gloveFinish?.dye??wornGearColor(options.gloves);
  const bootKey=options.boots,necklace=wornGearFinish(options.variantNecklace);
  const fittedGlove=(h:Point,shoulder:Point)=>{
-  const elbow=solveElbow(shoulder,h,Math.sign(h[0]-shoulder[0])||side);
+  const elbow=elbowAt(shoulder,h);
   const [r,green,b]=handMaterial!;
   g.save();g.translate(...h);g.rotate(Math.atan2(h[1]-elbow[1],h[0]-elbow[0])-Math.PI/2);
   g.fillStyle='#262027';g.fillRect(-2.2,-2.8,4.4,3.9);
@@ -116,12 +119,16 @@ export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:Limb
    g.drawImage(boots,x,y+(v.ch-boots.height)*scale,boots.width*scale,boots.height*scale);
   }
  };
- const glove=(h:Point)=>{if(handMaterial){fittedGlove(h,h===hand?shoulder:farShoulder);return;}g.save();g.translate(...h);g.rotate(angle+Math.PI/2);g.drawImage(parts[8+row],-1.6,-1.6,3.2,3.2);g.restore();};
+ const glove=(h:Point)=>{const s=h===hand?shoulder:farShoulder;if(handMaterial){fittedGlove(h,s);return;}g.save();g.translate(...h);
+  if(portrait){const elbow=elbowAt(s,h);g.rotate(Math.atan2(h[1]-elbow[1],h[0]-elbow[0])-Math.PI/2);}
+  else g.rotate(angle+Math.PI/2);
+  g.drawImage(parts[8+row],-1.6,-1.6,3.2,3.2);g.restore();};
  const heldGear=()=>{
   if(!options.externalWeapon)drawWeapon(hand,angle);
-  if(!options.externalWeapon&&type==='dual_sword')drawWeapon(off,vertical?Math.PI-angle:angle+.8);
+  if(!options.externalWeapon&&type==='dual_sword')drawWeapon(off,portrait||vertical?Math.PI-angle:angle+.8);
+  if(portrait){glove(hand);glove(off);}
   if(options.shield&&dir!=='up'){const size=22;g.drawImage(options.shield,off[0]-size/2,off[1]-size*.45,size,size);}
-  glove(hand);glove(off);
+  if(!portrait){glove(hand);glove(off);}
  };
  g.save();g.scale(magnify,magnify);
  if(dir==='up'&&options.shield){
@@ -135,7 +142,8 @@ export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:Limb
   g.save();g.beginPath();g.rect(-100,-100,200,81);g.clip();drawBody(f);g.restore();
   g.save();g.translate(0,-19);g.scale(1.22,.53);g.translate(0,19);
   g.beginPath();g.rect(-100,-19,200,119);g.clip();drawBody(f);g.restore();
- }else if(walk&&!profile&&!body.attackFrames){
+ }else if(portrait)drawPortraitStand(g,body,f,()=>drawBody(f));
+ else if(walk&&!profile&&!body.attackFrames){
   // Front/back source gait repeats the same leading foot. Alternate only the legs;
   // the face, cape, belt and hand anchors keep their authored orientation.
   const leg=body.frames[row*8+(Math.floor(t*8)%4)];

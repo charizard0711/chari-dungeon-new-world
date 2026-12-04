@@ -1,6 +1,6 @@
 import './main';
 import { installOnlineScenes } from './online/townScene';
-import { DARK_FLOOR as floor, darkBlocked } from './online/adventure/darkLayout';
+import { DARK_FLOOR as floor, DARK_THRONE, darkBlocked } from './online/adventure/darkLayout';
 import type { AdventureSnapshot } from './online/adventure/types';
 
 if ((import.meta as ImportMeta & {env: {DEV: boolean}}).env.DEV && new URLSearchParams(location.search).get('mute') === '1') {
@@ -65,9 +65,9 @@ if ((import.meta as ImportMeta & {env: {DEV: boolean}}).env.DEV && new URLSearch
   button('黒廟の番人', () => position(22, 38));
   button('西の封灯', () => position(floor.seals[0].x - 1, floor.seals[0].y, 'waiting', false, 1));
   button('玉座の門', () => position(floor.gate.x + 1, floor.gate.y + 3));
-  button('玉座で待機', () => position(floor.bossPad.x, floor.bossPad.y, 'waiting', true));
+  button('玉座で待機', () => position(DARK_THRONE.x, DARK_THRONE.y + 1, 'waiting', true));
   button('黒蝕王 ダークロード登場', () => {
-    const previous = position(floor.bossPad.x, floor.bossPad.y, 'opening', true);
+    const previous = position(floor.boss.x + 1, floor.boss.y + 1, 'opening', true);
     readyAfterRestart(previous, () => {
       const snapshot = town.packet.adventure.snapshot as AdventureSnapshot;
       const now = Date.now();
@@ -132,7 +132,7 @@ if ((import.meta as ImportMeta & {env: {DEV: boolean}}).env.DEV && new URLSearch
     });
   });
   button('第二形態・消失と奇襲', () => {
-    const previous = position(floor.boss.x, floor.boss.y + 4, 'battle', true);
+    const previous = position(floor.boss.x, floor.boss.y + 2, 'battle', true);
     readyAfterRestart(previous, () => {
       const snapshot = town.packet.adventure.snapshot as AdventureSnapshot;
       const boss = snapshot.enemies.find(enemy => enemy.id === floor.boss.id)!;

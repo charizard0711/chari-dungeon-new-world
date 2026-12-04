@@ -42,8 +42,9 @@ async function opening(page) {
     if (!boss?.visible || boss.alpha < .85) return false;
     const bounds = boss.getBounds();
     const visible = scene.cameras.main.worldView;
-    return boss.displayHeight >= 134 && bounds.top >= visible.top && bounds.bottom <= visible.bottom &&
-      bounds.left >= visible.left && bounds.right <= visible.right;
+    return scene.cameras.main.zoom === 1 && boss.displayHeight >= 134 &&
+      bounds.bottom > visible.top && bounds.top < visible.bottom &&
+      bounds.right > visible.left && bounds.left < visible.right;
   });
 }
 
@@ -55,7 +56,7 @@ async function seated(page) {
     if (!boss?.visible || boss.texture.key !== 'dark-lord-throne-poses' || Number(boss.frame.name) !== 0) return false;
     const bounds = boss.getBounds(), area = scene.cameras.main.worldView;
     return !boss.input && !scene.enemyAt(35, 3) && !scene.enemyAt(35, 8) &&
-      bounds.top >= area.top && bounds.bottom <= area.bottom;
+      scene.cameras.main.zoom === 1 && bounds.bottom > area.top && bounds.top < area.bottom;
   });
 }
 
@@ -88,6 +89,41 @@ async function roseForm(page) {
     return root?.visible && root.list[1].texture.key === 'dark-lord-rose-strike';
   });
   await capture(page, 'rose-strike');
+}
+
+async function edgeVisibility(page) {
+  await page.evaluate(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const packet = structuredClone(scene.packet);
+    const snapshot = packet.adventure.snapshot;
+    Object.assign(snapshot.enemies.find(enemy => enemy.id === 'dark_lord'), { x: 35, y: 4 });
+    Object.assign(packet.adventure, { x: 35, y: 6 });
+    Object.assign(packet.players[0], { x: 35, y: 6 });
+    scene.scene.restart({ state: packet, preview: true });
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const boss = scene.children.getByName('adventure-enemy-dark_lord');
+    const body = boss?.list[1];
+    const fog = scene.children.getByName('party-sight-fog');
+    const haze = scene.children.getByName('dark-abyss-fog');
+    const camera = scene.cameras.main;
+    return boss?.visible && body.getBounds().top < 3 * 48 && camera.zoom === 1 &&
+      scene.children.getAll('name', 'boss-fog-overhang').some(image => image.visible &&
+        image.texture === body.texture && image.depth > haze.depth && image.mask?.geometryMask === fog);
+  });
+  await capture(page, 'unshaded-overhang');
+  await page.evaluate(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const snapshot = scene.packet.adventure.snapshot;
+    snapshot.enemies.find(enemy => enemy.id === 'dark_lord').hidden = true;
+    scene.adventureView.sync();
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const boss = scene.children.getByName('adventure-enemy-dark_lord');
+    return boss?.visible === false && !scene.children.getAll('name', 'boss-fog-overhang').some(image => image.visible);
+  });
 }
 
 async function kingSplit(page, file) {
@@ -191,6 +227,7 @@ try {
   }
   await kingSplit(desktop, 'dark-king-split');
   await roseForm(desktop);
+  await edgeVisibility(desktop);
   await show(desktop, '討伐後');
   await desktop.waitForFunction(() => {
     const lord = window.__game.scene.keys.OnlineTownScene.children.getByName('dark-lord-ceremony');

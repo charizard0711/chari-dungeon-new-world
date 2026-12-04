@@ -7,6 +7,7 @@ import {
 } from './darkLayout';
 import {streamTerrain, TERRAIN_CHUNK} from './terrainChunks';
 import {paintAbyssWallCorners} from './abyssWallCorners';
+import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
 
 const TILE = 48;
 const PATH = 'assets/online/dark-floor-v1/';
@@ -44,14 +45,14 @@ export function darkPropArt(prop: {kind: string; chestType?: string}): {key: str
 
 export function mountDarkFog(scene: Phaser.Scene, fog: Phaser.GameObjects.Graphics) {
  const camera = scene.cameras.main;
- const zoom = Math.min(.70, camera.height / 690);
- const width = Math.ceil(camera.width / zoom) + 4, height = Math.ceil(camera.height / zoom) + 4;
- const haze = scene.add.tileSprite(0, 0, width, height, 'dark_fog').setOrigin(0).setDepth(fog.depth + 1)
+ const haze = scene.add.tileSprite(0, 0, camera.width + 4, camera.height + 4, 'dark_fog').setOrigin(0).setDepth(fog.depth + 1)
   .setTint(0xb9a0d2).setAlpha(.68).setName('dark-abyss-fog');
  haze.setMask(fog.createGeometryMask());
  return {
   update() {
    const view = camera.worldView;
+   if (haze.width !== camera.width + 4 || haze.height !== camera.height + 4)
+    haze.setSize(camera.width + 4, camera.height + 4);
    haze.setPosition(view.x - 2, view.y - 2);
    const x = Math.round(view.x * .3), y = Math.round(view.y * .3);
    if (x !== haze.tilePositionX || y !== haze.tilePositionY) haze.setTilePosition(x, y);
@@ -227,7 +228,7 @@ export function mountDarkScenery(scene: DarkScene) {
  const decor = floor.decor.map(prop => {
   const [width, height] = propSize[prop.art] ?? propSize.pillar;
   const view = fitProp(scene.add.image((prop.x + .5) * TILE, (prop.y + 1) * TILE, 'dark-' + prop.art), width, height)
-   .setOrigin(.5, 1).setDepth(prop.art === 'throne' ? 1000.1 : prop.y + .66).setVisible(false);
+   .setOrigin(.5, 1).setDepth(prop.art === 'throne' ? BOSS_PRESENTATION_DEPTH - .1 : prop.y + .66).setVisible(false);
   return {prop, view};
  });
  const directions = ['西', '東', '北'];

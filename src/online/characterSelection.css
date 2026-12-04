@@ -113,6 +113,10 @@
   min-height: 0;
   margin: 0;
 }
+.zero-lobby[data-view=characters] .lobby-portrait-button {
+  display: grid;
+  place-items: end center;
+}
 .zero-lobby[data-view=characters] .lobby-character-stage::before {
   width: min(71%, 185px); height: auto; aspect-ratio: 1; translate: 0 -5%;
   border: 1px solid #526e8d55;
@@ -122,7 +126,7 @@
   box-shadow: inset 0 0 0 7px #84b3d60f;
 }
 .zero-lobby[data-view=characters] .lobby-character-stage::after {
-  width: 72%; height: 29px; bottom: -1%;
+  width: 72%; height: 29px; bottom: 0;
   border: 3px double #8db5d278;
   background: radial-gradient(ellipse, #72b9e45b, #4b87b21a 56%, transparent 75%);
   box-shadow: 0 0 24px #78bdf333, inset 0 0 15px #bce2ff19;
@@ -138,10 +142,16 @@
   height: auto;
   aspect-ratio: 1;
 }
+.zero-lobby[data-view=characters] .online-character-preview canvas { display: block }
 .zero-lobby[data-view=characters] .online-character-card strong {
   border-top: 1px solid #789bb44a;
-  width: 84%; text-align: center; padding-top: 11px;
+  width: 88%; text-align: center; padding-top: 9px;
   font-size: clamp(18px, 2.6cqh, 24px); color: #edf7ff; font-weight: 650; line-height: 1.2;
+  min-height: calc(2.4em + 10px);
+  display: grid;
+  align-content: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .zero-lobby[data-view=characters] .online-character-card p { margin: 6px 0 0; color: #b2c5db; font-size: 13px }
 .zero-lobby[data-view=characters] .online-character-card[data-character] { cursor: pointer }
@@ -195,14 +205,16 @@
   .zero-lobby[data-view=characters] nav button { font-size: 10px; letter-spacing: 0; padding: 0 5px }
   .zero-lobby[data-view=characters] .lobby-content { padding: 28px 12px }
   .zero-lobby[data-view=characters] .online-character-grid { width: 100%; gap: 10px }
-  .zero-lobby[data-view=characters] .online-character-card { padding: 16px 6px; min-height: 236px }
+  .zero-lobby[data-view=characters] .online-character-card { padding: 18px 6px 16px; min-height: 236px }
+  .zero-lobby[data-view=characters] .character-corners::before,
+  .zero-lobby[data-view=characters] .character-corners::after { background-size: 20px 20px }
   .zero-lobby[data-view=characters] .lobby-character-stage { height: 152px }
-  .zero-lobby[data-view=characters] .lobby-character-stage::after { bottom: 0 }
+  .zero-lobby[data-view=characters] .lobby-character-stage::after { height: 21px }
   .zero-lobby[data-view=characters] .online-character-preview,
   .zero-lobby[data-view=characters] .online-character-preview canvas { width: min(100%, 130px) }
-  .zero-lobby[data-view=characters] .character-actions { grid-template-columns: 1fr min(230px, 60%) 1fr; width: 100%; gap: 0 }
-  .zero-lobby[data-view=characters] .character-actions .lobby-logout { min-width: 0; }
-  .zero-lobby[data-view=characters] .character-actions .lobby-logout .lobby-button-caption { font-size: 10px }
+  .zero-lobby[data-view=characters] .character-actions { grid-template-columns: 1fr; justify-items: center; width: 100%; gap: 7px; margin-top: 15px }
+  .zero-lobby[data-view=characters] .character-actions .lobby-logout { grid-row: 2; min-width: 0; height: 36px }
+  .zero-lobby[data-view=characters] .character-actions .lobby-logout .lobby-button-caption { font-size: 11px; white-space: nowrap }
   .zero-lobby[data-view=characters] .character-actions .lobby-logout .lobby-button-icon { display: none }
-  .zero-lobby[data-view=characters] .character-enter { height: 64px; font-size: 17px; gap: 8px; padding: 0 8px }
+  .zero-lobby[data-view=characters] .character-enter { grid-column: 1; grid-row: 1; width: min(244px,100%); height: 62px; font-size: 17px; gap: 8px; padding: 0 8px }
 }

@@ -7,6 +7,7 @@ import {drawContinuousWalls} from './continuousWalls';
 import {ADVENTURE_CONFIG as C,mazeStageGround} from './layout';
 import {terrainFrame} from './scenery';
 import {townSoundLevel} from '../presentation';
+import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
 const T=48;
 export function drawMazeGround(scene:any){
  const floor=scene.make.image({x:0,y:0,key:'maze_floor',add:false}).setOrigin(0).setDisplaySize(T,T);
@@ -24,12 +25,12 @@ export function mountMazeMechanics(scene:any){
  const {bridge:crossing,panel:switchTile}=C.cooperative,bossPad=C.boss.pads[0];
  const bridgeView=mountRisingBridge(scene,crossing,false),bridgePanel=mountTriggerPanel(scene,switchTile.x,switchTile.y,'bridge');
  const startPanel=mountTriggerPanel(scene,bossPad.x,bossPad.y,'boss');
- const g=scene.add.graphics().setDepth(-1.15),bars=scene.add.graphics().setDepth(27),emerging=scene.add.image(50.5*T,5*T,'vesper_greatsword',0).setOrigin(.5,.9).setDisplaySize(138,151).setDepth(26).setVisible(false);
+ const g=scene.add.graphics().setDepth(-1.15),bars=scene.add.graphics().setDepth(27),emerging=scene.add.image(50.5*T,5*T,'vesper_greatsword',0).setOrigin(.5,.9).setDisplaySize(138,151).setDepth(BOSS_PRESENTATION_DEPTH).setVisible(false);
  const cageOpen=scene.add.image(50.5*T,6*T,'maze_cage_open').setOrigin(.5,1).setDisplaySize(3.4*T,3.4*T).setDepth(25),cageClosed=scene.add.image(50.5*T,6*T,'maze_cage_closed').setOrigin(.5,1).setDisplaySize(3.4*T,3.4*T).setDepth(27);
  const buff=scene.add.text(12,75,'',{fontFamily:'Meiryo',fontSize:'14px',color:'#ceffe1',backgroundColor:'#16382ee8',padding:{x:8,y:7}}).setScrollFactor(0).setDepth(2101),notice=scene.add.text(12,125,'',{fontFamily:'Meiryo',fontSize:'13px',color:'#ffe8ad',backgroundColor:'#15202ce0',padding:{x:8,y:7}}).setScrollFactor(0).setDepth(2101);
  let lastBridge='',lastBoss='',initial=true;
  function motor(x:number,y:number){if(Math.abs(scene.player.x-x)+Math.abs(scene.player.y-y)>12)return;const volume=townSoundLevel(scene.registry.get('onlineAudio'),scene.sound.mute,scene.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1','equip');if(volume>0)scene.sound.play('maze_motor',{volume});}
- return {update(stairsOpen:boolean,canSee:(x:number,y:number)=>boolean){const a=scene.packet.adventure;if(!a||a.floor!==1)return;const s=a.snapshot,bridge=s.bridge??{phase:'down',at:0},boss=s.bossEncounter??{phase:'waiting',at:0};const now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now());
+ return {update(stairsOpen:boolean,canSee:(x:number,y:number)=>boolean,canSeeBody=canSee){const a=scene.packet.adventure;if(!a||a.floor!==1)return;const s=a.snapshot,bridge=s.bridge??{phase:'down',at:0},boss=s.bossEncounter??{phase:'waiting',at:0};const now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now());
   if(!initial&&bridge.phase!==lastBridge)motor(92,39);if(!initial&&boss.phase!==lastBoss&&['opening','returning'].includes(boss.phase))motor(50,7);lastBridge=bridge.phase;lastBoss=boss.phase;initial=false;
   g.clear();bars.clear();
   const arena=bossStage(a),phase=boss.phase;
@@ -37,10 +38,12 @@ export function mountMazeMechanics(scene:any){
   bridgeView.update(bridge.phase,(x,y)=>!arena&&canSee(x,y));
   bridgePanel.update(!arena&&canSee(switchTile.x,switchTile.y),bridge.phase==='rising'||bridge.phase==='up');
   startPanel.update(arena&&phase==='waiting'&&canSee(bossPad.x,bossPad.y));
-  cinematic.update();panels.update();
+  cinematic.update(canSeeBody);panels.update();
   const opening=phase==='opening'?Math.min(1,(now-boss.at)/1600):phase==='returning'?1-Math.min(1,(now-boss.at)/1600):['battle','cleared'].includes(phase)?1:0;
   cageClosed.setVisible(arena&&phase!=='cleared').setAlpha(1-opening);cageOpen.setVisible(arena&&phase!=='cleared').setAlpha(opening);
-  emerging.setVisible(arena&&phase==='returning');if(emerging.visible)emerging.setPosition(50.5*T,(5+Math.max(0,Math.min(1,phase==='opening'?(now-boss.at-900)/1700:1-(now-boss.at)/1800))*5)*T);
+  const returnY=5+Math.max(0,Math.min(1,1-(now-boss.at)/1800))*5;
+  emerging.setVisible(arena&&phase==='returning'&&canSeeBody(50,Math.floor(returnY)));
+  if(emerging.visible)emerging.setPosition(50.5*T,returnY*T);
   if(['opening','battle','returning'].includes(phase)){const rear=C.boss.rear;bars.fillStyle(0x342934).fillRect(rear.x*T,rear.y*T,rear.w*T,T);bars.lineStyle(4,0xd3b57d);for(let x=rear.x*T+6;x<(rear.x+rear.w)*T;x+=12)bars.lineBetween(x,rear.y*T,x,(rear.y+1)*T);bars.fillStyle(0x342934).fillRect(49*T,23*T,2*T,T);bars.lineStyle(4,0xd3b57d);for(let x=49*T+6;x<51*T;x+=12)bars.lineBetween(x,23*T,x,24*T);}
   buff.setVisible(false);
   const nearBridge=scene.player.x>=89&&scene.player.x<=104&&scene.player.y>=32&&scene.player.y<=41;

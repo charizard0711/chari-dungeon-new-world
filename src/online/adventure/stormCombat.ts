@@ -4,6 +4,7 @@ import {actionSoundVolume} from '../actionAudio';
 import {STORM_FLOOR,inStormArena} from './stormLayout';
 import type {AdventureEnemy,AdventureSnapshot} from './types';
 import {CARDINAL_ROW,preloadCardinalMobs} from './mobCardinalArt';
+import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
 
 const TILE=48;
 const ROC='storm_roc';
@@ -114,7 +115,7 @@ export function updateStormEnemy(unit:Unit,enemy:AdventureEnemy,warning:Warning|
 
 export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUntil?:number}){
  const graphics=scene.add.graphics().setDepth(103).setName('storm-combat-effects');
- const ceremony=scene.add.image(0,0,ROC_WINGS,0).setDepth(104).setOrigin(.5,.93)
+ const ceremony=scene.add.image(0,0,ROC_WINGS,0).setDepth(BOSS_PRESENTATION_DEPTH).setOrigin(.5,.93)
   .setVisible(false).setName('storm-roc-ceremony');
  const strikes:Strike[]=[];
  const pictures:Phaser.GameObjects.Image[]=[];
@@ -135,19 +136,6 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
   if(actionSoundVolume(scene)<=0||scene.time.now-lastAudio<220)return;
   lastAudio=scene.time.now;
   void Audio.playSe(name);
- }
-
- function updateCamera(state:AdventureSnapshot){
-  const camera=scene.cameras.main,inside=inStormArena(scene.player.x,scene.player.y);
-  const opening=inside&&state.bossEncounter?.phase==='opening';
-  const boss=inside?state.enemies.find(enemy=>enemy.id===ROC&&enemy.hp>0):undefined;
-  const distance=boss?clamp((scene.player.y-boss.y-2)/4):0;
-  const zoom=opening?Math.min(.72,camera.height/645):1-(camera.height<400 ? .29 : .18)*distance;
-  const offset=opening?154:220*distance;
-  const ease=(from:number,to:number,epsilon:number)=>Math.abs(to-from)<epsilon?to:from+(to-from)*.17;
-  const nextZoom=ease(camera.zoom,zoom,.002),nextOffset=ease(camera.followOffset.y,offset,.3);
-  if(camera.zoom!==nextZoom)camera.setZoom(nextZoom);
-  if(camera.followOffset.y!==nextOffset)camera.setFollowOffset(0,nextOffset);
  }
 
  function area(warn:Warning,caster?:Point){
@@ -262,7 +250,7 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
   }
  }
 
- function update(state:AdventureSnapshot,now:number,canSee:(x:number,y:number)=>boolean){
+ function update(state:AdventureSnapshot,now:number,canSee:(x:number,y:number)=>boolean,canSeeBody=canSee){
   graphics.clear();
   pictureCount=0;
   ceremony.setVisible(false);
@@ -278,7 +266,7 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
    const size=91+77*landing;
    drawRocWings(ceremony,t<.45?'left':'down',scene.time.now);
    ceremony.setPosition(x,y)
-    .setVisible(true).setAngle(-11*(1-landing)).setAlpha(clamp(.25+t*4));
+    .setVisible(canSeeBody(STORM_FLOOR.boss.x,STORM_FLOOR.boss.y)).setAngle(-11*(1-landing)).setAlpha(clamp(.25+t*4));
    ceremony.setDisplaySize(size,size);
    const corona=1-clamp((t-.42)/.57);
    graphics.fillStyle(0x775bfa,corona*.21).fillEllipse(x,y+8,112*landing,31*landing);
@@ -307,7 +295,8 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
     if(disappearing&&defeatStart>=0){
      const t=clamp((age-540)/(DEFEAT_MS-540)),x=(boss.x+.5)*TILE,y=(boss.y+.95)*TILE;
      const height=132+8*t;
-     ceremony.setTexture(PREFIX+'roc-fall').setFlipX(false).setPosition(x,y-t*33).setVisible(true).setAngle(0).setAlpha(1-t);
+     ceremony.setTexture(PREFIX+'roc-fall').setFlipX(false).setPosition(x,y-t*33)
+      .setVisible(canSeeBody(boss.x,boss.y)).setAngle(0).setAlpha(1-t);
      ceremony.setDisplaySize(height*ceremony.width/ceremony.height,height);
      for(let i=0;i<21;i++){
       const lift=(t+i*.137)%1;
@@ -331,7 +320,7 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
   return strikes.find(strike=>strike.warn.source===ROC&&scene.time.now-strike.born<420)?.warn;
  }
 
- return {area,updateCamera,update,activeCast,destroy(){
+ return {area,update,activeCast,destroy(){
   graphics.destroy();ceremony.destroy();strikes.length=0;
   for(const picture of pictures)picture.destroy();
   if(scene.textures.exists(ROC_ATTACK))scene.textures.remove(ROC_ATTACK);

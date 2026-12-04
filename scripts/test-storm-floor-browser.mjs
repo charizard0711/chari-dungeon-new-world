@@ -28,7 +28,7 @@ async function startRoc(page){
   const frame=scene.cameras.main.worldView;
   if(!roc?.visible||roc.alpha<.8)return false;
   const bounds=roc.getBounds();
-  return bounds.top>=frame.top&&bounds.bottom<=frame.bottom;
+  return scene.cameras.main.zoom===1&&bounds.bottom>frame.top&&bounds.top<frame.bottom;
  });
 }
 
