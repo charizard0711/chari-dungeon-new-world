@@ -28,7 +28,7 @@ import {playTownSound} from './presentation';
 import {trackPointerDrag} from './pointerDrag';
 import {mountAdventureBoard} from './adventure/board';
 import {mountWarehouseUI} from './warehouseUI';
-import {CARRIED_EQUIPMENT_LIMIT,equipmentTotal,itemStackLimit} from './inventoryCapacity';
+import {CARRIED_EQUIPMENT_LIMIT,carriedCapacityMessage,equipmentTotal,itemStackLimit} from './inventoryCapacity';
 import {createGachaRattle}from './actionAudio';
 import {createGachaPresentation} from './gachaPresentation';
 import {getSpiritEgg,SPIRIT_EGGS,spiritEggElement,type SpiritElement} from './spiritEggs';
@@ -101,7 +101,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  let inputState:{hud:boolean;town:boolean;hudKeys:boolean;townKeys:boolean}|undefined;
  let cancelDrag:(()=>void)|undefined;
  let gacha:ReturnType<typeof createGachaPresentation>|undefined;let gachaRattle:ReturnType<typeof createGachaRattle>|undefined;
- let gachaRollButton:HTMLButtonElement|undefined,gachaSkip:HTMLButtonElement|undefined,gachaResult:HTMLElement|undefined;
+ let gachaRollButton:HTMLButtonElement|undefined,gachaSkip:HTMLButtonElement|undefined,gachaResult:HTMLElement|undefined,gachaNote:HTMLElement|undefined;
  function pauseGameInput(){if(inputState)return;inputState={hud:hud.input.enabled,town:gs.input.enabled,hudKeys:hud.input.keyboard?.enabled??false,townKeys:gs.input.keyboard?.enabled??false};hud.input.enabled=false;gs.input.enabled=false;if(hud.input.keyboard)hud.input.keyboard.enabled=false;if(gs.input.keyboard)gs.input.keyboard.enabled=false;}
  function resumeGameInput(){if(!inputState)return;hud.input.enabled=inputState.hud;gs.input.enabled=inputState.town;if(hud.input.keyboard){hud.input.keyboard.resetKeys();hud.input.keyboard.enabled=inputState.hudKeys;}if(gs.input.keyboard){gs.input.keyboard.resetKeys();gs.input.keyboard.enabled=inputState.townKeys;}inputState=undefined;}
  let pausedForSpirit=false;
@@ -282,7 +282,17 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   if(e.category==='weapon'&&gs.player.weapon){const compare=node('p',`装備中：${gs.player.weapon.name}\n攻撃力 ${gs.player.weapon.atkMin}–${gs.player.weapon.atkMax}`);compare.className='comparison';detail.append(compare);}
   if(e.price!==undefined)detail.append(node('p',`価格 ${e.price} G`));
   const actions=node('div');actions.className='town-detail-actions';const button=(text:string,fn:()=>void,disabled=false)=>{const b=node('button',text);b.type='button';b.disabled=pending||disabled;b.onclick=fn;actions.append(b);return b;};
-  if(mode==='shop'&&shopTab==='buy')button('購入',()=>void run(async()=>{await gs.action('buy',{key:e.definition.key});say(`${e.definition.name}を購入しました。`);}),!character()||character()!.gold!<(e.price??0));
+  if(mode==='shop'&&shopTab==='buy'){
+   const consumableKey=e.category==='item'?e.definition.key:undefined;
+   const capacityMessage=carriedCapacityMessage(character(),consumableKey);
+   if(capacityMessage)detail.append(node('p',capacityMessage));
+   button('購入',()=>void run(async()=>{
+    const currentLimit=carriedCapacityMessage(character(),consumableKey);
+    if(currentLimit)throw Error(currentLimit);
+    await gs.action('buy',{key:e.definition.key});
+    say(`${e.definition.name}を購入しました。`);
+   }),!character()||(character()?.gold??0)<(e.price??0)||!!capacityMessage);
+  }
   else if(mode==='shop'&&shopTab==='sell'){const sale=({D:10,C:25,B:50,A:100,S:200,SS:400,SSS:800} as Record<string,number>)[e.definition.grade??'D'];button(`売却 ${sale}G`,()=>void run(async()=>{await gs.action('sell_equipment',{slot:e.category,index:e.index,instanceId:e.instance?.id});say('売却しました。');}));}
   else {
    const duplicate=!!element&&character()?.spiritElement===element;
@@ -293,20 +303,26 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   detail.append(actions);requestAnimationFrame(()=>scrollSync.forEach(fn=>fn()));
  }
  function updateGachaControls(){
-  if(!gachaRollButton)return;const rolling=!!gacha?.running;gachaRollButton.disabled=rolling||pending||(character()?.gold??0)<1000;gachaRollButton.textContent=rolling?'カプセルを開いています…':'ガチャを回す 1,000G';if(gachaSkip)gachaSkip.hidden=!rolling;closeButton.disabled=rolling;
+  if(!gachaRollButton)return;
+  const rolling=!!gacha?.running,c=character(),capacityMessage=carriedCapacityMessage(c);
+  gachaRollButton.disabled=rolling||pending||(c?.gold??0)<1000||!!capacityMessage;
+  gachaRollButton.textContent=rolling?'カプセルを開いています…':'ガチャを回す 1,000G';
+  if(gachaNote)gachaNote.textContent=rolling||!capacityMessage?'演出中でも獲得した装備は保存されます。':capacityMessage;
+  if(gachaSkip)gachaSkip.hidden=!rolling;
+  closeButton.disabled=rolling;
  }
  function renderGacha(){
   if(gacha){updateGachaControls();return;}
   tabs.replaceChildren();body.className='town-gacha-body';body.replaceChildren();gachaRattle=createGachaRattle(gs);gacha=createGachaPresentation(phase=>{gachaRattle?.phase(phase);const audio=gs.registry.get('onlineAudio');if(!audio?.seOn||gs.sound.mute||gs.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1')return;const key=phase==='drop'?'online_charia_drop':phase==='opening'?'online_charia_jingle':'';if(key&&gs.cache.audio.exists(key))gs.sound.play(key,{volume:Math.min(1,audio.seVolume)*.45});});
   const info=node('div');info.className='town-gacha-info';info.append(node('h3','運命をひらく、魔法のガチャ'),node('p','1回 1,000G\n武器・服・盾・手袋・靴・ネックレスのいずれかを獲得します。\nD 35% / C 25% / B 18% / A 12% / S 6% / SS 3% / SSS 1%\n装備は1%の確率で色違いになります。'));
   gachaRollButton=node('button','ガチャを回す 1,000G');gachaRollButton.type='button';
-  gachaRollButton.onclick=async()=>{if(pending||gs.requestBusy||gacha?.running)return;const presentation=gacha!;gachaResult!.textContent='';const playing=presentation.play(async()=>{const before=new Set(entries().map(keyOf));await gs.action('gacha');const key=gs.packet.reward;reward=entries().find(e=>!before.has(keyOf(e))&&(baseKey(e.key)===baseKey(key??'')||e.definition.key===baseKey(key??'')));if(!reward)throw Error('所持品を更新して獲得アイテムを確認してください。');return{name:reward.definition.name+(isEquipmentVariant(reward.key)?' ★':''),grade:reward.definition.grade??'D',starred:reward.key.startsWith('star_'),icon:makeIcon(reward)};});updateGachaControls();
+  gachaRollButton.onclick=async()=>{if(pending||gs.requestBusy||gacha?.running)return;if(carriedCapacityMessage(character())){updateGachaControls();return;}const presentation=gacha!;gachaResult!.textContent='';const playing=presentation.play(async()=>{const before=new Set(entries().map(keyOf));await gs.action('gacha');const key=gs.packet.reward;reward=entries().find(e=>!before.has(keyOf(e))&&(baseKey(e.key)===baseKey(key??'')||e.definition.key===baseKey(key??'')));if(!reward)throw Error('所持品を更新して獲得アイテムを確認してください。');return{name:reward.definition.name+(isEquipmentVariant(reward.key)?' ★':''),grade:reward.definition.grade??'D',starred:reward.key.startsWith('star_'),icon:makeIcon(reward)};});updateGachaControls();
    try{const result=await playing;if(result&&active){say(`${result.name}を獲得しました。`);gachaResult!.textContent=result.name+'を獲得！';}}
    catch(error){if(active)say((error as Error).message);}
    finally{if(active){signature='';refresh();updateGachaControls();}}
   };
   gachaSkip=node('button','演出をスキップ');gachaSkip.type='button';gachaSkip.className='gacha-skip';gachaSkip.onclick=()=>gacha?.skip();
-  const note=node('p','演出中でも獲得した装備は保存されます。');note.className='gacha-roll-note';gachaResult=node('p');gachaResult.className='gacha-result-label';gachaResult.setAttribute('role','status');info.append(gachaRollButton,gachaSkip,gachaResult,note);body.append(gacha.element,info);updateGachaControls();
+  gachaNote=node('p');gachaNote.className='gacha-roll-note';gachaResult=node('p');gachaResult.className='gacha-result-label';gachaResult.setAttribute('role','status');info.append(gachaRollButton,gachaSkip,gachaResult,gachaNote);body.append(gacha.element,info);updateGachaControls();
  }
  function avatar(key?:string){
   const shell=node('span');shell.className='zero-friend-avatar';shell.setAttribute('aria-hidden','true');
@@ -503,7 +519,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  }
  async function inspectPlayer(id:string,fromRoster=false){if((gs.inDungeon&&!fromRoster)||gs.inHouse||id===gs.packet.active?.id||gacha?.running||gs.requestBusy||pending)return;try{await gs.action(fromRoster?'room_inspect':'inspect_player',{character_id:id});const info=gs.packet.inspection;if((gs.inDungeon&&!fromRoster)||gs.inHouse||!info||!auxiliaryPanel('inspect',`${info.name} · ステータス・装備`))return;inspected=info;renderInspection();footer.textContent=fromRoster?'同じ部屋の冒険者の装備です。':'近くの冒険者の装備を確認し、フレンド・ギルドの申請ができます。';refresh();}catch(e){gs.log((e as Error).message);}}
 
- function clearGacha(){gachaRattle?.destroy();gachaRattle=undefined;gacha?.dispose();gacha=undefined;gachaRollButton=undefined;gachaSkip=undefined;gachaResult=undefined;closeButton.disabled=false;}
+ function clearGacha(){gachaRattle?.destroy();gachaRattle=undefined;gacha?.dispose();gacha=undefined;gachaRollButton=undefined;gachaSkip=undefined;gachaResult=undefined;gachaNote=undefined;closeButton.disabled=false;}
  function renderGuide(){tabs.replaceChildren();body.className='town-guide';body.replaceChildren(node('p','案内人リーフ「ようこそ、はじまりの町へ。\n商人ミラから買い物や装備の修理ができます。\n西のガチャ機では、新しい装備が手に入ります。\nNPCや機械の近くで、右クリックしてみてください。」'));}
  function open(next:'inventory'|'shop'|'gacha'|'friends'|'guild'|'skills',filter?:string){
   if(next==='shop'||next==='gacha'){const npc=TOWN_INTERACTIONS.find(n=>n.id===(next==='shop'?'merchant':'gacha'))!;if(!canInteract(gs.player,npc)){gs.log('町の設備に近づいて右クリックしてください。');return;}}

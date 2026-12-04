@@ -4,12 +4,18 @@ const helpers=await transpile('src/online/responsiveness.ts');
 const helper=await import('data:text/javascript;base64,'+Buffer.from(helpers).toString('base64'));
 const pulseCode=await transpile('src/online/adventure/realtimePulse.ts');
 const {mergeCombatPulse,reconcileWorldMetadata}=await import('data:text/javascript;base64,'+Buffer.from(pulseCode).toString('base64'));
+const load=async path=>import('data:text/javascript;base64,'+Buffer.from(await transpile(path)).toString('base64'));
+const {BOSS_CHEST_IDS,bossChestBlocks,CHEST_REACH}=await load('src/online/adventure/chests.ts');
+const {startTapAction,advanceTapAction}=await load('src/online/tapActions.ts');
+const {walkoverDrop}=await load('src/online/groundLoot.ts');
+const {carriedCapacityMessage}=await load('src/online/inventoryCapacity.ts');
 const attackNetwork=[],fullNetwork=[],walkNetwork=[];
 const fakeAttack=payload=>new Promise(resolve=>attackNetwork.push({payload,resolve}));
 const src=(await transpile('src/online/townScene.ts')).replace(/export /g,'').replaceAll('import.meta','({env:{DEV:true}})');
 const sounds=[],network=[];class Base{constructor(key){this.sys={settings:{key}};}}class Host extends Base{}class Hud extends Base{}
 const host=new Host();const scenes={};host.scene={manager:{keys:{}},get:()=>new Hud(),add:(k,v)=>scenes[k]=v};
-const install=new Function('reconcileWorldMetadata','playPanelChanges','bossCinematicLocked','railNow','movementStepMs','TOWN_STEP_MS','Player','predictedWorld','movementAccepted','lootSoundForAction','playTownSound','innInteractionAt','mergeCombatPulse','dungeonAttack','world','dungeonWalk','backgroundRetryDelay',src+';return installOnlineScenes;')(reconcileWorldMetadata,()=>{},()=>false,()=>0,(v)=>v??152,150,class {},helper.predictedWorld,helper.movementAccepted,helper.lootSoundForAction,(_s,kind)=>sounds.push(kind),()=>undefined,mergeCombatPulse,fakeAttack,(action,payload)=>new Promise(resolve=>fullNetwork.push({action,payload,resolve})),payload=>new Promise(resolve=>walkNetwork.push({payload,resolve})),()=>320);install(host,()=>{});
+const updateRuntime={BOSS_CHEST_IDS,bossChestBlocks,CHEST_REACH,startTapAction,advanceTapAction,walkoverDrop,adventureBgm:()=>''};
+const install=new Function('reconcileWorldMetadata','playPanelChanges','bossCinematicLocked','railNow','movementStepMs','TOWN_STEP_MS','Player','predictedWorld','movementAccepted','lootSoundForAction','playTownSound','innInteractionAt','mergeCombatPulse','dungeonAttack','world','dungeonWalk','backgroundRetryDelay',...Object.keys(updateRuntime),src+';return installOnlineScenes;')(reconcileWorldMetadata,()=>{},()=>false,()=>0,(v)=>v??152,150,class {},helper.predictedWorld,helper.movementAccepted,helper.lootSoundForAction,(_s,kind)=>sounds.push(kind),()=>undefined,mergeCombatPulse,fakeAttack,(action,payload)=>new Promise(resolve=>fullNetwork.push({action,payload,resolve})),payload=>new Promise(resolve=>walkNetwork.push({payload,resolve})),()=>320,...Object.values(updateRuntime));install(host,()=>{});
 const scene=scenes.OnlineTownScene;scene.preview=true;scene.registry={get:()=>((action,payload)=>new Promise((resolve,reject)=>network.push({action,payload,resolve,reject})))};scene.syncPlayer=()=>{};scene.drawPlayers=()=>{const p=scene.packet.players[0];scene.player.x=p.x;scene.player.y=p.y;};scene.log=()=>{};scene.tweens={killTweensOf:()=>{}};scene.time={now:0};scene.scene={};
 const state=(x,y=10)=>({active:{id:'self',inventory:{potion:3}},players:[{character_id:'self',x,y,dir:'right'}],messages:[],characters:[],superAccount:false});
 scene.packet=state(5);scene.confirmedPacket=scene.packet;scene.drawPlayers();
@@ -109,3 +115,53 @@ assert.equal(restarts.length,2);
 assert.equal(restarts[1].state,otherFloorWarp);
 assert.equal(scene.confirmedPacket.adventure.floor,4);
 console.log('PASS same-floor moving and cross-floor idle boss transfers, stale ACK rejection, and one full resync per warp');
+
+scene.pendingBossWarp=undefined;
+scene.transitioning=false;
+scene.actors.clear();
+scene.hud={overlayMode:'none'};
+scene.musicName='';
+scene.updateCursorTile=()=>{};
+scene.tryHousingCell=()=>false;
+scene.canAttack=()=>false;
+const chest={id:'vesper_reward',x:9,y:10,eligible:true,opened:false,rewardPending:true};
+scene.packet=scene.confirmedPacket={
+ ...inDungeon,
+ adventure:{...inDungeon.adventure,floor:1,snapshot:{...inDungeon.adventure.snapshot,bossChest:chest}},
+};
+Object.defineProperty(scene,'adventureProps',{value:[]});
+scene.adventureView={chestAt:(x,y)=>x===9&&y===10?chest.id:undefined,update:()=>{}};
+scene.drawPlayers();
+const denials=[];
+scene.log=message=>denials.push(message);
+const interactionRequests=[];
+scene.action=async(action,payload)=>{
+ interactionRequests.push({action,payload});
+ throw Error('装備がいっぱいです。空きを作るとダイヤの宝箱を開けられます。');
+};
+let direction='right';
+scene.movementKeys={direction:()=>direction};
+for(let frame=200;frame<=1400;frame+=200){
+ scene.update(frame);
+ await new Promise(resolve=>setImmediate(resolve));
+}
+assert.deepEqual(interactionRequests,[{action:'interact',payload:{id:chest.id}}],'held input sends one attempt at a full chest');
+assert.equal(denials.length,1);
+scene.tapAdventure(chest.id);
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(interactionRequests.length,2,'an explicit chest tap can retry while direction is still held');
+direction=null;
+scene.update(1401);
+scene.touchDir='right';
+scene.update(1600);
+await new Promise(resolve=>setImmediate(resolve));
+scene.update(1800);
+assert.equal(interactionRequests.length,3,'releasing direction rearms one attempt, including touch input');
+
+const inventory={potion:300,invis:98},equipment={weapon:Array(149).fill('w_iron_dagger'),armor:['leather']};
+assert.match(carriedCapacityMessage({inventory,equipment}),/装備がいっぱい/);
+assert.match(carriedCapacityMessage({inventory,equipment},'potion'),/300/);
+assert.equal(carriedCapacityMessage({inventory,equipment},'invis'),undefined,'full equipment does not block buying a consumable with space');
+equipment.armor.pop();
+assert.equal(carriedCapacityMessage({inventory,equipment}),undefined,'selling one piece rearms gacha and equipment purchase');
+console.log('PASS held chest denial stops repeated RPCs, explicit tap and fresh touch retry, and shopping capacity guards');

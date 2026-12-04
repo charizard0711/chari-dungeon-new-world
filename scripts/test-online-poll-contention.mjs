@@ -60,6 +60,45 @@ try {
     );
     assert.equal(allowed, expected, `${role} execute privileges on ${signature}`);
   }
+
+  const pollSource = async () => (await db.query(`
+    select pg_get_functiondef('public.online_world_pre_realtime_speeds(text,jsonb)'::regprocedure) as source
+  `)).rows[0].source;
+  const original = await pollSource();
+  const migration = await fs.readFile(new URL('../supabase/migrations/202612040009_online_poll_room_backpressure.sql', import.meta.url), 'utf8');
+  await db.exec(migration);
+  assert.equal(await pollSource(), original, 'the poll guard can be reapplied');
+
+  // PGlite has one DB session. Record attempts and emulate another session
+  // holding exactly the supplied key to check the real world dispatch path.
+  await db.exec(`
+    create function test_poll_try_lock(key bigint) returns boolean language plpgsql as $$
+    begin
+      perform set_config('test.poll_lock_keys', concat_ws(',', nullif(current_setting('test.poll_lock_keys',true),''),key::text), false);
+      return key::text is distinct from current_setting('test.held_poll_lock', true);
+    end$$;
+  `);
+  await db.exec(original.replaceAll('pg_try_advisory_xact_lock', 'test_poll_try_lock'));
+  const setHeld = async key => db.query("select set_config('test.held_poll_lock',$1,false),set_config('test.poll_lock_keys','',false)", [key]);
+  const attempted = async () => (await db.query("select current_setting('test.poll_lock_keys') as keys")).rows[0].keys;
+  const seenAt = async () => (await db.query('select seen_at::text as timestamp from online_presence where user_id=$1', [userId])).rows[0].timestamp;
+  for (const location of ['town', 'inn', 'warehouse', 'dungeon']) {
+    await db.query("update online_presence set location=$1,seen_at='epoch' where user_id=$2", [location, userId]);
+    const before = await seenAt();
+    for (const [index, busyKey] of roomLocks.entries()) {
+      await setHeld(busyKey);
+      assert.deepEqual(await rpc('poll', { allow_deferred: true }), { pollDeferred: true }, `${location} heartbeat defers on a busy lock`);
+      assert.equal(await attempted(), roomLocks.slice(0, index + 1).join(','), `${location} lock order`);
+      assert.equal(await seenAt(), before, `${location} deferred heartbeat writes no presence`);
+    }
+  }
+  await db.query("update online_presence set location='town' where user_id=$1", [userId]);
+  await setHeld('');
+  assert.equal((await rpc('poll', { allow_deferred: true })).active?.id, characterId, 'idle town heartbeat returns the normal world');
+  assert.equal(await attempted(), roomLocks.join(','));
+  await setHeld(userLock);
+  assert.equal((await rpc('poll')).active?.id, characterId, 'legacy requests retain their normal response');
+  assert.equal(await attempted(), '');
 } finally {
   await db.close();
 }
@@ -85,4 +124,4 @@ try {
   await legacyDb.close();
 }
 
-console.log('PASS: town and dungeon RPC lock scopes, private lock helpers and idempotent legacy migrations.');
+console.log('PASS: world RPC lock scopes, safe-area and dungeon poll deferral, private helpers, idempotent migrations.');

@@ -117,6 +117,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   playerSignature='';adventureBoardPending=false;musicName='';cameraFollow?:ReturnType<typeof onlineCameraFollow>;deathRevision=0;deathPlaying=false;deathReveal=false;remoteDeaths:Record<string,number>={};deathReady?:()=>void;
   moveQueue:TownTile[]=[];moveSending=false;lastMoveSent=0;confirmedPacket?:WorldState;
   private pendingBossWarp?:{revision:number;retryAt:number;failures:number;requesting:boolean};
+  private heldAdventureInteraction?:{id:string;direction:string;x:number;y:number};
   combatPulseTimer?:ReturnType<typeof setInterval>;combatPulseBusy=false;lastWorldSnapshotAt=0;
   get playerAttackMs(){return this.packet.active?.attackCooldownMs??Math.round(attackTiming(this.player.weapon?.weaponType).cooldown*1.15);}
   get moveStepMs(){return movementStepMs(this.packet?.active?.moveStepMs,this.speedPanelActive(this.packet?.active?.id));}
@@ -337,6 +338,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   }
   create(){
    this.pendingBossWarp=undefined;
+   this.heldAdventureInteraction=undefined;
    prepareBoots(this);installNpcVoice(this);prepareGloves(this);mountPerformanceTrace(this);const playerEffects=mountPlayerEffects(this);this.playerHitEffects=playerEffects;const elements=mountElementImpacts(this);this.elementImpacts=elements;
    const combatFeedback=mountCombatFeedback(this as Phaser.Scene);
    this.combatFeedback=combatFeedback;
@@ -890,6 +892,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   tapNpc(n:TownInteraction){startTapAction(this,{x:n.x,y:n.y,reach:2,run:()=>void this.tryInteract(n)});}
   tapEnemy(x:number,y:number){const type=this.player.weapon?.weaponType,reach=type==='bow'||type==='handgun'?3:type==='lance'?2:1;startTapAction(this,{x,y,reach,aligned:true,valid:()=>!!this.enemyAt(x,y),run:()=>{const dx=x-this.player.x,dy=y-this.player.y;void this.performAttack(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');}});}
   update(time:number){
+   const held=this.heldAdventureInteraction;
+   if(held&&((this.touchDir??this.movementKeys?.direction())!==held.direction||
+      this.player.x!==held.x||this.player.y!==held.y))this.heldAdventureInteraction=undefined;
    if(this.pendingBossWarp)return;
    this.combatFeedback?.update(time);
    if(this.combatImpactUntil&&time>this.combatImpactUntil){
@@ -987,7 +992,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(!this.inDungeon&&this.spaceKey?.isDown)this.queueTraining();if(!this.inDungeon&&this.attackTarget)this.tryTraining();if((this.requestBusy&&!this.moveSending)||this.attackTarget&&!this.destination||time<(this.actors.get(this.packet.active?.id??'')?.attackStarted??-1000)+80)return;
    const loot=walkoverDrop(this.packet.drops??[],this.player,this.autoPickupIgnored);if(loot){if(this.moveSending||stillWalking)return;this.pickupDrop(loot);return;}
 
-   let dir=this.touchDir??this.movementKeys?.direction()??null;
+   const heldDirection=this.touchDir??this.movementKeys?.direction()??null;
+   let dir=heldDirection;
    if(dir){this.tapTarget=undefined;this.destination=undefined;this.attackTarget=false;}
    else if(this.destination){const dx=this.destination.x-this.walkOrigin.x,dy=this.destination.y-this.walkOrigin.y;if(!dx&&!dy){if(!buffered)this.destination=undefined;}else dir=this.pathStep(this.destination.x,this.destination.y);}
    if(!dir)return;
@@ -1008,7 +1014,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(!this.inHouse&&!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y){this.queueTraining();this.tryTraining();return;}
    if(this.tryHousingCell(x,y))return;
    if(enemy){void this.performAttack(dir as WorldPlayer['dir']);return;}
-   if(interaction){this.interactAdventure(interaction);return;}
+   if(interaction){this.interactAdventure(interaction,heldDirection??undefined);return;}
    if(!this.inDungeon&&!this.inHouse){
     const npc=interactionAt(x,y);if(npc){void this.tryInteract(npc);return;}
     if(x===3&&y===9){this.approachAdventureBoard();return;}
@@ -1016,15 +1022,20 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(this.blocked(x,y)||this.occupiedByOther(x,y))return;
    void this.queueMove(x,y);
   }
-  interactAdventure(id:string){
+  interactAdventure(id:string,heldDirection?:string){
    const previous=this.packet.adventure?.snapshot;
    const bossReward=BOSS_CHEST_IDS.has(id);
    const bossChest=bossReward?previous?.bossChest:undefined;
    if(bossReward?bossChest?.id!==id||!bossChest.eligible||bossChest.opened:previous?.personalChests?.[this.packet.active?.id??'']?.includes(id))return;
    if(this.requestBusy||this.hud?.overlayMode!=='none')return;
+   // A failed interaction should require fresh input, not repeat at the walk cadence.
+   if(heldDirection&&this.heldAdventureInteraction?.id===id)return;
+   const held=heldDirection?{id,direction:heldDirection,x:this.player.x,y:this.player.y}:undefined;
+   if(held)this.heldAdventureInteraction=held;
    const prop=this.adventureProps.find(p=>p.id===id);
    this.stopClickPath();
    void this.action('interact',id==='storm_exit'?{id,nextFloor:5}:{id}).then(()=>{
+    if(held&&this.heldAdventureInteraction===held)this.heldAdventureInteraction=undefined;
     const current=this.packet.adventure?.snapshot;
     if(id==='entry_crystal')this.hud?.townUI?.openBoard();
     else if(id==='snow_hearth'||id==='magma_hearth'){

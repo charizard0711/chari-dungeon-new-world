@@ -16,3 +16,15 @@ export function itemStackLimit(key: string, warehouse = false) {
   if (key === 'dynamite' || key === 'mystery_bread') return 30;
   return 99;
 }
+
+export function carriedCapacityMessage(character: Pick<OnlineCharacter, 'equipment' | 'inventory'> | null, consumableKey?: string) {
+  if (!character) return;
+  if (consumableKey !== undefined) {
+    const limit = itemStackLimit(consumableKey);
+    if ((character.inventory[consumableKey] ?? 0) >= limit) {
+      return `この消耗品は${limit.toLocaleString()}個まで持てます。`;
+    }
+  } else if (equipmentTotal(character.equipment) >= CARRIED_EQUIPMENT_LIMIT) {
+    return '装備がいっぱいです。売却するか、倉庫に預けてください。';
+  }
+}
