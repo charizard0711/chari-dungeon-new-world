@@ -1,7 +1,8 @@
 import {createFriendPanel} from './friendPanel';
 import {friendIcons,type FriendIcons} from './friendIcons';
 import {attachFloorTooltip,floorItemEffects} from './floorHud';
-import {adventureMapSize,explored,mapFloorColor,mapStationHidden,markPreviewMap} from './adventure/exploration';
+import {markPreviewMap} from './adventure/exploration';
+import {mountExplorationMap} from './explorationMap';
 import {quickSlots,shortcutDrop} from './quickSlots';
 import {emoteById,emoteArt} from './emotes';
 import {attackTiming} from './adventure/combatProfiles';
@@ -12,10 +13,6 @@ import type {CharacterSkill} from './worldApi';
 import {renderGuildPanel,type GuildDraft} from './guildUI';
 import {inspectionActions} from './socialActions';
 import type {PlayerInspection} from './worldApi';
-import {adventureBlocked} from './adventure/layout';
-import {TOWN_COLUMNS,TOWN_ROWS,TOWN_MIN_X,TOWN_MIN_Y,townBlocked} from './townLayout';
-import {HOUSES,houseBlocked} from './housingCatalog';
-import {partySightRadius} from './adventure/visibility';
 import {createAmountControl} from './amountControl';
 import type Phaser from 'phaser';
 import {ITEM_CATALOG,type CatalogEntry} from '../itemCatalog';
@@ -300,26 +297,25 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   footer.textContent='所持している装備から、フレンド欄に表示するアイコンを選べます。';
   renderFriendIcon();void loadFriendIcons();refresh();
  }
- function auxiliaryPanel(next:'map'|'inspect'|'friendIcon',heading:string){if(gacha?.running)return false;cancelDrag?.();clearGacha();pauseGameInput();mode=next;notice='';hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.stopClickPath?.();gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=heading;modal.setAttribute('aria-label',heading);tabs.replaceChildren();tabMode='';body.className='town-aux-body';body.replaceChildren();closeButton.focus();return true;}
- const pinScope='room';let mapZoom=.45,mapScroll={x:0,y:0},mapCenter=true;
- function renderMap(){
-  const previous=body.querySelector<HTMLElement>('.town-map-viewport');if(previous)mapScroll={x:previous.scrollLeft,y:previous.scrollTop};body.replaceChildren();markPreviewMap(gs);
-  const dungeon=!!gs.inDungeon,house=gs.packet.house,a=gs.packet.adventure,floor=a?.floor??1, size=adventureMapSize(floor),ox=dungeon||house?0:TOWN_MIN_X,oy=dungeon||house?0:TOWN_MIN_Y,cols=house?house.width:dungeon?size.w:TOWN_COLUMNS,rows=house?house.height:dungeon?size.h:TOWN_ROWS;
-  const viewport=node('div');viewport.className='town-map-viewport';viewport.setAttribute('aria-label','地図：ホイールで拡大縮小、スクロールで移動');const map=node('canvas');map.className='town-party-map';map.width=cols*10;map.height=rows*10;map.setAttribute('aria-label','探索済みの地形と仲間の位置');const ctx=map.getContext('2d')!;
-  const resize=()=>{map.style.width=map.width*mapZoom+'px';map.style.height=map.height*mapZoom+'px';};resize();viewport.append(map);
-  const zoom=(factor:number,px=viewport.clientWidth/2,py=viewport.clientHeight/2)=>{const old=mapZoom;mapZoom=Math.max(.2,Math.min(3,mapZoom*factor));const x=(viewport.scrollLeft+px)/old,y=(viewport.scrollTop+py)/old;resize();viewport.scrollLeft=x*mapZoom-px;viewport.scrollTop=y*mapZoom-py;};
-  viewport.addEventListener('wheel',event=>{if(event.ctrlKey||Math.abs(event.deltaY)>=Math.abs(event.deltaX)){event.preventDefault();const r=viewport.getBoundingClientRect();zoom(event.deltaY<0?1.15:1/1.15,(event.clientX-r.left)*viewport.clientWidth/r.width,(event.clientY-r.top)*viewport.clientHeight/r.height);}},{passive:false});
-  map.oncontextmenu=event=>{event.preventDefault();if(!dungeon)return;const r=map.getBoundingClientRect(),x=Math.floor((event.clientX-r.left)/r.width*cols)+ox,y=Math.floor((event.clientY-r.top)/r.height*rows)+oy;if(x<ox||y<oy||x>=ox+cols||y>=oy+rows||mapStationHidden(x,y,floor))return;void run(async()=>{await gs.action('map_pin',{scope:pinScope,x,y});say('ピンを共有しました（30秒間）');renderMap();});};
-  ctx.fillStyle='#15191c';ctx.fillRect(0,0,map.width,map.height);for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const wx=x+ox,wy=y+oy;if(dungeon&&!explored(a?.exploration,wx,wy,floor))continue;const walk=house?!houseBlocked(wx,wy,house):dungeon?!adventureBlocked(wx,wy,{...a?.snapshot,railGates:a?.railGates,floor}):!townBlocked(wx,wy);ctx.fillStyle=walk?dungeon?mapFloorColor(wx,wy,floor):'#747a80':'#34383c';ctx.fillRect(x*10+1,y*10+1,8,8);}
-  if(!dungeon&&!house)for(const h of HOUSES){ctx.fillStyle=gs.packet.houses?.some((p:any)=>p.id===h.id&&p.mine)?'#f2ca61':'#a97858';ctx.fillRect((h.x-ox)*10,(h.y-oy)*10,h.w*10,h.h*10);}
-  for(const p of gs.packet.players){if(dungeon&&mapStationHidden(p.x,p.y,floor))continue;ctx.fillStyle=p.character_id===character()?.id?'#ffe290':'#60ebdc';ctx.beginPath();ctx.arc((p.x-ox+.5)*10,(p.y-oy+.5)*10,6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#061015';ctx.stroke();ctx.font='bold 19px sans-serif';ctx.lineWidth=3;ctx.strokeText(p.name,(p.x-ox+.5)*10+7,(p.y-oy+.5)*10);ctx.fillStyle='#fff';ctx.fillText(p.name,(p.x-ox+.5)*10+7,(p.y-oy+.5)*10);}
-  for(const pin of gs.packet.mapPins??[]){if(pin.scope!=='room'||pin.floor!==floor||dungeon&&mapStationHidden(pin.x,pin.y,floor))continue;const x=(pin.x-ox+.5)*10,y=(pin.y-oy+.5)*10;ctx.fillStyle='#ff9f43';ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x-6,y-5);ctx.lineTo(x+6,y-5);ctx.closePath();ctx.fill();}
-  const legend=node('div');legend.className='town-map-legend';const controls=node('div');for(const [label,factor]of [['−',1/1.3],['＋',1.3]]as const){const b=node('button',label);b.setAttribute('aria-label',factor>1?'地図を拡大':'地図を縮小');b.onclick=()=>zoom(factor);controls.append(b);}legend.append(controls,node('p','ホイール：拡大・縮小／スクロールバー：移動'));
-  if(dungeon){legend.append(node('p','橙：部屋ピン'),node('p','赤：ボス部屋　紫：中ボス部屋'),node('p','自分・味方が歩いた場所を共有。駅は地図に表示しません。'));}
-  legend.append(node('p',house?`${house.ownerName}の家`:dungeon?`第${floor}層 · 探索マップ`:'はじまりの町'),node('p','● 金：自分　● 水色：味方'));for(const p of gs.packet.players)legend.append(node('p',`${p.character_id===character()?.id?'★':'●'} ${p.name}${dungeon&&mapStationHidden(p.x,p.y,floor)?'（駅）':` (${p.x}, ${p.y})`}`));body.append(viewport,legend);if(mapCenter){viewport.scrollLeft=Math.max(0,(gs.player.x-ox+.5)*10*mapZoom-viewport.clientWidth/2);viewport.scrollTop=Math.max(0,(gs.player.y-oy+.5)*10*mapZoom-viewport.clientHeight/2);mapCenter=false;}else{viewport.scrollLeft=mapScroll.x;viewport.scrollTop=mapScroll.y;}
-  footer.textContent=dungeon?'右クリックでピンを共有。未探索の場所は、仲間と歩いて明らかにできます。':'ホイールで拡大縮小できます。';
+ function auxiliaryPanel(next:'map'|'inspect'|'friendIcon',heading:string){if(gacha?.running)return false;cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;notice='';hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.stopClickPath?.();gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=heading;modal.setAttribute('aria-label',heading);tabs.replaceChildren();tabMode='';body.className='town-aux-body';body.replaceChildren();closeButton.focus();return true;}
+ let mapView: ReturnType<typeof mountExplorationMap> | undefined;
+ function clearMap(){mapView?.destroy();mapView=undefined;}
+ function openMap(){
+  if(!auxiliaryPanel('map','マップ・味方の位置'))return;
+  mapView=mountExplorationMap(body,{
+   mobile:IS_MOBILE,
+   setHint:message=>{notice='';footer.textContent=message;},
+   sharePin:point=>{
+    const current=mapView;
+    void run(async()=>{
+     if(mapView!==current)return;
+     await gs.action('map_pin',{scope:'room',...point});
+     if(mapView===current)say('ピンを共有しました（30秒間）');
+    });
+   },
+  });
+  refresh();
  }
- function openMap(){mapScroll={x:0,y:0};mapCenter=true;if(auxiliaryPanel('map','マップ · 味方の位置')){renderMap();refresh();}}
  const skillOptions=[
   {key:'heal',name:'ヒール',level:2,cooldown:10000,icon:'✚',detail:'自分のHPを35回復 · 再使用まで10秒'},
   {key:'area_heal',name:'エリアヒール',level:5,cooldown:18000,icon:'✣',detail:'自分と3マス以内の仲間のHPを25回復 · 再使用まで18秒'}
@@ -440,10 +436,10 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function renderGuide(){tabs.replaceChildren();body.className='town-guide';body.replaceChildren(node('p','案内人リーフ「ようこそ、はじまりの町へ。\n商人ミラから買い物や装備の修理ができます。\n西のガチャ機では、新しい装備が手に入ります。\nNPCや機械の近くで、右クリックしてみてください。」'));}
  function open(next:'inventory'|'shop'|'gacha'|'friends'|'guild'|'skills',filter?:string){
   if(next==='shop'||next==='gacha'){const npc=TOWN_INTERACTIONS.find(n=>n.id===(next==='shop'?'merchant':'gacha'))!;if(!canInteract(gs.player,npc)){gs.log('町の設備に近づいて右クリックしてください。');return;}}
-  if(gacha?.running)return;cancelDrag?.();clearGacha();pauseGameInput();mode=next;category=filter??'all';selected='';notice='';hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.destination=undefined;gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=next==='inventory'?'所持品':next==='shop'?'商人ミラ · 取引と修理':next==='friends'?'フレンド':next==='skills'?'スキル':next==='guild'?'ギルド':'魔法のガチャ';modal.setAttribute('aria-label',title.textContent);body.className='town-inventory-body';body.replaceChildren(gridWrapper,detailWrapper);footer.textContent=next==='inventory'?'アイテムを選択して詳細を確認。下の枠にドラッグすると登録できます。':next==='friends'?'キャラクター名から申請できます。相手の承認でフレンドになります。':'町の所持金で利用できます。';if(next==='gacha')renderGacha();else if(next==='friends'){renderFriends();void loadFriendIcons();}else if(next==='skills'){footer.textContent='レベルが上がると新しいスキルを装備できます。';renderSkills();}else if(next==='guild'){guildDraft.confirm='';guildDraft.flag=undefined;footer.textContent='招待・加入申請を承認して仲間を増やせます。';renderGuild();}else renderInventory();refresh();closeButton.focus();
+  if(gacha?.running)return;cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;category=filter??'all';selected='';notice='';hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.destination=undefined;gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=next==='inventory'?'所持品':next==='shop'?'商人ミラ · 取引と修理':next==='friends'?'フレンド':next==='skills'?'スキル':next==='guild'?'ギルド':'魔法のガチャ';modal.setAttribute('aria-label',title.textContent);body.className='town-inventory-body';body.replaceChildren(gridWrapper,detailWrapper);footer.textContent=next==='inventory'?'アイテムを選択して詳細を確認。下の枠にドラッグすると登録できます。':next==='friends'?'キャラクター名から申請できます。相手の承認でフレンドになります。':'町の所持金で利用できます。';if(next==='gacha')renderGacha();else if(next==='friends'){renderFriends();void loadFriendIcons();}else if(next==='skills'){footer.textContent='レベルが上がると新しいスキルを装備できます。';renderSkills();}else if(next==='guild'){guildDraft.confirm='';guildDraft.flag=undefined;footer.textContent='招待・加入申請を承認して仲間を増やせます。';renderGuild();}else renderInventory();refresh();closeButton.focus();
  }
- function openGuide(){if(gacha?.running)return;cancelDrag?.();clearGacha();pauseGameInput();mode='guide';hud.overlayMode='townInventory';modal.hidden=false;modal.dataset.mode=mode;title.textContent='案内人リーフ';renderGuide();refresh();}
- function close(){if(gacha?.running){gacha.skip();return;}cancelDrag?.();clearGacha();modal.hidden=true;resumeGameInput();if(hud.overlayMode==='townInventory')hud.overlayMode='none';gs.clearMoveInput?.();gs.game.canvas.tabIndex=0;gs.game.canvas.focus();refresh();}
+ function openGuide(){if(gacha?.running)return;cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode='guide';hud.overlayMode='townInventory';modal.hidden=false;modal.dataset.mode=mode;title.textContent='案内人リーフ';renderGuide();refresh();}
+ function close(){if(gacha?.running){gacha.skip();return;}cancelDrag?.();clearGacha();clearMap();modal.hidden=true;resumeGameInput();if(hud.overlayMode==='townInventory')hud.overlayMode='none';gs.clearMoveInput?.();gs.game.canvas.tabIndex=0;gs.game.canvas.focus();refresh();}
  function renderSpiritStamp(inventoryOpen:boolean){
   const element=character()?.spiritElement,egg=getSpiritEgg(element);
   spiritStamp.hidden=!inventoryOpen||!egg;
@@ -452,16 +448,22 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   spiritStamp.replaceChildren(spiritEggPicture(egg),node('strong',`精霊の刻印 · ${egg.label}`),spiritDamageEffects(egg));
  }
  let previousInputs:unknown[]=[];
- function refresh(){if(!active)return;friendSetting.hidden=modal.hidden||mode!=='friends';boardUI?.refresh();warehouseUI?.refresh();if(character()?.location==='warehouse'){cancelDrag?.();modal.hidden=true;pauseGameInput();hud.overlayMode='townWarehouse';quick.hidden=true;skillDock.hidden=true;neck.hidden=true;boots.hidden=true;shine.style.display='none';return;}if(hud.overlayMode==='townWarehouse'){resumeGameInput();hud.overlayMode='none';signature='';gs.clearMoveInput?.();}const inventoryOpen=!modal.hidden&&mode==='inventory',overlay=hud.overlayMode;root.classList.toggle('emote-shortcuts',overlay==='emotes');quick.hidden=!(overlay==='none'||inventoryOpen||overlay==='emotes');skillDock.hidden=overlay!=='none';if(!skillDock.hidden)renderSkillDock();neck.hidden=overlay!=='none';boots.hidden=overlay!=='none';shine.style.display=overlay==='none'?'':'none';if(cancelDrag)return;const c=character();
+ function refresh(){if(!active)return;friendSetting.hidden=modal.hidden||mode!=='friends';boardUI?.refresh();warehouseUI?.refresh();if(character()?.location==='warehouse'){cancelDrag?.();clearMap();modal.hidden=true;pauseGameInput();hud.overlayMode='townWarehouse';quick.hidden=true;skillDock.hidden=true;neck.hidden=true;boots.hidden=true;shine.style.display='none';return;}if(hud.overlayMode==='townWarehouse'){resumeGameInput();hud.overlayMode='none';signature='';gs.clearMoveInput?.();}const inventoryOpen=!modal.hidden&&mode==='inventory',overlay=hud.overlayMode;root.classList.toggle('emote-shortcuts',overlay==='emotes');quick.hidden=!(overlay==='none'||inventoryOpen||overlay==='emotes');skillDock.hidden=overlay!=='none';if(!skillDock.hidden)renderSkillDock();neck.hidden=overlay!=='none';boots.hidden=overlay!=='none';shine.style.display=overlay==='none'?'':'none';if(cancelDrag)return;const c=character();
   renderSpiritStamp(inventoryOpen);
-  const inputs=modal.hidden?[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.spiritElement]:mode==='friends'?[mode,gs.packet.friends]:mode==='friendIcon'?[mode,c?.id,c?.equipment]:mode==='skills'?[mode,c?.level,c?.skillLoadout,c?.spiritElement]:mode==='guild'?[mode,c?.id,gs.packet.guild,gs.packet.guildRequests]:mode==='inspect'?[mode,c?.id,gs.packet.guild,gs.packet.friends,gs.packet.guildRequests,inspected]:[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.gold,c?.spiritElement,gs.packet.shopCatalog,gs.packet.friends,mode==='map'?[gs.packet.players,gs.packet.adventure?.snapshot.keys,gs.packet.adventure?.snapshot.visionRadius,gs.packet.adventure?.exploration?.revision,gs.packet.mapPins]:null];
+  if(!modal.hidden&&mode==='map'){
+   gold.textContent=`所持金 ${(c?.gold??0).toLocaleString()} G`;
+   markPreviewMap(gs);
+   mapView?.update(gs.packet,gs.player);
+   return;
+  }
+  const inputs=modal.hidden?[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.spiritElement]:mode==='friends'?[mode,gs.packet.friends]:mode==='friendIcon'?[mode,c?.id,c?.equipment]:mode==='skills'?[mode,c?.level,c?.skillLoadout,c?.spiritElement]:mode==='guild'?[mode,c?.id,gs.packet.guild,gs.packet.guildRequests]:mode==='inspect'?[mode,c?.id,gs.packet.guild,gs.packet.friends,gs.packet.guildRequests,inspected]:[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.gold,c?.spiritElement,gs.packet.shopCatalog,gs.packet.friends];
   if((modal.hidden||mode==='friends'||mode==='friendIcon')&&signature&&inputs.length===previousInputs.length&&inputs.every((value,i)=>Object.is(value,previousInputs[i])))return;
   const next=JSON.stringify(inputs);
-  if(!modal.hidden)gold.textContent=`所持金 ${(c?.gold??0).toLocaleString()} G`;if(next===signature){previousInputs=inputs;return;}if(!modal.hidden&&modal.contains(document.activeElement)&&(document.activeElement instanceof HTMLInputElement||document.activeElement instanceof HTMLTextAreaElement))return;previousInputs=inputs;signature=next;if(modal.hidden||mode==='inventory'){renderQuick();renderNeck();}if(!modal.hidden){if(mode==='gacha')renderGacha();else if(mode==='friends')renderFriends();else if(mode==='friendIcon')renderFriendIcon();else if(mode==='guild')renderGuild();else if(mode==='skills')renderSkills();else if(mode==='inspect')renderInspection();else if(mode==='map')renderMap();else if(mode!=='guide')renderInventory();}if(notice)footer.textContent=notice;}
+  if(!modal.hidden)gold.textContent=`所持金 ${(c?.gold??0).toLocaleString()} G`;if(next===signature){previousInputs=inputs;return;}if(!modal.hidden&&modal.contains(document.activeElement)&&(document.activeElement instanceof HTMLInputElement||document.activeElement instanceof HTMLTextAreaElement))return;previousInputs=inputs;signature=next;if(modal.hidden||mode==='inventory'){renderQuick();renderNeck();}if(!modal.hidden){if(mode==='gacha')renderGacha();else if(mode==='friends')renderFriends();else if(mode==='friendIcon')renderFriendIcon();else if(mode==='guild')renderGuild();else if(mode==='skills')renderSkills();else if(mode==='inspect')renderInspection();else if(mode!=='guide')renderInventory();}if(notice)footer.textContent=notice;}
  const onKey=(e:KeyboardEvent)=>{if(spiritConfirmation.visible||e.repeat||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;if(e.key==='Escape'&&boardUI.visible){e.preventDefault();boardUI.close();return;}if(e.key==='Escape'&&character()?.location==='warehouse'){e.preventDefault();void warehouseUI.exit();return;}if(e.key==='Escape'&&!modal.hidden){e.preventDefault();close();return;}if((hud.overlayMode==='none'||!modal.hidden&&mode==='inventory')&&/^Digit\d$/.test(e.code)){const digit=Number(e.code.slice(-1)),i=(digit===0?9:digit-1)+(e.shiftKey?10:0),entry=resolve(character()?.quickSlots?.[i]);if(entry&&quickIndices.includes(i)){e.preventDefault();void use(entry,true);}}};window.addEventListener('keydown',onKey);
  root.addEventListener('keydown',e=>{if(!modal.hidden||/^Digit\d$/.test(e.code)||e.key==='Escape'){onKey(e);e.stopPropagation();}});root.addEventListener('pointerdown',e=>e.stopPropagation());root.addEventListener('contextmenu',e=>e.preventDefault());
- const boardUI=mountAdventureBoard(root,gs,()=>{modal.hidden=true;pauseGameInput();hud.overlayMode='adventureBoard';quick.hidden=true;skillDock.hidden=true;neck.hidden=true;boots.hidden=true;shine.style.display='none';gs.destination=undefined;},()=>{resumeGameInput();hud.overlayMode='none';refresh();},refresh);
+ const boardUI=mountAdventureBoard(root,gs,()=>{clearMap();modal.hidden=true;pauseGameInput();hud.overlayMode='adventureBoard';quick.hidden=true;skillDock.hidden=true;neck.hidden=true;boots.hidden=true;shine.style.display='none';gs.destination=undefined;},()=>{resumeGameInput();hud.overlayMode='none';refresh();},refresh);
  const warehouseUI=mountWarehouseUI(root,gs,entries,makeIcon,refresh);
  const textureAdded=(key:string)=>{if(!iconKeys.has(key))return;urls.delete(key);gridCache.clear();if(textureRefresh)return;textureRefresh=requestAnimationFrame(()=>{textureRefresh=0;signature='';refresh();});};hud.textures.on('addtexture',textureAdded);refresh();
- return {attachEmote(button:HTMLButtonElement,id:string,onTap:()=>void,onRegistered:(text:string)=>void){const entry=emoteEntry(id);if(entry)attachDrag(button,entry,undefined,onTap,onRegistered);},cancelExternalDrag(){cancelDrag?.();},openFriendIcon,openMap,inspectPlayer,openBoard(){if(!gacha?.running)boardUI.open();},open,openGuide,close,refresh,destroy(){floorTooltip.remove();active=false;spiritConfirmation.destroy();cancelAnimationFrame(textureRefresh);boardUI.destroy();warehouseUI.destroy();cancelDrag?.();clearGacha();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',onKey);hud.textures.off('addtexture',textureAdded);root.remove();}};
+ return {attachEmote(button:HTMLButtonElement,id:string,onTap:()=>void,onRegistered:(text:string)=>void){const entry=emoteEntry(id);if(entry)attachDrag(button,entry,undefined,onTap,onRegistered);},cancelExternalDrag(){cancelDrag?.();},openFriendIcon,openMap,inspectPlayer,openBoard(){if(!gacha?.running)boardUI.open();},open,openGuide,close,refresh,destroy(){floorTooltip.remove();active=false;spiritConfirmation.destroy();cancelAnimationFrame(textureRefresh);boardUI.destroy();warehouseUI.destroy();cancelDrag?.();clearGacha();clearMap();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',onKey);hud.textures.off('addtexture',textureAdded);root.remove();}};
 }
