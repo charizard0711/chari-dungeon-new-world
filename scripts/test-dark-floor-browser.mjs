@@ -47,6 +47,49 @@ async function opening(page) {
   });
 }
 
+async function seated(page) {
+  await show(page, '玉座で待機');
+  await page.waitForFunction(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const boss = scene.children.getByName('dark-lord-ceremony');
+    if (!boss?.visible || boss.texture.key !== 'dark-lord-throne-poses' || Number(boss.frame.name) !== 0) return false;
+    const bounds = boss.getBounds(), area = scene.cameras.main.worldView;
+    return !boss.input && !scene.enemyAt(35, 3) && !scene.enemyAt(35, 8) &&
+      bounds.top >= area.top && bounds.bottom <= area.bottom;
+  });
+}
+
+async function roseForm(page) {
+  await show(page, '第二形態・消失と奇襲');
+  await page.waitForFunction(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const root = scene.children.getByName('adventure-enemy-dark_lord');
+    return root?.visible && root.list[1].texture.key === 'dark-lord-rose-armor' &&
+      scene.children.getByName('dark-lord-rose-aura-front')?.visible;
+  });
+  await capture(page, 'rose-form');
+  await page.waitForFunction(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const root = scene.children.getByName('adventure-enemy-dark_lord');
+    const veil = scene.packet.adventure.snapshot.darkKingVeil;
+    return veil?.until - veil?.at === 3000 && root?.visible === false && !root.list[1].input.enabled &&
+      !scene.enemyAt(veil.fromX, veil.fromY) && !scene.children.getByName('dark-lord-rose-aura-front')?.visible;
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const root = scene.children.getByName('adventure-enemy-dark_lord');
+    const blink = scene.packet.adventure.snapshot.darkKingBlink;
+    return !!blink && root?.visible && root.x === (blink.toX + .5) * 48 &&
+      root.y === (blink.toY + .95) * 48 && !!scene.enemyAt(blink.toX, blink.toY);
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const root = scene.children.getByName('adventure-enemy-dark_lord');
+    return root?.visible && root.list[1].texture.key === 'dark-lord-rose-strike';
+  });
+  await capture(page, 'rose-strike');
+}
+
 async function kingSplit(page, file) {
   await show(page, '黒蝕王の一閃');
   await page.waitForFunction(() => {
@@ -91,6 +134,8 @@ try {
     }, { x, y });
     await capture(desktop, file);
   }
+  await seated(desktop);
+  await capture(desktop, 'throne');
   await opening(desktop);
   await capture(desktop, 'entrance');
   await desktop.waitForFunction(() => window.__game.scene.keys.OnlineTownScene.packet.adventure.snapshot.bossEncounter.phase === 'battle');
@@ -145,6 +190,7 @@ try {
     }
   }
   await kingSplit(desktop, 'dark-king-split');
+  await roseForm(desktop);
   await show(desktop, '討伐後');
   await desktop.waitForFunction(() => {
     const lord = window.__game.scene.keys.OnlineTownScene.children.getByName('dark-lord-ceremony');

@@ -1,6 +1,7 @@
 import plan from './floor2-snow.json';
 import type {AdventureSnapshot} from './types';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
+import {fixedChestBlocks} from './chests';
 
 export const SNOW_FLOOR=plan;
 export const NEXT_CHAMBER={width:13,height:11};
@@ -26,9 +27,9 @@ export function snowBarrier(x:number,y:number,s?:Partial<AdventureSnapshot>){
  return (phase==='opening'||phase==='battle')&&
   (y===plan.arena.y+plan.arena.h&&x>=34&&x<=35||y===plan.arena.y-1&&x>=42&&x<=43);
 }
-export function snowBlocked(x:number,y:number,s?:Partial<AdventureSnapshot>&{railGates?:Record<string,boolean>}){
+export function snowBlocked(x:number,y:number,s?:Partial<AdventureSnapshot>&{railGates?:Record<string,boolean>},opened?:readonly string[]){
  if(snowBarrier(x,y,s)||SNOW_RAIL_CELLS.has(x+','+y)||snowTile(x,y)==='B'&&s?.bridge?.phase!=='up')return true;
  if(plan.railway.stations.some(p=>p.gateY===y&&x>=p.gateX&&x<=p.gateX+1&&!s?.railGates?.[p.id]))return true;
  const prop=snowPropAt(x,y);
- return !!prop&&(['portal','hearth','furnace','chest'].includes(prop.kind)||prop.kind==='decor'&&prop.frame!==10||prop.kind==='stairs'&&!!s?.stairs);
+ return !!prop&&(['portal','hearth','furnace'].includes(prop.kind)||prop.kind==='chest'&&fixedChestBlocks(prop.id,opened)||prop.kind==='decor'&&prop.frame!==10||prop.kind==='stairs'&&!!s?.stairs);
 }

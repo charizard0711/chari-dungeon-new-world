@@ -32,6 +32,7 @@ import {stormEnemyTexture,updateStormEnemy,mountStormCombat} from './stormCombat
 import {DARK_FLOOR,darkGround,darkBarrier,darkTile,darkWallCorners,inDarkArena} from './darkLayout';
 import {drawDarkGround,mountDarkScenery,mountDarkFog,darkPropArt} from './darkArt';
 import {darkEnemyTexture,updateDarkEnemy,mountDarkCombat} from './darkCombat';
+import {darkLordVeiled,hasDarkLordRose} from './darkLordArt';
 import type {AdventureSnapshot} from './types';
 import {mountEffectPanels} from './effectPanels';
 import {mountDungeonSign} from './dungeonSign';
@@ -110,6 +111,16 @@ export function mountAdventureView(scene:any){
  const objectLights=lightAnchors.length?mountDungeonLights(scene,lightAnchors):undefined;
  const interactProps:any[]=floor===1?ADVENTURE_PROPS.filter(p=>belongs(p.x,p.y)):floor===2?SNOW_FLOOR.props.filter(p=>!['decor','pad','start'].includes(p.kind)):(floor===4?STORM_FLOOR.props:floor===5?DARK_FLOOR.props:MAGMA_FLOOR.props).filter(p=>!['decor','start','gate'].includes(p.kind));
  let bossChestImage:any;
+ let openedChests=new Set<string>();
+ function updateChestImage(p:{id:string;y:number;chestType?:string},goldChests?:readonly string[]){
+  const image=props.get(p.id);
+  if(!image)return;
+  const opened=openedChests.has(p.id);
+  const texture=`online_chest_${goldChests?.includes(p.id)||p.chestType==='rare'?'rare':'common'}${opened?'-open':''}`;
+  if(image.texture.key!==texture||image.displayWidth!==43)image.setTexture(texture).setDisplaySize(43,43);
+  const depth=p.y+(opened ? .38 : .8);
+  if(image.depth!==depth)image.setDepth(depth);
+ }
  for(const p of interactProps){
   if(floor>=3&&p.kind==='rail_board'||BOSS_CHEST_IDS.has(p.id))continue;
   const winterKey=floor===2?(p.kind==='rail_board'||p.kind==='rail'?'snow_rail':p.id==='entry_crystal'||['hearth','furnace','pad','start'].includes(p.kind)?'snow_props':undefined):undefined;
@@ -150,22 +161,22 @@ export function mountAdventureView(scene:any){
  }
  const turnText=scene.add.text(12,58,'',{fontFamily:'Meiryo',fontSize:'14px',color:'#e7f5ff',backgroundColor:'#102536ed',padding:{x:10,y:7}}).setScrollFactor(0).setDepth(2100),intentMarkers=scene.add.graphics().setDepth(38);
  const sync=()=>{const a=scene.packet.adventure;if(!a)return;const pending=scene.time.now<(scene.combatImpactUntil??0);encounterClock.observe(scene.packet.serverTime??a.snapshot.simAtMs,scene.packet.clockReceivedAt??performance.now(),scene.packet.clockLatencyMs);  if(scene.player.hp<hp){const amount=hp-scene.player.hp;scene.log(`敵の攻撃で${amount}ダメージ。`);enemyEffects.playerHit(amount>=scene.player.hpMax*.25);const actor=scene.actors.get(scene.packet.active?.id),x=actor?.anchor.x??(scene.player.x+.5)*T,y=(actor?.anchor.y??(scene.player.y+.5)*T)-24;scene.combatFeedback?.damage(amount,x,y,true);}hp=scene.player.hp;if(!scene.preview&&lastSnapshot===a.snapshot&&lastPending===pending)return;lastSnapshot=a.snapshot;lastPending=pending;const state={...a.snapshot,enemies:a.snapshot.enemies.filter((e:any)=>belongs(e.x,e.y)).map((e:any)=>pending&&enemies.get(e.id)&&e.hp<enemies.get(e.id)!.hp?{...e,hp:enemies.get(e.id)!.hp}:e)};
+  openedChests=new Set(state.personalChests?.[scene.packet.active?.id]??[]);
   if(floor===1){
    const opened=state.personalChests?.[scene.packet.active?.id]??[];
    const propsKey=JSON.stringify([state.keys,state.stairs,state.springUsed,state.fountainUsed,state.goldChests,opened]);if(propsKey!==propSignature){propSignature=propsKey;
    for(const g of C.gates)gates.get(g.id)?.setVisible(!(g.key==='both'?state.keys.includes('amber')&&state.keys.includes('violet'):state.keys.includes(g.key)));
-   for(const p of ADVENTURE_PROPS){const image=props.get(p.id);image?.setVisible(p.id!=='stairs'||state.stairs);if(p.kind==='heal')image?.setAlpha(state.springUsed?.[p.id]?.includes(scene.packet.active?.id)?.28:1);if(p.kind==='blessing')image?.setAlpha(state.fountainUsed?.includes(scene.packet.active?.id)?.28:1);if(p.kind==='chest')image?.setTexture(`online_chest_${state.goldChests?.includes(p.id)||p.chestType==='rare'?'rare':'common'}${opened.includes(p.id)?'-open':''}`).setDisplaySize(43,43);}
+   for(const p of ADVENTURE_PROPS){const image=props.get(p.id);image?.setVisible(p.id!=='stairs'||state.stairs);if(p.kind==='heal')image?.setAlpha(state.springUsed?.[p.id]?.includes(scene.packet.active?.id)?.28:1);if(p.kind==='blessing')image?.setAlpha(state.fountainUsed?.includes(scene.packet.active?.id)?.28:1);if(p.kind==='chest')updateChestImage(p,state.goldChests);}
    }const websKey=JSON.stringify([state.webs,state.trapDisabled]);if(websKey!==webSignature){webSignature=websKey;
    traps.clear();const webKeys=new Set<string>();for(const web of state.webs??[]){if(!belongs(web.x,web.y))continue;const key=`${web.x},${web.y}`;webKeys.add(key);if(!webSprites.has(key))webSprites.set(key,scene.add.image((web.x+.5)*T,(web.y+.5)*T,'adventure_web').setDisplaySize(44,44).setDepth(-.8).setAlpha(.9));}for(const [key,image]of webSprites)if(!webKeys.has(key)){image.destroy();webSprites.delete(key);}if(!state.trapDisabled)for(const t of C.traps.filter(t=>belongs(t.x,t.y)))traps.fillStyle(0xf94149,.2).fillRect(t.x*T,t.y*T,T,T);
    }
   }
   if(floor>=2&&floor<=5){
-   const opened=state.personalChests?.[scene.packet.active?.id]??[];
-   for(const p of interactProps)if(p.kind==='chest')props.get(p.id)?.setTexture(`online_chest_${state.goldChests?.includes(p.id)||p.chestType==='rare'?'rare':'common'}${opened.includes(p.id)?'-open':''}`).setDisplaySize(43,43);
+   for(const p of interactProps)if(p.kind==='chest')updateChestImage(p,state.goldChests);
   }
   if(floor>=1&&floor<=5){
    const liveEnemies=new Set(state.enemies.map((e:any)=>e.id));for(const [id,n]of enemies)if(!liveEnemies.has(id)){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();enemies.delete(id);}
-   const warnings=JSON.stringify(state.telegraphs.map((warn:any)=>[warn.id,warn.source,warn.resolvesAt,warn.mode,warn.remaining,warn.tiles,warn.arenaWide,warn.safeTiles]));
+   const warnings=JSON.stringify(state.telegraphs.map((warn:any)=>[warn.id,warn.source,warn.resolvesAt,warn.mode,warn.remaining,warn.tiles,warn.arenaWide,warn.safeTiles,warn.kind]));
    if(warnings!==warningSignature){mobWarnings.clear();for(const warn of state.telegraphs)mobWarnings.set(warn.source,warn);const clock=encounterClock.now(performance.now()),keys=new Set(state.telegraphs.map(areaKey));for(const [key,old]of areaPending)if(!keys.has(key)){if(clock>=old.deadline-100)playArea(key,old.warn);areaPending.delete(key);}for(const warn of state.telegraphs)if(warn.mode!=='turn'&&warn.resolvesAt&&!areaPlayed.has(areaKey(warn)))areaPending.set(areaKey(warn),{warn,deadline:warn.resolvesAt});warningSignature=warnings;danger.clear();for(const n of numbers)n.text.setVisible(false);let numberIndex=0;
     for(const warn of state.telegraphs as AdventureSnapshot["telegraphs"]){
      if(floor===5&&warn.arenaWide)continue;
@@ -173,7 +184,7 @@ export function mountAdventureView(scene:any){
       tile,distance:Math.abs(tile.x-scene.player.x)+Math.abs(tile.y-scene.player.y),
      })).filter(({distance})=>distance<=12).sort((a,b)=>a.distance-b.distance)
       .slice(0,8).map(({tile})=>tile)):undefined;
-     for(const t of warn.tiles){if(!belongs(t.x,t.y))continue;const color=floor===2?(warn.kind==='wind'?0xaadaef:warn.pattern===2?0xb860ff:warn.pattern===1?0x267fe8:0x24b9e1):floor===3?(warn.pattern===0?0xd95516:warn.pattern===1?0xbe3b24:0xf9a936):floor===4?(warn.pattern===0?0x38cbef:warn.pattern===1?0x975ad6:0xe6bd42):floor===5?(warn.pattern===0?0x934dc9:warn.pattern===1?0xd052a7:0x685cf3):warn.pattern===1?0xbc63e2:warn.pattern===2?0xea782c:0xe32b53;danger.fillStyle(color,.4).fillRect(t.x*T+2,t.y*T+2,T-4,T-4).lineStyle(2,floor===5?0xe5b6ff:floor===2||floor===4?0xb6edff:0xffd06b,.9).strokeRect(t.x*T+2,t.y*T+2,T-4,T-4);
+     for(const t of warn.tiles){if(!belongs(t.x,t.y))continue;const rose=floor===5&&warn.kind?.startsWith('dark-rose-');const color=rose?0xcb2671:floor===2?(warn.kind==='wind'?0xaadaef:warn.pattern===2?0xb860ff:warn.pattern===1?0x267fe8:0x24b9e1):floor===3?(warn.pattern===0?0xd95516:warn.pattern===1?0xbe3b24:0xf9a936):floor===4?(warn.pattern===0?0x38cbef:warn.pattern===1?0x975ad6:0xe6bd42):floor===5?(warn.pattern===0?0x934dc9:warn.pattern===1?0xd052a7:0x685cf3):warn.pattern===1?0xbc63e2:warn.pattern===2?0xea782c:0xe32b53;danger.fillStyle(color,.4).fillRect(t.x*T+2,t.y*T+2,T-4,T-4).lineStyle(2,rose?0xffabd6:floor===5?0xe5b6ff:floor===2||floor===4?0xb6edff:0xffd06b,.9).strokeRect(t.x*T+2,t.y*T+2,T-4,T-4);
      if(labelTiles&&!labelTiles.has(t))continue;
      const deadline=warn.resolvesAt??encounterClock.now(performance.now())+(warn.remaining??3)*1000;
      const label=warn.mode==='turn'?`${warn.remaining}`:telegraphLabel(deadline,encounterClock.now(performance.now()));let n=numbers[numberIndex++];if(!n){const text=scene.add.text(0,0,'',{fontFamily:'Meiryo',fontSize:'17px',fontStyle:'bold',color:'#fff8cf',stroke:'#49132a',strokeThickness:4}).setOrigin(.5).setDepth(36);n={text};numbers.push(n);}n.text.setPosition((t.x+.5)*T,(t.y+.5)*T).setText(label).setVisible(true);n.deadline=deadline;n.turns=warn.mode==='turn'?warn.remaining:undefined;n.lastLabel=label;
@@ -182,6 +193,14 @@ export function mountAdventureView(scene:any){
    }
    for(const e of state.enemies){let n=enemies.get(e.id);if(e.hp<=0){if(n&&!n.dead){n.dead=true;n.queue=[];scene.tweens.killTweensOf(n.root);if(e.boss){scene.tweens.killTweensOf(n.body);n.root.destroy();enemies.delete(e.id);continue;}hit(n);scene.tweens.add({targets:n.root,alpha:0,duration:230,onComplete:()=>{n.root.destroy();enemies.delete(e.id);}});}continue;}if(!n){n=createEnemy(e);enemies.set(e.id,n);}if(n.dead)continue;
     n.root.setAlpha(e.hidden?.12:e.key==='m_ghost'&&!e.vulnerable?.4:1);n.lastFacing=e.dir??n.lastFacing;
+    const blink=floor===5&&e.id==='dark_lord'?state.darkKingBlink:undefined;
+    if(blink&&n.blinkAt!==blink.at&&e.x===blink.toX&&e.y===blink.toY){
+     n.blinkAt=blink.at;
+     scene.tweens.killTweensOf(n.root);
+     n.queue=[];n.stepTarget=undefined;n.stepping=false;n.moving=false;
+     n.root.setPosition((e.x+.5)*T,(e.y+.95)*T);
+     n.x=e.x;n.y=e.y;n.dir=n.lastFacing;
+    }
     if(n.x!==e.x||n.y!==e.y){
      const start=n.stepTarget??{x:Math.round(n.root.x/T-.5),y:Math.round(n.root.y/T-.95)};
      const route=Math.abs(start.x-e.x)+Math.abs(start.y-e.y)===1?[{x:e.x,y:e.y}]:townPath(start,e,[],(x,y)=>scene.blocked(x,y));
@@ -203,12 +222,12 @@ export function mountAdventureView(scene:any){
  };
  function chestAt(x:number,y:number){
   const bossChest=scene.packet.adventure?.snapshot.bossChest;
-  if(bossChestImage?.input?.enabled&&bossChest?.x===x&&bossChest.y===y)return bossChest.id as string;
+  if(bossChestImage?.input?.enabled&&bossChest&&!bossChest.opened&&bossChest.x===x&&bossChest.y===y)return bossChest.id as string;
   const prop=interactProps.find(p=>p.kind==='chest'&&p.x===x&&p.y===y);
-  return prop&&props.get(prop.id)?.input?.enabled?prop.id as string:undefined;
+  return prop&&!openedChests.has(prop.id)&&props.get(prop.id)?.input?.enabled?prop.id as string:undefined;
  }
  sync();return{sync,chestAt,slide:snow?.slide,update(){if(floor>=4)scene.bossCinematicActive=bossCinematicLocked(scene.packet.adventure,railNow(scene));
- floorCombat?.updateCamera(scene.packet.adventure.snapshot);stormFog?.update();darkFog?.update();const source=scene.packet.adventure.snapshot.enemies;if(source!==sourceEnemies){sourceEnemies=source;enemyIndex=new Map(source.map((e:any)=>[e.id,e]));}const target=hoverEnemy&&enemies.get(hoverEnemy),info=hoverEnemy?enemyIndex.get(hoverEnemy):undefined;if(!enemyDetail&&scene.hud){enemyDetail=scene.hud.add.text(scene.scale.width<600?scene.scale.width-220:1048,53,'',{fontFamily:'Meiryo',fontSize:'13px',color:'#f0f4f8',backgroundColor:'#101923',padding:{x:12,y:12},wordWrap:{width:195}}).setDepth(900).setName('enemy-hover-detail');}if(enemyDetail){const visible=!!target&&!target.dead&&target.root.visible&&info?.hp>0&&scene.hud?.overlayMode==='none';enemyDetail.setVisible(visible);if(visible){const move=info.moveIntervalMs??152,attack=info.attackIntervalMs??1050;enemyDetail.setText(`${info.name}\nHP ${info.hp} / ${info.max}\n移動 ${(1000/move).toFixed(1)}マス/秒\n攻撃 ${(1000/attack).toFixed(1)}回/秒`);}}const now=encounterClock.now(performance.now());const endingActive=ending?.update(arena||floor===2&&inSnowArena(scene.player.x,scene.player.y),now);const stairsOpen=bossStairsVisible(scene.packet.adventure.snapshot,now,bossId,endingActive);for(const [key,item]of areaPending)if(now>=item.deadline){playArea(key,item.warn);areaPending.delete(key);}const turn=scene.bossPlanning?scene.packet.adventure.snapshot.turn:undefined;turnText.setVisible(!!turn);if(turn)turnText.setText(bossTurnLabel(turn,!!scene.packet.adventure.intent,now));intentMarkers.clear();for(const intent of scene.packet.adventure.intents??[]){if(intent.action==='move'&&intent.payload.x!==undefined&&intent.payload.y!==undefined)intentMarkers.lineStyle(3,intent.characterId===scene.packet.active?.id?0x63cfff:0x81e7ac,.95).strokeRect(intent.payload.x*T+4,intent.payload.y*T+4,T-8,T-8);}for(const n of numbers){if(!n.text.visible)continue;const label=n.turns!==undefined?`${n.turns}`:telegraphLabel(n.deadline,now);if(label!==n.lastLabel){n.text.setText(label);n.lastLabel=label;}}const view=scene.cameras.main.worldView;
+ floorCombat?.updateCamera(scene.packet.adventure.snapshot);stormFog?.update();darkFog?.update();const source=scene.packet.adventure.snapshot.enemies;if(source!==sourceEnemies){sourceEnemies=source;enemyIndex=new Map(source.map((e:any)=>[e.id,e]));}const target=hoverEnemy&&enemies.get(hoverEnemy),info=hoverEnemy?enemyIndex.get(hoverEnemy):undefined;if(!enemyDetail&&scene.hud){enemyDetail=scene.hud.add.text(scene.scale.width<600?scene.scale.width-220:1048,53,'',{fontFamily:'Meiryo',fontSize:'13px',color:'#f0f4f8',backgroundColor:'#101923',padding:{x:12,y:12},wordWrap:{width:195}}).setDepth(900).setName('enemy-hover-detail');}if(enemyDetail){const visible=!!target&&!target.dead&&target.root.visible&&target.body.input?.enabled&&info?.hp>0&&scene.hud?.overlayMode==='none';enemyDetail.setVisible(visible);if(visible){const move=info.moveIntervalMs??152,attack=info.attackIntervalMs??1050;enemyDetail.setText(`${info.name}\nHP ${info.hp} / ${info.max}\n移動 ${(1000/move).toFixed(1)}マス/秒\n攻撃 ${(1000/attack).toFixed(1)}回/秒`);}}const now=encounterClock.now(performance.now());const endingActive=ending?.update(arena||floor===2&&inSnowArena(scene.player.x,scene.player.y),now);const stairsOpen=bossStairsVisible(scene.packet.adventure.snapshot,now,bossId,endingActive);for(const [key,item]of areaPending)if(now>=item.deadline){playArea(key,item.warn);areaPending.delete(key);}const turn=scene.bossPlanning?scene.packet.adventure.snapshot.turn:undefined;turnText.setVisible(!!turn);if(turn)turnText.setText(bossTurnLabel(turn,!!scene.packet.adventure.intent,now));intentMarkers.clear();for(const intent of scene.packet.adventure.intents??[]){if(intent.action==='move'&&intent.payload.x!==undefined&&intent.payload.y!==undefined)intentMarkers.lineStyle(3,intent.characterId===scene.packet.active?.id?0x63cfff:0x81e7ac,.95).strokeRect(intent.payload.x*T+4,intent.payload.y*T+4,T-8,T-8);}for(const n of numbers){if(!n.text.visible)continue;const label=n.turns!==undefined?`${n.turns}`:telegraphLabel(n.deadline,now);if(label!==n.lastLabel){n.text.setText(label);n.lastLabel=label;}}const view=scene.cameras.main.worldView;
  const clip={x:Math.floor(view.x/T)-1,y:Math.floor(view.y/T)-1,r:Math.ceil(view.right/T)+1,b:Math.ceil(view.bottom/T)+1};
  const state=scene.packet.adventure.snapshot as AdventureSnapshot;
  const riding=!!scene.packet.adventure.railTrip;
@@ -295,10 +314,20 @@ export function mountAdventureView(scene:any){
     if(id&&(isPrimaryAction(pointer)||pointer.rightButtonDown())&&!scene.busy&&scene.hud?.overlayMode==='none')scene.tapAdventure(id);
    });
   }else if(bossChestImage.texture.key!==texture)bossChestImage.setTexture(texture).setDisplaySize(67,67);
+  const x=(bossChest.x+.5)*T,y=(bossChest.y+1)*T+4,depth=bossChest.y+(bossChest.opened ? .38 : .85);
+  if(bossChestImage.x!==x||bossChestImage.y!==y)bossChestImage.setPosition(x,y);
+  if(bossChestImage.depth!==depth)bossChestImage.setDepth(depth);
   bossChestImage.setAlpha(bossChest.eligible?1:.6);
  }
- if(bossChestImage){bossChestImage.setVisible(bossChestVisible);bossChestImage.input.enabled=bossChestVisible;}
- magmaScenery?.update(canSee,floorStairsOpen);stormScenery?.update(canSee,floorStairsOpen);darkScenery?.update(canSee,floorStairsOpen);floorPanels?.update(canSee);objectLights?.update(canSee);for(const p of interactProps){const image=props.get(p.id);if(p.kind==='rail_board')image?.setVisible(canSee(p.x,p.y)&&!scene.packet.players.some((r:any)=>r.railTrip&&r.railTrip.reverse===p.id.endsWith('boss')));if(p.id==='stairs')image?.setVisible(stairsOpen);if(p.id==='snow_stairs')image?.setVisible(stairsOpen&&canSee(p.x,p.y));if(floor>=3&&(p.kind==='stairs'||p.id==='magma_reward'||p.id==='storm_reward'||p.id==='dark_reward'))image?.setVisible(floorStairsOpen&&canSee(p.x,p.y));if(floor===3&&p.kind==='hearth')image?.setAlpha(scene.packet.adventure.snapshot.magmaHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='storm_hearth')image?.setAlpha(scene.packet.adventure.snapshot.stormHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='dark_hearth')image?.setAlpha(scene.packet.adventure.snapshot.darkHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_hearth')image?.setAlpha(scene.packet.adventure.snapshot.snowHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_start')image?.setVisible(scene.packet.adventure.snapshot.bossEncounter?.phase==='waiting'&&canSee(p.x,p.y));if(image?.input)image.input.enabled=image.visible&&canSee(p.x,p.y);if(scene.adventureHover===p.id&&!canSee(p.x,p.y))scene.adventureHover=undefined;}flow.clear();if(floor===1){for(const f of falls){for(let i=0;i<8;i++){const dy=(scene.time.now*.14+i*f.h/8)%f.h;flow.lineStyle(1.4,0xc2fffa,.2+(i%3)*.12).lineBetween(f.x-6+(i%3)*5,f.y-f.h+dy,f.x-6+(i%3)*5,f.y-f.h+Math.min(f.h,dy+16));}flow.lineStyle(1,0x9ff9ff,.25).strokeEllipse(f.x,f.y-4,14+(scene.time.now*.04)%22,4);}}swordArc.clear();const lightVisible=partyHasLight(allies,scene.packet.adventure.snapshot);for(const [id,n]of enemies){if(n.dead)continue;const state=scene.packet.adventure.snapshot,enemy=enemyIndex.get(id);const visible=!(enemy?.boss&&scene.bossCinematicActive)&&canSee(n.x,n.y)&&enemyVisible(!!enemy?.hidden,allies,state);n.root.setAlpha(lightVisible?1:enemy?.key==='m_ghost'&&!enemy?.vulnerable?.4:1);n.root.setVisible(visible).setDepth(n.root.y/T-.1);if(n.body.input)n.body.input.enabled=visible;if(!visible)continue;if(enemy&&n.label.text!==enemy.name)n.label.setText(enemy.name);const direction=DIRECTION[n.dir as keyof typeof DIRECTION]??0;
+ if(bossChestImage){bossChestImage.setVisible(bossChestVisible);bossChestImage.input.enabled=bossChestVisible&&!bossChest?.opened;}
+ magmaScenery?.update(canSee,floorStairsOpen);stormScenery?.update(canSee,floorStairsOpen);darkScenery?.update(canSee,floorStairsOpen);floorPanels?.update(canSee);objectLights?.update(canSee);for(const p of interactProps){const image=props.get(p.id);if(p.kind==='rail_board')image?.setVisible(canSee(p.x,p.y)&&!scene.packet.players.some((r:any)=>r.railTrip&&r.railTrip.reverse===p.id.endsWith('boss')));if(p.id==='stairs')image?.setVisible(stairsOpen);if(p.id==='snow_stairs')image?.setVisible(stairsOpen&&canSee(p.x,p.y));if(floor>=3&&(p.kind==='stairs'||p.id==='magma_reward'||p.id==='storm_reward'||p.id==='dark_reward'))image?.setVisible(floorStairsOpen&&canSee(p.x,p.y));if(floor===3&&p.kind==='hearth')image?.setAlpha(scene.packet.adventure.snapshot.magmaHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='storm_hearth')image?.setAlpha(scene.packet.adventure.snapshot.stormHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='dark_hearth')image?.setAlpha(scene.packet.adventure.snapshot.darkHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_hearth')image?.setAlpha(scene.packet.adventure.snapshot.snowHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_start')image?.setVisible(scene.packet.adventure.snapshot.bossEncounter?.phase==='waiting'&&canSee(p.x,p.y));const clickable=image?.visible&&canSee(p.x,p.y)&&!(p.kind==='chest'&&openedChests.has(p.id));if(image?.input)image.input.enabled=clickable;if(scene.adventureHover===p.id&&!clickable)scene.adventureHover=undefined;}flow.clear();if(floor===1){for(const f of falls){for(let i=0;i<8;i++){const dy=(scene.time.now*.14+i*f.h/8)%f.h;flow.lineStyle(1.4,0xc2fffa,.2+(i%3)*.12).lineBetween(f.x-6+(i%3)*5,f.y-f.h+dy,f.x-6+(i%3)*5,f.y-f.h+Math.min(f.h,dy+16));}flow.lineStyle(1,0x9ff9ff,.25).strokeEllipse(f.x,f.y-4,14+(scene.time.now*.04)%22,4);}}swordArc.clear();const lightVisible=partyHasLight(allies,state);
+ const veil=floor===5&&darkLordVeiled(state,now);
+ let roseAuraPoint: {x:number;y:number}|undefined;
+ let roseAuraDepth=0;
+ for(const [id,n]of enemies){
+ if(n.dead)continue;
+ const enemy=enemyIndex.get(id);
+ const visible=!(enemy?.boss&&scene.bossCinematicActive)&&!(id==='dark_lord'&&veil)&&canSee(n.x,n.y)&&enemyVisible(!!enemy?.hidden,allies,state);n.root.setAlpha(lightVisible?1:enemy?.key==='m_ghost'&&!enemy?.vulnerable?.4:1);n.root.setVisible(visible).setDepth(n.root.y/T-.1);if(n.body.input)n.body.input.enabled=visible;if(!visible)continue;if(enemy&&n.label.text!==enemy.name)n.label.setText(enemy.name);const direction=DIRECTION[n.dir as keyof typeof DIRECTION]??0;
  if(n.art&&enemy){
   const cue=mobWarnings.get(id);
   const healing=enemy.key==='snow_healer'?state.snowHealing:undefined;
@@ -315,7 +344,13 @@ export function mountAdventureView(scene:any){
  }else if(floor===4&&enemy){
   updateStormEnemy(n,enemy,enemy.boss?state.telegraphs.find((w:any)=>w.source===enemy.id&&w.resolvesAt>now)??stormCombat?.activeCast():undefined,scene.time.now,now);
  }else if(floor===5&&enemy){
-  updateDarkEnemy(n,enemy,enemy.boss?state.telegraphs.find((w:any)=>w.source===enemy.id&&w.resolvesAt>now)??darkCombat?.activeCast():undefined,scene.time.now,now);
+  const rose=id==='dark_lord'&&hasDarkLordRose(state,enemy.hp,enemy.max);
+  updateDarkEnemy(n,enemy,enemy.boss?(mobWarnings.get(id)?.resolvesAt??0)>now?
+   mobWarnings.get(id):darkCombat?.activeCast():undefined,scene.time.now,now,rose);
+  if(rose){
+   roseAuraPoint={x:n.root.x,y:n.root.y};
+   roseAuraDepth=n.root.depth;
+  }
  }else if(floor===2&&enemy){
  const age=scene.time.now-n.swingAt,attack=age>=0&&age<SNOW_BOSS_SWING_MS;
  const moving=n.moving?Math.max(0,Math.min(1,(scene.time.now-n.strideAt)/n.stepDuration)):0;
@@ -360,5 +395,7 @@ export function mountAdventureView(scene:any){
  if(swingAge>=VESPER_STRIKE_MS&&activeSwing){
   drawVesperSlash(swordArc,n.root.x,n.root.y-24,facing,(swingAge-VESPER_STRIKE_MS)/(VESPER_SWING_MS-VESPER_STRIKE_MS),id!=='vesper');
  }
- }else if(id==='guardian'||id==='weaver')n.body.setFrame((id==='weaver'?4:0)+direction);else if(n.mob)n.body.setFrame(n.mob.row*4+direction+(n.moving?(1+Math.floor(scene.time.now/100)%2)*4:0));if(floor===1&&id!=='vesper'&&n.hitUntil<scene.time.now)n.body.y=n.moving?-Math.abs(Math.sin(scene.time.now*.02))*2:Math.sin(scene.time.now*.003+id.length)*.6;}arenaFX.update(arena,belongs);if(scene.packet.adventure?.snapshot.telegraphs.length)danger.setAlpha(.75+Math.sin(scene.time.now*.012)*.2);},destroy(){if(floor>=4)scene.bossCinematicActive=false;ending?.destroy();arenaFX.destroy();swordArc.destroy();for(const n of enemies.values()){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();}enemies.clear();releaseCardinalMobs(scene,floor);for(const image of webSprites.values())image.destroy();webSprites.clear();enemyEffects.destroy();enemyDetail?.destroy();mechanisms?.destroy();railway?.destroy();snow?.destroy();magmaScenery?.destroy();stormScenery?.destroy();stormFog?.destroy();darkScenery?.destroy();darkFog?.destroy();eclipseMarkers?.destroy();eclipseHint?.destroy();floorCombat?.destroy();floorPanels?.destroy();objectLights?.destroy();}};
+ }else if(id==='guardian'||id==='weaver')n.body.setFrame((id==='weaver'?4:0)+direction);else if(n.mob)n.body.setFrame(n.mob.row*4+direction+(n.moving?(1+Math.floor(scene.time.now/100)%2)*4:0));if(floor===1&&id!=='vesper'&&n.hitUntil<scene.time.now)n.body.y=n.moving?-Math.abs(Math.sin(scene.time.now*.02))*2:Math.sin(scene.time.now*.003+id.length)*.6;}
+ darkCombat?.roseAura.update(roseAuraPoint,roseAuraDepth,scene.time.now);
+ arenaFX.update(arena,belongs);if(scene.packet.adventure?.snapshot.telegraphs.length)danger.setAlpha(.75+Math.sin(scene.time.now*.012)*.2);},destroy(){if(floor>=4)scene.bossCinematicActive=false;ending?.destroy();arenaFX.destroy();swordArc.destroy();for(const n of enemies.values()){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();}enemies.clear();releaseCardinalMobs(scene,floor);for(const image of webSprites.values())image.destroy();webSprites.clear();enemyEffects.destroy();enemyDetail?.destroy();mechanisms?.destroy();railway?.destroy();snow?.destroy();magmaScenery?.destroy();stormScenery?.destroy();stormFog?.destroy();darkScenery?.destroy();darkFog?.destroy();eclipseMarkers?.destroy();eclipseHint?.destroy();floorCombat?.destroy();floorPanels?.destroy();objectLights?.destroy();}};
 }

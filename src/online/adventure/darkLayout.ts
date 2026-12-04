@@ -1,4 +1,5 @@
 import plan from './floor5-dark.json';
+import {fixedChestBlocks} from './chests';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
 import {buildAbyssWallCorners} from './abyssWallCorners';
 
@@ -6,6 +7,7 @@ export const DARK_FLOOR = plan;
 export const DARK_SHOCK_PERIOD = 5200;
 export const DARK_SHOCK_DURATION = 1500;
 export const DARK_BRAZIER_RADIUS = 2;
+export const DARK_THRONE = plan.decor.find(prop => prop.art === 'throne')!;
 
 export interface DarkSnapshot {
  darkGateOpen?: boolean;
@@ -57,10 +59,12 @@ export function darkBarrier(x: number, y: number, state?: DarkSnapshot) {
  return tile === '#' || tile === 'R' && darkGateClosed(state);
 }
 
-export function darkBlocked(x: number, y: number, state?: DarkSnapshot) {
+export function darkBlocked(x: number, y: number, state?: DarkSnapshot, opened?:readonly string[]) {
  if (darkTile(x, y) === 'T' || darkTile(x, y) === 'M' || darkBarrier(x, y, state)) return true;
+ if (x === DARK_THRONE.x && y === DARK_THRONE.y && !state?.stairs) return true;
  const prop = darkPropAt(x, y);
  if (!prop) return false;
- if (prop.id === 'dark_reward' || prop.id === 'dark_exit') return !!state?.stairs;
- return prop.kind === 'portal' || prop.kind === 'hearth' || prop.kind === 'seal' || prop.kind === 'brazier' || prop.kind === 'chest';
+ if (prop.kind === 'chest') return fixedChestBlocks(prop.id,opened);
+ if (prop.id === 'dark_exit') return !!state?.stairs;
+ return prop.kind === 'portal' || prop.kind === 'hearth' || prop.kind === 'seal' || prop.kind === 'brazier';
 }

@@ -1,4 +1,5 @@
 import plan from './floor4-storm.json';
+import {fixedChestBlocks} from './chests';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
 import {buildAbyssWallCorners} from './abyssWallCorners';
 
@@ -54,10 +55,11 @@ export function stormBarrier(x: number, y: number, state?: StormSnapshot) {
  return tile === '#' || tile === 'R' && stormGateClosed(state);
 }
 
-export function stormBlocked(x: number, y: number, state?: StormSnapshot) {
+export function stormBlocked(x: number, y: number, state?: StormSnapshot, opened?:readonly string[]) {
  if (stormTile(x, y) === 'T' || stormTile(x, y) === 'M' || stormBarrier(x, y, state)) return true;
  const prop = stormPropAt(x, y);
  if (!prop) return false;
- if (prop.id === 'storm_reward' || prop.id === 'storm_exit') return !!state?.stairs;
- return prop.kind === 'portal' || prop.kind === 'hearth' || prop.kind === 'relay' || prop.kind === 'chest';
+ if (prop.kind === 'chest') return fixedChestBlocks(prop.id,opened);
+ if (prop.id === 'storm_exit') return !!state?.stairs;
+ return prop.kind === 'portal' || prop.kind === 'hearth' || prop.kind === 'relay';
 }

@@ -66,6 +66,7 @@ import {preloadStormCombat} from './adventure/stormCombat';
 import {DARK_FLOOR} from './adventure/darkLayout';
 import {preloadDarkArt} from './adventure/darkArt';
 import {preloadDarkCombat} from './adventure/darkCombat';
+import {darkLordVeiled} from './adventure/darkLordArt';
 import {mountAdventureView} from './adventure/view';
 import {adventureBlocked,ADVENTURE_W,ADVENTURE_H,ADVENTURE_MONSTERS,ADVENTURE_PROPS} from './adventure/layout';
 import {equipmentIconTexture} from '../artRefresh';
@@ -86,7 +87,7 @@ import type {Item,ItemKind,Weapon,Shield} from '../types';
 import {celestialAuraColor,createCelestialAura,type CelestialAuraColor} from './celestialAura';
 import {EquipmentRenderer} from '../equipmentRenderer';
 import {groundLootPose,walkoverDrop} from './groundLoot';
-import {BOSS_CHEST_IDS,CHEST_REACH} from './adventure/chests';
+import {BOSS_CHEST_IDS,CHEST_REACH,bossChestBlocks,fixedChestBlocks} from './adventure/chests';
 import {townPath,type TownTile} from './gridPath';
 import { versionedPlayerAssetPath,playerFrameIndex, playerSheetKey,makePlayerArmor,isPlayerArmor } from '../playerAppearance';
 import { IS_MOBILE, MAP_X,MAP_Y,MAP_W,MAP_H,GAME_W,GAME_H } from '../layout';
@@ -244,8 +245,24 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   get inHouse(){return !!this.packet?.house;}
   get worldKind(){return this.inHouse?'house:'+this.packet.house!.id:this.inDungeon?(bossStage(this.packet.adventure)?'dungeon:boss':'dungeon'):'town';}
   get inDungeon(){return !!this.packet?.adventure?.inside;}
-  blocked(x:number,y:number){return this.inInn?innBlocked(x,y):this.inHouse?houseBlocked(x,y,this.packet.house!):this.inDungeon?adventureBlocked(x,y,{...this.packet.adventure?.snapshot,floor:this.packet.adventure?.floor,railGates:this.packet.adventure?.railGates}):townBlocked(x,y);}
-  enemyAt(x:number,y:number){return this.inHouse?undefined:this.inDungeon?this.packet.adventure?.snapshot.enemies.find(e=>e.hp>0&&e.x===x&&e.y===y):x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y?true:undefined;}
+  blocked(x:number,y:number){
+   if(this.inInn)return innBlocked(x,y);
+   if(this.inHouse)return houseBlocked(x,y,this.packet.house!);
+   const adventure=this.packet.adventure;
+   if(!this.inDungeon||!adventure)return townBlocked(x,y);
+   const {snapshot}=adventure,veil=snapshot.darkKingVeil;
+   if(adventure.floor===5&&veil?.fromX===x&&veil.fromY===y&&darkLordVeiled(snapshot,railNow(this)))return true;
+   const opened=snapshot.personalChests?.[this.packet.active?.id??''];
+   return adventureBlocked(x,y,{...adventure.snapshot,floor:adventure.floor,railGates:adventure.railGates},opened);
+  }
+  enemyAt(x:number,y:number){
+   if(this.inHouse)return;
+   if(!this.inDungeon)return x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y?true:undefined;
+   const adventure=this.packet.adventure;
+   if(!adventure)return;
+   const veiled=adventure.floor===5&&darkLordVeiled(adventure.snapshot,railNow(this));
+   return adventure.snapshot.enemies.find(e=>e.hp>0&&e.x===x&&e.y===y&&!(veiled&&e.id==='dark_lord'));
+  }
   hoverInteraction?:TownInteraction;
   npcSprites=new Map<string,{sprite:any;x:number;y:number;size:number;row:number}>();warehousePending=false;
   packet!:WorldState;preview=false;player=new Player();playerGender='male';difficulty='normal';eventMode=false;floor=1;turn=0;
@@ -503,7 +520,11 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     actor.fall={kind:'death',at:this.time.now,side:actor.dir==='left'?-1:1};
     this.time.delayedCall(870,()=>this.drawPlayers());
    }
-   const smash=this.packet.adventure?.snapshot.bossEncounter?.smash;
+   const adventure=this.packet.adventure;
+   const smash=adventure?.snapshot.bossEncounter?.smash;
+   const kingHit=adventure?.floor===5?adventure.snapshot.darkKingKnockback:undefined;
+   const knockback=kingHit??(smash?.applied?smash:undefined);
+   const knockbackUntil=kingHit?kingHit.at+950:smash?smash.at+smash.duration+450:0;
    const visiblePlayers=this.packet.players.filter(p=>p.character_id===this.packet.active?.id||!this.inDungeon||this.packet.adventure?.floor!==1||inStage(bossStage(this.packet.adventure),p.x,p.y));const living=new Set(visiblePlayers.map(p=>p.character_id));for(const[id,a]of this.actors)if(!living.has(id)&&!(a.fall?.kind==='death'&&this.time.now-a.fall.at<850)){a.aura?.destroy();a.renderer.weapon.destroy();a.renderer.offhand.destroy();a.renderer.scabbard.destroy();a.renderer.waistFitting.destroy();a.renderer.sparkles.destroy();this.bubbles.get(id)?.root.destroy();this.bubbles.delete(id);a.body.destroy();a.anchor.destroy();a.shadow.destroy();a.leftFoot.destroy();a.rightFoot.destroy();a.label.destroy();a.guildFlag?.destroy();this.actors.delete(id);}
    for(const p of visiblePlayers){let a=this.actors.get(p.character_id);if(a?.fall?.kind==='death'&&this.time.now-a.fall.at<850)continue;const x=(p.x+.5)*TILE,y=(p.y+.45)*TILE;
     if(!a){const renderer=new EquipmentRenderer(this as Phaser.Scene);const anchor=this.add.zone(x,y,1,1);const shadow=this.add.ellipse(x,y+27,25,7,0x000000,.22);const leftFoot=this.add.ellipse(x-7,y+28,12,4,0x000000,.17);const rightFoot=this.add.ellipse(x+7,y+28,12,4,0x000000,.17);const armor=baseEquipmentKey(p.armor);const body=this.add.image(x,y,playerSheetKey(p.gender,isPlayerArmor(armor)?armor:'leather'),playerFrameIndex(p.dir,'idle')).setDisplaySize(64,64).setInteractive();body.on('pointerdown',(pointer:any,_x:any,_y:any,event:any)=>{if(this.inDungeon||this.inHouse||!(pointer.rightButtonDown()||isPrimaryAction(pointer))||p.character_id===this.packet.active?.id||this.busy||this.hud?.overlayMode!=='none')return;event?.stopPropagation();this.stopClickPath();if(isPrimaryAction(pointer))startTapAction(this,{x:this.packet.players.find(v=>v.character_id===p.character_id)?.x??p.x,y:this.packet.players.find(v=>v.character_id===p.character_id)?.y??p.y,reach:3,run:()=>void this.hud?.townUI?.inspectPlayer(p.character_id)});else void this.hud?.townUI?.inspectPlayer(p.character_id);});const label=this.add.text(x,y+30,p.name,{fontFamily:'Meiryo',fontSize:'12px',color:'#fff0c6',stroke:'#07130b',strokeThickness:3}).setOrigin(.5).setDepth(95);a={guildFlag:this.add.image(x,y,'guild_flag_1').setDisplaySize(14,16).setDepth(95).setVisible(false),renderer,body,anchor,shadow,leftFoot,rightFoot,label,x:p.x,y:p.y,dir:p.dir,movingUntil:0,animation:new PlayerAnimation(),lastSnapshotAt:this.time.now,distance:0,weight:0,lastPoseTime:this.time.now,previousX:x,previousY:y,attackUntil:0,attackStarted:0,attackWindup:58,projectileLaunched:false,weapon:null,shield:null,queue:[],stepping:false,lastFacing:p.dir};this.actors.set(p.character_id,a);}
@@ -515,9 +536,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      a.queue=[];a.stepping=false;a.stepTarget=undefined;
      a.anchor.setPosition(x,y);a.previousX=x;a.previousY=y;a.movingUntil=0;a.weight=0;
     }else if(!p.railTrip&&(hasRoute||a.x!==p.x||a.y!==p.y)){
-     const impact=smash?.applied&&a.knockbackAt!==smash.at&&smash.knockbacks?.some(k=>k.id===p.character_id&&k.x===p.x&&k.y===p.y)&&railNow(this)<smash.at+smash.duration+450;
-     if(impact&&smash){
-      a.knockbackAt=smash.at;a.fall={kind:'knockback',at:this.time.now,side:p.x<a.x?-1:1};
+     const impact=knockback&&a.knockbackAt!==knockback.at&&knockback.knockbacks?.some(k=>k.id===p.character_id&&k.x===p.x&&k.y===p.y)&&railNow(this)<knockbackUntil;
+     if(impact&&knockback){
+      a.knockbackAt=knockback.at;a.fall={kind:'knockback',at:this.time.now,side:p.x<a.x?-1:1};
       a.attackUntil=0;a.queue=[];a.stepping=false;a.stepTarget=undefined;this.tweens.killTweensOf(a.anchor);
       this.tweens.add({targets:a.anchor,x,y,duration:195,ease:'Quad.easeOut'});
      }else if(hasRoute){a.movingUntil=0;a.queue.push(...confirmedSteps);this.advanceActor(a);}
@@ -945,13 +966,22 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(!dir)return;
    const origin=this.walkOrigin,x=origin.x+(dir==='left'?-1:dir==='right'?1:0),y=origin.y+(dir==='up'?-1:dir==='down'?1:0);
    const enemy=this.enemyAt(x,y);
-   const prop=this.inDungeon?this.adventureProps.find(p=>p.x===x&&p.y===y&&(!['decor','pad','start','gate'].includes(p.kind))&&(!['stairs','snow_stairs','magma_exit','magma_reward','storm_exit','storm_reward','dark_exit','dark_reward'].includes(p.id)||this.packet.adventure?.snapshot.stairs)&&!(p.kind==='rail'&&this.packet.adventure?.railGates?.[p.id.endsWith('entry')?'entry':'boss'])&&!(p.kind==='rail_board'&&(this.packet.adventure?.floor??0)>=2)):undefined;
-   if((buffered||stillWalking)&&(enemy||prop))return;
+   const adventure=this.inDungeon?this.packet.adventure:undefined;
+   const chest=adventure?.snapshot.bossChest;
+   const opened=adventure?.snapshot.personalChests?.[this.packet.active?.id??''];
+   const prop=adventure?this.adventureProps.find(p=>p.x===x&&p.y===y&&
+    !['decor','pad','start','gate'].includes(p.kind)&&
+    (p.kind!=='chest'||fixedChestBlocks(p.id,opened))&&
+    (p.kind!=='stairs'||adventure.snapshot.stairs)&&
+    !(p.kind==='rail'&&adventure.railGates?.[p.id.endsWith('entry')?'entry':'boss'])&&
+    !(p.kind==='rail_board'&&adventure.floor>=2)):undefined;
+   const interaction=chest&&bossChestBlocks(chest,x,y)?this.adventureView?.chestAt(x,y):prop?.id;
+   if((buffered||stillWalking)&&(enemy||interaction))return;
    this.lastMove=time;
    if(!this.inHouse&&!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y){this.queueTraining();this.tryTraining();return;}
    if(this.tryHousingCell(x,y))return;
    if(enemy){void this.performAttack(dir as WorldPlayer['dir']);return;}
-   if(prop){this.interactAdventure(prop.id);return;}
+   if(interaction){this.interactAdventure(interaction);return;}
    if(!this.inDungeon&&!this.inHouse){
     const npc=interactionAt(x,y);if(npc){void this.tryInteract(npc);return;}
     if(x===3&&y===9){this.approachAdventureBoard();return;}

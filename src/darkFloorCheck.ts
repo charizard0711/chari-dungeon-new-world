@@ -65,6 +65,7 @@ if ((import.meta as ImportMeta & {env: {DEV: boolean}}).env.DEV && new URLSearch
   button('黒廟の番人', () => position(22, 38));
   button('西の封灯', () => position(floor.seals[0].x - 1, floor.seals[0].y, 'waiting', false, 1));
   button('玉座の門', () => position(floor.gate.x + 1, floor.gate.y + 3));
+  button('玉座で待機', () => position(floor.bossPad.x, floor.bossPad.y, 'waiting', true));
   button('黒蝕王 ダークロード登場', () => {
     const previous = position(floor.bossPad.x, floor.bossPad.y, 'opening', true);
     readyAfterRestart(previous, () => {
@@ -128,6 +129,37 @@ if ((import.meta as ImportMeta & {env: {DEV: boolean}}).env.DEV && new URLSearch
       boss.hp = boss.max / 2;
       snapshot.darkKingSplit = { at: now, fighting: [character.id] };
       town.adventureView.sync();
+    });
+  });
+  button('第二形態・消失と奇襲', () => {
+    const previous = position(floor.boss.x, floor.boss.y + 4, 'battle', true);
+    readyAfterRestart(previous, () => {
+      const snapshot = town.packet.adventure.snapshot as AdventureSnapshot;
+      const boss = snapshot.enemies.find(enemy => enemy.id === floor.boss.id)!;
+      const at = Date.now();
+      const next = { x: boss.x + 3, y: boss.y + 2 };
+      boss.hp = boss.max / 2;
+      snapshot.darkKingSplit = { at: at - 4000, fighting: [character.id] };
+      town.adventureView.sync();
+      pending = setTimeout(() => {
+        const vanishedAt = Date.now();
+        snapshot.darkKingVeil = { at: vanishedAt, until: vanishedAt + 3000, fromX: boss.x, fromY: boss.y };
+        town.adventureView.sync();
+        pending = setTimeout(() => {
+          const castAt = Date.now();
+          snapshot.darkKingVeil!.revealedAt = castAt;
+          snapshot.darkKingBlink = { at: castAt, fromX: boss.x, fromY: boss.y, toX: next.x, toY: next.y };
+          Object.assign(boss, next, { dir: 'left' });
+          snapshot.telegraphs = [{source: boss.id, kind: 'dark-rose-ambush', id: 'rose-ambush-preview',
+            pattern: 2, dir: 'left', originX: boss.x, originY: boss.y, damage: 0, remaining: 2,
+            name: '紅蝕の奇襲', castAt, resolvesAt: castAt + 1300, tiles:[{x:boss.x - 1,y:boss.y}]}];
+          town.adventureView.sync();
+          pending = setTimeout(() => {
+            snapshot.telegraphs = [];
+            town.adventureView.sync();
+          }, 1350);
+        }, 3000);
+      }, 650);
     });
   });
   button('討伐後', () => position(floor.boss.x, floor.boss.y + 2, 'cleared', true));

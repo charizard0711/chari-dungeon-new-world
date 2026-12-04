@@ -1,4 +1,5 @@
 import plan from './floor3-magma.json';
+import {fixedChestBlocks} from './chests';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
 
 export const MAGMA_FLOOR=plan;
@@ -35,10 +36,11 @@ export function magmaBarrier(x:number,y:number,state?:MagmaSnapshot){
  const tile=magmaTile(x,y);
  return tile==='#'||tile==='R'&&magmaGateClosed(state);
 }
-export function magmaBlocked(x:number,y:number,state?:MagmaSnapshot){
+export function magmaBlocked(x:number,y:number,state?:MagmaSnapshot,opened?:readonly string[]){
  if(magmaTile(x,y)==='T'||magmaTile(x,y)==='M'||magmaBarrier(x,y,state))return true;
  const prop=magmaPropAt(x,y);
  if(!prop)return false;
- if(prop.id==='magma_reward'||prop.id==='magma_exit')return !!state?.stairs;
- return prop.kind==='portal'||prop.kind==='hearth'||prop.kind==='valve'||prop.kind==='chest';
+ if(prop.kind==='chest')return fixedChestBlocks(prop.id,opened);
+ if(prop.id==='magma_exit')return !!state?.stairs;
+ return prop.kind==='portal'||prop.kind==='hearth'||prop.kind==='valve';
 }

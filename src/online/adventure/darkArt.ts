@@ -227,7 +227,7 @@ export function mountDarkScenery(scene: DarkScene) {
  const decor = floor.decor.map(prop => {
   const [width, height] = propSize[prop.art] ?? propSize.pillar;
   const view = fitProp(scene.add.image((prop.x + .5) * TILE, (prop.y + 1) * TILE, 'dark-' + prop.art), width, height)
-   .setOrigin(.5, 1).setDepth(prop.y + .66).setVisible(false);
+   .setOrigin(.5, 1).setDepth(prop.art === 'throne' ? 1000.1 : prop.y + .66).setVisible(false);
   return {prop, view};
  });
  const directions = ['西', '東', '北'];
