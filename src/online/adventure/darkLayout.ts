@@ -1,5 +1,6 @@
 import plan from './floor5-dark.json';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
+import {buildAbyssWallCorners} from './abyssWallCorners';
 
 export const DARK_FLOOR = plan;
 export const DARK_SHOCK_PERIOD = 5200;
@@ -27,6 +28,7 @@ function onMap(x: number, y: number) {
 }
 
 export const darkTile = (x: number, y: number) => plan.rows[y]?.[x] ?? '#';
+export const darkWallCorners=buildAbyssWallCorners(plan.width,plan.height,darkTile);
 export const darkGround = (x: number, y: number) => darkTile(x, y) !== '#';
 export const darkHazardAt = (x: number, y: number) => onMap(x, y) && hazards.has(y * plan.width + x);
 export const darkPropAt = (x: number, y: number): DarkProp | undefined =>

@@ -43,7 +43,8 @@ export const ITEM_CATALOG: readonly CatalogEntry[] = [
     grade: weapon.grade, element: weapon.element,
     summary: `${weaponRarity(weapon)} / ${WEAPON_NAMES[weapon.weaponType]} / ${affinity(weapon.element)}`,
     description: [
-      `攻撃力 ${weapon.atkMin}〜${weapon.atkMax}　耐久 ${weapon.durMax}`,
+      `攻撃力 ${weapon.atkMin}〜${weapon.atkMax}${weapon.element==='wind'?'':`　耐久 ${weapon.durMax}`}`,
+      weapon.element==='wind'?'雷属性へのダメージ1.5倍。':'',
       weapon.dual ? '二刀流：1ターンに2回攻撃。盾は装備できません。' : isTwoHanded(weapon) ? '両手持ち。盾は装備できません。' : '',
       weapon.weaponType === 'katana' ? 'スキル：前方3マスに竜巻を送り、敵を空いているマスへ押し戻す。成功した敵1体につき次のチャージを5歩短縮。' : '',
       weapon.passive ? `${weapon.passive.name}：${weapon.passive.description}` : ''
@@ -55,7 +56,7 @@ export const ITEM_CATALOG: readonly CatalogEntry[] = [
       key: shield.key, category: 'shield', name: shield.name, textureKey: shield.key,
       grade: shield.grade, element: shield.element,
       summary: `${shield.grade} / 盾 / ${affinity(shield.element)}`,
-      description: `防御力 +${shield.defBonus + shield.plus}　耐久 ${shield.durMax}${shield.plus ? `（初期強化 +${shield.plus}）` : ''}\n${def.passive.name}：${def.passive.description}`
+      description: `防御力 +${shield.defBonus + shield.plus}${shield.element==='wind'?'':`　耐久 ${shield.durMax}`}${shield.plus ? `（初期強化 +${shield.plus}）` : ''}\n${def.passive.name}：${def.passive.description}`
     };
   }),
   ...PLAYER_ARMORS.map((key): CatalogEntry => {

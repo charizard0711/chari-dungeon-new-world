@@ -1,0 +1,81 @@
+import type Phaser from 'phaser';
+import {actionSoundVolume} from '../actionAudio';
+
+type Cue='gel'|'brush'|'skitter'|'bat'|'raven'|'fang'|'beast'|'stone'|'blade'|'frost'|'flame'|'thunder'|'shade'|'pulse'|'hit'|'split';
+type Profile=readonly [cue:Cue,rate?:number];
+type Tile={x:number;y:number};
+type Attacker=Tile&{key:string;attackBeat?:number};
+const PATH='assets/online/mob-attack-audio-v1/';
+const key=(name:Cue)=>'online-mob-attack-'+name;
+const profiles:readonly Record<string,Profile>[]=[
+ {m_jelly:['gel'],m_moss:['brush',.87],m_mush:['brush',1.15],m_bat:['bat'],m_spider:['skitter'],
+  m_ghost:['shade',1.14],m_wisp:['pulse'],m_guard:['blade'],m_golem:['stone'],boss_vesper:['blade',.69],
+  vesper_retainer:['blade',.88]},
+ {snow_wolf:['fang'],snow_raven:['raven'],snow_hare:['skitter',1.29],snow_golem:['stone',1.12],
+  snow_bear:['beast',1.13],snow_behemoth:['beast',.86],snow_glacio:['beast',.86],snow_retainer:['frost',.96],
+  snow_healer:['frost',1.18]},
+ {magma_bat:['bat',.84],magma_salamander:['flame',1.12],magma_golem:['stone',.85],
+  magma_sentinel:['blade',.82],magma_dragon:['flame',.76]},
+ {storm_wisp:['thunder',1.18],storm_hound:['fang',1.09],storm_golem:['stone',1.01],
+  storm_conductor:['pulse',.83],storm_roc:['thunder',.78]},
+ {dark_wraith:['shade'],dark_hound:['fang',.76],dark_knight:['blade',.91],
+  dark_warden:['blade',.77],dark_lord:['blade',.65]},
+];
+const byEnemy=new Map(profiles.flatMap(list=>Object.entries(list)));
+export const mobAttackProfile=(enemyKey:string):Profile=>byEnemy.get(enemyKey)??['blade'];
+
+export function preloadMobAttackAudio(scene:Phaser.Scene,floor:number){
+ const list=profiles[floor-1];
+ if(!list||scene.game.config.audio.noAudio)return;
+ const cues=new Set<Cue>(['hit','blade',...Object.values(list).map(([cue])=>cue)]);
+ if(floor===5)cues.add('split');
+ for(const cue of cues){
+  if(!scene.cache.audio.exists(key(cue)))scene.load.audio(key(cue),PATH+cue+'.wav');
+ }
+}
+
+export function playDarkKingSplitAudio(scene:Phaser.Scene){
+ const volume=actionSoundVolume(scene);
+ if(volume>0&&scene.cache.audio.exists(key('split')))scene.sound.play(key('split'),{volume:volume*.92});
+}
+
+const distance=(a:Tile,b:Tile)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+const MAX_SOUNDS=5;
+
+/** One short cue per confirmed strike, audible only around the current camera's players. */
+export function mountMobAttackAudio(scene:Phaser.Scene){
+ const sounds=new Set<Phaser.Sound.BaseSound>();
+ const lastCueAt=new Map<Cue,number>();
+ let lastAttackAt=-Infinity;
+ const play=(cue:Cue,volume:number,rate:number,pan:number)=>{
+  if(volume<=0||sounds.size>=MAX_SOUNDS||!scene.cache.audio.exists(key(cue)))return false;
+  const sound=scene.sound.add(key(cue),{volume:Math.min(1,volume),rate,pan});
+  sounds.add(sound);
+  const retire=()=>{if(sounds.delete(sound))sound.destroy();};
+  sound.once('complete',retire);
+  if(!sound.play()){retire();return false;}
+  lastCueAt.set(cue,scene.time.now);
+  return true;
+ };
+ return{
+  attack(enemy:Attacker,listener:Tile,target?:Tile){
+   const range=Math.min(distance(enemy,listener),target?distance(target,listener)+2:Infinity);
+   if(range>10)return;
+   const [cue,baseRate=1]=mobAttackProfile(enemy.key);
+   const time=scene.time.now;
+   if(time-lastAttackAt<65||time-(lastCueAt.get(cue)??-Infinity)<160)return;
+   const volume=actionSoundVolume(scene)*.86/(1+range*.12);
+   const rate=baseRate*(1+(((enemy.attackBeat??0)%5)-2)*.018);
+   const pan=Math.max(-.48,Math.min(.48,(enemy.x-listener.x)*.075));
+   if(play(cue,volume,rate,pan))lastAttackAt=time;
+  },
+  playerHit(heavy:boolean){
+   if(scene.time.now-(lastCueAt.get('hit')??-Infinity)<135)return;
+   play('hit',actionSoundVolume(scene)*(heavy?.59:.44),heavy?.78:1.04,0);
+  },
+  destroy(){
+   for(const sound of sounds)sound.destroy();
+   sounds.clear();
+  },
+ };
+}

@@ -7,6 +7,7 @@ import { actionSoundVolume } from '../actionAudio';
 import { DARK_BRAZIER_RADIUS, DARK_FLOOR, inDarkArena } from './darkLayout';
 import type { AdventureEnemy, AdventureSnapshot } from './types';
 import {preloadCardinalMobs} from './mobCardinalArt';
+import { mountDarkKingSplit } from './darkKingSplit';
 import { drawDeepBossCeremony, drawDeepBossMotion, drawDeepBossSignature, preloadDeepBossMotion,
   releaseDeepBossMotion, type BossMotionCue } from './deepBossMotion';
 
@@ -109,6 +110,7 @@ export function updateDarkEnemy(unit: Unit, enemy: AdventureEnemy, warning: Dark
 }
 
 export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImpactUntil?: number }) {
+  const kingSplit = mountDarkKingSplit(scene);
   const graphics = scene.add.graphics().setDepth(103).setName('dark-combat-effects');
   const figure = scene.add.image(0, 0, textureKey('front')).setDepth(104).setOrigin(.5, .95)
     .setVisible(false).setName('dark-lord-ceremony');
@@ -336,6 +338,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     }
     const inside = inDarkArena(scene.player.x, scene.player.y);
     const opening = inside && encounter?.phase === 'opening';
+    kingSplit.update(snapshot.darkKingSplit, now, inside);
     if (opening) {
       if (!inOpening) strikes.length = 0;
       const t = clamp((now - encounter.at) / OPENING_MS);
@@ -407,6 +410,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
       return strikes.find(strike => strike.warning.source === BOSS && scene.time.now - strike.at < 420)?.warning;
     },
     destroy() {
+      kingSplit.destroy();
       graphics.destroy();
       figure.destroy();
       for (const image of stamps) image.destroy();

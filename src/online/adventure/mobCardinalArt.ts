@@ -30,10 +30,11 @@ const airborne = new Set(['snow_raven', 'snow_healer', 'magma_bat', 'storm_wisp'
 const motions = new Map<string, Motion>();
 for (const [floor, species] of Object.entries(floors)) {
   for (const name of species) {
+    const healer = name === 'snow_healer';
     motions.set(name, {
       texture: 'mob-cardinal-' + name,
-      asset: 'assets/online/mob-cardinals-v1/' + name + '.webp',
-      columns: Number(floor) <= 3 ? 3 : 4,
+      asset: healer ? 'assets/online/snow-encounter-v5/frost-healer.webp' : 'assets/online/mob-cardinals-v1/' + name + '.webp',
+      columns: healer || Number(floor) >= 4 ? 4 : 3,
       floating: airborne.has(name),
     });
   }

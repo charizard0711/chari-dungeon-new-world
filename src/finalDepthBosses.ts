@@ -1,7 +1,7 @@
 import type { MonsterDef, MonsterElement, Vec2 } from './types';
 
 export const FINAL_ELEMENTS = ['fire', 'water', 'ice', 'thunder', 'dark'] as const;
-export const FINAL_ELEMENT_LABEL: Record<MonsterElement, string> = { fire: '火', water: '水', ice: '氷', thunder: '雷', dark: '闇', light:'光' };
+export const FINAL_ELEMENT_LABEL: Record<MonsterElement, string> = { fire: '火', water: '水', ice: '氷', thunder: '雷', dark: '闇', light:'光', wind:'風' };
 export const FINAL_DEPTH_BOSSES: Readonly<Record<number, MonsterDef>> = {
   26: { key: 'm_deep_kraken', name: '深海魔クラーケン', description: '貝殻の装甲を持つ水の海魔。太い触手で直線を叩き、時間差で水の波を送り出す。', hp: 90, atkMin: 17, atkMax: 28, def: 17, exp: 160, gold: 34,  minFloor: 26, maxFloor: 26, behavior: 'chase', element: 'water', color: 0x66c6d5, isDragonType: false },
   27: { key: 'm_valzeon', name: '獄炎騎士ヴァルゼオン', description: '黒鉄の鎧に炎を宿す重装騎士。大剣と二列の炎を避け、振り下ろした後の隙に反撃しよう。', hp: 98, atkMin: 20, atkMax: 33, def: 18, exp: 170, gold: 36,  minFloor: 27, maxFloor: 27, behavior: 'chase', element: 'fire', color: 0xf5a46e, isDragonType: false },
@@ -63,17 +63,17 @@ export function finalAttackPlan(floor: number, phase: number, phaseTwo: boolean,
       { element: 'dark', tiles: clean([p, ...ring(1)]), turns: 2 }, { element: 'dark', tiles: ring(2, true), turns: 3 }],
     message: phase % 2 === 0 ? '魔眼が開いた！ 視線の直線から離れろ。' : '闇の円が開く！ 数字の順に広がる闇を避けろ。', recovery: 1
   };
-  const pattern = (element: MonsterElement) => {
+  const pattern = (element: typeof FINAL_ELEMENTS[number]) => {
     switch (element) {
       case 'fire': return clean([...line(true, p, 2), ...line(true, { x: p.x, y: p.y - 1 }, 2), ...line(true, { x: p.x, y: p.y + 1 }, 2)]);
       case 'water': return line(true, p, 5);
       case 'ice': return line(false, p, 5);
       case 'thunder': return clean([...line(true, p, 2), ...line(false, p, 2)]);
-      case 'dark': case 'light': return clean([p, ...ring(2, true)]);
+      case 'dark': return clean([p, ...ring(2, true)]);
     }
   };
   const ultimate = phaseTwo && phase % 5 === 4;
-  const elements: MonsterElement[] = ultimate ? [...FINAL_ELEMENTS] : phaseTwo ? [FINAL_ELEMENTS[phase % 5], FINAL_ELEMENTS[(phase + 2) % 5]] : [FINAL_ELEMENTS[phase % 5]];
+  const elements: (typeof FINAL_ELEMENTS[number])[] = ultimate ? [...FINAL_ELEMENTS] : phaseTwo ? [FINAL_ELEMENTS[phase % 5], FINAL_ELEMENTS[(phase + 2) % 5]] : [FINAL_ELEMENTS[phase % 5]];
   // A nearby altar or the arena rim must never turn a readable attack into a trap.
   // Keep one reachable adjacent tile safe throughout the whole elemental sequence.
   const neighbors = (q: Vec2) => [{ x: q.x + 1, y: q.y }, { x: q.x - 1, y: q.y }, { x: q.x, y: q.y + 1 }, { x: q.x, y: q.y - 1 }].filter(t => valid(t.x, t.y));

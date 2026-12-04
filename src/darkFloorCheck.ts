@@ -65,7 +65,7 @@ if ((import.meta as ImportMeta & {env: {DEV: boolean}}).env.DEV && new URLSearch
   button('黒廟の番人', () => position(22, 38));
   button('西の封灯', () => position(floor.seals[0].x - 1, floor.seals[0].y, 'waiting', false, 1));
   button('玉座の門', () => position(floor.gate.x + 1, floor.gate.y + 3));
-  button('ダークロード登場', () => {
+  button('黒蝕王 ダークロード登場', () => {
     const previous = position(floor.bossPad.x, floor.bossPad.y, 'opening', true);
     readyAfterRestart(previous, () => {
       const snapshot = town.packet.adventure.snapshot as AdventureSnapshot;
@@ -119,6 +119,17 @@ if ((import.meta as ImportMeta & {env: {DEV: boolean}}).env.DEV && new URLSearch
     });
   }
   attacks.forEach((name, index) => button(name, () => cast(index)));
+  button('黒蝕王の一閃', () => {
+    const previous = position(floor.boss.x, floor.boss.y + 4, 'battle', true);
+    readyAfterRestart(previous, () => {
+      const snapshot = town.packet.adventure.snapshot as AdventureSnapshot;
+      const now = Date.now();
+      const boss = snapshot.enemies.find(enemy => enemy.id === floor.boss.id)!;
+      boss.hp = boss.max / 2;
+      snapshot.darkKingSplit = { at: now, fighting: [character.id] };
+      town.adventureView.sync();
+    });
+  });
   button('討伐後', () => position(floor.boss.x, floor.boss.y + 2, 'cleared', true));
 
   position(floor.spawn.x, floor.spawn.y);

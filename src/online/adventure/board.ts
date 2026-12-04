@@ -166,7 +166,7 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
    return section;
   }
   if(own.completed){
-   section.append(node('p','ダークロードを討伐しました。'));
+   section.append(node('p','黒蝕王 ダークロードを討伐しました。'));
   }else if(own.goal){
    section.append(node('span',own.recruiting?'募集中':own.remaining===0?'満員':'受付を一時停止中','board-purpose'),
     node('p',`第${own.floor}層 · ${GOALS[own.goal]}`),node('strong',`あと${own.remaining}人`),

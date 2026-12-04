@@ -1,3 +1,5 @@
+import {windEquipmentKey} from './windEquipment';
+import {ensureWindShieldVariant} from './equipmentVariants';
 import {drawSmallGlints} from './online/smallGlints';
 import {equipmentIconTexture} from './artRefresh';
 import {CharacterRig} from './online/characterRig';
@@ -21,6 +23,7 @@ export class EquipmentRenderer {
   readonly scabbard: Phaser.GameObjects.Image;
   readonly waistFitting: Phaser.GameObjects.Image;
   readonly sparkles: Phaser.GameObjects.Graphics;
+  private windShield=false;
   private heroGlow?: Phaser.FX.Glow;
   private swordAura: LegendaryAura;
   private shieldAura: LegendaryAura;
@@ -32,7 +35,7 @@ export class EquipmentRenderer {
         this.weapon.setVisible(false);this.scabbard.setVisible(false);this.waistFitting.setVisible(false);
         this.swordAura.enabled=this.scabbardAura.enabled=this.fittingAura.enabled=false;
       }
-      if(weaponComposed||shieldComposed){this.offhand.setVisible(false);this.shieldAura.enabled=false;}
+      if(shieldComposed||weaponComposed&&!this.windShield){this.offhand.setVisible(false);this.shieldAura.enabled=false;}
     });
     this.weapon = scene.add.image(0,0,'w_soldier_blade').setVisible(false);
     this.waistFitting = scene.add.image(0, 0, 'katana_waist_fitting_v3').setVisible(false);
@@ -56,6 +59,7 @@ export class EquipmentRenderer {
     this.scabbardAura.enabled = this.fittingAura.enabled = enabled && weapon?.key === 'w_katana_divine';
     this.scabbardAura.alternate = this.fittingAura.alternate = !!weapon?.starred;
     const second = weapon?.dual ? weapon : isTwoHanded(weapon) ? null : shield;
+    this.windShield=!!(second?.key.startsWith('s_')&&windEquipmentKey(second.key));
     this.swordAura.enabled = enabled && (weapon?.key === 'w_katana_divine' || !weapon?.starred && (weapon?.key === 'w_hero_sword' || weapon?.key === 'w_hw_emedral'));
     this.shieldAura.enabled = enabled && (second?.key === 's_arcadia_guard' || second?.key === 's_hw_emerald');
     this.swordAura.emerald = weapon?.key === 'w_hw_emedral';
@@ -115,12 +119,15 @@ export class EquipmentRenderer {
       const type = 'weaponType' in item ? item.weaponType : 'shield';
       if(type==='shield'&&dir==='up')requestEquipmentArt(item.key);
       if (type === 'katana' && action !== 'attack') { sprite.setVisible(false); continue; }
-      const key = `held_${'starred' in item&&item.starred&&expansionEquipmentKey(item.key)?'star_':''}${item.key}`;
+      const wind=windEquipmentKey(item.key);
+      const directionalVariant=!!(item.starred&&(expansionEquipmentKey(item.key)||wind));
+      const key = `held_${directionalVariant?'star_':''}${item.key}`;
       // Keep old saves readable if an asset fails to load.
       const starred = 'weaponType' in item && item.starred;
       const variantShield=type==='shield'&&item.starred;
-      requestEquipmentArt(key);
-      const hasArt = !variantShield && (!starred||expansionEquipmentKey(item.key)) && this.scene.textures.exists(key) && this.scene.textures.get(key).has(String(HELD_DIRECTION_FRAME[dir])), texture = hasArt ? key : starred ? starWeaponKey(item.key) : variantShield ? equipmentIconTexture('star_'+item.key,this.scene) : item.key;
+      if(wind&&variantShield){requestEquipmentArt('held_'+item.key);ensureWindShieldVariant(this.scene,item.key);}
+      else requestEquipmentArt(key);
+      const hasArt = (!variantShield&&!starred||directionalVariant) && this.scene.textures.exists(key) && this.scene.textures.get(key).has(String(HELD_DIRECTION_FRAME[dir])), texture = hasArt ? key : starred ? starWeaponKey(item.key) : variantShield ? equipmentIconTexture('star_'+item.key,this.scene) : item.key;
       requestEquipmentArt(texture);
       if(!this.scene.textures.exists(texture)){sprite.setVisible(false);continue;}
       const artFrame = hasArt ? HELD_DIRECTION_FRAME[dir] : undefined;
@@ -179,7 +186,7 @@ export class EquipmentRenderer {
       const cosine = Math.cos(body.rotation), sine = Math.sin(body.rotation);
       // Pin the actual center of Arcadia's handle to the per-frame hand anchor.
       if(type==='katana'&&hasArt&&expansionEquipmentKey(item.key))pose.angle+=Math.PI/4;
-      const [ox,oy] = hasArt&&expansionEquipmentKey(item.key)?(type==='handgun'?([dir==='left'?.78:dir==='right'?.22:.5,dir==='left'||dir==='right'?.5:.78] as [number,number]):heldGrip(type,dir)):starred ? (type === 'bow' || type === 'handgun' ? [.5,.5] : 'dual' in item && item.dual ? [.5,.8] : [.8,.8]) : type === 'katana' ? [.2,.8] : item.key === 'w_hw_coffin' ? [.5,.16] : item.key === 'w_hero_sword' ? [.5,.823] : hasArt || paintedWeapon ? heldGrip(type,dir) : [.5,.65];
+      const [ox,oy] = hasArt&&(expansionEquipmentKey(item.key)||wind)?(type==='handgun'?([dir==='left'?.78:dir==='right'?.22:.5,dir==='left'||dir==='right'?.5:.78] as [number,number]):heldGrip(type,dir)):starred ? (type === 'bow' || type === 'handgun' ? [.5,.5] : 'dual' in item && item.dual ? [.5,.8] : [.8,.8]) : type === 'katana' ? [.2,.8] : item.key === 'w_hw_coffin' ? [.5,.16] : item.key === 'w_hero_sword' ? [.5,.823] : hasArt || paintedWeapon ? heldGrip(type,dir) : [.5,.65];
       const size = heldArtSize(type) * (item.key === 's_hw_emerald' ? 1.2 : item.key === 'w_hero_sword' ? 1.35 : 1) * Math.abs(body.scaleY) * artScale / .85;
       sprite.setVisible(true).setOrigin(ox,oy).setPosition(body.x + dx*cosine - dy*sine,body.y + dx*sine + dy*cosine)
         .setDisplaySize(size,size).setRotation(body.rotation + pose.angle).setFlipX(paintedWeapon && type === 'handgun' ? dir === 'left' : !!weapon?.dual && offhand && (dir === 'down' || dir === 'up'))

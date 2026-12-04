@@ -35,7 +35,7 @@ async function capture(page, file) {
 }
 
 async function opening(page) {
-  await show(page, 'ダークロード登場');
+  await show(page, '黒蝕王 ダークロード登場');
   await page.waitForFunction(() => {
     const scene = window.__game.scene.keys.OnlineTownScene;
     const boss = scene.children.getByName('dark-lord-ceremony');
@@ -45,6 +45,35 @@ async function opening(page) {
     return boss.displayHeight >= 134 && bounds.top >= visible.top && bounds.bottom <= visible.bottom &&
       bounds.left >= visible.left && bounds.right <= visible.right;
   });
+}
+
+async function kingSplit(page, file) {
+  await show(page, '黒蝕王の一閃');
+  await page.waitForFunction(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const effect = scene.hud?.children.getByName('dark-king-split-screen');
+    return effect?.visible && effect.commandBuffer.length > 100;
+  });
+  await capture(page, file);
+  await page.waitForFunction(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    return scene.hud?.children.getByName('dark-king-split-screen')?.visible === false;
+  });
+  await page.evaluate(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const packet = structuredClone(scene.packet);
+    packet.adventure.snapshot.darkKingSplit = { at: Date.now(), fighting: ['qa'] };
+    window.previousDarkView = scene.adventureView;
+    scene.scene.restart({ state: packet, preview: true });
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    return scene.adventureView && scene.adventureView !== window.previousDarkView;
+  });
+  assert.ok(await page.evaluate(() => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    return !scene.hud?.children.getByName('dark-king-split-screen')?.visible;
+  }), 'an already recorded split is never replayed on entry');
 }
 
 try {
@@ -115,6 +144,7 @@ try {
       });
     }
   }
+  await kingSplit(desktop, 'dark-king-split');
   await show(desktop, '討伐後');
   await desktop.waitForFunction(() => {
     const lord = window.__game.scene.keys.OnlineTownScene.children.getByName('dark-lord-ceremony');
@@ -145,8 +175,9 @@ try {
   const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2, hasTouch: true });
   await opening(phone);
   await capture(phone, 'mobile-entrance');
+  await kingSplit(phone, 'mobile-dark-king-split');
   assert.deepEqual(errors, []);
-  console.log('PASS F5 rendered terrain, four attacks, Eclipse safety, kneel and stairs, desktop and mobile intro', stats);
+  console.log('PASS F5 terrain, four attacks, Eclipse safety, kneel and stairs, desktop and mobile intro and one-time split', stats);
 } finally {
   await browser.close();
 }

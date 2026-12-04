@@ -105,7 +105,7 @@ export const FILE_SE_NAMES: readonly SeName[] = [
 export function elementAttackSe(element?: MonsterElement): SeName {
   if (!element) return 'attack';
   return ({
-    fire: 'elementFire', water: 'elementWater', thunder: 'elementThunder', ice: 'elementIce', dark: 'warp', light:'elementThunder'
+    fire: 'elementFire', water: 'elementWater', thunder: 'elementThunder', ice: 'elementIce', dark: 'warp', light:'elementThunder', wind:'weaponLongsword'
   } as const)[element];
 }
 

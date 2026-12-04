@@ -98,3 +98,18 @@ export function ensureEquipmentVariantTexture(scene:Phaser.Scene,key:string){
  const pixels=g.getImageData(0,0,128,128);paintVariant(pixels,slot,key);g.putImageData(pixels,0,0);
  scene.textures.addCanvas(key,canvas);
 }
+
+export function ensureWindShieldVariant(scene:Phaser.Scene,key:string){
+ const variant='held_star_'+key;
+ if(scene.textures.exists(variant))return;
+ const source=scene.textures.getFrame('held_'+key,'0')?.source.image;
+ if(!(source instanceof HTMLImageElement)||source.width!==256||source.height!==64)return;
+ const canvas=document.createElement('canvas');
+ canvas.width=source.width;canvas.height=source.height;
+ const context=canvas.getContext('2d')!;
+ context.drawImage(source,0,0);
+ const pixels=context.getImageData(0,0,canvas.width,canvas.height);
+ paintVariant(pixels,'shield',key);context.putImageData(pixels,0,0);
+ const texture=scene.textures.addCanvas(variant,canvas);
+ for(let i=0;i<4;i++)texture?.add(i,0,i*64,0,64,64);
+}

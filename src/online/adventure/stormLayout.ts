@@ -1,5 +1,6 @@
 import plan from './floor4-storm.json';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
+import {buildAbyssWallCorners} from './abyssWallCorners';
 
 export const STORM_FLOOR = plan;
 export const STORM_SHOCK_PERIOD = 4400;
@@ -24,6 +25,7 @@ function onMap(x: number, y: number) {
 }
 
 export const stormTile = (x: number, y: number) => plan.rows[y]?.[x] ?? '#';
+export const stormWallCorners=buildAbyssWallCorners(plan.width,plan.height,stormTile);
 export const stormGround = (x: number, y: number) => stormTile(x, y) !== '#';
 export const stormShockTile = (x: number, y: number) => onMap(x, y) && shockTiles.has(y * plan.width + x);
 export const stormPropAt = (x: number, y: number): StormProp | undefined =>

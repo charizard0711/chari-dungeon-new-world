@@ -2,6 +2,8 @@ import {masonryLayout} from '../src/online/adventure/continuousWalls';
 import {createWallGrid} from '../src/online/adventure/wallMasonry';
 import {ADVENTURE_CONFIG} from '../src/online/adventure/layout';
 import {SNOW_FLOOR,snowTile,snowWallSurface} from '../src/online/adventure/snowLayout';
+import {STORM_FLOOR,stormBlocked,stormTile,stormWallCorners} from '../src/online/adventure/stormLayout';
+import {DARK_FLOOR,darkBlocked,darkTile,darkWallCorners} from '../src/online/adventure/darkLayout';
 import assert from 'node:assert/strict';
 import {partyCanSee,terrainVisibility}from '../src/online/adventure/visibility';
 const ground=(x:number,y:number)=>x===4||x===5;
@@ -74,3 +76,30 @@ for(const [layout,wall] of floorLayouts){
 }
 for(const x of [0,chamber.width-1])for(const y of [0,chamber.height-1])assert(chamberWall(x,y));
 console.log(`PASS ${checked} wall-to-floor connections across the maze, arena, snow floor and next chamber`);
+
+const stoneCorners=[[-1,-1],[1,-1],[-1,1],[1,1]] as const;
+for(const [floor,tile,corners,blocked] of [
+ [STORM_FLOOR,stormTile,stormWallCorners,stormBlocked],
+ [DARK_FLOOR,darkTile,darkWallCorners,darkBlocked],
+] as const){
+ let fitted=0;
+ const ground=(x:number,y:number)=>tile(x,y)!=='#'&&!corners(x,y);
+ for(let y=0;y<floor.height;y++)for(let x=0;x<floor.width;x++){
+  const mask=corners(x,y);
+  if(!mask)continue;
+  assert.equal(tile(x,y),'M');
+  assert(blocked(x,y),'a wall corner never changes movement through the abyss');
+  for(const [i,[dx,dy]] of stoneCorners.entries()){
+   if(!(mask&(1<<i)))continue;
+   assert.equal(tile(x+dx,y),'#');
+   assert.equal(tile(x,y+dy),'#');
+   const sight=(px:number,py:number)=>px===x+dx&&py===y+dy;
+   const visible=terrainVisibility(floor.width,floor.height,sight,ground,{x:x-2,y:y-2,r:x+2,b:y+2});
+   assert(visible(x,y),'a stone join stays visible across a diagonal wall seam');
+   assert(!visible(x-dx,y-dy),'the join never reveals the next layer of the floor');
+   fitted++;
+  }
+ }
+ assert(fitted>15,'both expanded floors cover the diagonal step pattern');
+}
+console.log('PASS abyss wall seams stay visible without moving the collision boundary');

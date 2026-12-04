@@ -1,3 +1,4 @@
+import {windEquipmentKey} from '../windEquipment';
 import type Phaser from 'phaser';
 import assets from '../motionLab/wardrobe-assets.json';
 import weapons from '../motionLab/weapons.json';
@@ -82,7 +83,7 @@ export class CharacterRig {
    if(source instanceof HTMLCanvasElement||source instanceof HTMLImageElement&&!source.src.startsWith('data:'))shieldArt=source;
   }
   // Compose the north-facing shield even while the weapon uses its older layer.
-  const integratedShield=externalWeapon&&dir!=='up'?undefined:shieldArt;
+  const integratedShield=(shield&&windEquipmentKey(shield.key))||(externalWeapon&&dir!=='up')?undefined:shieldArt;
   if(!this.look||externalWeapon&&!gloves&&!boots&&!integratedShield&&!variantArmor&&!variantNecklace&&!hasHoodFringe){body.setCrop();this.image.setVisible(false);return false;}
   const action=playerAction(frame),attack=action==='attack'||action==='windup',walk=action==='walk',heavy=weapon?.weaponType==='greatsword',windup=heavy?200:58,duration=heavy?460:268;
   const attackRate=Number(body.getData('attackRate')??1);elapsed/=attackRate;const t=attack?Math.min(1,(elapsed+(action==='attack'?windup:0))/duration):walk?Number(body.getData('walkPhase')??Math.max(0,PLAYER_WALK_FRAMES.indexOf(frame as typeof PLAYER_WALK_FRAMES[number]))/PLAYER_WALK_FRAMES.length):0;

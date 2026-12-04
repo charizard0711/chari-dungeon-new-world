@@ -3,9 +3,10 @@ import {mountDungeonSign} from './dungeonSign';
 import {BOSS_ENTRY_SEALED,mountTriggerPanel} from './triggerPanels';
 import {
  DARK_FLOOR as floor, DARK_BRAZIER_RADIUS, DARK_SHOCK_DURATION, DARK_SHOCK_PERIOD,
- darkGateClosed, darkHazardAt, darkTile, darkWallSurface, type DarkSnapshot,
+ darkGateClosed, darkHazardAt, darkTile, darkWallCorners, darkWallSurface, type DarkSnapshot,
 } from './darkLayout';
 import {streamTerrain, TERRAIN_CHUNK} from './terrainChunks';
+import {paintAbyssWallCorners} from './abyssWallCorners';
 
 const TILE = 48;
 const PATH = 'assets/online/dark-floor-v1/';
@@ -69,6 +70,7 @@ const edges = [
  {dx: 1, dy: 0, x: TILE - 3, y: 0, w: 3, h: TILE},
 ];
 const floorTile = (tile: string) => tile !== '#' && tile !== 'M';
+const CORNER_STONE={stone:0x545064,rim:0xa599ae,face:0x232031};
 
 export function drawDarkGround(scene: Phaser.Scene) {
  const stamp = scene.make.image({key: 'dark_floor', frame: 0, add: false}).setOrigin(0);
@@ -94,6 +96,8 @@ export function drawDarkGround(scene: Phaser.Scene) {
      if (floorTile(north) || darkWallSurface(x, y - 1)) {
       ink.fillStyle(0x040509, .6).fillRect(left, top, TILE, 10).fillStyle(0x080713, .26).fillRect(left, top + 10, TILE, 8);
      }
+     const corner=darkWallCorners(x,y);
+     if(corner)paintAbyssWallCorners(ink,corner,left,top,TILE,CORNER_STONE);
      continue;
     }
     if (tile === '#') {

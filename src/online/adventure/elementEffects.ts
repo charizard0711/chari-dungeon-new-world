@@ -5,11 +5,11 @@ import {actionSoundVolume} from '../actionAudio';
 
 const elements=['fire','thunder','water','ice','light','dark'] as const;
 const monsterColors=new Map(MONSTER_DEFS.map(def=>[def.key,monsterElement(def)]));
-const shades:Record<Element,number>={fire:0xffd475,thunder:0xfffcdf,water:0xcbf6ff,ice:0xeaFFFF,light:0xffffff,dark:0xdab7ff};
-const cue=(element:Element)=>'element_impact_'+element;
+const shades:Record<Element,number>={fire:0xffd475,thunder:0xfffcdf,water:0xcbf6ff,ice:0xeaFFFF,light:0xffffff,dark:0xdab7ff,wind:0xd7ffe8};
+const cue=(element:Element)=>element==='wind'?'online_weapon_swing':'element_impact_'+element;
 
-export function playSpiritImpactSound(scene:Phaser.Scene,element:Element|'wind'){
- const key=element==='wind'?'online_weapon_swing':cue(element);
+export function playSpiritImpactSound(scene:Phaser.Scene,element:Element){
+ const key=cue(element);
  const volume=actionSoundVolume(scene);
  if(volume>0&&scene.cache.audio.exists(key))scene.sound.play(key,{volume:volume*.9,rate:element==='wind'?.82:1});
 }
@@ -33,6 +33,14 @@ export function mountElementImpacts(scene:Phaser.Scene){
   for(const hit of hits){
    const {element,x,y,angle,size}=hit,p=Math.max(0,(time-hit.at)/ttl),fade=(1-p)**1.5;
    const color=ELEMENT_INFO[element].color,shine=shades[element];
+   if(element==='wind'){
+    for(let i=0;i<3;i++){
+     const radius=size*(.45+i*.18+p*.9),start=angle+i*.68-p*.45;
+     g.lineStyle(4*fade,color,fade*.52).beginPath().arc(x,y,radius,start,start+1.5).strokePath();
+     g.lineStyle(1.4*fade,shine,fade*.9).beginPath().arc(x,y,radius,start+.34,start+1.30).strokePath();
+    }
+    continue;
+   }
    if(element==='water'||element==='light'||element==='dark'){
     const radius=size*(.34+p*1.08);
     g.lineStyle((element==='dark'?4:2)*fade,color,fade*.85).strokeEllipse(x,y+5,radius*2,radius*1.06);
@@ -72,6 +80,6 @@ export function mountElementImpacts(scene:Phaser.Scene){
   hits.push({element,x,y,size,angle:headings[dir??'right']??0,at:time});
   if(!withSound||time-(lastSound.get(element)??-Infinity)<95)return;
   const volume=actionSoundVolume(scene);
-  if(volume>0&&scene.cache.audio.exists(cue(element))){lastSound.set(element,time);scene.sound.play(cue(element),{volume:volume*.68});}
+  if(volume>0&&scene.cache.audio.exists(cue(element))){lastSound.set(element,time);scene.sound.play(cue(element),{volume:volume*.68,rate:element==='wind'?.82:1});}
  },destroy(){scene.events.off('update',draw);g.destroy();hits.length=0;}};
 }

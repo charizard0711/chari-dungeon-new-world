@@ -3,9 +3,10 @@ import {mountDungeonSign} from './dungeonSign';
 import {BOSS_ENTRY_SEALED,mountTriggerPanel} from './triggerPanels';
 import {
  STORM_FLOOR as floor, STORM_SHOCK_DURATION, STORM_SHOCK_PERIOD, stormGateClosed,
- stormShockTile, stormTile, stormWallSurface, type StormSnapshot,
+ stormShockTile, stormTile, stormWallCorners, stormWallSurface, type StormSnapshot,
 } from './stormLayout';
 import {streamTerrain, TERRAIN_CHUNK} from './terrainChunks';
+import {paintAbyssWallCorners} from './abyssWallCorners';
 
 const TILE = 48;
 const PATH = 'assets/online/storm-floor-v1/';
@@ -70,6 +71,7 @@ export function stormPropArt(prop: {kind: string; chestType?: string}): {key: st
 
 const FLOOR_TINT: Record<string, number> = {'.': 0xc5cada, H: 0xf1ddd8, B: 0xcbd2ef, V: 0xe0cce7, A: 0xe4cdee, P: 0xb5bdda, R: 0xbdb5ce};
 const WALL_TINT = {top: 0xcbd0e4, face: 0x838ba8};
+const CORNER_STONE={stone:0x595b78,rim:0xaaa6bc,face:0x262a40};
 const directions = [
  {dx: 0, dy: -1, x: 0, y: 0, w: TILE, h: 3},
  {dx: 0, dy: 1, x: 0, y: TILE - 3, w: TILE, h: 3},
@@ -101,6 +103,8 @@ export function drawStormGround(scene: Phaser.Scene) {
      chunk.batchDraw(stamp, sx, sy);
      if (land(north) || stormWallSurface(x, y - 1)) ink.fillStyle(0x060a13, .56).fillRect(sx, sy, TILE, 11).fillStyle(0x070b17, .27).fillRect(sx, sy + 11, TILE, 7);
      if (land(stormTile(x - 1, y))) ink.fillStyle(0x05070f, .42).fillRect(sx, sy, 8, TILE);
+     const corner=stormWallCorners(x,y);
+     if(corner)paintAbyssWallCorners(ink,corner,sx,sy,TILE,CORNER_STONE);
      continue;
     }
     if (tile === '#') {
