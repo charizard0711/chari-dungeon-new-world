@@ -73,6 +73,12 @@ try {
   const bossEgg = await value("select dungeon_drop as value from online_spirit_reservations where element='fire'");
   assert.ok(bossEgg);
 
+  const townDefinition = await value("select pg_get_functiondef('public.online_town_live(bigint,bigint)'::regprocedure) as value");
+  const reindentedTown = townDefinition.replace('order by created_at,id) from online_ground_items',
+    'order by created_at,id)\n     from online_ground_items');
+  assert.notEqual(reindentedTown, townDefinition);
+  await db.exec(reindentedTown);
+
   const migrationStart = await clock();
   const sql = await readFile(new URL('../supabase/migrations/'+migration, import.meta.url), 'utf8');
   await db.exec(sql);

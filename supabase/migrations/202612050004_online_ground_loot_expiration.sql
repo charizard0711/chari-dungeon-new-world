@@ -96,6 +96,7 @@ do $install$
 declare
  patch record;
  source text;
+ previous_fragment text;
 begin
  for patch in select * from (values
   ('online_world(text,jsonb)',1,
@@ -158,10 +159,21 @@ begin
  ) patches(signature,expected,previous,replacement) loop
   source:=replace(pg_get_functiondef(('public.'||patch.signature)::regprocedure),chr(13),'');
   if array_length(string_to_array(source,patch.replacement),1)=patch.expected+1 then continue;end if;
-  if array_length(string_to_array(source,patch.previous),1)<>patch.expected+1 then
+  previous_fragment:=patch.previous;
+  if patch.signature='online_town_live(bigint,bigint)' and strpos(source,previous_fragment)=0 then
+   -- The live SQL editor and the migration can indent this field differently.
+   select min(m[1]) into previous_fragment
+   from regexp_matches(source,$field$'drops',[[:space:]]*(.*?),[[:space:]]*'npcs',$field$,'g') m
+   having count(*)=1;
+   if regexp_replace(previous_fragment,'[[:space:]]+','','g')
+       is distinct from regexp_replace(patch.previous,'[[:space:]]+','','g') then
+    raise exception 'Ground loot expiration hook differs for %',patch.signature;
+   end if;
+  end if;
+  if array_length(string_to_array(source,previous_fragment),1)<>patch.expected+1 then
    raise exception 'Ground loot expiration hook missing or ambiguous for %',patch.signature;
   end if;
-  execute replace(source,patch.previous,patch.replacement);
+  execute replace(source,previous_fragment,patch.replacement);
  end loop;
 end$install$;
 
