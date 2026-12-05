@@ -578,7 +578,31 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     this.actors.delete(id);
    }
    for(const p of visiblePlayers){let a=this.actors.get(p.character_id);if(a?.fall?.kind==='death'&&this.time.now-a.fall.at<850)continue;const x=(p.x+.5)*TILE,y=(p.y+.45)*TILE;
-    if(!a){const renderer=new EquipmentRenderer(this as Phaser.Scene);const anchor=this.add.zone(x,y,1,1);const shadow=this.add.ellipse(x,y+27,25,7,0x000000,.22);const leftFoot=this.add.ellipse(x-7,y+28,12,4,0x000000,.17);const rightFoot=this.add.ellipse(x+7,y+28,12,4,0x000000,.17);const armor=baseEquipmentKey(p.armor);const body=this.add.image(x,y,playerSheetKey(p.gender,isPlayerArmor(armor)?armor:'leather'),playerFrameIndex(p.dir,'idle')).setDisplaySize(64,64).setInteractive();body.on('pointerdown',(pointer:any,_x:any,_y:any,event:any)=>{if(this.inDungeon||this.inHouse||!(pointer.rightButtonDown()||isPrimaryAction(pointer))||p.character_id===this.packet.active?.id||this.busy||this.hud?.overlayMode!=='none')return;event?.stopPropagation();this.stopClickPath();if(isPrimaryAction(pointer))startTapAction(this,{x:this.packet.players.find(v=>v.character_id===p.character_id)?.x??p.x,y:this.packet.players.find(v=>v.character_id===p.character_id)?.y??p.y,reach:3,run:()=>void this.hud?.townUI?.inspectPlayer(p.character_id)});else void this.hud?.townUI?.inspectPlayer(p.character_id);});const label=this.add.text(x,y+30,p.name,{fontFamily:'Meiryo',fontSize:'12px',color:'#fff0c6',stroke:'#07130b',strokeThickness:3}).setOrigin(.5).setDepth(95);a={guildFlag:this.add.image(x,y,'guild_flag_1').setDisplaySize(14,16).setDepth(95).setVisible(false),renderer,body,anchor,shadow,leftFoot,rightFoot,label,x:p.x,y:p.y,dir:p.dir,movingUntil:0,animation:new PlayerAnimation(),lastSnapshotAt:this.time.now,distance:0,weight:0,lastPoseTime:this.time.now,previousX:x,previousY:y,attackUntil:0,attackStarted:0,attackWindup:58,projectileLaunched:false,weapon:null,shield:null,queue:[],stepping:false,lastFacing:p.dir};this.actors.set(p.character_id,a);}
+    if(!a){
+     const renderer=new EquipmentRenderer(this as Phaser.Scene);
+     const anchor=this.add.zone(x,y,1,1);
+     const shadow=this.add.ellipse(x,y+27,25,7,0x000000,.22);
+     const leftFoot=this.add.ellipse(x-7,y+28,12,4,0x000000,.17);
+     const rightFoot=this.add.ellipse(x+7,y+28,12,4,0x000000,.17);
+     const armor=baseEquipmentKey(p.armor);
+     const body=this.add.image(x,y,playerSheetKey(p.gender,isPlayerArmor(armor)?armor:'leather'),playerFrameIndex(p.dir,'idle')).setDisplaySize(64,64);
+     // Dungeon actors cannot be inspected. A hidden rig anchor must not intercept a chest tap.
+     if(!this.inDungeon&&!this.inHouse&&p.character_id!==this.packet.active?.id){
+      body.setInteractive().on('pointerdown',(pointer:any,_x:number,_y:number,event:any)=>{
+       if(!(pointer.rightButtonDown()||isPrimaryAction(pointer))||this.busy||this.hud?.overlayMode!=='none')return;
+       event?.stopPropagation();
+       this.stopClickPath();
+       const inspect=()=>void this.hud?.townUI?.inspectPlayer(p.character_id);
+       if(isPrimaryAction(pointer)){
+        const target=this.packet.players.find(v=>v.character_id===p.character_id)??p;
+        startTapAction(this,{x:target.x,y:target.y,reach:3,run:inspect});
+       }else inspect();
+      });
+     }
+     const label=this.add.text(x,y+30,p.name,{fontFamily:'Meiryo',fontSize:'12px',color:'#fff0c6',stroke:'#07130b',strokeThickness:3}).setOrigin(.5).setDepth(95);
+     a={guildFlag:this.add.image(x,y,'guild_flag_1').setDisplaySize(14,16).setDepth(95).setVisible(false),renderer,body,anchor,shadow,leftFoot,rightFoot,label,x:p.x,y:p.y,dir:p.dir,movingUntil:0,animation:new PlayerAnimation(),lastSnapshotAt:this.time.now,distance:0,weight:0,lastPoseTime:this.time.now,previousX:x,previousY:y,attackUntil:0,attackStarted:0,attackWindup:58,projectileLaunched:false,weapon:null,shield:null,queue:[],stepping:false,lastFacing:p.dir};
+     this.actors.set(p.character_id,a);
+    }
     a.stepMs=movementStepMs(p.moveStepMs,this.speedPanelActive(p.character_id));
     const first=p.character_id===this.packet.active?.id?confirmedSteps[0]:undefined,last=confirmedSteps[confirmedSteps.length-1];
     const hasRoute=first&&last?.x===p.x&&last.y===p.y&&Math.abs(first.x-a.x)+Math.abs(first.y-a.y)===1;
@@ -1044,7 +1068,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     }else if(id==='snow_furnace')this.log('炉心が灯り、氷鐘堂への門が開きました。');
     else if(bossReward){
      if(current?.bossChest?.id===id&&current.bossChest.opened){
-      this.log(bossChest?.rewardPending===false?'再戦のダイヤの宝箱を開けました。':'ダイヤの宝箱を開け、武器を手に入れました。');
+      const rewards=this.packet.bossChestRewards?.map(item=>{
+       const name=this.groundItemInfo(item).name;
+       return item.kind!=='gold'&&(item.amount??1)>1?`${name} ×${item.amount}`:name;
+      });
+      if(rewards?.length)this.log(`ダイヤの宝箱から ${rewards.join('、')} を手に入れました。`);
+      else this.log(rewards?.length===0||bossChest?.rewardPending===false?'ダイヤの宝箱を開けました。':'ダイヤの宝箱を開け、報酬を手に入れました。');
       void Audio.playSe('chest');
      }
     }else if(prop?.kind==='chest'){

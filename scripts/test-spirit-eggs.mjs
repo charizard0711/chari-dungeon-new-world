@@ -22,9 +22,9 @@ const town = (i, x = 4, y = 10) => db.query(
   "update online_presence set location='town',x=$2,y=$3,seen_at=clock_timestamp() where user_id=$1", [users[i], x, y],
 );
 const roll = (value) => db.query("select set_config('test.egg_roll',$1,false)", [String(value)]);
-const kill = (r, floor, bossId, boss = true, retainer = false) => db.query(
+const kill = (r, floor, bossId, boss = true, retainer = false, player = r ? 2 : 0) => db.query(
   'select online_floor_kill($1,$2,$3,$4::jsonb)',
-  [rooms[r], floor, r ? characters[2] : characters[0], JSON.stringify({ id: bossId, x: 33, y: 6, hp: 0, boss, retainer })],
+  [rooms[r], floor, characters[player], JSON.stringify({ id: bossId, x: 33, y: 6, hp: 0, boss, retainer })],
 );
 const claim = (index, attr) => act(index, 'claim_item', { key: key(attr) });
 const tryEgg = (r, floor, bossId) => db.query('select online_maybe_drop_spirit_egg($1,$2,$3::jsonb)',
@@ -57,7 +57,7 @@ try {
   await place(0, 3, dragon.x, dragon.y + 1);
   await db.query('select online_magma_save($1,online_magma_state($1)||$2::jsonb)', [rooms[0], JSON.stringify({
     enemies: [{ ...dragon, hp: 1, nextMoveAt: Date.now() + 60_000, nextAttackAt: Date.now() + 60_000 }],
-    bossEncounter: { phase: 'battle', at: Date.now() - 30_000 },
+    bossEncounter: { phase: 'battle', at: Date.now() - 30_000, participants: characters.slice(0,2) },
     magmaGateOpen: true, magmaMidbossDown: true, telegraphs: [],
   })]);
   const defeated = await act(0,'attack',{ dir:'up' });
@@ -65,30 +65,46 @@ try {
   assert.equal(defeated.adventure.snapshot.enemies.find(enemy=>enemy.id==='magma_dragon').hp,0);
   await tryEgg(1, 3, 'magma_dragon');
   const naturallyDropped = await state('fire');
-  assert.equal(naturallyDropped.location, 'dungeon');
+  assert.equal(naturallyDropped.location, 'boss_chest');
+  assert.equal(naturallyDropped.chest_room_id, rooms[0]);
+  assert.equal(naturallyDropped.chest_floor, 3);
+  assert.equal(naturallyDropped.character_id, characters[0]);
   assert.equal(naturallyDropped.source, 'boss');
   await assert.rejects(db.query(
     "insert into online_spirit_reservations(element,location,character_id) values('fire','inventory',$1)",
     [characters[2]],
   ), /duplicate key/);
-  assert.equal(await query('select count(*)::int value from online_adventure_loot where kind=$1',[key('fire')]),1);
+  assert.equal(await query('select count(*)::int value from online_adventure_loot where kind=$1',[key('fire')]),0);
   const matches = [[2,'glacio','ice'],[4,'storm_roc','thunder'],[5,'dark_lord','dark']];
   for (const [floor, boss, attr] of matches) {
-    await kill(0, floor, boss);
-    assert.equal((await state(attr)).location, 'dungeon');
+    await kill(0, floor, boss, true, false, floor===2 ? 1 : 0);
+    assert.equal((await state(attr)).location, 'boss_chest');
   }
   assert.equal(await state('wind'),undefined);
   assert.equal(await state('water'),undefined);
   assert.equal(await state('light'),undefined);
 
+  await place(1,3,dragon.x,dragon.y+2);
+  const teammateChest = await act(1,'interact',{id:'magma_reward'});
+  assert.ok(teammateChest.bossChestRewards.every(item=>item.kind!==key('fire')));
+  assert.equal(await inventory(1,'fire'),0);
+  const ownChest = await act(0,'interact',{id:'magma_reward'});
+  assert.ok(ownChest.bossChestRewards.some(item=>item.kind===key('fire')));
+  assert.equal(await inventory(0,'fire'),1);
+  assert.equal((await state('fire')).location,'inventory');
+  assert.equal((await state('fire')).chest_room_id,null);
+
+  await place(0,3);
+  await act(0,'drop_item',{kind:key('fire')});
+  const firstManualDrop = await state('fire');
   await place(1, 2, 33, 6);
-  await assert.rejects(act(1,'pickup_item',{ drop_id:naturallyDropped.dungeon_drop }), /落とし物/);
+  await assert.rejects(act(1,'pickup_item',{ drop_id:firstManualDrop.dungeon_drop }), /落とし物/);
   await place(1, 3, 1, 1);
-  await assert.rejects(act(1,'pickup_item',{ drop_id:naturallyDropped.dungeon_drop }), /落とし物/);
+  await assert.rejects(act(1,'pickup_item',{ drop_id:firstManualDrop.dungeon_drop }), /落とし物/);
   await place(1, 3);
   const poll = await act(1,'poll');
-  assert(poll.drops.some(drop => drop.kind === key('fire') && drop.id === naturallyDropped.dungeon_drop));
-  await act(1,'pickup_item',{ drop_id:naturallyDropped.dungeon_drop });
+  assert(poll.drops.some(drop => drop.kind === key('fire') && drop.id === firstManualDrop.dungeon_drop));
+  await act(1,'pickup_item',{ drop_id:firstManualDrop.dungeon_drop });
   assert.equal(await inventory(1,'fire'),1);
   assert.equal((await state('fire')).character_id,characters[1]);
   await tryEgg(1,3,'magma_dragon');
@@ -153,28 +169,31 @@ try {
   await assert.rejects(use(0,'wind','wind'),/同じ/);
   assert.equal(await inventory(0,'wind'),1);
 
-  await place(1, 2);
-  const ice = await state('ice');
-  await act(1,'pickup_item',{ drop_id:ice.dungeon_drop });
+  await db.query("select online_snow_save($1,online_snow_state($1)||'{\"stairs\":true,\"bossEncounter\":{\"phase\":\"cleared\"}}'::jsonb)",[rooms[0]]);
+  await place(1,2,33,7);
+  const iceChest = await act(1,'interact',{id:'snow_reward'});
+  assert.ok(iceChest.bossChestRewards.some(item=>item.kind===key('ice')));
   const replaced = await use(1,'ice','fire');
   assert.equal(replaced.active.spiritElement,'ice');
   assert.equal(await state('fire'),undefined,'replacing the natural imprint frees its previous slot');
   await kill(0,3,'magma_dragon');
   assert.equal(await state('fire'),undefined,'same room cannot reroll its spent boss reward');
   await kill(1,3,'magma_dragon');
-  assert.equal((await state('fire')).location,'dungeon','the newly free element can naturally drop again');
+  assert.equal((await state('fire')).location,'boss_chest','the newly free element can naturally drop again');
 
-  // Abandoning inaccessible ground loot releases it. A saved room retains its loot.
+  // Abandoning inaccessible chest loot releases it. A saved room retains its loot.
   await db.query("update online_adventure_members set finished_at=clock_timestamp(),board_parked=true where room_id=$1",[rooms[1]]);
-  assert.equal((await state('fire')).location,'dungeon');
+  assert.equal((await state('fire')).location,'boss_chest');
   await db.query("update online_adventure_members set board_parked=false where room_id=$1",[rooms[1]]);
   assert.equal(await state('fire'),undefined);
   const thunder = await state('thunder');
-  await db.query('delete from online_adventure_loot where id=$1',[thunder.dungeon_drop]);
-  assert.equal(await state('thunder'),undefined,'removed ground loot releases its reservation through the foreign key');
+  await db.query('delete from online_boss_chest_claims where room_id=$1 and floor=$2 and character_id=$3',
+    [thunder.chest_room_id,thunder.chest_floor,thunder.character_id]);
+  assert.equal(await state('thunder'),undefined,'removed chest loot releases its reservation through the foreign key');
 
   assert.equal(await query("select has_table_privilege('authenticated','public.online_spirit_reservations','UPDATE') value"), false);
-  for (const signature of ['online_maybe_drop_spirit_egg(uuid,int,jsonb)','online_spirit_imprint(text,text,jsonb)']) {
+  for (const signature of ['online_maybe_drop_spirit_egg(uuid,int,jsonb)','online_spirit_imprint(text,text,jsonb)',
+    'online_reserve_boss_chest_egg(uuid,int,uuid,jsonb)','online_boss_chest_collect(uuid,text)']) {
     assert.equal(await query("select has_function_privilege('authenticated',$1,'EXECUTE') value",[signature]),false);
   }
   console.log('PASS elemental boss loot rate and uniqueness, dungeon/town/warehouse transfer, persistent replacement, SUPER bypass and release');
