@@ -7,6 +7,13 @@ const drop={id:'fresh',kind:'w_hunter_bow',category:'weapon',x:12,y:14},ignored=
 const unselected={...drop,id:'other',x:11,y:14};
 const adjacent={x:12,y:13};
 assert.equal(walkoverDrop([drop,unselected],adjacent,new Set()),undefined);
+const timed={...drop,id:'timed',expiresAt:3_000};
+const unlimited={...drop,id:'unlimited',expiresAt:null};
+assert.equal(walkoverDrop([timed,unlimited],drop,new Set(),2_999),timed);
+assert.equal(walkoverDrop([timed,unlimited],drop,new Set(),3_000),unlimited);
+const ignoredExpired=new Set([timed.id]);
+assert.equal(walkoverDrop([timed],drop,ignoredExpired,3_000),undefined);
+assert.equal(ignoredExpired.size,0);
 const scene={
  player:{x:12,y:12},hud:{overlayMode:'none'},stopClickPath(){this.destination=undefined;this.tapTarget=undefined;},
  blocked:(x,y)=>x===drop.x&&y===drop.y,enemyAt:()=>false,occupiedByOther:()=>false,pathStep:()=> 'down',log:()=>{},
@@ -32,4 +39,4 @@ assert(ignored.has(drop.id),'an explicit click does not unlock the automatic pic
 scene.player={x:12,y:12};
 click();visible=[unselected];scene.player=adjacent;advanceTapAction(scene);
 assert.deepEqual(requests,[drop.id,drop.id],'a taken drop cancels the selected pickup without touching another one');
-console.log('PASS centered loot, tile-only walkover, adjacent explicit pickup, self-drop and disappearing target');
+console.log('PASS centered loot, tile-only walkover, adjacent explicit pickup, self-drop, expiry and disappearing target');

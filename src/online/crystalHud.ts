@@ -1,19 +1,53 @@
+import type Phaser from 'phaser';
 import {explored,mapFloorColor,mapStationHidden,markPreviewMap} from './adventure/exploration';
 import {Audio} from '../audio/manager';
 import {IS_MOBILE,MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
 import './crystalHud.css';
+
+function panelBackdrop(scene: Phaser.Scene, x: number, y: number, w: number, h: number,
+ paint: (graphics: Phaser.GameObjects.Graphics, left: number, top: number) => void) {
+ if (!IS_MOBILE) {
+  const graphic = scene.add.graphics();
+  paint(graphic, x, y);
+  return graphic;
+ }
+
+ // Bake stationary mobile backdrops once. Pad the centered strokes and render
+ // at 2× so rounded edges stay smooth when composited at their original size.
+ const pad = 3;
+ const density = 2;
+ const width = w + 2 * pad;
+ const height = h + 2 * pad;
+ const graphic = scene.make.graphics({x: 0, y: 0}, false).setScale(density);
+ paint(graphic, pad, pad);
+ const backdrop = scene.add.renderTexture(x - pad, y - pad, width * density, height * density)
+  .setOrigin(0).setDisplaySize(width, height).setName('mobile-hud-panel-backdrop');
+ backdrop.draw(graphic);
+ graphic.destroy();
+ return backdrop;
+}
+
 /** Geometry shared by canvas HUD and the DOM inventory/chat docks. */
 export function crystalPanel(scene:any,x:number,y:number,w:number,h:number,title?:string){
- const g=scene.add.graphics();g.fillStyle(0x0c2036,.98).fillRoundedRect(x,y,w,h,10);
- g.lineStyle(4,0x269ad5,.10).strokeRoundedRect(x,y,w,h,10);g.lineStyle(1,0x7edcff,.85).strokeRoundedRect(x,y,w,h,10);g.lineStyle(1,0x4e8eac,.3).strokeRoundedRect(x+4,y+4,w-8,h-8,7);
- const frame=scene.add.container(0,0,[g]);
+ const backdrop = panelBackdrop(scene, x, y, w, h, (graphic, left, top) => {
+  graphic.fillStyle(0x0c2036,.98).fillRoundedRect(left,top,w,h,10);
+  graphic.lineStyle(4,0x269ad5,.10).strokeRoundedRect(left,top,w,h,10);
+  graphic.lineStyle(1,0x7edcff,.85).strokeRoundedRect(left,top,w,h,10);
+  graphic.lineStyle(1,0x4e8eac,.3).strokeRoundedRect(left+4,top+4,w-8,h-8,7);
+ });
+ const frame=scene.add.container(0,0,[backdrop]);
  if(h>150&&scene.textures.exists('crystal_corner'))for(const [cx,cy,fx,fy] of [[x+21,y+21,false,false],[x+w-21,y+21,true,false],[x+21,y+h-21,false,true],[x+w-21,y+h-21,true,true]])frame.add(scene.add.image(cx,cy,'crystal_corner').setDisplaySize(44,44).setFlip(fx,fy).setAlpha(.85));
  if(title)frame.add(scene.add.text(x+(h>150?48:16),y+7,title,{fontFamily:'Meiryo',fontSize:'12px',color:'#d7f1ff',fontStyle:'bold'}));return frame;
 }
 /** Plain charcoal panels for information that needs maximum contrast. */
 export function neutralHudPanel(scene:any,x:number,y:number,w:number,h:number,title?:string){
- const g=scene.add.graphics();g.fillStyle(0x202326,.99).fillRoundedRect(x,y,w,h,5);g.lineStyle(1,0xaab0b6,.85).strokeRoundedRect(x,y,w,h,5);g.lineStyle(1,0xffffff,.12).lineBetween(x+5,y+2,x+w-5,y+2);g.lineStyle(1,0x000000,.6).lineBetween(x+5,y+h-2,x+w-5,y+h-2);
- const root=scene.add.container(0,0,[g]);if(title)root.add(scene.add.text(x+12,y+7,title,{fontFamily:'Meiryo',fontSize:'12px',color:'#e8eaed',fontStyle:'bold'}));return root;
+ const backdrop = panelBackdrop(scene, x, y, w, h, (graphic, left, top) => {
+  graphic.fillStyle(0x202326,.99).fillRoundedRect(left,top,w,h,5);
+  graphic.lineStyle(1,0xaab0b6,.85).strokeRoundedRect(left,top,w,h,5);
+  graphic.lineStyle(1,0xffffff,.12).lineBetween(left+5,top+2,left+w-5,top+2);
+  graphic.lineStyle(1,0x000000,.6).lineBetween(left+5,top+h-2,left+w-5,top+h-2);
+ });
+ const root=scene.add.container(0,0,[backdrop]);if(title)root.add(scene.add.text(x+12,y+7,title,{fontFamily:'Meiryo',fontSize:'12px',color:'#e8eaed',fontStyle:'bold'}));return root;
 }
 function resourceBar(g:any,x:number,y:number,w:number,h:number,ratio:number,health:boolean){
  ratio=Math.max(0,Math.min(1,ratio));const key=[x,y,w,h,ratio,health].join(':');if(g.getData('resource-key')===key)return;g.setData('resource-key',key);g.clear().fillStyle(health?0x33181c:0x181a1c).fillRoundedRect(x,y,w,h,h/2);
