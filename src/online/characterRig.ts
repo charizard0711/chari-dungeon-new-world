@@ -1,10 +1,10 @@
 import {windEquipmentKey} from '../windEquipment';
 import type Phaser from 'phaser';
 import assets from '../motionLab/wardrobe-assets.json';
-import weapons from '../motionLab/weapons.json';
-import {loadWeaponVisual,type WeaponVisual} from '../motionLab/weaponVisuals';
+import {loadWeaponVisual,weaponDefinition,type WeaponVisual} from '../motionLab/weaponVisuals';
 import {wardrobeAtlas,type CostumeAsset,COSTUMES} from '../motionLab/wardrobe';
 import {drawOriginalRig,parseLimbParts,type LimbParts} from '../motionLab/originalWeaponRig';
+import {DAWN_PROFILE_ARM_PATH,dawnProfileArmArt} from '../motionLab/dawnProfileArm';
 import {registerVerticalRanged} from '../motionLab/verticalRanged';
 import type {Atlas} from '../motionLab/motion';
 import {playerAction} from '../playerAnimation';
@@ -16,7 +16,6 @@ import {isTwoHanded} from '../equipmentRules';
 
 const images=new Map<string,Promise<HTMLImageElement>>(),looks=new Map<string,Promise<{body:Atlas;arms:LimbParts}>>();
 const catalog=assets as Record<string,CostumeAsset>;
-const weaponByKey=new Map(weapons.map(weapon=>[weapon.key,weapon]));
 let blankWeapon:HTMLCanvasElement|undefined;
 export function loadRigImage(path:string){let promise=images.get(path);if(!promise){promise=new Promise<HTMLImageElement>((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>{images.delete(path);reject(Error('Character asset failed: '+path));};i.src=path;});images.set(path,promise);}return promise;}
 export function loadCharacterRig(gender:PlayerGender,armor:string,hair='brown'){
@@ -28,8 +27,17 @@ export function loadCharacterRig(gender:PlayerGender,armor:string,hair='brown'){
  if(!promise){
   const asset=catalog[id]??catalog['leather_'+gender];
   const covered=COSTUMES.some(c=>c.key===selected&&'hood'in c&&c.hood);
-  promise=Promise.all([loadRigImage(asset.path),loadRigImage(asset.arms)]).then(([body,arms])=>{
+  const profile=selected==='dawn'?loadRigImage(DAWN_PROFILE_ARM_PATH).catch(()=>undefined):undefined;
+  promise=Promise.all([loadRigImage(asset.path),loadRigImage(asset.arms),profile]).then(([body,arms,profileImage])=>{
    const parts=parseLimbParts(arms);
+   if(profileImage){
+    const art=dawnProfileArmArt(profileImage);
+    if(variant){
+     const dye=(image:HTMLCanvasElement)=>recoloredGear(image,'armor',variant,image.width,image.height);
+     const recolor=(L:typeof art.left)=>({upper:dye(L.upper),forearm:dye(L.forearm),fist:dye(L.fist)});
+     parts.profileArm={left:recolor(art.left),right:recolor(art.right)};
+    }else parts.profileArm=art;
+   }
    // The last four textures are bare hands.
    if(variant)for(let i=0;i<8;i++)parts[i]=recoloredGear(parts[i],'armor',variant,parts[i].width,parts[i].height);
    return {body:wardrobeAtlas(body,asset,hair,covered,variant),arms:parts};
@@ -41,7 +49,7 @@ export function loadCharacterRig(gender:PlayerGender,armor:string,hair='brown'){
  return promise;
 }
 let serial=0,angles:Promise<void>|undefined;
-export async function prepareCharacterAppearance(gender:PlayerGender,armor:string,hair:string,weaponKey?:string|null){const starred=!!weaponKey?.startsWith('star_'),sheet=weapons.find(w=>w.key===weaponKey?.replace(/^star_/,'')),path=starred?sheet?.star:sheet?.held;await Promise.all([loadCharacterRig(gender,armor,hair),sheet?loadWeaponVisual(sheet,starred,loadRigImage):Promise.resolve()]);}
+export async function prepareCharacterAppearance(gender:PlayerGender,armor:string,hair:string,weaponKey?:string|null){const starred=isEquipmentVariant(weaponKey),sheet=weaponDefinition(baseEquipmentKey(weaponKey));await Promise.all([loadCharacterRig(gender,armor,hair),sheet?loadWeaponVisual(sheet,starred,loadRigImage):Promise.resolve()]);}
 type Args=[Phaser.GameObjects.Image,Weapon|null,Shield|null,Dir,PlayerVisualFrame,PlayerGender,number,boolean];
 /** A small isolated texture per actor, uploaded only when its pose changes.
  * The original image remains the interaction/position anchor, with an empty crop.
@@ -50,7 +58,7 @@ export class CharacterRig {
  readonly image:Phaser.GameObjects.Image;
  private texture:Phaser.Textures.CanvasTexture;
  private args?:Args;private bound?:Phaser.GameObjects.Image;
- private look?:{body:Atlas;arms:LimbParts};private visual?:WeaponVisual;private art?:HTMLImageElement;private sheet?:typeof weapons[number];private lookKey='';private artKey='';private signature='';private nextDraw=0;private disposed=false;
+ private look?:{body:Atlas;arms:LimbParts};private visual?:WeaponVisual;private art?:HTMLImageElement;private lookKey='';private artKey='';private signature='';private nextDraw=0;private disposed=false;
  constructor(private scene:Phaser.Scene,private onReady:(weaponComposed:boolean,shieldComposed:boolean)=>void=()=>{}){
   const key='character-rig-v6-'+(++serial);this.texture=scene.textures.createCanvas(key,256,256)!;this.image=scene.add.image(0,0,key).setVisible(false);
   scene.events.on('postupdate',this.syncAlpha,this);scene.events.once('shutdown',this.destroy,this);
@@ -67,8 +75,8 @@ export class CharacterRig {
   const hasHoodFringe=armor==='aqua'||armor==='crimson';
   const hair=String(body.getData('hairColor')??'brown'),lookKey=gender+':'+armor+':'+hair;
   if(lookKey!==this.lookKey){this.lookKey=lookKey;this.look=undefined;loadCharacterRig(gender,armor,hair).then(look=>{if(!this.disposed&&this.lookKey===lookKey){this.look=look;this.signature='';}}).catch(()=>{});}
-  const sheet=weapon?weaponByKey.get(weapon.key):undefined,artKey=weapon?(weapon.starred?sheet?.star:sheet?.held)??'':'';
-  if(artKey!==this.artKey){this.artKey=artKey;this.art=undefined;this.visual=undefined;this.sheet=sheet;if(artKey&&sheet)loadWeaponVisual(sheet,!!weapon?.starred,loadRigImage).then(visual=>{if(!this.disposed&&this.artKey===artKey){this.visual=visual;this.art=visual.image;this.signature='';}}).catch(()=>{});}
+  const sheet=weapon?weaponDefinition(weapon.key):undefined,artKey=weapon?(weapon.starred?sheet?.star:sheet?.held)??'':'';
+  if(artKey!==this.artKey){this.artKey=artKey;this.art=undefined;this.visual=undefined;if(artKey&&sheet)loadWeaponVisual(sheet,!!weapon?.starred,loadRigImage).then(visual=>{if(!this.disposed&&this.artKey===artKey){this.visual=visual;this.art=visual.image;this.signature='';}}).catch(()=>{});}
   const gloves=body.getData('wornGloves'),boots=body.getData('wornBoots'),seated=!!body.getData('seated');
   const externalWeapon=!!weapon&&!this.art;
   let shieldArt:HTMLImageElement|HTMLCanvasElement|undefined;

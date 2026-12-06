@@ -63,3 +63,26 @@ for(const dir of ['left','right'] as const)for(const mode of ['idle','walk','att
  assert.deepEqual(drawn.find(draw=>draw.image===weapon)?.point,[dir==='left'?-x:x,y],`${dir} ${mode} ${phase}: original weapon grip`);
 }
 console.log('PASS: profile arm joins the selected torso frame and keeps the original weapon grip.');
+
+const dawnArt=()=>({upper:{width:64,height:96},forearm:{width:64,height:96},fist:{width:64,height:96}});
+const dawnParts=Object.assign([...parts],{profileArm:{left:dawnArt(),right:dawnArt()}});
+for(const dir of ['left','right'] as const)for(const action of ['idle','walk','attack'] as const)for(let phase=0;phase<8;phase++){
+ const row=ROW[dir],t=phase/8,attack=action==='attack',walk=action==='walk',art=dawnParts.profileArm[dir];
+ const context=`Dawn ${dir} ${action} phase ${phase}`;
+ const drawn:{image:unknown;point:Point}[]=[];
+ let point:Point=[0,0];
+ const g=new Proxy({
+  translate:(x:number,y:number)=>{point=[x,y];},
+  drawImage:(image:unknown)=>drawn.push({image,point}),
+ },{get:(obj,key)=>key in obj?(obj as any)[key]:()=>{}});
+ drawOriginalRig(g as any,body as any,dawnParts as any,weapon as any,'longsword',false,dir,t,attack,walk,1,false);
+ const torso=drawn.findIndex(draw=>draw.image===bodyImage);
+ const expectedGrip=rigPose('longsword',t,attack,walk).hand;
+ if(dir==='left')expectedGrip[0]*=-1;
+ const foreground=drawn.slice(torso+1);
+ assert.deepEqual(foreground.map(draw=>draw.image),[weapon,art.upper,art.forearm,art.fist],`${context}: the forearm and fist cover the guard exactly once`);
+ assert.deepEqual(foreground[0].point,expectedGrip,`${context}: weapon grip`);
+ assert.deepEqual(foreground[3].point,expectedGrip,`${context}: gripping fist stays on the handle`);
+ assert.deepEqual(drawn.slice(0,torso).map(draw=>draw.image),[parts[row],parts[4+row],parts[8+row]],`${context}: only the far arm uses the original layers`);
+}
+console.log('PASS: Dawn profile sleeves and fist layer over the sword guard without moving the grip.');

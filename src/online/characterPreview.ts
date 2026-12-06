@@ -1,14 +1,13 @@
 import type Phaser from 'phaser';
 import {loadCharacterRig, loadRigImage} from './characterRig';
-import weapons from '../motionLab/weapons.json';
-import {loadWeaponVisual, type WeaponDefinition} from '../motionLab/weaponVisuals';
+import {loadWeaponVisual,weaponDefinition} from '../motionLab/weaponVisuals';
 import {baseEquipmentKey, isEquipmentVariant} from '../equipmentVariants';
 import {isTwoHanded} from '../equipmentRules';
 import {recoloredGear} from '../motionLab/wornGear';
 import {drawOriginalRig} from '../motionLab/originalWeaponRig';
 import {portraitGround} from '../motionLab/portraitStand';
 import {isPlayerArmor, playerSheetKey, playerSheetPath} from '../playerAppearance';
-import {WIND_WEAPONS, windEquipmentArt, windEquipmentKey} from '../windEquipment';
+import {windEquipmentArt, windEquipmentKey} from '../windEquipment';
 import type {WeaponType} from '../types';
 import type {OnlineCharacter} from './worldApi';
 
@@ -18,13 +17,6 @@ const SOURCE_FEET = 300;
 const FEET = Math.round(SIZE * .925);
 const MAGNIFY = 3.5;
 const SAFE_MARGIN = 8;
-const weaponsByKey = new Map<string, WeaponDefinition & {dual?:boolean}>(weapons.map(def => [def.key,def]));
-for (const {key, weaponType} of WIND_WEAPONS) {
- const path = (file:string) => '/' + windEquipmentArt(file);
- weaponsByKey.set(key, {key, weaponType, directional:false, icon:path(key), held:path('held_'+key),
-  star:path('held_star_'+key), starIcon:path('star_'+key)});
-}
-
 export function equippedCharacterAppearance(character:OnlineCharacter) {
  const armorKey = baseEquipmentKey(character.gear.armor_key).replace(/^armor_/,'');
  const armor = character.gear.armor && isPlayerArmor(armorKey) ? armorKey : 'leather';
@@ -76,7 +68,7 @@ export function mountCharacterPreview(scene:Phaser.Scene,character:OnlineCharact
   const {gear} = character;
   const look = equippedCharacterAppearance(character);
   const armor = gear.armor && isEquipmentVariant(gear.armor_key) ? gear.armor_key! : look.armor;
-  const def = weaponsByKey.get(baseEquipmentKey(look.weapon));
+  const def = weaponDefinition(baseEquipmentKey(look.weapon));
   const shieldKey = isTwoHanded(def && {weaponType:def.weaponType as WeaponType,dual:def.dual}) ? null : look.shield;
   const [rig,visual,shield] = await Promise.all([
    loadCharacterRig(character.gender,armor,character.hair_color??'brown'),

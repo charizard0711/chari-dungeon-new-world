@@ -1,9 +1,17 @@
 import weapons from './weapons.json';
 import directions from './weapon-directions.json';
 import {ORIGINAL_GRIPS} from './originalWeaponRig';
+import {WIND_WEAPONS,windEquipmentArt} from '../windEquipment';
 import type {Point} from './motion';
-export type WeaponDefinition=Pick<typeof weapons[number],'key'|'weaponType'|'held'|'directional'|'star'|'icon'|'starIcon'>;
+export type WeaponDefinition=Pick<typeof weapons[number],'key'|'weaponType'|'held'|'directional'|'star'|'icon'|'starIcon'> & {dual?:boolean};
 export type WeaponVisual={image:HTMLImageElement;directional:boolean;options:{grip?:Point;basis?:number;height?:number;verticalArt?:boolean;verticalFrames?:HTMLCanvasElement[]}};
+const byKey=new Map<string,WeaponDefinition>(weapons.map(definition=>[definition.key,definition]));
+for(const {key,weaponType} of WIND_WEAPONS){
+ const path=(file:string)=>'/'+windEquipmentArt(file);
+ byKey.set(key,{key,weaponType,directional:false,icon:path(key),held:path('held_'+key),
+  star:path('held_star_'+key),starIcon:path('star_'+key)});
+}
+export const weaponDefinition=(key:string)=>byKey.get(key);
 const cache=new Map<string,Promise<WeaponVisual>>();
 const representatives=new Set(Object.keys(ORIGINAL_GRIPS).map(type=>weapons.find(w=>w.weaponType===type)!.key));
 const canvas=(w:number,h:number)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
