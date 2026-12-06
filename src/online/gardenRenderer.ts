@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import {houses,props,ground,TILE as T,MIN_X,MIN_Y,MAX_X,MAX_Y} from './gardenMap';
 import {mountTownFountainFlow} from './fountainFlow';
 import {plazaObjects} from './gardenPlaza';
+import {mountShopkeeperIdle} from './shopkeeperIdle';
 const W=(MAX_X-MIN_X+1)*T,H=(MAX_Y-MIN_Y+1)*T;
 export function preloadGarden(scene:Phaser.Scene){
  for(const k of ['estate','barber','lottery','market'])scene.load.image(k,`assets/online/town-services-v1/${k}.png`);
@@ -53,6 +54,7 @@ export function mountGarden(scene:Phaser.Scene){
  scene.add.image(3.643*T,3.62*T,'inn_open_door').setOrigin(.5,1).setDisplaySize(51,72).setDepth(3.81);
  const innDoor=scene.add.zone(3.643*T,3.56*T,32,49).setOrigin(.5,1).setDepth(3.82);
  for(const o of plazaObjects){if(o.key==='npcs')continue;plaza.set(o.label,art(aliases[o.key]??o.key,o.x+(o.w-1)/2,o.y+o.h-1,('artW'in o?o.artW!:o.w)*T,o.artH*T,'frame'in o?o.frame:undefined));}
+ mountShopkeeperIdle(scene,plaza);
  const fountain=art('online_town_fountain',12,10,144,144);mountTownFountainFlow(scene,fountain);
 
  return {houseSprites,plaza,innDoor};

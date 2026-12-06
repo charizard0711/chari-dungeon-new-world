@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
-import {explored,mapFloorColor,mapStationHidden,markPreviewMap} from './adventure/exploration';
 import {Audio} from '../audio/manager';
 import {IS_MOBILE,MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
+import {mountMiniMap} from './miniMap';
 import './crystalHud.css';
 
 function panelBackdrop(scene: Phaser.Scene, x: number, y: number, w: number, h: number,
@@ -112,9 +112,9 @@ export function refreshRequestBadges(h:any){
  }
 }
 export function crystalStatus(h:any){
- h.expText=undefined;h.lastExpRatio=undefined;h.miniNext=0;const style={fontFamily:'Meiryo',fontSize:'12px',color:'#e5e7ea'};neutralHudPanel(h,8,47,1028,43);const dividers=h.add.graphics();dividers.lineStyle(1,0x989fa5,.3).lineBetween(232,54,232,83).lineBetween(704,54,704,83);h.L.hpBar={x:246,y:75,w:188};
+ h.expText=undefined;h.lastExpRatio=undefined;const style={fontFamily:'Meiryo',fontSize:'12px',color:'#e5e7ea'};neutralHudPanel(h,8,47,1028,43);const dividers=h.add.graphics();dividers.lineStyle(1,0x989fa5,.3).lineBetween(232,54,232,83).lineBetween(704,54,704,83);h.L.hpBar={x:246,y:75,w:188};
  h.statusText=h.add.text(20,61,'',{...style,fontSize:'13px'});h.hpLabel=h.add.text(246,52,'',{...style,fontSize:'11px'});h.hpBar=h.add.graphics();h.atkLabel=h.add.text(714,61,'',style);
- h.expBar=h.add.graphics();neutralHudPanel(h,1044,47,228,129,'周辺マップ');h.miniGraphics=h.add.graphics();h.add.zone(1044,47,228,129).setOrigin(0).setInteractive({useHandCursor:true}).on('pointerdown',()=>h.townUI?.openMap()).on('wheel',(_p:any,_dx:number,dy:number)=>{h.miniZoom=Math.max(.75,Math.min(3,(h.miniZoom??1)*(dy<0?1.2:1/1.2)));h.miniSignature='';});
+ h.expBar=h.add.graphics();neutralHudPanel(h,1044,47,228,129,'周辺マップ');h.miniMap=mountMiniMap(h,()=>h.townUI?.openMap());
  h.panel(1044,184,228,228,'装備');h.equipSlots=[];h.equipIconSize=49;
  for(const [kind,tag,x,y,index] of [['weapon','武器',1054,213,0],['armor','服',1164,213,1],['shield','盾',1164,279,2]] as const){const bg=h.add.graphics(),icon=h.add.image(x+28,y+29,'coin').setDisplaySize(49,49),name=h.add.text(x+76,y+29,tag,{...style,fontSize:'10px'}).setOrigin(.5),sub=h.add.text(0,0,'').setVisible(false);h.equipSlots.push({kind,tag,bg,icon,name,sub,rect:[x,y,100,60]});h.add.zone(x,y,100,60).setOrigin(0).setInteractive({useHandCursor:true}).on('pointerover',()=>h.showEquipmentTooltip(kind,x,y)).on('pointerout',()=>h.hideTooltip()).on('pointerdown',()=>{h.hideTooltip();h.pickSlot=index;h.setOverlay('pick');});}
  h.codexText=undefined;h.paperDoll=undefined;
@@ -128,10 +128,6 @@ export function crystalRefresh(h:any){
  h.goldText?.setText(`${p.gold.toLocaleString()} G`);
 }
 export function crystalMiniMap(h:any,time:number){
- if(IS_MOBILE||!h.miniGraphics||time<(h.miniNext??0))return;h.miniNext=time+200;const gs=h.gs;markPreviewMap(gs);const a=gs.packet.adventure,sig=JSON.stringify([gs.packet.players,a?.id,a?.floor,a?.exploration?.revision,h.miniZoom,gs.packet.mapPins]);if(h.miniSignature===sig)return;h.miniSignature=sig;
- const g=h.miniGraphics,p=gs.player,cell=5*(h.miniZoom??1),cols=Math.floor(204/cell),rows=Math.floor(85/cell),sx=1056,sy=75,ox=p.x-Math.floor(cols/2),oy=p.y-Math.floor(rows/2),floor=a?.floor??1;
- g.clear().fillStyle(0x171a1d).fillRect(1054,73,208,91);for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const wx=ox+x,wy=oy+y;if(gs.inDungeon&&(!explored(a?.exploration,wx,wy,floor)||mapStationHidden(wx,wy,floor)))continue;g.fillStyle(gs.blocked(wx,wy)?0x34383c:gs.inDungeon?parseInt(mapFloorColor(wx,wy,floor).slice(1),16):0x747a80).fillRect(sx+x*cell,sy+y*cell,cell-1,cell-1);}
- h.miniNames??=[];for(const label of h.miniNames)label.destroy();h.miniNames=[];for(const actor of gs.packet.players){if(gs.inDungeon&&mapStationHidden(actor.x,actor.y,floor))continue;const x=Math.max(0,Math.min(cols-1,actor.x-ox)),y=Math.max(0,Math.min(rows-1,actor.y-oy)),isSelf=actor.character_id===gs.packet.active?.id;g.lineStyle(1,0x000000).fillStyle(isSelf?0xffdd81:0x5af1ed).fillCircle(sx+(x+.5)*cell,sy+(y+.5)*cell,3).strokeCircle(sx+(x+.5)*cell,sy+(y+.5)*cell,3);if(!isSelf)h.miniNames.push(h.add.text(Math.min(1206,sx+(x+.5)*cell+5),sy+(y+.5)*cell-6,actor.name,{fontFamily:'Meiryo',fontSize:'9px',color:'#fff',stroke:'#000',strokeThickness:3}).setDepth(20));}
- for(const pin of gs.packet.mapPins??[]){const x=pin.x-ox,y=pin.y-oy;if(pin.floor!==floor||mapStationHidden(pin.x,pin.y,floor)||x<0||y<0||x>=cols||y>=rows)continue;g.fillStyle(pin.scope==='party'?0xc58bff:0xff9f43).fillTriangle(sx+(x+.5)*cell,sy+(y+.5)*cell+4,sx+(x+.5)*cell-3,sy+(y+.5)*cell-3,sx+(x+.5)*cell+3,sy+(y+.5)*cell-3);}
+ h.miniMap?.update(time,h.gs);
 }
 export function crystalFrames(h:any){const g=h.add.graphics();g.lineStyle(1,0x80ddff,.85).strokeRoundedRect(MAP_X-1,MAP_Y-1,MAP_W+2,MAP_H+2,8);}

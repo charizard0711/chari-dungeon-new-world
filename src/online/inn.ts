@@ -26,8 +26,8 @@ export function mountInnInterior(scene:Phaser.Scene){
  scene.tweens.add({targets:light,alpha:.45,yoyo:true,repeat:-1,duration:1280});
  const patron=scene.add.image((PATRON.x+.5)*TILE,(PATRON.y+1)*TILE,'inn_patron').setOrigin(.5,1).setDepth(PATRON.y+.85);
  patron.setScale(57/patron.height);
- scene.tweens.add({targets:patron,y:patron.y-1,yoyo:true,repeat:-1,duration:950,ease:'Sine.inOut'});
  const label={fontFamily:'Meiryo',fontSize:'11px',color:'#ffdfad',backgroundColor:'#21170dcc',padding:{x:4,y:2}};
  scene.add.text(patron.x,patron.y+1,'黒いフードの人物',label).setOrigin(.5,0).setDepth(PATRON.y+1);
  scene.add.text(light.x,light.y-8,'町へ',label).setOrigin(.5,0).setDepth(10);
+ return patron;
 }

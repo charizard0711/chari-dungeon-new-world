@@ -1,2 +1,7 @@
 export const NPC_DIRECTION_FRAME={down:0,left:1,right:2,up:3} as const;
-export function npcIdlePose(time:number,seed:number){return {y:Math.sin(time*.0018+seed)*.55,scaleY:1+Math.sin(time*.002+seed)*.008,angle:Math.sin(time*.0008+seed)*.35};}
+export const NPC_IDLE_INTERVAL=1000/24;
+
+export function npcIdlePose(time:number,seed:number){
+ const breath=(1-Math.cos(time*.0021+seed))/2;
+ return {y:-breath*.45,scaleY:1+breath*.025,angle:Math.sin(time*.0011+seed)*.9};
+}
