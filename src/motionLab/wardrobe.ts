@@ -30,6 +30,28 @@ const hoodFringes=[
  [[53,29,3],[53,30,5],[54,31,2],[55,32,1]],
 ] as const;
 const hoodOpenings=[[48.5,32,4.3,3.9],[41.4,32,3.8,4.2],[54.8,32,3.8,4.2]] as const;
+
+/** Anchor the sleeve under the painted shoulder, in the rig's 40-unit body space. */
+function profileShoulder(frame:Frame,data:Uint8ClampedArray,width:number,scale:number,side:-1|1):Point{
+ const y=Math.round(frame.root[1]-26/scale);
+ if(y>=0&&y<frame.ch){
+  const alpha=(x:number)=>data[((frame.sy+y)*width+frame.sx+x)*4+3];
+  for(let front=side===1?frame.cw-1:0;front>=0&&front<frame.cw;front-=side){
+   if(alpha(front)<128)continue;
+   let back=front;
+   while(back-side>=0&&back-side<frame.cw&&alpha(back-side)>=128)back-=side;
+   const span=Math.abs(front-back);
+   // A thin decoration or outline does not supply enough room for a sleeve joint.
+   if(span*scale>=4){
+    const inset=Math.min(Math.round(4.4/scale),Math.floor(span*.58));
+    return [(front-side*inset-frame.root[0])*scale,(y-frame.root[1])*scale];
+   }
+   front=back;
+  }
+ }
+ return [-side*1.5,-26];
+}
+
 /** Frame metadata is measured from alpha, while cells stay on their authored grid. */
 export function wardrobeAtlas(image:HTMLImageElement,asset:CostumeAsset,hair:string,covered:boolean,armorKey?:string):Atlas{
  const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
@@ -72,10 +94,14 @@ export function wardrobeAtlas(image:HTMLImageElement,asset:CostumeAsset,hair:str
   for(let y=top;y<top+height*.23;y++)for(let x=0;x<cw;x++)if(data[((sy+y)*canvas.width+sx+x)*4+3]>=128){headLeft=Math.min(headLeft,x);headRight=Math.max(headRight,x);}
   const root:Point=[headRight>=headLeft?(headLeft+headRight)/2:cw/2,bottom];frames.push({sx,sy,cw,ch,root,hand:[cw*.4,ch*.58],off:[cw*.6,ch*.58]});
  }
- g.putImageData(pixels,0,0);const walkingHeights=heights.slice(0,4*asset.cols).sort((a,b)=>a-b);const height=walkingHeights[Math.floor(walkingHeights.length/2)];
+ g.putImageData(pixels,0,0);const walkingHeights=heights.slice(0,4*asset.cols).sort((a,b)=>a-b);const height=walkingHeights[Math.floor(walkingHeights.length/2)],scale=40/height;
  // Register the head/torso vertically as well: lifted gait feet must not move the shoulders away from the arm rig.
- frames.forEach((frame,i)=>frame.root[1]=tops[i]+height-1);
+ frames.forEach((frame,i)=>{
+  frame.root[1]=tops[i]+height-1;
+  const direction=Math.floor(i/asset.cols)%4;
+  if(direction===1||direction===2)frame.profileShoulder=profileShoulder(frame,data,canvas.width,scale,direction===1?-1:1);
+ });
  // Renderer has eight animation phases; source atlases may have seven painted gait frames.
  const normalized:Frame[]=[];for(let row=0;row<rows.length;row++)for(let f=0;f<8;f++)normalized.push(frames[row*asset.cols+Math.min(asset.cols-1,Math.floor(f*asset.cols/8))]);
- return {image:canvas,frames:normalized.slice(0,32),attackFrames:asset.attackDirections?normalized.slice(32):undefined,scale:40/height};
+ return {image:canvas,frames:normalized.slice(0,32),attackFrames:asset.attackDirections?normalized.slice(32):undefined,scale};
 }

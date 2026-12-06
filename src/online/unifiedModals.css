@@ -20,7 +20,8 @@ body.zero-unified-modals .housing-modal>.unified-modal-close{right:18px;top:16px
 body.zero-unified-modals :is([role=dialog],.zero-settings-dialog) footer{border-top-color:#829ca64d;color:#a9bbc5}
 body.zero-unified-modals :is([role=dialog],.zero-settings-dialog) :is(.town-item-detail,.adventure-current,.warehouse-detail,.housing-detail,.town-inspection){background:#09121a70;border-color:#80939f88}
 body.zero-unified-modals :is([role=dialog],.zero-settings-dialog) :is(.town-tabs,.redesign-filters) button{background:#111e29!important;color:#b7c8d1!important}
-body.zero-unified-modals :is([role=dialog],.zero-settings-dialog) *{scrollbar-width:thin;scrollbar-color:#7898a4 #111e29}
+/* Inventory and shop scroll panes draw their own scrollbar. */
+body.zero-unified-modals :is([role=dialog],.zero-settings-dialog) :where(:not(.town-scroll-wrapper > :is(.town-icon-grid,.town-item-detail))){scrollbar-width:thin;scrollbar-color:#7898a4 #111e29}
 @media(max-width:700px){body.zero-unified-modals :is([role=dialog],.zero-settings-dialog)>header{height:52px;min-height:52px;padding:0 12px!important}body.zero-unified-modals :is([role=dialog],.zero-settings-dialog)>header h2{width:calc(100% - 110px);font-size:18px!important}body.zero-unified-modals :is([role=dialog],.zero-settings-dialog)>h2{font-size:20px}body.zero-unified-modals :is([role=dialog],.zero-settings-dialog)>header .town-gold{font-size:10px;margin-right:38px}body.zero-unified-modals :is([role=dialog],.zero-settings-dialog) .unified-modal-close{right:10px;top:8px}}
 body.zero-unified-modals .mobile :is([role=dialog],.zero-settings-dialog)>header h2{width:calc(100% - 110px);font-size:18px!important}
 body.zero-unified-modals :is([role=dialog],.zero-settings-dialog) input[type=range]{accent-color:#80cdd4}

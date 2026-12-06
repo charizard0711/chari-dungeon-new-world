@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {drawOriginalRig,ORIGINAL_GRIPS} from '../src/motionLab/originalWeaponRig';
+import {drawOriginalRig,ORIGINAL_GRIPS,rigPose} from '../src/motionLab/originalWeaponRig';
+import {ROW,type Atlas,type Point} from '../src/motionLab/motion';
 
 // The shield back draws into an offscreen canvas. This test records draw order only.
 Object.assign(globalThis,{document:{createElement:()=>({getContext:()=>({
@@ -42,3 +43,23 @@ for(const pose of profileCases)for(const dir of ['left','right'] as const)for(co
  assert.equal(drawn.slice(torso+1).filter(isHand).length,pose.frontHands,`${pose.type} ${dir} ${action}: grip visibility`);
 }
 console.log('PASS: matching arm and hand layers for both side views, with visible weapon grips.');
+
+for(const dir of ['left','right'] as const)for(const mode of ['idle','walk','attack'] as const)for(let phase=0;phase<8;phase++){
+ const row=ROW[dir],t=phase/8,attack=mode==='attack',walk=mode==='walk';
+ const frames=body.frames.map((frame,index)=>({...frame,profileShoulder:[-2+index/64,-26] as Point}));
+ const attackFrames=body.frames.map((frame,index)=>({...frame,profileShoulder:[2+index/64,-25] as Point}));
+ const atlas={...body,frames,attackFrames} as unknown as Atlas;
+ const drawn:{image:unknown;point:Point}[]=[];
+ let point:Point=[0,0];
+ const g=new Proxy({
+  translate:(x:number,y:number)=>{point=[x,y];},
+  drawImage:(image:unknown)=>drawn.push({image,point}),
+ },{get:(obj,key)=>key in obj?(obj as any)[key]:()=>{}});
+ drawOriginalRig(g as any,atlas,parts as any,weapon as any,'longsword',false,dir,t,attack,walk,1,false);
+ const nearUpperArm=drawn.filter(draw=>draw.image===parts[row]).at(-1);
+ const frame=(attack?attackFrames:frames)[row*8+(attack||walk?phase:0)];
+ assert.deepEqual(nearUpperArm?.point,frame.profileShoulder,`${dir} ${mode} ${phase}: shoulder from the painted frame`);
+ const [x,y]=rigPose('longsword',t,attack,walk).hand;
+ assert.deepEqual(drawn.find(draw=>draw.image===weapon)?.point,[dir==='left'?-x:x,y],`${dir} ${mode} ${phase}: original weapon grip`);
+}
+console.log('PASS: profile arm joins the selected torso frame and keeps the original weapon grip.');

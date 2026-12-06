@@ -18,7 +18,7 @@ const palms:Record<Motion,Point[][]>={
  thrust:[[[.42,.57],[.43,.51],[.43,.54],[.52,.46],[.5,.48],[.49,.45],[.48,.5],[.48,.56]],[[.42,.55],[.37,.49],[.37,.47],[.25,.4],[.17,.4],[.24,.41],[.31,.45],[.4,.52]],[[.73,.55],[.75,.43],[.79,.45],[.83,.45],[.93,.43],[.85,.45],[.77,.48],[.73,.55]],[[.73,.56],[.76,.44],[.72,.39],[.74,.36],[.74,.38],[.75,.39],[.76,.46],[.77,.54]]],
  bow:[[[.71,.6],[.71,.54],[.8,.4],[.82,.38],[.83,.39],[.82,.59],[.75,.55],[.74,.58]],[[.48,.56],[.29,.39],[.23,.29],[.17,.28],[.14,.29],[.23,.31],[.35,.41],[.43,.48]],[[.64,.56],[.7,.41],[.83,.3],[.9,.3],[.92,.29],[.83,.35],[.77,.47],[.67,.53]],[[.38,.63],[.25,.44],[.2,.39],[.17,.36],[.16,.37],[.2,.42],[.32,.54],[.39,.6]]]
 };
-export type Frame={sx:number;sy:number;cw:number;ch:number;root:Point;hand:Point;off:Point;};
+export type Frame={sx:number;sy:number;cw:number;ch:number;root:Point;hand:Point;off:Point;profileShoulder?:Point;};
 export type Atlas={image:HTMLImageElement|HTMLCanvasElement;frames:Frame[];attackFrames?:Frame[];scale:number};
 export function makeAtlas(image:HTMLImageElement,motion:Motion):Atlas{
  const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const g=c.getContext('2d',{willReadFrequently:true})!;g.drawImage(image,0,0);const data=g.getImageData(0,0,c.width,c.height).data,cw=Math.floor(c.width/8),ch=Math.floor(c.height/4);

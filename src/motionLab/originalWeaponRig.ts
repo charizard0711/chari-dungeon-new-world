@@ -77,10 +77,16 @@ export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:Limb
  const f=attack&&body.attackFrames?body.attackFrames[row*8+phase]:
   body.frames[row*8+(walk?Math.floor(t*8)%8:attack?[0,0,2,2,4,4,2,0][phase]:0)];
  const pose=rigPose(type,t,attack,walk),side=dir==='left'?-1:1,profile=dir==='left'||dir==='right';
+ const torsoLean=profile?pose.lean*side:0,torsoPivotY=-12;
  const map=(p:Point):Point=>profile?[p[0]*side,p[1]]:[p[0]*.55-2,p[1]+(dir==='up'?-3:3)];
  const vertical=!profile&&type!=='lance'?(['bow','handgun'].includes(type)?rangedPose(type,dir==='up',t,attack):verticalAttack(type,dir==='up',t,attack)):undefined;
  const portrait=options.portrait&&dir==='down'?portraitStance(type,!options.externalWeapon,!!options.shield):undefined;
- const hand=portrait?.hand??vertical?.hand??map(pose.hand),shoulder:Point=profile?[side*2,-26]:[dir==='up'?5:-5,-26],farShoulder:Point=profile?[0,-26]:[dir==='up'?-5:5,-26];
+ const hand=portrait?.hand??vertical?.hand??map(pose.hand),farShoulder:Point=profile?[0,-26]:[dir==='up'?-5:5,-26];
+ let shoulder:Point=profile?(f.profileShoulder??[-side*1.5,-26]):[dir==='up'?5:-5,-26];
+ if(torsoLean){
+  const [x,y]=shoulder,sin=Math.sin(torsoLean),cos=Math.cos(torsoLean);
+  shoulder=[x*cos-(y-torsoPivotY)*sin,x*sin+(y-torsoPivotY)*cos+torsoPivotY];
+ }
  let off=portrait?.off??vertical?.off??map(pose.off);
  const angle=portrait?.angle??vertical?.angle??(profile?(dir==='left'?Math.PI-pose.angle:pose.angle):(dir==='up'?-Math.PI/2:Math.PI/2)+pose.angle*.35);
  const config={...ORIGINAL_GRIPS[type],...(options.grip?{grip:options.grip}:{}),...(options.basis!==undefined?{basis:options.basis}:{}),...(options.height!==undefined?{height:options.height}:{})};
@@ -153,7 +159,7 @@ export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:Limb
  // Keep a relaxed hand and the hand under a shield with their arm behind the torso.
  if(dir!=='down'){arm(farShoulder,off,true);if(!showFarGrip)glove(off);}
  if(dir==='up'){arm(shoulder,hand,false);heldGear();}
- g.save();g.translate(0,-12);g.rotate(profile?pose.lean*side:0);g.translate(0,12);if(options.seated){
+ g.save();g.translate(0,torsoPivotY);g.rotate(torsoLean);g.translate(0,-torsoPivotY);if(options.seated){
   g.save();g.beginPath();g.rect(-100,-100,200,81);g.clip();drawBody(f);g.restore();
   g.save();g.translate(0,-19);g.scale(1.22,.53);g.translate(0,19);
   g.beginPath();g.rect(-100,-19,200,119);g.clip();drawBody(f);g.restore();
