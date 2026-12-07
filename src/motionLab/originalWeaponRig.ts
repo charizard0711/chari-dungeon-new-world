@@ -5,6 +5,8 @@ import {shieldBack} from './shieldBack';
 import {ROW,type Atlas,type Facing,type Point} from './motion';
 import {drawPortraitStand,portraitStance} from './portraitStand';
 import type {ProfileArmArt} from './dawnProfileArm';
+import {drawGreatswordLegs} from './greatswordLegs';
+import {verticalGreatswordPose} from './greatswordMotion';
 export const ORIGINAL_GRIPS:Record<string,{grip:Point;basis:number;height:number;second?:number}>={
  greatsword:{grip:[.5,.825],basis:-Math.PI/2,height:46,second:-3.6},
  longsword:{grip:[.5,.81],basis:-Math.PI/2,height:36},
@@ -74,26 +76,32 @@ export function parseLimbParts(image:HTMLImageElement):LimbParts{
  }return parts;
 }
 export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:LimbParts,weapon:HTMLImageElement,type:string,directional:boolean,dir:Facing,t:number,attack:boolean,walk:boolean,magnify:number,debug:boolean,options:{grip?:Point;basis?:number;height?:number;verticalArt?:boolean;verticalFrames?:HTMLCanvasElement[];shield?:HTMLImageElement|HTMLCanvasElement;variantNecklace?:string;seated?:boolean;gloves?:string;boots?:string;externalWeapon?:boolean;portrait?:boolean}={}){
- const row=ROW[dir],phase=Math.min(7,Math.floor(t*8)),scale=body.scale;
+ const cut=type==='greatsword'&&(dir==='up'||dir==='down')&&!walk&&!options.seated&&!options.portrait&&!options.externalWeapon
+  ?verticalGreatswordPose(dir,attack?t:0):undefined;
+ const row=ROW[dir],phase=cut?.frame??Math.min(7,Math.floor(t*8)),scale=body.scale;
  const f=attack&&body.attackFrames?body.attackFrames[row*8+phase]:
-  body.frames[row*8+(walk?Math.floor(t*8)%8:attack?[0,0,2,2,4,4,2,0][phase]:0)];
+  body.frames[row*8+(cut?phase:walk?Math.floor(t*8)%8:attack?[0,0,2,2,4,4,2,0][phase]:0)];
  const pose=rigPose(type,t,attack,walk),side=dir==='left'?-1:1,profile=dir==='left'||dir==='right';
  const profileArt=profile?parts.profileArm?.[dir]:undefined;
- const torsoLean=profile?pose.lean*side:0,torsoPivotY=-12;
+ const torsoLean=cut?.lean??(profile?pose.lean*side:0),torsoPivotY=-12;
+ const torsoShift:Point=cut?.shift??[0,0];
+ const transformTorso=([x,y]:Point):Point=>{
+  const sin=Math.sin(torsoLean),cos=Math.cos(torsoLean);
+  return [torsoShift[0]+x*cos-(y-torsoPivotY)*sin,torsoShift[1]+x*sin+(y-torsoPivotY)*cos+torsoPivotY];
+ };
  const map=(p:Point):Point=>profile?[p[0]*side,p[1]]:[p[0]*.55-2,p[1]+(dir==='up'?-3:3)];
- const vertical=!profile&&type!=='lance'?(['bow','handgun'].includes(type)?rangedPose(type,dir==='up',t,attack):verticalAttack(type,dir==='up',t,attack)):undefined;
+ const vertical=cut??(!profile&&type!=='lance'?(['bow','handgun'].includes(type)?rangedPose(type,dir==='up',t,attack):verticalAttack(type,dir==='up',t,attack)):undefined);
  const portrait=options.portrait&&dir==='down'?portraitStance(type,!options.externalWeapon,!!options.shield):undefined;
- const hand=portrait?.hand??vertical?.hand??map(pose.hand),farShoulder:Point=profile?[0,-26]:[dir==='up'?-5:5,-26];
+ const hand=portrait?.hand??vertical?.hand??map(pose.hand);
+ const far:Point=profile?[0,-26]:[dir==='up'?-5:5,-26];
+ const farShoulder=cut?transformTorso(far):far;
  let shoulder:Point=profile?(f.profileShoulder??[-side*1.5,-26]):[dir==='up'?5:-5,-26];
- if(torsoLean){
-  const [x,y]=shoulder,sin=Math.sin(torsoLean),cos=Math.cos(torsoLean);
-  shoulder=[x*cos-(y-torsoPivotY)*sin,x*sin+(y-torsoPivotY)*cos+torsoPivotY];
- }
+ if(torsoLean||cut)shoulder=transformTorso(shoulder);
  let off=portrait?.off??vertical?.off??map(pose.off);
  const angle=portrait?.angle??vertical?.angle??(profile?(dir==='left'?Math.PI-pose.angle:pose.angle):(dir==='up'?-Math.PI/2:Math.PI/2)+pose.angle*.35);
  const config={...ORIGINAL_GRIPS[type],...(options.grip?{grip:options.grip}:{}),...(options.basis!==undefined?{basis:options.basis}:{}),...(options.height!==undefined?{height:options.height}:{})};
  const showFarGrip=profile&&!options.shield&&(config.second!==undefined||type==='bow'||type==='handgun'||type==='dual_sword');
- if(!portrait&&config.second!==undefined){const separation=config.second*(profile?1:.8);off=[hand[0]+Math.cos(angle)*separation,hand[1]+Math.sin(angle)*separation];}
+ if(!cut&&!portrait&&config.second!==undefined){const separation=config.second*(profile?1:.8);off=[hand[0]+Math.cos(angle)*separation,hand[1]+Math.sin(angle)*separation];}
  if(options.shield&&dir==='up')off=[-9.5,-22+(walk?Math.sin(t*Math.PI*2)*.7:0)];
  const drawWeapon=(at:Point,a:number)=>{const sw=directional?weapon.width/2:weapon.width,sh=directional?weapon.height/2:weapon.height,s=config.height/sh,sourceY=directional&&type==='handgun'?sh:0;
   if(!portrait&&!profile&&options.verticalFrames){const view=options.verticalFrames[dir==='up'?1:0],scale=type==='bow'?36/view.width:20/view.height,gy=type==='bow'?(dir==='up'?.34:.56):(dir==='up'?.77:.24);g.drawImage(view,at[0]-view.width*scale/2,at[1]-view.height*scale*gy,view.width*scale,view.height*scale);return;}
@@ -147,7 +155,7 @@ export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:Limb
    g.fillStyle=`rgb(${necklace.trim.join(',')})`;g.fillRect(charmX-1.6,-25.6,3.2,3.1);
    g.fillStyle=`rgb(${necklace.dye.join(',')})`;g.fillRect(charmX-.75,-25,1.5,1.6);
   }
-  if(bootKey&&(wornGearFinish(bootKey)||wornGearColor(bootKey))){
+  if(!cut&&bootKey&&(wornGearFinish(bootKey)||wornGearColor(bootKey))){
    const boots=coloredBootFrame(body,v,bootKey);
    g.drawImage(boots,x,y+(v.ch-boots.height)*scale,boots.width*scale,boots.height*scale);
   }
@@ -178,7 +186,12 @@ export function drawOriginalRig(g:CanvasRenderingContext2D,body:Atlas,parts:Limb
  // Keep a relaxed hand and the hand under a shield with their arm behind the torso.
  if(dir!=='down'){arm(farShoulder,off,true);if(!showFarGrip)glove(off);}
  if(dir==='up'){arm(shoulder,hand,false);heldGear();}
- g.save();g.translate(0,torsoPivotY);g.rotate(torsoLean);g.translate(0,-torsoPivotY);if(options.seated){
+ if(cut)drawGreatswordLegs(g,body,row,cut.leftFoot,cut.rightFoot,bootKey,transformTorso([0,-15]));
+ g.save();g.translate(torsoShift[0],torsoShift[1]+torsoPivotY);g.rotate(torsoLean);g.translate(0,-torsoPivotY);
+ if(cut){
+  // The upper atlas can tuck its feet mid-swing. Draw only its waist and torso.
+  g.beginPath();g.rect(-96,-96,192,83.65);g.clip();drawBody(f);
+ }else if(options.seated){
   g.save();g.beginPath();g.rect(-100,-100,200,81);g.clip();drawBody(f);g.restore();
   g.save();g.translate(0,-19);g.scale(1.22,.53);g.translate(0,19);
   g.beginPath();g.rect(-100,-19,200,119);g.clip();drawBody(f);g.restore();

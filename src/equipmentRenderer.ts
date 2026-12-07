@@ -55,7 +55,7 @@ export class EquipmentRenderer {
     this.swordAura.enabled = this.shieldAura.enabled = this.scabbardAura.enabled = this.fittingAura.enabled = false;
   }
   private nextGlintsAt=0;
-  update(body: Phaser.GameObjects.Image, weapon: Weapon | null, shield: Shield | null, dir: Dir, frame: PlayerVisualFrame, gender: PlayerGender, elapsed = 0, enabled = true) {
+  update(body: Phaser.GameObjects.Image, weapon: Weapon | null, shield: Shield | null, dir: Dir, frame: PlayerVisualFrame, gender: PlayerGender, elapsed = 0, enabled = true, attackPhase?: number) {
     this.scabbardAura.enabled = this.fittingAura.enabled = enabled && weapon?.key === 'w_katana_divine';
     this.scabbardAura.alternate = this.fittingAura.alternate = !!weapon?.starred;
     const second = weapon?.dual ? weapon : isTwoHanded(weapon) ? null : shield;
@@ -193,6 +193,6 @@ export class EquipmentRenderer {
         .setAlpha(body.alpha).clearTint();
       if(sprite.depth!==body.depth+pose.depth)sprite.setDepth(body.depth+pose.depth);
     }
-    this.characterRig.update(body,weapon,shield,dir,frame,gender,elapsed,enabled);
+    this.characterRig.update(body,weapon,shield,dir,frame,gender,elapsed,enabled,attackPhase);
   }
 }

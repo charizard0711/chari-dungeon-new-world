@@ -32,6 +32,7 @@ import {railPose,railPropSide,railwayForFloor} from './adventure/railRoute';
 import {renderRailActor,railNow} from './adventure/railway';
 import {movementStepMs,attackTiming,weaponAttackSpeed,enemyAttackSpeed} from './adventure/combatProfiles';
 import {originalMuzzle} from '../motionLab/originalWeaponRig';
+import {greatswordMotionPhase} from '../motionLab/greatswordMotion';
 import {installMovementKeys} from './movementKeys';
 import {preloadGarden} from './gardenRenderer';
 import {isTap,isPrimaryAction,startTapAction,advanceTapAction,type TapTarget} from './tapActions';
@@ -1017,7 +1018,20 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     a.previousX=a.anchor.x;a.previousY=a.anchor.y;a.lastPoseTime=time;a.distance+=moved;
     const stamping=time<a.movingUntil;if(stamping)a.distance+=dt*TILE/(a.stepMs??this.moveStepMs);const walking=moved>.02||stamping||a.stepping||a.queue.length>0;a.weight+=(Number(walking)-a.weight)*Math.min(1,dt/65);
     const attacking=time<a.attackUntil;if(attacking){if(time-a.attackStarted>=a.attackWindup&&a.animation.action!=='attack')a.animation.play('atk',time);}else a.animation.play(walking?'walk1':'idle',time);const pose=townWalkPose(a.distance,a.weight,a.dir);
-    const frame=attacking?a.animation.sample(time):walking?pose.frame:a.animation.sample(time),strikeElapsed=time-a.attackStarted-a.attackWindup,ranged=a.weapon?.weaponType==='bow'||a.weapon?.weaponType==='handgun',lungeMs=(a.weapon?.weaponType==='greatsword'?130:116*.45)*Number(a.body.getData('attackRate')??1),lunge=attacking&&!ranged&&strikeElapsed>=0&&strikeElapsed<lungeMs*2?15*(1-Math.pow(1-Math.min(strikeElapsed,2*lungeMs-strikeElapsed)/lungeMs,2)):0;a.body.setPosition(a.anchor.x+(attacking?(a.dir==='left'?-lunge:a.dir==='right'?lunge:0):pose.sway),a.anchor.y+(attacking?(a.dir==='up'?-lunge:a.dir==='down'?lunge:0):pose.bob)).setAngle(attacking?0:pose.angle).setFrame(playerFrameIndex(a.dir,frame));
+    const frame=attacking?a.animation.sample(time):walking?pose.frame:a.animation.sample(time);
+    const strikeElapsed=time-a.attackStarted-a.attackWindup;
+    const type=a.weapon?.weaponType,ranged=type==='bow'||type==='handgun';
+    const verticalGreatsword=type==='greatsword'&&(a.dir==='up'||a.dir==='down');
+    let attackPhase:number|undefined;
+    if(attacking&&verticalGreatsword){
+     const timing=attackTiming('greatsword'),duration=a.attackUntil-a.attackStarted;
+     const impact=Math.abs(duration-timing.duration)<1?timing.impact:a.attackWindup+skillImpactTime('greatsword')*timing.rate;
+     attackPhase=greatswordMotionPhase(time-a.attackStarted,a.attackWindup,impact,duration);
+    }
+    const lungeMs=(type==='greatsword'?130:116*.45)*Number(a.body.getData('attackRate')??1);
+    const lunge=attacking&&!ranged&&!verticalGreatsword&&strikeElapsed>=0&&strikeElapsed<lungeMs*2
+     ?15*(1-Math.pow(1-Math.min(strikeElapsed,2*lungeMs-strikeElapsed)/lungeMs,2)):0;
+    a.body.setPosition(a.anchor.x+(attacking?(a.dir==='left'?-lunge:a.dir==='right'?lunge:0):pose.sway),a.anchor.y+(attacking?(a.dir==='up'?-lunge:a.dir==='down'?lunge:0):pose.bob)).setAngle(attacking?0:pose.angle).setFrame(playerFrameIndex(a.dir,frame));
     a.label.setPosition(a.anchor.x,a.anchor.y+30);const flag=appearance?.guild_flag;if(a.guildFlag){const key='guild_flag_'+(flag??1);if(a.guildFlag.texture.key!==key)a.guildFlag.setTexture(key).setDisplaySize(14,16);a.guildFlag.setVisible(!!flag).setPosition(a.label.x-a.label.width/2-10,a.label.y);}
     const depth=a.anchor.y/TILE+.2;a.shadow.setPosition(a.anchor.x,a.anchor.y+27);if(a.shadow.depth!==depth-.03)a.shadow.setDepth(depth-.03);
     a.leftFoot.setPosition(a.anchor.x-7,a.anchor.y+28+pose.footOffset).setAlpha(pose.leftFoot);if(a.leftFoot.depth!==depth-.02)a.leftFoot.setDepth(depth-.02);
@@ -1031,7 +1045,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     a.body.setData('wornGloves',gear?(gear.gloves?gear.gloves_key:null):appearance?.gloves);
     a.body.setData('wornBoots',gear?(gear.boots?gear.boots_key:null):appearance?.boots);
     const gender=appearance?.gender??'male';
-    a.renderer.update(a.body,a.weapon,a.shield,a.dir,frame,gender,attacking?Math.max(0,time-a.animation.since):0,true);const hidden=(appearance?.invisibleUntil??(actorId===this.packet.active?.id?this.packet.active?.invisibleUntil:0)??0)>railNow(this),alpha=hidden?.3:1;for(const layer of [a.body,a.renderer.weapon,a.renderer.offhand,a.renderer.scabbard,a.renderer.waistFitting,a.renderer.sparkles])layer?.setAlpha(alpha);a.aura?.update(a.auraColor,a.anchor.x,a.anchor.y+27,depth,time,a.body.visible&&!hidden);
+    a.renderer.update(a.body,a.weapon,a.shield,a.dir,frame,gender,attacking?Math.max(0,time-a.animation.since):0,true,attackPhase);const hidden=(appearance?.invisibleUntil??(actorId===this.packet.active?.id?this.packet.active?.invisibleUntil:0)??0)>railNow(this),alpha=hidden?.3:1;for(const layer of [a.body,a.renderer.weapon,a.renderer.offhand,a.renderer.scabbard,a.renderer.waistFitting,a.renderer.sparkles])layer?.setAlpha(alpha);a.aura?.update(a.auraColor,a.anchor.x,a.anchor.y+27,depth,time,a.body.visible&&!hidden);
     if(attacking&&!a.projectileLaunched&&time-a.attackStarted>=a.attackWindup&&ranged&&a.weapon){
      a.projectileLaunched=true;
      const arrow=a.weapon.weaponType==='bow',key=arrow?`arrow_${a.weapon.key}`:'online_bullet';

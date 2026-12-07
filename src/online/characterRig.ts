@@ -50,7 +50,7 @@ export function loadCharacterRig(gender:PlayerGender,armor:string,hair='brown'){
 }
 let serial=0,angles:Promise<void>|undefined;
 export async function prepareCharacterAppearance(gender:PlayerGender,armor:string,hair:string,weaponKey?:string|null){const starred=isEquipmentVariant(weaponKey),sheet=weaponDefinition(baseEquipmentKey(weaponKey));await Promise.all([loadCharacterRig(gender,armor,hair),sheet?loadWeaponVisual(sheet,starred,loadRigImage):Promise.resolve()]);}
-type Args=[Phaser.GameObjects.Image,Weapon|null,Shield|null,Dir,PlayerVisualFrame,PlayerGender,number,boolean];
+type Args=[Phaser.GameObjects.Image,Weapon|null,Shield|null,Dir,PlayerVisualFrame,PlayerGender,number,boolean,number?];
 /** A small isolated texture per actor, uploaded only when its pose changes.
  * The original image remains the interaction/position anchor, with an empty crop.
  * No updates to physics, combat timing, player state, or saved equipment. */
@@ -67,7 +67,7 @@ export class CharacterRig {
  update(...args:Args){this.args=args;if(this.bound!==args[0]){this.bound=args[0];this.bound.once('destroy',this.destroy,this);}return this.refresh();}
  private refresh(){
   if(this.disposed||!this.args)return false;
-  const [body,weapon,shield,dir,frame,gender,rawElapsed,enabled]=this.args;let elapsed=rawElapsed;
+  const [body,weapon,shield,dir,frame,gender,rawElapsed,enabled,attackPhase]=this.args;let elapsed=rawElapsed;
   if(!body.active){this.destroy();return false;}
   const variantArmor=body.getData('variantArmor') as string|undefined;
   const variantNecklace=body.getData('variantNecklace') as string|undefined;
@@ -93,7 +93,9 @@ export class CharacterRig {
   const integratedShield=(shield&&windEquipmentKey(shield.key))||(externalWeapon&&dir!=='up')?undefined:shieldArt;
   if(!this.look||externalWeapon&&!gloves&&!boots&&!integratedShield&&!variantArmor&&!variantNecklace&&!hasHoodFringe){body.setCrop();this.image.setVisible(false);return false;}
   const action=playerAction(frame),attack=action==='attack'||action==='windup',walk=action==='walk',heavy=weapon?.weaponType==='greatsword',windup=heavy?200:58,duration=heavy?460:268;
-  const attackRate=Number(body.getData('attackRate')??1);elapsed/=attackRate;const t=attack?Math.min(1,(elapsed+(action==='attack'?windup:0))/duration):walk?Number(body.getData('walkPhase')??Math.max(0,PLAYER_WALK_FRAMES.indexOf(frame as typeof PLAYER_WALK_FRAMES[number]))/PLAYER_WALK_FRAMES.length):0;
+  const attackRate=Number(body.getData('attackRate')??1);elapsed/=attackRate;
+  const legacyAttackPhase=Math.min(1,(elapsed+(action==='attack'?windup:0))/duration);
+  const t=attack?(!externalWeapon?attackPhase??legacyAttackPhase:legacyAttackPhase):walk?Number(body.getData('walkPhase')??Math.max(0,PLAYER_WALK_FRAMES.indexOf(frame as typeof PLAYER_WALK_FRAMES[number]))/PLAYER_WALK_FRAMES.length):0;
   const phase=attack?Math.round(t*24):walk?Math.floor(t*8):0;
   const signature=[gloves,boots,seated,variantArmor,variantNecklace,externalWeapon,lookKey,artKey,integratedShield&&shieldKey,dir,action,phase].join('|');
   if(signature!==this.signature&&(this.scene.time.now>=this.nextDraw||!this.signature)){
