@@ -22,9 +22,9 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
  let active=true,busy=false,refreshing=false,request=0;
  let tab:'own'|'list'='own',data:AdventureBoardState|undefined;
  let timer:ReturnType<typeof setInterval>|undefined;
- let name='',password='',signature='',sceneSignature='';
- let selectedFloor:number|undefined,showFloors=false,showSettings=false,confirmEnd=false,showRecruit=false;
- let recruitGoal:RecruitGoal='boss',recruitFloor=0,vacancies=2;
+ let signature='',sceneSignature='';
+ let selectedFloor:number|undefined,showSettings=false,confirmEnd=false,showRecruit=false;
+ let recruitGoal:RecruitGoal='boss',recruitFloor=0,vacancies=2,recruitName='',recruitPassword='';
  const joinPasswords=new Map<string,string>();
 
  function report(text=''){status.textContent=text;status.hidden=!text;}
@@ -56,7 +56,8 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
   try{
    await gs.action(action,payload);
    report(action==='room_board_recruit'?(payload.goal?'募集を開始しました。':'募集を締め切りました。'):'');
-   if(action==='room_board_recruit')showRecruit=false;
+   if(action==='room_board_recruit'){showRecruit=false;recruitName=recruitPassword='';}
+   if(action==='room_board_join')joinPasswords.delete(String(payload.room_id));
    if(action==='room_abandon'||action==='room_finish')showSettings=confirmEnd=false;
    signature='';
   }catch(error){if(active)report((error as Error).message);}
@@ -70,57 +71,49 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
   section.dataset.floor=String(floor);
   return section;
  }
- function floorStrip(maxFloor:number,choice:number,completed=false){
-  const list=node('div','','board-floor-strip');
-  for(let floor=1;floor<=FLOORS.length;floor++){
-   const unlocked=floor<=maxFloor,selected=floor===choice;
-   const card=node('div','','board-floor');
-   card.dataset.floor=String(floor);card.dataset.state=selected?'selected':unlocked?'available':'locked';
-   const content=node('div','','board-floor-caption');
-   content.append(node('strong',`第${floor}層`),node('span',unlocked?(completed||floor<maxFloor?'✓ クリア':'攻略中'):'未解放'));
-   if(showFloors&&unlocked){
-    const select=button('',()=>reloadPage(()=>{selectedFloor=floor;}),'board-floor-choice');
-    select.setAttribute('aria-pressed',String(selected));select.append(content);card.append(select);
-   }else card.append(content);
-   list.append(card);
+ function floorSelect(maxFloor:number,choice:number,label:string){
+  const select=node('select');
+  select.setAttribute('aria-label',label);
+  select.disabled=busy;
+  for(let floor=1;floor<=maxFloor;floor++){
+   const option=node('option',`第${floor}層`);
+   option.value=String(floor);
+   select.append(option);
   }
-  return list;
+  select.value=String(choice);
+  return select;
  }
- function ownCard(own:OwnAdventure,guest:BoardGuest|null){
-  const room=gs.packet.adventure;
-  const inside=!!(room?.inside&&room.id===own.id);
-  const choice=Math.min(own.maxFloor,selectedFloor??own.maxFloor);
+ function adventureCard(own:OwnAdventure|null,guest:BoardGuest|null){
+  const room=gs.packet.adventure,maxFloor=Math.min(FLOORS.length,own?.maxFloor??1);
+  const inside=!!(own&&room?.inside&&room.id===own.id);
+  let choice=Math.min(maxFloor,selectedFloor??maxFloor);
   const hero=imageCard(choice,'board-hero');
   const content=node('div','','board-hero-content');
-  content.append(node('span',`第${choice}層`,'board-floor-tag'),node('h3',FLOORS[choice-1]),node('p',own.name,'board-adventure-name'));
+  const title=node('h3',own?FLOORS[choice-1]:'新しい冒険');
+  if(own&&maxFloor>1){
+   const picker=floorSelect(maxFloor,choice,'入る階層');
+   picker.className='board-floor-picker';
+   picker.onchange=()=>{
+    choice=selectedFloor=Number(picker.value);
+    hero.dataset.floor=picker.value;
+    title.textContent=FLOORS[choice-1];
+    report();
+   };
+   content.append(picker);
+  }else content.append(node('span',`第${choice}層`,'board-floor-tag'));
+  content.append(title);
+  if(own)content.append(node('p',own.name,'board-adventure-name'));
   const controls=node('div','','board-hero-actions');
-  const go=button(inside?`第${choice}層の入口へ`:`第${choice}層から再開`,()=>void act(inside?'room_teleport':'room_board_resume',{floor:choice}),'board-primary');
+  const go=button(inside?'入口へ移動':own?'冒険を再開':'冒険を始める',()=>{
+   if(own)void act(inside?'room_teleport':'room_board_resume',{floor:choice});
+   else void act('room_board_create');
+  },'board-primary');
   go.disabled=busy||!!guest;
-  controls.append(go,button(showFloors?'階層選択を閉じる':'階層を選ぶ',()=>reloadPage(()=>{showFloors=!showFloors;})));
+  controls.append(go);
   if(inside)controls.append(button('町へ戻る',()=>void act('room_return')));
-  else if(own.completed&&!guest)controls.append(button('冒険を終了する',()=>void act('room_finish')));
+  else if(own?.completed&&!guest)controls.append(button('冒険を終了する',()=>void act('room_finish')));
   content.append(controls);hero.append(content);
-  const left=node('div','','board-main');
-  left.append(hero,floorStrip(own.maxFloor,choice,own.completed));
-  return left;
- }
- function newAdventure(guest:BoardGuest|null){
-  const main=node('div','','board-main'),hero=imageCard(1,'board-hero');
-  const content=node('div','','board-hero-content');
-  const form=node('form','','board-create');
-  const title=node('input');title.value=name;title.placeholder='冒険名（30文字まで）';title.maxLength=30;title.required=true;
-  title.setAttribute('aria-label','冒険名');title.oninput=()=>name=title.value;
-  const key=node('input');key.type='password';key.autocomplete='off';key.value=password;key.maxLength=64;
-  key.placeholder='合言葉（任意）';key.setAttribute('aria-label','合言葉');key.oninput=()=>password=key.value;
-  const create=node('button','冒険を始める','board-primary');create.type='submit';create.disabled=busy||!!guest;
-  form.append(title,key,create);
-  form.onsubmit=e=>{
-   e.preventDefault();
-   if(!name.trim()){report('冒険名を入力してください。');return;}
-   void act('room_board_create',{name:name.trim(),password});
-  };
-  content.append(node('span','第1層','board-floor-tag'),node('h3','新しい冒険'),form);
-  hero.append(content);main.append(hero,floorStrip(1,1));return main;
+  return hero;
  }
  function guestCard(guest:BoardGuest){
   const guestPanel=node('section','','board-guest');
@@ -140,27 +133,34 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
  }
  function recruitForm(own:OwnAdventure){
   const form=node('form','','board-recruit-form');
+  const name=node('input');
+  name.value=recruitName;name.placeholder='募集名（任意）';name.maxLength=30;name.disabled=busy;
+  name.setAttribute('aria-label','募集名（任意）');name.oninput=()=>recruitName=name.value;
+  const key=node('input');
+  key.type='password';key.autocomplete='new-password';key.value=recruitPassword;key.maxLength=64;key.disabled=busy;
+  key.placeholder='合言葉（任意）';key.setAttribute('aria-label','合言葉（任意）');key.oninput=()=>recruitPassword=key.value;
   const goal=node('select');goal.setAttribute('aria-label','募集の目的');goal.disabled=busy;
   for(const [value,label] of Object.entries(GOALS)){const option=node('option',label);option.value=value;goal.append(option);}
   goal.value=recruitGoal;goal.onchange=()=>recruitGoal=goal.value as RecruitGoal;
-  const floors=node('select');floors.setAttribute('aria-label','募集する階層');floors.disabled=busy;
   const maxFloor=Math.min(FLOORS.length,own.maxFloor);
-  for(let floor=1;floor<=maxFloor;floor++){const option=node('option',`第${floor}層`);option.value=String(floor);floors.append(option);}
-  floors.value=String(recruitFloor||maxFloor);floors.onchange=()=>recruitFloor=Number(floors.value);
+  const floors=floorSelect(maxFloor,Math.min(maxFloor,recruitFloor||selectedFloor||maxFloor),'募集する階層');
+  floors.onchange=()=>recruitFloor=Number(floors.value);
   const slots=node('select');slots.setAttribute('aria-label','募集人数');slots.disabled=busy||own.available===0;
   for(let count=1;count<=own.available;count++){const option=node('option',`あと${count}人`);option.value=String(count);slots.append(option);}
   slots.value=String(Math.min(vacancies,own.available));slots.onchange=()=>vacancies=Number(slots.value);
   const publish=node('button','募集を出す','board-primary');publish.type='submit';publish.disabled=busy||own.available===0;
-  form.append(floors,goal,slots,publish);
+  form.append(name,key);
+  if(maxFloor>1)form.append(floors);
+  form.append(goal,slots,publish);
   form.onsubmit=e=>{
    e.preventDefault();
-   void act('room_board_recruit',{floor:Number(floors.value),goal:goal.value,vacancies:Number(slots.value)});
+   void act('room_board_recruit',{name:name.value.trim(),password:key.value,floor:Number(floors.value),goal:goal.value,vacancies:Number(slots.value)});
   };
   return form;
  }
  function recruitment(own:OwnAdventure|null){
   const section=node('aside','','board-recruit');
-  section.append(node('h3','助っ人を募集'));
+  section.append(node('h3','助っ人募集'));
   if(!own){
    section.append(node('p','自分の冒険を始めると、助っ人を募集できます。'));
    return section;
@@ -169,15 +169,15 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
    section.append(node('p','黒蝕王 ダークロードを討伐しました。'));
   }else if(own.goal){
    section.append(node('span',own.recruiting?'募集中':own.remaining===0?'満員':'受付を一時停止中','board-purpose'),
+    node('p',own.recruitName??own.name,'board-adventure-name'),
     node('p',`第${own.floor}層 · ${GOALS[own.goal]}`),node('strong',`あと${own.remaining}人`),
     button('募集を締め切る',()=>void act('room_board_recruit')));
+   if(own.locked)section.append(node('small','この募集には合言葉が必要です。'));
   }else if(showRecruit){
-   section.append(recruitForm(own),button('キャンセル',()=>reloadPage(()=>showRecruit=false)));
+   section.append(recruitForm(own),button('キャンセル',()=>reloadPage(()=>{showRecruit=false;recruitName=recruitPassword='';})));
   }else{
-   section.append(node('p','目的と募集人数を選んで、冒険の途中から仲間を呼べます。'),
-    button('募集を出す',()=>reloadPage(()=>showRecruit=true),'board-recruit-button'));
+   section.append(button('助っ人を募集',()=>reloadPage(()=>{showRecruit=true;recruitFloor=selectedFloor??0;}),'board-recruit-button'));
   }
-  if(own.locked)section.append(node('small','この部屋への参加には合言葉が必要です。'));
   section.append(button(showSettings?'部屋の設定を閉じる':'部屋の設定',()=>reloadPage(()=>{showSettings=!showSettings;confirmEnd=false;}),'board-settings'));
   if(showSettings){
    const settings=node('div','','board-room-settings');
@@ -222,7 +222,7 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
   const {own,guest,listings}=data;
   if(tab==='own'){
    const grid=node('div','','board-columns');
-   grid.append(own?ownCard(own,guest):newAdventure(guest),guest?guestCard(guest):recruitment(own));
+   grid.append(adventureCard(own,guest),guest?guestCard(guest):recruitment(own));
    body.append(grid);
   }else{
    if(guest)body.append(guestCard(guest));
@@ -235,13 +235,13 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
  }
  function stopRefresh(){clearInterval(timer);request++;refreshing=false;}
  function dismiss(){
-  panel.hidden=true;stopRefresh();joinPasswords.clear();password='';onClose();
+  panel.hidden=true;stopRefresh();joinPasswords.clear();recruitName=recruitPassword='';onClose();
  }
  close.onclick=dismiss;
  return{
   get visible(){return !panel.hidden;},
   open(){
-   panel.hidden=false;tab='own';selectedFloor=undefined;showFloors=showSettings=confirmEnd=showRecruit=false;
+   panel.hidden=false;tab='own';selectedFloor=undefined;showSettings=confirmEnd=showRecruit=false;
    onOpen();report();render();stopRefresh();void refreshBoard(true);
    timer=setInterval(()=>void refreshBoard(),6000);
   },

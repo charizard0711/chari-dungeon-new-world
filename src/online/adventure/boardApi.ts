@@ -16,6 +16,7 @@ export interface OwnAdventure {
  maxFloor:number;
  parked:boolean;
  goal:RecruitGoal|null;
+ recruitName?:string|null;
  floor:number|null;
  remaining:number;
  available:number;
