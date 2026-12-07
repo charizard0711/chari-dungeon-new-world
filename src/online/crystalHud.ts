@@ -1,8 +1,55 @@
 import type Phaser from 'phaser';
 import {Audio} from '../audio/manager';
-import {IS_MOBILE,MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
+import {GAME_W,GAME_H,IS_MOBILE,MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
 import {mountMiniMap} from './miniMap';
 import './crystalHud.css';
+
+type CaptionScene=Phaser.Scene & {overlayMode?:string};
+type CaptionStyle={width:number;height:number;size:number;center?:boolean;source?:Phaser.GameObjects.Text};
+const hudCaptions=new WeakMap<CaptionScene,{root:HTMLDivElement;mirrors:{caption:HTMLSpanElement;source:Phaser.GameObjects.Text}[]}>();
+
+/** UI lettering is rasterized at the viewport size rather than enlarged with the game framebuffer. */
+export function hudCaption(scene:CaptionScene,x:number,y:number,text:string,style:CaptionStyle){
+ let layer=hudCaptions.get(scene);
+ if(!layer){
+  const canvas=scene.game.canvas,root=document.createElement('div');
+  const mirrors:{caption:HTMLSpanElement;source:Phaser.GameObjects.Text}[]=[];
+  root.className='zero-hud-captions';root.setAttribute('aria-hidden','true');document.body.append(root);
+  const fit=()=>{
+   const rect=canvas.getBoundingClientRect();
+   root.style.left=rect.left+'px';root.style.top=rect.top+'px';
+   root.style.setProperty('--caption-x',String(rect.width/GAME_W));
+   root.style.setProperty('--caption-y',String(rect.height/GAME_H));
+  };
+  const sync=()=>{
+   const hide=!!scene.overlayMode&&scene.overlayMode!=='none';
+   if(root.hidden!==hide)root.hidden=hide;
+   if(hide)return;
+   for(const {caption,source}of mirrors){
+    if(caption.textContent!==source.text)caption.textContent=source.text;
+    const muted=source.style.color==='#6b7c8c';
+    if(caption.classList.contains('muted')!==muted)caption.classList.toggle('muted',muted);
+   }
+  };
+  const resize=new ResizeObserver(fit);
+  resize.observe(canvas);window.addEventListener('resize',fit);window.addEventListener('scroll',fit);fit();
+  scene.events.on('postupdate',sync);
+  scene.events.once('shutdown',()=>{
+   scene.events.off('postupdate',sync);resize.disconnect();
+   window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);root.remove();hudCaptions.delete(scene);
+  });
+  layer={root,mirrors};hudCaptions.set(scene,layer);
+ }
+ const caption=document.createElement('span');
+ caption.textContent=text;
+ caption.className=style.center?'zero-hud-caption centered':'zero-hud-caption';
+ for(const [key,value]of Object.entries({left:x,top:y,width:style.width,height:style.height,size:style.size}))caption.style.setProperty('--caption-'+key,value+'px');
+ layer.root.append(caption);
+ if(style.source){
+  style.source.setVisible(false);
+  layer.mirrors.push({caption,source:style.source});
+ }
+}
 
 function panelBackdrop(scene: Phaser.Scene, x: number, y: number, w: number, h: number,
  paint: (graphics: Phaser.GameObjects.Graphics, left: number, top: number) => void) {
@@ -90,7 +137,7 @@ export function crystalMenu(h:any,mobile=false){
   const size=mobile?18:33;
   h.add.image(x+(mobile?w/2:21),y+(mobile?10:20),frame>=0?MENU_ART_KEY:frame===-1?'ui_nav_damage_log':'ui_online_map',frame>=0?frame:undefined).setDisplaySize(size,size);
   const caption=mobile&&frame===1?'図鑑':mobile&&frame===2?'友達':label;
-  h.add.text(x+(mobile?w/2:41),y+(mobile?25:20),caption,{fontFamily:'Meiryo',fontSize:mobile?'8px':'11px',fontStyle:'bold',color:'#eef1ec'}).setOrigin(mobile?.5:0,.5);
+  hudCaption(h,mobile?x:x+41,y+(mobile?18:8),caption,{width:mobile?w:w-44,height:mobile?14:24,size:mobile?9:12,center:mobile});
   h.add.zone(x,y,w,height).setName('rpg-menu-'+frame).setOrigin(0).setInteractive({useHandCursor:true})
    .on('pointerover',()=>paint(true)).on('pointerout',()=>paint(false)).on('pointerdown',()=>{void Audio.playSe('click');run();});
   if(frame===2||frame===3)requestBadge(h,frame===2?'friends':'guild',x+w-(mobile?3:8),y+(mobile?4:7));
@@ -114,9 +161,10 @@ export function refreshRequestBadges(h:any){
 export function crystalStatus(h:any){
  h.expText=undefined;h.lastExpRatio=undefined;const style={fontFamily:'Meiryo',fontSize:'12px',color:'#e5e7ea'};neutralHudPanel(h,8,47,1028,43);const dividers=h.add.graphics();dividers.lineStyle(1,0x989fa5,.3).lineBetween(232,54,232,83).lineBetween(704,54,704,83);h.L.hpBar={x:246,y:75,w:188};
  h.statusText=h.add.text(20,61,'',{...style,fontSize:'13px'});h.hpLabel=h.add.text(246,52,'',{...style,fontSize:'11px'});h.hpBar=h.add.graphics();h.atkLabel=h.add.text(714,61,'',style);
- h.expBar=h.add.graphics();neutralHudPanel(h,1044,47,228,129,'周辺マップ');h.miniMap=mountMiniMap(h,()=>h.townUI?.openMap());
- h.panel(1044,184,228,228,'装備');h.equipSlots=[];h.equipIconSize=49;
+ h.expBar=h.add.graphics();neutralHudPanel(h,1044,47,228,129);hudCaption(h,1056,52,'周辺マップ',{width:192,height:18,size:13});h.miniMap=mountMiniMap(h,()=>h.townUI?.openMap());
+ h.panel(1044,184,228,228);hudCaption(h,1092,189,'装備',{width:154,height:18,size:13});h.equipSlots=[];h.equipIconSize=49;
  for(const [kind,tag,x,y,index] of [['weapon','武器',1054,213,0],['armor','服',1164,213,1],['shield','盾',1164,279,2]] as const){const bg=h.add.graphics(),icon=h.add.image(x+28,y+29,'coin').setDisplaySize(49,49),name=h.add.text(x+76,y+29,tag,{...style,fontSize:'10px'}).setOrigin(.5),sub=h.add.text(0,0,'').setVisible(false);h.equipSlots.push({kind,tag,bg,icon,name,sub,rect:[x,y,100,60]});h.add.zone(x,y,100,60).setOrigin(0).setInteractive({useHandCursor:true}).on('pointerover',()=>h.showEquipmentTooltip(kind,x,y)).on('pointerout',()=>h.hideTooltip()).on('pointerdown',()=>{h.hideTooltip();h.pickSlot=index;h.setOverlay('pick');});}
+ for(const slot of h.equipSlots){const [x,y]=slot.rect;hudCaption(h,x+53,y+19,slot.tag,{width:46,height:20,size:11,center:true,source:slot.name});}
  h.codexText=undefined;h.paperDoll=undefined;
 }
 export function crystalRefresh(h:any){

@@ -15,7 +15,10 @@ export function panelSoundsForChange(before:WorldState|undefined,after:WorldStat
  if(!a?.inside||!b?.inside||!cid||cid!==before?.active?.id||a.id!==b.id||a.floor!==b.floor)return [];
  const old=a.snapshot,next=b.snapshot,result:PanelSound[]=[];if(Object.entries(next.springUsed??{}).some(([id,users])=>users.includes(cid)&&!old.springUsed?.[id]?.includes(cid)))result.push('heal');
  const used=new Set(old.panelHealUsed?.[cid]??[]);
- if((next.panelHealUsed?.[cid]??[]).some(id=>!used.has(id)))result.push('heal');
+ const placedUsed=next.panelPlacedUsed?.[cid]??[];
+ const placedHeal=placedUsed.length>0&&next.effectPanels?.some(panel=>panel.placed&&panel.kind==='heal'&&
+  placedUsed.includes(panel.id)&&!old.panelPlacedUsed?.[cid]?.includes(panel.id));
+ if(placedHeal||(next.panelHealUsed?.[cid]??[]).some(id=>!used.has(id)))result.push('heal');
  if(next.speedPanelUntil?.[cid]&&!old.speedPanelUntil?.[cid])result.push('attack_up');
  const moved=a.x!==b.x||a.y!==b.y;
  const landing=moved?next.effectPanels?.find(p=>!p.destroyed&&p.x===b.x&&p.y===b.y):undefined;

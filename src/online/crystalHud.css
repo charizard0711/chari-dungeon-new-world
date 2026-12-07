@@ -1,3 +1,20 @@
+.zero-hud-captions{position:fixed;z-index:3;pointer-events:none}
+.zero-hud-caption{
+ position:absolute;
+ left:calc(var(--caption-left)*var(--caption-x));
+ top:calc(var(--caption-top)*var(--caption-y));
+ width:calc(var(--caption-width)*var(--caption-x));
+ height:calc(var(--caption-height)*var(--caption-y));
+ display:flex;
+ align-items:center;
+ overflow:hidden;
+ white-space:nowrap;
+ color:#edf5fa;
+ font:700 max(8px,calc(var(--caption-size)*var(--caption-x)))/1.15 'Yu Gothic UI',Meiryo,sans-serif;
+}
+.zero-hud-caption.centered{justify-content:center}
+.zero-hud-caption.muted{color:#a4b5c2}
+
 .town-equipment-ui:not(.mobile) .town-quickbar{left:756px;top:594px;width:506px;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}
 .town-equipment-ui:not(.mobile) .town-quick-slot{height:69px}
 .town-equipment-ui:not(.mobile) .town-necklace-slot{left:1054px;top:279px;width:100px;height:60px;padding:5px 48px 5px 3px!important}

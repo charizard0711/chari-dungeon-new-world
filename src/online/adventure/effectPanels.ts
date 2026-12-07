@@ -3,6 +3,7 @@ import './effectPanels.css';
 import {drawPanelGloss} from './panelGloss';
 import {getSpiritEgg} from '../spiritEggs';
 import {paintParalysis,PARALYSIS_EFFECT_MS} from './paralysisArt';
+import type {AdventureState} from './types';
 const kinds=['heal','paralysis','attack_up','defense_down','attack_down','defense_up'];
 const names:Record<string,string>={paralysis:'麻痺：次の移動・攻撃・スキル・道具使用を1回休みます。',attack_up:'攻撃アップ：攻撃力×1.2。泉とは別に乗算。元のパネルが壊れるかフロアクリアで終了。',defense_up:'防御アップ：防御力×1.2。泉とは別に乗算。元のパネルが壊れるかフロアクリアで終了。',attack_down:'攻撃ダウン：攻撃力×0.8。元のパネルが壊れるかフロアクリアで終了。',defense_down:'防御ダウン：防御力×0.8。元のパネルが壊れるかフロアクリアで終了。'};
 function speedPanelTexture(scene:any){
@@ -30,15 +31,30 @@ export function mountEffectPanels(scene:any){
  const fit=()=>{const r=scene.game.canvas.getBoundingClientRect();Object.assign(root.style,{left:r.left+(MAP_X+8)*r.width/GAME_W+'px',top:r.top+(MAP_Y+8)*r.height/GAME_H+'px',transform:`scale(${r.width/GAME_W},${r.height/GAME_H})`});};const resize=new ResizeObserver(fit);resize.observe(scene.game.canvas);window.addEventListener('resize',fit);fit();
  const show=(text:string)=>{tooltip.textContent=text;tooltip.hidden=false;};
  let disposed=false;const destroy=()=>{if(disposed)return;disposed=true;for(const o of images.values())o.destroy();electric.destroy();gloss.destroy();resize.disconnect();window.removeEventListener('resize',fit);root.remove();};scene.events.once('shutdown',destroy);
- return {update(canSee?:(x:number,y:number)=>boolean){const a=scene.packet.adventure,s=a?.snapshot,cid=scene.packet.active?.id;if(!a||a.floor>5||!cid)return;const now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now()),used=s.panelHealUsed?.[cid]??[];
+ return {update(canSee?:(x:number,y:number)=>boolean){
+  const a:AdventureState|undefined=scene.packet.adventure,cid=scene.packet.active?.id;
+  if(!a||a.floor>5||!cid)return;
+  const s=a.snapshot,now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now());
+  const used=s.panelHealUsed?.[cid]??[],placedUsed=s.panelPlacedUsed?.[cid]??[];
   const invincibility=Math.max(0,Math.ceil(((scene.packet.active?.invulnerableUntil??0)-now)/1000));
   const speedUntil=s.speedPanelUntil?.[cid]??0,speedLeft=Math.max(0,Math.ceil((speedUntil-now)/1000));
   const buffSources=new Set(Object.values(s.panelBuffs?.[cid]??{} as Record<string,{source:string}>).map(b=>(b as {source:string}).source));
   const time=scene.time.now,animate=time-lastGloss>=40;
   if(animate){lastGloss=time;gloss.clear();}
   const view=scene.cameras.main.worldView;
-  const seen=new Set<string>();for(const p of s.effectPanels??[]){if(p.destroyed)continue;seen.add(p.id);let image=images.get(p.id);if(!image){image=scene.add.image((p.x+.5)*48,(p.y+.5)*48,p.kind==='speed_up'?'speed_panel':'effect_panels_v1',p.kind==='speed_up'?undefined:p.kind).setDisplaySize(48,48).setDepth(-3.7);images.set(p.id,image);}const visible=(!canSee||canSee(p.x,p.y))&&view.contains(image.x,image.y);
-   const spent=used.includes(p.id)||s.panelBuffUsed?.[cid]?.includes(p.id)||buffSources.has(p.id)||p.kind==='speed_up'&&speedUntil>0;
+  const seen=new Set<string>();
+  for(const p of s.effectPanels??[]){
+   if(p.destroyed)continue;
+   seen.add(p.id);
+   let image=images.get(p.id);
+   if(!image){
+    image=scene.add.image((p.x+.5)*48,(p.y+.5)*48,p.kind==='speed_up'?'speed_panel':'effect_panels_v1',p.kind==='speed_up'?undefined:p.kind)
+      .setDisplaySize(48,48).setDepth(-3.7).setName('effect-panel-'+p.id);
+    images.set(p.id,image);
+   }
+   const visible=(!canSee||canSee(p.x,p.y))&&view.contains(image.x,image.y);
+   const spent=p.placed?placedUsed.includes(p.id)
+    :used.includes(p.id)||s.panelBuffUsed?.[cid]?.includes(p.id)||buffSources.has(p.id)||p.kind==='speed_up'&&speedUntil>0;
    image.setVisible(visible).setAlpha(spent?.28:.94);
    if(animate&&visible&&!spent)drawPanelGloss(gloss,p.x*48,p.y*48,time,(p.x*17+p.y*7)%31/31);
   }

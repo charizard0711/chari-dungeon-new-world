@@ -13,6 +13,8 @@ export interface OnlineCharacter {location?:'town'|'warehouse'|'dungeon'|'house'
 export interface WorldPlayer { character_id:string; name:string; gender:'male'|'female';armor?:string;weapon?:string|null;shield?:string|null; x:number;y:number;dir:'up'|'down'|'left'|'right'; }
 export interface GroundItem {amount?:number;id:string;kind:string;category?:'item'|'weapon'|'armor'|'shield'|'necklace'|'boots'|'gloves';x:number;y:number;expiresAt?:number|null;}
 export interface WorldState {bossChestRewards?:Pick<GroundItem,'kind'|'category'|'amount'>[];}
+export interface OnlineCharacter {panelSkillReadyAt?:number;}
+export interface WorldState {placedPanel?:NonNullable<AdventureState['snapshot']['effectPanels']>[number];}
 export interface TrainingHit {hit_tiles?:{x:number;y:number}[];spirit_hits?:{x:number;y:number;damage:number}[];id:number;character_id:string;damage:number;dir:WorldPlayer['dir'];weapon_key?:string|null;origin_x?:number;origin_y?:number;action_kind?:string;skill_type?:string|null;hit_target?:boolean;}
 export interface GuildRequest{id:string;guildId:string;guildName:string;characterId:string;name:string;kind:'invite'|'join';incoming:boolean;}
 export interface GuildState{flag?:number;id:string;name:string;description:string;leaderId:string;isLeader:boolean;limit:number;members:{id:string;name:string;gender:string;leader:boolean;online:boolean}[];}

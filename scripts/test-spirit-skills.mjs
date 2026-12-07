@@ -134,7 +134,7 @@ try {
  assert.equal(gated.adventure.snapshot.enemies.find(enemy=>enemy.id===vesper.id).hp,threshold);
  assert.equal(gated.adventure.snapshot.stairs,false);
 
- // A full kill through the spirit path retains boss phase completion and guaranteed normal loot.
+ // A spirit-skill kill completes the fight and stages guaranteed gear in the killer's diamond chest.
  const name='magma',layout=await map(name),dragon=layout.boss;
  await db.query("update online_presence set location='dungeon',moved_at='epoch' where user_id=$1",[uid]);
  await setCharacter('fire',0);
@@ -145,12 +145,29 @@ try {
  await assert.rejects(spiritCast(), /演出中/);
  assert.equal(await cooldown(),0);
  await save(name,{...fight,bossEncounter:{phase:'battle',at:Date.now()-5000}});
+ const equipmentCount=()=>query('select online_equipment_count(equipment) value from online_characters where id=$1',[cid]);
+ const gearBefore=await equipmentCount();
  const cleared=await spiritCast();
  assert.equal(newest(cleared).spirit_hits[0].damage,1);
  assert.equal(cleared.adventure.snapshot.bossEncounter.phase,'cleared');
  assert.equal(cleared.adventure.snapshot.stairs,true);
  assert.equal(cleared.adventure.snapshot.enemies.find(e=>e.id===dragon.id).hp,0);
- assert(cleared.drops.some(drop=>drop.x===dragon.x&&drop.y===dragon.y&&drop.category!=='item'));
+ assert.deepEqual(cleared.adventure.snapshot.bossChest,{
+  id:'magma_reward',x:dragon.x,y:dragon.y,eligible:true,opened:false,
+ });
+ assert.equal(cleared.bossChestRewards,undefined);
+ assert.equal(await equipmentCount(),gearBefore);
+ assert.equal((cleared.drops??[]).some(drop=>drop.x===dragon.x&&drop.y===dragon.y&&drop.category!=='item'),false);
+ const staged=await query(`select reward_loot value from online_boss_chest_claims
+  where room_id=$1 and floor=3 and character_id=$2 and claimed_at is null`,[room,cid]);
+ assert.ok(staged.some(reward=>reward.category==='weapon'&&reward.amount===1));
+ const opened=await rpc('interact',{id:'magma_reward'});
+ const awardedGear=opened.bossChestRewards.filter(reward=>reward.category!=='item');
+ assert.equal(opened.adventure.snapshot.bossChest.opened,true);
+ assert.deepEqual(awardedGear,staged.filter(reward=>reward.category!=='item'));
+ assert.equal(await equipmentCount(),gearBefore+awardedGear.length);
+ await assert.rejects(rpc('interact',{id:'magma_reward'}),/開封済み/);
+ assert.equal(await cooldown(),200);
 
  // The room geometry helper rejects casts into another arena, through walls, and isolated diagonal corners.
  const current=await state(name),edge=layout.arena;
@@ -181,7 +198,7 @@ try {
  assert.equal(lastStep.spiritSkillStepsRemaining,0);
  assert.equal((await spiritCast()).active.spiritSkillStepsRemaining,200);
  assert.equal(await query("select has_function_privilege('authenticated','public.online_spirit_skill_tiles(text,int,int,text)','EXECUTE') value"),false);
- console.log('PASS seven rotating spirit ranges, authoritative floor 1–5 casts, accepted movement and replay-safe recharge, persistent overwrite, boss clear and walls');
+ console.log('PASS seven rotating spirit ranges, authoritative floor 1–5 casts, accepted movement and replay-safe recharge, persistent overwrite, boss clear, personal diamond chest, and walls');
 } catch (error) {
  console.error(error.message, (error.where ?? '').split('\n').slice(0,4).join('\n'), error.stack?.split('\n').find(line=>line.includes('test-spirit-skills')));
  process.exitCode=1;
