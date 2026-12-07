@@ -73,7 +73,8 @@ import {darkLordVeiled} from './adventure/darkLordArt';
 import {mountAdventureView} from './adventure/view';
 import {adventureBlocked,ADVENTURE_W,ADVENTURE_H,ADVENTURE_MONSTERS,ADVENTURE_PROPS} from './adventure/layout';
 import {equipmentIconTexture} from '../artRefresh';
-import {NPC_DIRECTION_FRAME,NPC_IDLE_INTERVAL,npcIdlePose} from './npcPresentation';
+import {NPC_DIRECTION_FRAME,NPC_GESTURE_CYCLE_MS,NPC_IDLE_INTERVAL,npcGestureFrame} from './npcPresentation';
+import {registerStandaloneNpcGestures,STANDALONE_NPC_GESTURE_FRAMES,STANDALONE_NPC_GESTURE_KEY} from './npcStandaloneGestures';
 import {BOOTS_DEFS,NECKLACE_DEFS,expansionEquipmentKey,expansionArt} from '../townEquipment';
 import {WAREHOUSE_DOOR,interactionAt,canInteract,TOWN_INTERACTIONS,type TownInteraction} from './townInteractions';
 import {mountTownEquipmentUI} from './equipmentUI';
@@ -102,6 +103,13 @@ import { TOWN_COLUMNS,TOWN_ROWS,TOWN_MIN_X,TOWN_MIN_Y,TOWN_MAX_X,TOWN_MAX_Y,TOWN
 import {entryMessageId,messagesAfterEntry,playTownSound} from './presentation';
 import {mountTownLoading,type TownLoading} from './townLoading';
 import { mountTownChat } from './chat';
+
+const {leaf,mira}=STANDALONE_NPC_GESTURE_FRAMES;
+const leafGesture=[leaf.softNod,leaf.nod,leaf.softNod,leaf.regrip,leaf.regrip,leaf.softNod];
+const miraGestures=[
+ [mira.settle,mira.glanceLeft,mira.glanceLeft,mira.glanceLeft,mira.settle,mira.settle],
+ [mira.settle,mira.glanceRight,mira.glanceRight,mira.glanceRight,mira.settle,mira.settle],
+];
 
 // Use the running game's Phaser and UIScene. This also keeps deployed solo rules intact.
 export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)=>void){
@@ -270,9 +278,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    return adventure.snapshot.enemies.find(e=>e.hp>0&&e.x===x&&e.y===y&&!(veiled&&e.id==='dark_lord'));
   }
   hoverInteraction?:TownInteraction;
-  npcSprites=new Map<string,{sprite:Phaser.GameObjects.Image;baseY:number;scaleY:number;seed:number;row?:number}>();
+  npcSprites=new Map<'guide'|'merchant',{sprite:Phaser.GameObjects.Image;row:number}>();
   private nextNpcPoseAt=0;
-  private npcReducedMotion=false;
+  private npcGesturesReady=false;
   warehousePending=false;
   packet!:WorldState;preview=false;player=new Player();playerGender='male';difficulty='normal';eventMode=false;floor=1;turn=0;
   playerHitEffects?:ReturnType<typeof mountPlayerEffects>;
@@ -347,7 +355,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.heldAdventureInteraction=undefined;
    this.npcSprites.clear();
    this.nextNpcPoseAt=0;
-   this.npcReducedMotion=this.game.canvas.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches??false;
+   const reducedMotion=this.game.canvas.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches??false;
+   this.npcGesturesReady=!this.inDungeon&&!this.inHouse&&!reducedMotion&&registerStandaloneNpcGestures(this.textures,'online_npcs_v1');
    prepareBoots(this);installNpcVoice(this);prepareGloves(this);mountPerformanceTrace(this);const playerEffects=mountPlayerEffects(this);this.playerHitEffects=playerEffects;const elements=mountElementImpacts(this);this.elementImpacts=elements;
    const combatFeedback=mountCombatFeedback(this as Phaser.Scene);
    this.combatFeedback=combatFeedback;
@@ -358,10 +367,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.cameras.main.setZoom(1);
    if(this.inHouse){
     this.trainingBarrel=undefined;
-    if(this.inInn){
-     const patron=mountInnInterior(this);
-     this.npcSprites.set('inn_patron',{sprite:patron,baseY:patron.y,scaleY:patron.scaleY,seed:4});
-    }else mountHouseInterior(this);
+    if(this.inInn)mountInnInterior(this);
+    else mountHouseInterior(this);
     this.cursorTile=this.add.rectangle(0,0,TILE,TILE,0xffffff,.12).setStrokeStyle(1,0xffffff,.3).setDepth(34).setVisible(false);
    }else if(this.inDungeon){this.trainingBarrel=undefined;this.adventureView=mountAdventureView(this);const adventureView=this.adventureView;this.events.once('shutdown',()=>adventureView.destroy());this.cursorTile=this.add.rectangle(0,0,TILE,TILE,0xffffff,.12).setStrokeStyle(1,0xffffff,.3).setDepth(34).setVisible(false);}else{
    this.cameras.main.setViewport(MAP_X,MAP_Y,MAP_W,MAP_H).setBounds(TOWN_MIN_X*TILE,TOWN_MIN_Y*TILE,TOWN_COLUMNS*TILE,TOWN_ROWS*TILE).setBackgroundColor('#253c33');
@@ -473,10 +480,11 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.events.once('shutdown',()=>{this.generation++;clearInterval(this.pollTimer);clearInterval(this.combatPulseTimer);this.chat?.destroy();this.chat=undefined;this.scene.stop('OnlineUIScene');if(!this.transitioning)void Audio.playBgm('title');if(!this.preview&&!this.transitioning)void world('leave').catch(()=>{});});
   }
   approachAdventureBoard(){if(this.busy||this.requestBusy||this.moveSending||this.hud?.overlayMode!=='none')return;if(Math.abs(this.player.x-3)+Math.abs(this.player.y-9)<=3){this.stopClickPath();this.hud?.townUI?.openBoard();}else{this.adventureBoardPending=true;this.destination={x:4,y:10};}}
-  addNpc(n:TownInteraction,row:number,size:number){
+  addNpc(n:Extract<TownInteraction,{id:'guide'|'merchant'}>,row:number,size:number){
    const x=(n.x+.5)*TILE,y=(n.y+1)*TILE,depth=n.y+.9;
    const sprite=this.add.image(x,y,'online_npcs_v1',row*4).setOrigin(.5,1).setDisplaySize(size,size).setDepth(depth);
-   this.npcSprites.set(n.id,{sprite,baseY:y,scaleY:sprite.scaleY,seed:row*2,row});
+   sprite.setName('town-npc-'+n.id);
+   this.npcSprites.set(n.id,{sprite,row});
    const hitArea=this.add.zone(x,y,size,size).setOrigin(.5,1).setDepth(depth).setInteractive();
    hitArea.on('pointerover',()=>this.hoverInteraction=n);
    hitArea.on('pointerout',()=>this.hoverInteraction=undefined);
@@ -961,26 +969,22 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    advanceTapAction(this);
    if(this.housePending&&!this.requestBusy&&!this.busy)this.approachHouse(this.housePending);
    if(this.adventureBoardPending&&!this.inDungeon&&!this.requestBusy&&Math.abs(this.player.x-3)+Math.abs(this.player.y-9)<=3){this.adventureBoardPending=false;this.approachAdventureBoard();}
+   const serverNow=railNow(this);
    if(this.npcSprites.size&&time>=this.nextNpcPoseAt){
     this.nextNpcPoseAt=time+NPC_IDLE_INTERVAL;
-    for(const [id,npc]of this.npcSprites){
-     const {sprite,baseY,scaleY,seed,row}=npc;
-     if(!combatPointVisible(this as Phaser.Scene,sprite.x,baseY))continue;
-     if(row!==undefined){
-      const direction=this.packet.npcs?.find(state=>state.id===id)?.dir??'down';
-      const frame=row*4+NPC_DIRECTION_FRAME[direction];
-      if(Number(sprite.frame.name)!==frame)sprite.setFrame(frame);
-     }
-     if(!this.npcReducedMotion){
-      const pose=npcIdlePose(time,seed);
-      sprite.y=baseY+pose.y;
-      sprite.scaleY=scaleY*pose.scaleY;
-      sprite.angle=pose.angle;
-     }
+    for(const [id,{sprite,row}]of this.npcSprites){
+     if(!combatPointVisible(this as Phaser.Scene,sprite.x,sprite.y))continue;
+     const speaking=this.packet.npcs?.find(state=>state.id===id&&state.until>serverNow);
+     const direction=speaking?.dir??'down';
+     const sequence=id==='guide'?leafGesture:miraGestures[Math.floor(time/NPC_GESTURE_CYCLE_MS)%miraGestures.length];
+     const pose=this.npcGesturesReady&&!speaking?npcGestureFrame(id,time,sequence.length):undefined;
+     const frame=pose===undefined?row*4+NPC_DIRECTION_FRAME[direction]:sequence[pose];
+     const texture=pose===undefined?'online_npcs_v1':STANDALONE_NPC_GESTURE_KEY;
+     if(sprite.texture.key!==texture)sprite.setTexture(texture,frame);
+     else if(Number(sprite.frame.name)!==frame)sprite.setFrame(frame);
     }
    }
    this.updateCursorTile();
-   const serverNow=railNow(this);
    this.groundLoot?.update(time,serverNow,this.packet.drops,this.inDungeon&&this.packet.adventure?.floor===1?bossStage(this.packet.adventure):undefined);
    if(this.chat)this.chat.root.style.visibility=this.hud?.overlayMode==='none'?'visible':'hidden';
    const music=adventureBgm(this.packet.adventure);if(this.musicName!==music){this.musicName=music;void Audio.playBgm(music);}

@@ -1,37 +1,16 @@
 import type Phaser from 'phaser';
+import { NPC_IDLE_INTERVAL, npcGestureFrame } from './npcPresentation';
+import { SHOP_GESTURES, type ShopGesture, type Shopkeeper } from './shopkeeperGestures';
 
-type Zone = readonly [x: number, y: number, radiusX: number, radiusY: number, sway: number, lift: number, phase: number];
-type Profile = {
-  crop: readonly [x: number, y: number, width: number, height: number];
-  period: number;
-  start: number;
-  zones: readonly Zone[];
-};
-
-// Coordinates are in the original kiosk artwork. Counter edges and fixtures
-// stay outside the displacement zones so the booth never moves with its clerk.
-const portraits = new Map<string, Profile>([
-  ['barber', { crop: [536, 646, 172, 282], period: 1940, start: 160, zones: [
-    [615, 728, 78, 82, 11, 17, 0], [620, 810, 73, 86, 6, 8, -.45],
-  ] }],
-  ['lottery', { crop: [318, 584, 410, 294], period: 2160, start: 920, zones: [
-    [530, 683, 104, 96, 13, 15, .2], [568, 785, 124, 77, 7, 8, -.5], [385, 745, 65, 49, 6, 19, -1.3],
-  ] }],
-  ['estate', { crop: [504, 655, 236, 240], period: 2450, start: 490, zones: [
-    [628, 734, 78, 77, 7, 15, 0], [623, 817, 100, 60, 5, 8, -.35],
-  ] }],
-  ['housing_booth', { crop: [164, 192, 152, 142], period: 2180, start: 1360, zones: [
-    [256, 229, 38, 36, 4, 7, .25], [254, 277, 48, 43, 3, 4, -.6], [191, 284, 24, 20, 2, 4, -.9],
-  ] }],
-]);
-const frameCount = 16;
+const frameCount = 8;
 const columns = 4;
+const isShopkeeper = (key: string): key is Shopkeeper => Object.prototype.hasOwnProperty.call(SHOP_GESTURES, key);
 
-function bakePortrait(scene: Phaser.Scene, shop: Phaser.GameObjects.Image, key: string, profile: Profile) {
+function bakeGesture(scene: Phaser.Scene, shop: Phaser.GameObjects.Image, key: string, profile: ShopGesture) {
   const [left, top, cropWidth, cropHeight] = profile.crop;
   const source = shop.texture.getSourceImage();
   if (!(source instanceof HTMLImageElement)) return false;
-  const density = source.width > 800 ? .5 : 1;
+  const density = source.width > 800 ? .6 : 1;
   const width = Math.round(cropWidth * density);
   const height = Math.round(cropHeight * density);
   const input = document.createElement('canvas');
@@ -55,10 +34,9 @@ function bakePortrait(scene: Phaser.Scene, shop: Phaser.GameObjects.Image, key: 
     return values;
   });
   for (let pose = 0; pose < frameCount; pose++) {
-    const phase = pose * 2 * Math.PI / frameCount;
-    const displacements = profile.zones.map(([, , , , sway, lift, lag]) => [
-      sway * density * Math.sin(phase + lag), lift * density * Math.cos(phase + lag),
-    ]);
+    const progress = (pose + 1) / (frameCount + 1);
+    const amount = Math.sin(Math.PI * progress) ** 2;
+    const displacements = profile.zones.map(([, , , , dx, dy]) => [dx * density * amount, dy * density * amount]);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const i = y * width + x;
       let dx = 0, dy = 0, visible = 0;
@@ -88,6 +66,15 @@ function bakePortrait(scene: Phaser.Scene, shop: Phaser.GameObjects.Image, key: 
     }
     const x = (pose % columns) * width, y = Math.floor(pose / columns) * height;
     output.putImageData(frame, x, y);
+    if (profile.draw) {
+      output.save();
+      output.beginPath();
+      output.rect(x, y, width, height);
+      output.clip();
+      output.setTransform(density, 0, 0, density, x - left * density, y - top * density);
+      profile.draw(output, amount, progress);
+      output.restore();
+    }
     texture.add(pose, 0, x, y, width, height);
   }
   texture.refresh();
@@ -95,30 +82,36 @@ function bakePortrait(scene: Phaser.Scene, shop: Phaser.GameObjects.Image, key: 
 }
 
 export function mountShopkeeperIdle(scene: Phaser.Scene, plaza: Map<string, Phaser.GameObjects.Image>) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (scene.game.canvas.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const shops = Array.from(plaza.values()).flatMap(shop => {
-    const profile = portraits.get(shop.texture.key);
+    const id = shop.texture.key;
+    if (!isShopkeeper(id)) return [];
+    const profile = SHOP_GESTURES[id];
     if (!profile) return [];
     const key = `shopkeeper-idle-${shop.texture.key}`;
-    if (!scene.textures.exists(key) && !bakePortrait(scene, shop, key, profile)) return [];
+    if (!scene.textures.exists(key) && !bakeGesture(scene, shop, key, profile)) return [];
     const [left, top, width, height] = profile.crop;
     const source = shop.texture.getSourceImage();
     const sx = shop.displayWidth / source.width, sy = shop.displayHeight / source.height;
     const x = shop.x - shop.displayWidth * shop.originX + left * sx;
     const y = shop.y - shop.displayHeight * shop.originY + top * sy;
     const sprite = scene.add.image(x, y, key, 0).setOrigin(0)
-      .setDisplaySize(width * sx, height * sy).setDepth(shop.depth + .001).setName(key);
-    return [{ sprite, profile, frame: 0 }];
+      .setDisplaySize(width * sx, height * sy).setDepth(shop.depth + .001).setName(key).setVisible(false);
+    return [{ sprite, id, frame: undefined as number | undefined }];
   });
+  let nextPoseAt = 0;
   const update = (time: number) => {
+    if (time < nextPoseAt) return;
+    nextPoseAt = time + NPC_IDLE_INTERVAL;
     const view = scene.cameras.main.worldView;
     for (const motion of shops) {
-      const { sprite, profile } = motion;
-      if (sprite.x > view.right || sprite.x + sprite.displayWidth < view.left ||
-          sprite.y > view.bottom || sprite.y + sprite.displayHeight < view.top) continue;
-      const pose = Math.floor((time + profile.start) * frameCount / profile.period) % frameCount;
+      const { sprite, id } = motion;
+      const visible = sprite.x <= view.right && sprite.x + sprite.displayWidth >= view.left &&
+        sprite.y <= view.bottom && sprite.y + sprite.displayHeight >= view.top;
+      const pose = visible ? npcGestureFrame(id, time, frameCount) : undefined;
       if (pose === motion.frame) continue;
-      sprite.setFrame(pose);
+      if (pose === undefined) sprite.setVisible(false);
+      else sprite.setFrame(pose).setVisible(true);
       motion.frame = pose;
     }
   };
