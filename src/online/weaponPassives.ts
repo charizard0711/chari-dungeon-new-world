@@ -29,11 +29,19 @@ const definitions = [
  ['武装覚醒',8,40,75,'武器スキル命中後8秒間、通常攻撃に %V% の残像追撃。1秒に1回まで'],
 ] as const;
 
-export const WEAPON_PASSIVES = definitions.map(([name,weight,min,max,effect],index)=>({
- code:String.fromCharCode(65+index),name,weight,min,max,effect,
- color:index<4?'#A5E7F5':index<10?'#83D98A':index<15?'#6EA8FF':
-  index<21?'#C594FF':index<24?'#FFB45E':'#FF707A',
-}));
+const tiers=[
+ {end:4,rank:'基礎',symbol:'●',color:'#35ddf5'},
+ {end:10,rank:'上質',symbol:'◆',color:'#49d66e'},
+ {end:15,rank:'希少',symbol:'✦',color:'#6595ff'},
+ {end:21,rank:'秘伝',symbol:'✷',color:'#bc73ff'},
+ {end:24,rank:'伝説',symbol:'✹',color:'#ff9a33'},
+ {end:26,rank:'神話',symbol:'✵',color:'#ff596e'},
+] as const;
+
+export const WEAPON_PASSIVES = definitions.map(([name,weight,min,max,effect],index)=>{
+ const {rank,symbol,color}=tiers.find(tier=>index<tier.end)!;
+ return {code:String.fromCharCode(65+index),name,weight,min,max,effect,rank,symbol,color};
+});
 
 export function weaponPassiveDetails(passive: WeaponPassive|undefined){
  const definition=WEAPON_PASSIVES.find(item=>item.code===passive?.code);
@@ -41,7 +49,7 @@ export function weaponPassiveDetails(passive: WeaponPassive|undefined){
  const level=Math.min(10,Math.max(1,passive.level));
  const scale=(a:number,b:number)=>Math.round(a+(b-a)*(level-1)/9);
  return {
-  ...definition,label:`${definition.code} Lv.${level}`,
+  ...definition,level,
   description:definition.effect.replace('%V',String(scale(definition.min,definition.max))).replace('%W',String(scale(25,50))),
  };
 }

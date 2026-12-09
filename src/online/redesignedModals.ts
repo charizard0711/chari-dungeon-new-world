@@ -145,7 +145,7 @@ export function mountRedesignedModals(h:any){
   const choices=ITEM_CATALOG.filter(item=>item.category==='weapon');
   for(const entry of choices)weapon.append(option(entry.key,entry.name));
   for(const entry of WEAPON_PASSIVES){
-   const row=option(entry.code,`${entry.code}　${entry.name}`);row.style.color=entry.color;passive.append(row);
+   const row=option(entry.code,`${entry.rank} · ${entry.name}`);row.style.color=entry.color;passive.append(row);
   }
   variant.append(option('normal','通常'),option('star','色違い'));
   passive.onchange=()=>{
@@ -166,7 +166,8 @@ export function mountRedesignedModals(h:any){
    try{
     if(!h.gs.packet.active?.catalogUnlocked)await h.gs.openSuperItemCatalog();
     await h.gs.action('claim_item',{key:entry.key,starred:variant.value==='star',passiveCode:passive.value});
-    if(active&&panel===box)status.textContent=`${entry.name}（${passive.value} Lv.1）を取得しました。`;
+    const effect=weaponPassiveDetails({code:passive.value,level:1});
+    if(active&&panel===box)status.textContent=`${entry.name}（${effect?.rank} · ${effect?.name} Lv.1）を取得しました。`;
    }catch(error){
     if(active&&panel===box)status.textContent=(error as Error).message;
    }finally{
