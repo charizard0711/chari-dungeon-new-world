@@ -8,6 +8,7 @@ import {emoteById,emoteArt} from './emotes';
 import {attackTiming} from './adventure/combatProfiles';
 import {weaponSkill} from '../weaponSkills';
 import {weaponPassiveDetails} from './weaponPassives';
+import {onlineEquipmentDescription} from './equipmentDefence';
 import {railNow} from './adventure/railway';
 import {SKILL_ICON_ART,skillIconKey} from '../skillArt';
 import {renderGuildPanel,type GuildDraft} from './guildUI';
@@ -16,7 +17,7 @@ import type {PlayerInspection} from './worldApi';
 import {createAmountControl} from './amountControl';
 import type Phaser from 'phaser';
 import {ITEM_CATALOG,type CatalogEntry} from '../itemCatalog';
-import {WEAPON_DEFS,SHIELD_DEFS,ELEMENT_INFO,gradeColor} from '../data';
+import {WEAPON_DEFS,ELEMENT_INFO,gradeColor} from '../data';
 import {BOOTS_DEFS,NECKLACE_DEFS,GLOVES_DEFS,EQUIPMENT_HASTE,NECKLACE_SKILL} from '../townEquipment';
 import {baseEquipmentKey,equipmentCatalogKey,isEquipmentVariant} from '../equipmentVariants';
 import {equipmentIconTexture} from '../artRefresh';
@@ -159,8 +160,9 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function definition(slot:string,key:string){
   const item=catalogByKey.get(equipmentCatalogKey(slot,key));
   if(item?.key==='mystery_bread')return {...item,name:'クロワッサン',description:floorItemEffects.mystery_bread};
-  if(item?.category==='weapon'||item?.category==='shield')return {...item,description:item.description.replace(/　耐久 \d+/g,'')};
-  return item;
+  if(!item)return undefined;
+  const description=onlineEquipmentDescription(item).replace(/　耐久 \d+/g,'');
+  return description===item.description?item:{...item,description};
  }
  function entries():Entry[]{
   const c=character();if(!c)return [];const result:Entry[]=[];
@@ -170,47 +172,6 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   for(const [key,count]of Object.entries(c.inventory)){const def=definition('item',key);if(count>0&&def)result.push({key,category:'item',index:0,count,definition:def,equipped:false});}
   const balance=c.gold??0;result.unshift({key:'gold',category:'item',index:0,count:balance,equipped:false,definition:{key:'gold',category:'item',name:'所持金',textureKey:'coin',summary:'お金',description:`${balance.toLocaleString()} G`}});
   return result;
- }
- let confirmingSalvage:string|undefined,workshopItem='';
- function passiveWorkshop(e:Entry,level:number,code:string){
-  const work=node('div');work.className='town-weapon-workshop';
-  const instanceId=e.instance!.id,materials=character()?.weaponPassiveMaterials??0;
-  work.append(node('small',`合成素材 ${materials}個`));
-  const actions=node('div');actions.className='town-weapon-workshop-actions';
-  if(level<10){
-   const donor=node('select');donor.setAttribute('aria-label','合成で消費する武器');
-   const none=node('option',`合成素材のみ（${level+1}個）`);none.value='';donor.append(none);
-   for(const candidate of entries()){
-    if(candidate.instance?.id===instanceId||candidate.equipped||candidate.instance?.passive?.code!==code)continue;
-    const option=node('option',`${candidate.definition.name} Lv.${candidate.instance.passive.level} を消費`);
-    option.value=candidate.instance.id;donor.append(option);
-   }
-   const fuse=node('button');fuse.type='button';donor.disabled=pending;
-   const price=()=>donor.value?Math.max(1,Math.floor((level+1)/2)):level+1;
-   const refreshCost=()=>{
-    fuse.textContent=`Lv.${level+1}へ合成（${price()}個）`;fuse.disabled=pending||materials<price();
-   };
-   donor.onchange=refreshCost;refreshCost();
-   fuse.onclick=()=>{
-    const donorId=donor.value;
-    void run(async()=>{await gs.action('weapon_fuse',{instanceId,...(donorId?{donorId}:{})});say(`パッシブがLv.${level+1}になりました。`);});
-   };
-   work.append(donor);actions.append(fuse);
-  }
-  if(!e.equipped){
-   const salvage=node('button',confirmingSalvage===instanceId?'分解して素材1個を得る':'分解');salvage.type='button';salvage.disabled=pending;
-   salvage.onclick=()=>{
-    if(confirmingSalvage!==instanceId){confirmingSalvage=instanceId;renderDetail(e);return;}
-    confirmingSalvage=undefined;
-    void run(async()=>{await gs.action('weapon_salvage',{instanceId});say('武器を分解して合成素材を1個得ました。');});
-   };
-   actions.append(salvage);
-   if(confirmingSalvage===instanceId){
-    const cancel=node('button','取消');cancel.type='button';cancel.disabled=pending;
-    cancel.onclick=()=>{confirmingSalvage=undefined;renderDetail(e);};actions.append(cancel);
-   }
-  }
-  work.append(actions);return work;
  }
  function makeIcon(e:QuickEntry){
   const b=node('button');b.type='button';b.className='town-icon'+(e.key.startsWith('star_')?' town-starred':'');
@@ -358,8 +319,8 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const element=spiritEggElement(e.key);
   detail.append(node('p',`${label[element?'spirit':e.category]}${e.equipped?' · 装備中':''}${e.key.startsWith('star_')?' · 色違い':''}`));
   if(mode==='inventory'&&e.category==='item')detail.append(node('p','所持 '+e.count.toLocaleString()+' / '+itemStackLimit(e.key).toLocaleString()));
-  const w=WEAPON_DEFS.find(w=>w.key===baseKey(e.key)),s=SHIELD_DEFS.find(s=>s.key===baseKey(e.key));
-  const stats=w?`攻撃力 ${w.atkMin}–${w.atkMax}\n攻撃速度 ${(1000/attackTiming(w.weaponType).cooldown).toFixed(2)}回/秒（間隔 ${attackTiming(w.weaponType).cooldown}ms）`:s?`防御力 +${s.defBonus}`:e.definition.description.split('\n')[0];
+  const w=WEAPON_DEFS.find(w=>w.key===baseKey(e.key));
+  const stats=w?`攻撃力 ${w.atkMin}–${w.atkMax}\n攻撃速度 ${(1000/attackTiming(w.weaponType).cooldown).toFixed(2)}回/秒（間隔 ${attackTiming(w.weaponType).cooldown}ms）`:e.definition.description.split('\n')[0];
   if(isEquipmentVariant(e.key))detail.append(node('p','装備中の最大HP +50'));
   detail.append(node('p',floorItemEffects[e.key]??stats));
   const passive=weaponPassiveDetails(e.instance?.passive);
@@ -367,15 +328,10 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    const block=node('div'),title=node('strong',`${passive.rank} · ${passive.name} Lv.${passive.level}`);
    block.className='town-weapon-passive';block.style.setProperty('--passive-color',passive.color);
    const effect=node('p',passive.description);effect.className='town-weapon-passive-effect';block.append(title,effect);
-   if(mode==='inventory'&&!gs.packet.adventure?.inside&&(!character()?.location||character()?.location==='town')){
-    const workshop=node('details');workshop.className='town-weapon-workshop-panel';
-    workshop.open=workshopItem===keyOf(e);workshop.ontoggle=()=>{if(!workshop.isConnected)return;workshopItem=workshop.open?keyOf(e):'';};
-    workshop.append(node('summary','合成・分解'),passiveWorkshop(e,passive.level,passive.code));block.append(workshop);
-   }
    detail.append(block);
   }
   if(e.definition.element)detail.append(node('p',`${ELEMENT_INFO[e.definition.element].name}属性`));
-  const descriptionText=e.category==='armor'?'':e.definition.description.split('\n').slice(1).join('\n');if(descriptionText)detail.append(node('p',descriptionText));
+  const descriptionText=e.definition.description.split('\n').slice(1).join('\n');if(descriptionText)detail.append(node('p',descriptionText));
   if(e.category==='weapon'&&gs.player.weapon){const compare=node('p',`装備中：${gs.player.weapon.name}\n攻撃力 ${gs.player.weapon.atkMin}–${gs.player.weapon.atkMax}`);compare.className='comparison';detail.append(compare);}
   if(e.price!==undefined)detail.append(node('p',`価格 ${e.price} G`));
   const actions=node('div');actions.className='town-detail-actions';const button=(text:string,fn:()=>void,disabled=false)=>{const b=node('button',text);b.type='button';b.disabled=pending||disabled;b.onclick=fn;actions.append(b);return b;};
@@ -624,7 +580,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const request=gs.packet.guildRequests?.find((r:any)=>(ownGuild&&r.guildId===ownGuild.id&&r.characterId===info.characterId)||(!ownGuild&&r.guildId===info.guild?.id&&r.characterId===character()?.id));info.guildRequest=request?{id:request.id,kind:request.kind,incoming:request.incoming}:null;
   const summary=node('div');summary.className='town-inspection-summary';summary.append(node('strong',info.name),node('span',`体力 ${info.hp}`),node('span',info.guild?`ギルド：${info.guild.name}`:'ギルド：未所属'));body.append(summary);
   const actions=node('div');actions.className='town-inspect-actions';for(const entry of gs.inDungeon?[]:inspectionActions(info,gs.packet.guild)){const b=node('button',entry.label);b.type='button';b.disabled=pending||!!entry.disabled;b.onclick=()=>{if(!entry.action)return;void run(async()=>{await gs.action(entry.action!,entry.payload??{});if(gs.packet.inspection?.characterId===inspected?.characterId)inspected=gs.packet.inspection;say(entry.action==='friend_request_character'?'フレンド申請を送りました。':entry.action==='guild_invite'?'ギルドへ招待しました。':entry.action==='guild_request_join'?'ギルド加入申請を送りました。':'申請を承認しました。');});};actions.append(b);}body.append(actions);
-  const cards=node('div');cards.className='town-inspect-grid';for(const slot of slots){const item=info.equipment.find((e:any)=>e.slot===slot),card=node('section');card.className='town-inspect-card';card.append(node('h3',label[slot]));const def=item?.key&&definition(slot,item.key);if(item&&def){const entry:Entry={key:item.key,category:slot,index:0,count:1,equipped:true,definition:def};const icon=makeIcon(entry);icon.disabled=true;card.append(icon,node('strong',def.name+(item.key.startsWith('star_')?' ★ 色違い':'')),node('p',def.summary??''),node('p',slot==='armor'?def.description.split('\n')[0]:def.description));if(isEquipmentVariant(item.key))card.append(node('p','装備中の最大HP +50'));}else card.append(node('p','未装備'));cards.append(card);}body.append(cards);
+  const cards=node('div');cards.className='town-inspect-grid';for(const slot of slots){const item=info.equipment.find((e:any)=>e.slot===slot),card=node('section');card.className='town-inspect-card';card.append(node('h3',label[slot]));const def=item?.key&&definition(slot,item.key);if(item&&def){const entry:Entry={key:item.key,category:slot,index:0,count:1,equipped:true,definition:def};const icon=makeIcon(entry);icon.disabled=true;card.append(icon,node('strong',def.name+(item.key.startsWith('star_')?' ★ 色違い':'')),node('p',def.summary??''),node('p',def.description));if(isEquipmentVariant(item.key))card.append(node('p','装備中の最大HP +50'));}else card.append(node('p','未装備'));cards.append(card);}body.append(cards);
  }
  async function inspectPlayer(id:string,fromRoster=false){if((gs.inDungeon&&!fromRoster)||gs.inHouse||id===gs.packet.active?.id||gacha?.running||gs.requestBusy||pending)return;try{await gs.action(fromRoster?'room_inspect':'inspect_player',{character_id:id});const info=gs.packet.inspection;if((gs.inDungeon&&!fromRoster)||gs.inHouse||!info||!auxiliaryPanel('inspect',`${info.name} · ステータス・装備`))return;inspected=info;renderInspection();footer.textContent=fromRoster?'同じ部屋の冒険者の装備です。':'近くの冒険者の装備を確認し、フレンド・ギルドの申請ができます。';refresh();}catch(e){gs.log((e as Error).message);}}
 

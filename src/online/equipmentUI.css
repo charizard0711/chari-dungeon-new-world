@@ -316,11 +316,6 @@
  color:var(--passive-color);
 }
 .town-weapon-passive .town-weapon-passive-effect {margin:0;color:color-mix(in srgb,var(--passive-color) 86%,#fff)}
-.town-weapon-workshop-panel {margin-top:4px;padding-top:5px;border-top:1px solid #8396a94d;color:#d5e5ec;font-size:12px}
-.town-weapon-workshop{display:grid;gap:6px;margin-top:5px}
-.town-weapon-workshop select{max-width:100%;padding:6px;border:1px solid #688697;border-radius:5px;background:#091823;color:#e6f0f8;font:inherit}
-.town-weapon-workshop-actions{display:flex;flex-wrap:wrap;gap:5px}
-.town-weapon-workshop-actions button{min-height:31px;padding:5px 8px}
 
 .town-window[data-mode="inventory"] {left:27px;top:36px;width:1226px;height:688px}
 .town-inventory-toolbar {

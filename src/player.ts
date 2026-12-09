@@ -26,6 +26,7 @@ export class Player {
   exp = 0;
   expNext = 20;
   onlineEquipmentRules=false;
+  onlineEquipmentDefence=0;
   onlineVariantHp=0;
   baseHpMax = 100;
   get hpMax() { return this.baseHpMax + (this.weapon?.starred ? 50 : 0) + (this.onlineEquipmentRules?(this.armor?.defBonus??0)*5+this.onlineVariantHp:armorTraitValue(this.armor,'hp')); }
@@ -102,10 +103,14 @@ export class Player {
   }
 
   get def(): number {
+    if(this.onlineEquipmentRules){
+      const defence=Math.round((this.baseDef+this.onlineEquipmentDefence)*this.fountainBlessingRate);
+      return Math.round(defence*this.panelDefenceRate);
+    }
     let v = this.baseDef + Math.floor(this.level * 0.4);
-    if(!this.onlineEquipmentRules){v+=this.bootsDefBonus;
+    v+=this.bootsDefBonus;
     if(this.necklace)v+=this.necklace.defBonus;
-    if (this.armor) v += this.armor.defBonus + (this.armor.plus ?? 0) + armorTraitValue(this.armor,'defense');}
+    if (this.armor) v += this.armor.defBonus + (this.armor.plus ?? 0) + armorTraitValue(this.armor,'defense');
     if (this.shield && this.shield.dur > 0) v += this.shield.defBonus + (this.shield.plus ?? 0);
     return Math.floor((v + this.transformationDefBonus) * this.fountainBlessingRate * this.panelDefenceRate);
   }

@@ -158,7 +158,33 @@ try{
  const lethal="update online_characters set hp=0 where id=$1 returning hp value";
  assert.ok(await query(lethal,[id])>0,'Y survives lethal damage');
  assert.equal(await query(lethal,[id]),0,'Y cannot trigger again during its cooldown');
- console.log('PASS existing and live weapons, exact weights, SUPER choice, ground transfer, fusion, five-floor combat, delayed echoes and lethal-damage protection');
+ const beforePause=await instances(id);
+ await apply('202612090004_online_defensive_equipment.sql');
+ assert.deepEqual(await instances(id),beforePause,'suspending fusion preserves individual levels');
+ await db.query("update online_presence set location='town' where user_id=$1",[uid]);
+ await assert.rejects(rpc('weapon_fuse',{instanceId:selected.id}),/休止中/);
+ await assert.rejects(rpc('weapon_salvage',{instanceId:selected.id}),/休止中/);
+ assert.deepEqual(await instances(id),beforePause,'paused actions do not consume equipment');
+
+ const gearQuery="select online_adventure_defence_pre_maze($1) value";
+ const setGear=gear=>db.query('update online_characters set gear=$2::jsonb where id=$1',[id,JSON.stringify(gear)]);
+ await setGear({});
+ assert.equal(await query(gearQuery,[id]),3);
+ for(const [category,key,highKey,low,high] of [
+  ['armor','leather','crimson',1,7],['shield','s_iron_round','s_arcadia_guard',2,16],
+  ['boots','boots_leather','boots_crimson',1,4],['gloves','gloves_leather','gloves_crimson',1,4],
+  ['necklace','n_amber','n_celestial',1,4],
+ ]){
+  await setGear({[category]:true,[category+'_key']:key});
+  assert.equal(await query(gearQuery,[id]),3+low,category+' low grade');
+  await setGear({[category]:true,[category+'_key']:'star_'+highKey});
+  assert.equal(await query(gearQuery,[id]),3+high,category+' high grade color variant');
+ }
+ await setGear({armor:true,armor_key:'leather',shield:true,shield_key:'s_iron_round',boots:true,boots_key:'boots_leather',
+  gloves:true,gloves_key:'gloves_leather',necklace:true,necklace_key:'n_amber'});
+ assert.equal(await query('select online_adventure_defence($1) value',[id]),9,'combat sums all armour slots');
+ assert.equal(await query('select online_character_hp_max($1) value',[id]),105,'armor retains its HP bonus');
+ console.log('PASS weapon passive migration, grade odds, SUPER selection, combat, preserved levels while fusion is paused, and defence from all five equipment slots');
 }catch(error){
  console.error(error.message,error.where??'',error.stack?.split('\n').find(line=>line.includes('test-weapon-passives')));
  process.exitCode=1;

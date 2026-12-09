@@ -86,6 +86,7 @@ import {playPaintedSkill,skillImpactTime} from '../skillEffects';
 import {chatBubbleText} from './chatBubble';
 import { ELEMENT_INFO, makeItem } from '../data';
 import { ITEM_CATALOG, ITEM_CATALOG_CODE } from '../itemCatalog';
+import {defensiveSlots,equipmentDefence} from './equipmentDefence';
 import type {Item,ItemKind,Weapon,Shield} from '../types';
 import {celestialAuraColor,createCelestialAura,type CelestialAuraColor} from './celestialAura';
 import {EquipmentRenderer} from '../equipmentRenderer';
@@ -523,6 +524,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    }
    const sig=JSON.stringify([c.id,c.name,c.gender,c.gear,c.equipment,c.instances,c.inventory,c.catalogUnlocked]);if(sig===this.playerSignature){this.hud?.refreshSkillButton?.();return;}this.playerSignature=sig;this.player.gold=c.gold??0;this.player.bootsDefBonus=c.gear.boots?BOOTS_DEFS.find(b=>b.key===baseEquipmentKey(c.gear.boots_key))?.defBonus??0:0;this.player.necklace=c.gear.necklace?NECKLACE_DEFS.find(n=>n.key===baseEquipmentKey(c.gear.necklace_key))??null:null;this.player.name=c.name;this.playerGender=c.gender;this.player.hp=c.hp;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;
    this.player.onlineVariantHp=equippedExtraHp(c.gear);
+   this.player.onlineEquipmentDefence=defensiveSlots.reduce((total,slot)=>{
+    if(!c.gear[slot])return total;
+    const key=equipmentCatalogKey(slot,c.gear[`${slot}_key`]??(slot==='armor'?'leather':''));
+    const grade=ITEM_CATALOG.find(entry=>entry.key===key&&entry.category===slot)?.grade;
+    return total+equipmentDefence(slot,grade);
+   },0);
    const equipment=c.equipment??{weapon:['w_iron_dagger'],armor:['leather'],shield:[]};
    this.player.weapons=equipment.weapon.map((id,i)=>{const w=makeWeapon(id.replace(/^star_/,''),[]);w.variantRolled=true;w.dur=c.instances?.weapon?.[i]?.dur??w.dur;if(id.startsWith('star_')){w.starred=true;w.name+='★';}return w;});
    this.player.armors=equipment.armor.map(key=>{const base=baseEquipmentKey(key);const a=makePlayerArmor(isPlayerArmor(base)?base:'leather');a.starred=isEquipmentVariant(key);a.trait=undefined;return a;});this.player.shields=equipment.shield.map((key,i)=>{const s=makeShield(baseEquipmentKey(key));s.starred=isEquipmentVariant(key);s.dur=c.instances?.shield?.[i]?.dur??s.dur;return s;});

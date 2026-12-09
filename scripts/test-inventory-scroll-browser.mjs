@@ -27,6 +27,7 @@ try {
         town.packet.active.gold = 103_372_261;
         town.packet.active.spiritElement = 'dark';
         const active=town.packet.active;
+        active.equipment.shield=['s_iron_round'];
         active.equipment.weapon = Array(96).fill('w_iron_dagger');
         active.instances = {...active.instances,weapon:active.equipment.weapon.map((key,index)=>({
           key,id:`inventory-check-${index}`,dur:0,max:0,passive:{code:index===0?'Z':index===1?'V':'A',level:1}
@@ -65,6 +66,7 @@ try {
       const legendary=grid.getByRole('button',{name:/伝説 · 転戦 Lv\.1/});
       await legendary.click();
       await detail.getByText('伝説 · 転戦 Lv.1',{exact:true}).waitFor();
+      assert.equal(await detail.getByText('合成・分解',{exact:true}).count(),0);
       const mythic=grid.getByRole('button',{name:/神話 · 武装覚醒 Lv\.1/});
       assert.equal(await mythic.locator('.town-weapon-passive-badge').evaluate(el=>getComputedStyle(el).color),'rgb(255, 89, 110)');
       assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),mobile?4:13);
@@ -101,6 +103,8 @@ try {
         const refs=window.__game.scene.keys.OnlineTownScene.packet.active.quickSlots;
         return refs[0]?.instanceId==='inventory-check-0'&&refs[1]?.key==='potion';
       });
+      await modal.getByRole('button',{name:'盾',exact:true}).click();
+      await detail.getByText('防御力 +2',{exact:true}).waitFor();
       await modal.getByRole('button',{name:'閉じる',exact:true}).click();
       assert.ok(await page.locator('.town-equipment-ui > .town-quickbar [data-quick-slot="0"]').isVisible());
       assert.deepEqual(errors, []);
