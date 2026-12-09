@@ -7,6 +7,7 @@ import {quickSlots,shortcutDrop} from './quickSlots';
 import {emoteById,emoteArt} from './emotes';
 import {attackTiming} from './adventure/combatProfiles';
 import {weaponSkill} from '../weaponSkills';
+import {weaponPassiveDetails} from './weaponPassives';
 import {railNow} from './adventure/railway';
 import {SKILL_ICON_ART,skillIconKey} from '../skillArt';
 import {renderGuildPanel,type GuildDraft} from './guildUI';
@@ -155,10 +156,57 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const balance=c.gold??0;result.unshift({key:'gold',category:'item',index:0,count:balance,equipped:false,definition:{key:'gold',category:'item',name:'所持金',textureKey:'coin',summary:'お金',description:`${balance.toLocaleString()} G`}});
   return result;
  }
+ let confirmingSalvage:string|undefined;
+ function passiveWorkshop(e:Entry,level:number,code:string){
+  const work=node('div');work.className='town-weapon-workshop';
+  const instanceId=e.instance!.id,materials=character()?.weaponPassiveMaterials??0;
+  work.append(node('small',`合成素材 ${materials}個`));
+  const actions=node('div');actions.className='town-weapon-workshop-actions';
+  if(level<10){
+   const donor=node('select');donor.setAttribute('aria-label','合成で消費する武器');
+   const none=node('option',`合成素材のみ（${level+1}個）`);none.value='';donor.append(none);
+   for(const candidate of entries()){
+    if(candidate.instance?.id===instanceId||candidate.equipped||candidate.instance?.passive?.code!==code)continue;
+    const option=node('option',`${candidate.definition.name} Lv.${candidate.instance.passive.level} を消費`);
+    option.value=candidate.instance.id;donor.append(option);
+   }
+   const fuse=node('button');fuse.type='button';donor.disabled=pending;
+   const price=()=>donor.value?Math.max(1,Math.floor((level+1)/2)):level+1;
+   const refreshCost=()=>{
+    fuse.textContent=`Lv.${level+1}へ合成（${price()}個）`;fuse.disabled=pending||materials<price();
+   };
+   donor.onchange=refreshCost;refreshCost();
+   fuse.onclick=()=>{
+    const donorId=donor.value;
+    void run(async()=>{await gs.action('weapon_fuse',{instanceId,...(donorId?{donorId}:{})});say(`パッシブがLv.${level+1}になりました。`);});
+   };
+   work.append(donor);actions.append(fuse);
+  }
+  if(!e.equipped){
+   const salvage=node('button',confirmingSalvage===instanceId?'分解して素材1個を得る':'分解');salvage.type='button';salvage.disabled=pending;
+   salvage.onclick=()=>{
+    if(confirmingSalvage!==instanceId){confirmingSalvage=instanceId;renderDetail(e);return;}
+    confirmingSalvage=undefined;
+    void run(async()=>{await gs.action('weapon_salvage',{instanceId});say('武器を分解して合成素材を1個得ました。');});
+   };
+   actions.append(salvage);
+   if(confirmingSalvage===instanceId){
+    const cancel=node('button','取消');cancel.type='button';cancel.disabled=pending;
+    cancel.onclick=()=>{confirmingSalvage=undefined;renderDetail(e);};actions.append(cancel);
+   }
+  }
+  work.append(actions);return work;
+ }
  function makeIcon(e:QuickEntry){
   const b=node('button');b.type='button';b.className='town-icon'+(e.key.startsWith('star_')?' town-starred':'');
   b.style.setProperty('--grade',e.definition.grade?'#'+gradeColor(e.definition.grade).toString(16).padStart(6,'0'):'#8a9d9d');b.title=`${e.definition.name}${e.key.startsWith('star_')?' ★ 色違い':''}`;b.setAttribute('aria-label',b.title);b.dataset.itemKey=e.key;b.dataset.category=e.category;
   if(e.category==='emote'){const caption=node('span',e.definition.name);caption.className='town-emote-caption';b.append(emoteArt(e.key),caption);return b;}
+  const passive=weaponPassiveDetails(e.instance?.passive);
+  if(passive){
+   b.title+=` · ${passive.label} ${passive.name}`;
+   b.setAttribute('aria-label',b.title);
+   const badge=node('span',passive.code);badge.className='town-weapon-passive-code';badge.style.color=passive.color;b.append(badge);
+  }
   const element=spiritEggElement(e.key);
   if(element){b.classList.add('spirit-egg-icon');b.append(spiritEggImage(SPIRIT_EGGS[element]));}
   else {const image=node('img');image.alt='';image.draggable=false;const url=iconURL(e.key.startsWith('star_')?'star_'+e.definition.textureKey:e.definition.textureKey);if(url)image.src=url;b.append(image);}
@@ -294,6 +342,16 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const stats=w?`攻撃力 ${w.atkMin}–${w.atkMax}\n攻撃速度 ${(1000/attackTiming(w.weaponType).cooldown).toFixed(2)}回/秒（間隔 ${attackTiming(w.weaponType).cooldown}ms）`:s?`防御力 +${s.defBonus}`:e.definition.description.split('\n')[0];
   if(isEquipmentVariant(e.key))detail.append(node('p','装備中の最大HP +50'));
   detail.append(node('p',floorItemEffects[e.key]??stats));
+  const passive=weaponPassiveDetails(e.instance?.passive);
+  if(passive){
+   const block=node('div'),title=node('strong',`${passive.label}　${passive.name}`);
+   block.className='town-weapon-passive';title.style.color=passive.color;
+   block.append(title,node('p',passive.description));
+   if(mode==='inventory'&&!gs.packet.adventure?.inside&&(!character()?.location||character()?.location==='town')){
+    block.append(passiveWorkshop(e,e.instance!.passive!.level,passive.code));
+   }
+   detail.append(block);
+  }
   if(e.definition.element)detail.append(node('p',`${ELEMENT_INFO[e.definition.element].name}属性`));
   const descriptionText=e.category==='armor'?'':e.definition.description.split('\n').slice(1).join('\n');if(descriptionText)detail.append(node('p',descriptionText));
   if(e.category==='weapon'&&gs.player.weapon){const compare=node('p',`装備中：${gs.player.weapon.name}\n攻撃力 ${gs.player.weapon.atkMin}–${gs.player.weapon.atkMax}`);compare.className='comparison';detail.append(compare);}

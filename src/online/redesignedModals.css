@@ -32,3 +32,5 @@
 .mobile .redesign-super-egg-actions .redesign-status{flex-basis:100%;order:-1}
 .mobile .redesign-super-egg-actions .redesign-status:empty{display:none}
 .mobile .redesign-super-egg-actions button{min-height:42px}
+.redesign-super-field{display:grid;gap:4px;min-width:0;color:#def0f5;font-size:13px}
+.redesign-super-field select{width:100%;min-height:37px;padding:7px 9px;border:1px solid #688697;border-radius:5px;background:#101d28;color:#e8f4ff;font:inherit;color-scheme:dark}

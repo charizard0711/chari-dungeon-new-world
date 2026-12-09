@@ -9,12 +9,13 @@ import {getLanguage,setLanguage,LANGUAGES,LANGUAGE_NAMES,translate} from '../i18
 import {getSpiritEgg,SPIRIT_EGGS,SPIRIT_ELEMENTS,SPIRIT_EGG_DROP_PERCENT} from './spiritEggs';
 import {SPIRIT_SKILLS,SPIRIT_SKILL_POWER,SPIRIT_SKILL_STEPS} from './spiritSkills';
 import {spiritDamageEffects,spiritEggImage,spiritEggPicture} from './spiritEggUI';
+import {WEAPON_PASSIVES,weaponPassiveDetails} from './weaponPassives';
 import './redesignedModals.css';
 
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>{const e=document.createElement(tag);e.textContent=text;e.className=className;return e;};
 export function mountRedesignedModals(h:any){
  const host=el('div','','redesigned-host'+(IS_MOBILE?' mobile':''));host.hidden=true;document.body.append(host);
- let mode:'settings'|'codex'|'equipmentcatalog'|'spiritcatalog'|'super'|'superEggs'='settings',panel:HTMLElement|undefined,previousFocus:HTMLElement|null=null;
+ let mode:'settings'|'codex'|'equipmentcatalog'|'spiritcatalog'|'super'|'superEggs'|'superWeapons'='settings',panel:HTMLElement|undefined,previousFocus:HTMLElement|null=null;
  let page=0,selected='',filter='all',renderedArt=new Map<string,string>(),pending=false,active=true;
  let inputState:{hud:boolean;town:boolean;hudKeys:boolean;townKeys:boolean}|undefined;
  function pause(){if(inputState)return;inputState={hud:h.input.enabled,town:h.gs.input.enabled,hudKeys:h.input.keyboard?.enabled??false,townKeys:h.gs.input.keyboard?.enabled??false};h.input.enabled=false;h.gs.input.enabled=false;if(h.input.keyboard)h.input.keyboard.enabled=false;if(h.gs.input.keyboard)h.gs.input.keyboard.enabled=false;}
@@ -110,12 +111,13 @@ export function mountRedesignedModals(h:any){
   hint.id='zero-super-warp-hint';
   warp.setAttribute('aria-describedby',hint.id);
   const items=button('アイテム取得',()=>void run(false),'accent');
+  const weapons=button('パッシブを選んで武器を取得',()=>{if(!pending){mode='superWeapons';superWeapons();}},'accent');
   const eggs=button('精霊の卵を取得',()=>{if(!pending){mode='superEggs';selected='';superEggs();}},'accent');
   const exit=box.querySelector<HTMLButtonElement>('.redesign-close')!;
   warp.disabled=floor===undefined;
   async function run(teleport:boolean){
    if(pending||!h.gs.packet.superAccount||teleport&&warpFloor()===undefined)return;
-   pending=true;items.disabled=eggs.disabled=warp.disabled=back.disabled=exit.disabled=true;
+   pending=true;items.disabled=weapons.disabled=eggs.disabled=warp.disabled=back.disabled=exit.disabled=true;
    status.textContent=translate('処理中…');
    try{
     if(teleport)await h.gs.action('boss_test_warp');
@@ -124,9 +126,57 @@ export function mountRedesignedModals(h:any){
     pending=false;close();
     if(!teleport)h.setOverlay('itemcatalog');
    }catch(e){if(active&&panel===box)status.textContent=(e as Error).message;}
-   finally{pending=false;items.disabled=eggs.disabled=back.disabled=exit.disabled=false;warp.disabled=warpFloor()===undefined;}
+   finally{pending=false;items.disabled=weapons.disabled=eggs.disabled=back.disabled=exit.disabled=false;warp.disabled=warpFloor()===undefined;}
   }
-  body.append(items,eggs,warp,hint,status,back);box.append(body);items.focus();
+  body.append(items,weapons,eggs,warp,hint,status,back);box.append(body);items.focus();
+ }
+ function superWeapons(){
+  if(!h.gs.packet.superAccount){close();return;}
+  const box=shell('武器を取得'),body=el('div','','redesign-super-actions');
+  const weapon=el('select'),passive=el('select'),variant=el('select');
+  const actions=el('div','','redesign-footer'),status=el('p','','redesign-status'),description=el('p');
+  status.role='status';
+  const option=(value:string,text:string)=>{const entry=el('option',text);entry.value=value;return entry;};
+  const field=(label:string,input:HTMLSelectElement)=>{
+   const row=el('label','','redesign-super-field');
+   input.setAttribute('aria-label',label);
+   row.append(el('span',label),input);return row;
+  };
+  const choices=ITEM_CATALOG.filter(item=>item.category==='weapon');
+  for(const entry of choices)weapon.append(option(entry.key,entry.name));
+  for(const entry of WEAPON_PASSIVES){
+   const row=option(entry.code,`${entry.code}　${entry.name}`);row.style.color=entry.color;passive.append(row);
+  }
+  variant.append(option('normal','通常'),option('star','色違い'));
+  passive.onchange=()=>{
+   const info=weaponPassiveDetails({code:passive.value,level:1});
+   description.textContent=info?.description??'';
+   passive.style.setProperty('color',info?.color??'','important');
+  };
+  passive.onchange(new Event('change'));
+  const back=button('専用操作へ戻る',()=>{mode='super';superActions();});
+  const grant=button('武器を1本取得',()=>void acquire(),'accent');
+  const exit=box.querySelector<HTMLButtonElement>('.redesign-close')!;
+  async function acquire(){
+   if(pending||!h.gs.packet.superAccount)return;
+   const entry=choices.find(item=>item.key===weapon.value);
+   if(!entry)return;
+   pending=true;weapon.disabled=passive.disabled=variant.disabled=grant.disabled=back.disabled=exit.disabled=true;
+   status.textContent='取得中…';
+   try{
+    if(!h.gs.packet.active?.catalogUnlocked)await h.gs.openSuperItemCatalog();
+    await h.gs.action('claim_item',{key:entry.key,starred:variant.value==='star',passiveCode:passive.value});
+    if(active&&panel===box)status.textContent=`${entry.name}（${passive.value} Lv.1）を取得しました。`;
+   }catch(error){
+    if(active&&panel===box)status.textContent=(error as Error).message;
+   }finally{
+    pending=false;weapon.disabled=passive.disabled=variant.disabled=grant.disabled=back.disabled=exit.disabled=false;
+    if(active&&panel===box)grant.focus({preventScroll:true});
+   }
+  }
+  actions.append(back,grant);
+  body.append(field('武器',weapon),field('個体',variant),field('パッシブ',passive),description,status,actions);
+  box.append(body);weapon.focus();
  }
  function superEggs(){
   if(!h.gs.packet.superAccount){close();return;}
@@ -181,9 +231,9 @@ export function mountRedesignedModals(h:any){
   body.append(el('p','所持品に追加する卵を選んでください。','redesign-super-warp-hint'),grid);
   actions.append(status,back,grant);box.append(body,actions);refresh();cards[0].card.focus();
  }
- function render(){if(mode==='settings')settings();else if(mode==='super')superActions();else if(mode==='superEggs')superEggs();else codex();}
+ function render(){if(mode==='settings')settings();else if(mode==='super')superActions();else if(mode==='superEggs')superEggs();else if(mode==='superWeapons')superWeapons();else codex();}
  const textureAdded=(key:string)=>{if(host.hidden)return;renderedArt.delete(key);for(const image of host.querySelectorAll<HTMLImageElement>('img[data-texture]'))if(image.dataset.texture===key){const fresh=art(image.dataset.equipmentKey??key);if(fresh.src){image.src=fresh.src;image.dataset.texture=fresh.dataset.texture;}}};h.textures.on('addtexture',textureAdded);
  host.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===host&&!pending)close();});host.addEventListener('contextmenu',e=>e.preventDefault());
- host.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!pending){e.preventDefault();close();}if(e.key==='Tab'&&panel){const controls=Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled),input,a[href]')),first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
+ host.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!pending){e.preventDefault();close();}if(e.key==='Tab'&&panel){const controls=Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled),input,select:not(:disabled),a[href]')),first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
  return {open,close,get visible(){return !host.hidden;},destroy(){active=false;resume();resize.disconnect();window.removeEventListener('resize',fit);h.textures.off('addtexture',textureAdded);host.remove();}};
 }

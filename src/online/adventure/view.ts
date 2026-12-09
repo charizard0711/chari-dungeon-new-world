@@ -48,6 +48,7 @@ export function mountAdventureView(scene:any){
  const enemyEffects=mountEnemyEffects(scene),arenaFX=mountArenaCombatEffects(scene);
  const swordArc=scene.add.graphics().setDepth(105);
  const areaPending=new Map<string,{warn:any;deadline:number}>(),areaPlayed=new Set<string>();
+ const seenWeaponEchoes=new Set<string>();
  const areaKey=(w:any)=>String(w.id??[w.source,w.castAt,w.resolvesAt,w.name,JSON.stringify(w.tiles)].join(':'));
  const playArea=(key:string,w:AdventureSnapshot['telegraphs'][number])=>{
   if(areaPlayed.has(key))return;
@@ -284,6 +285,15 @@ export function mountAdventureView(scene:any){
   &&tileSight(x,y)&&eclipseSight(x,y);
  // The first frame of the cut may start beyond the player's old camera bounds.
  const canSeePresentation=(x:number,y:number)=>opening&&inOpeningRoom(x,y)||canSeeBody(x,y);
+ for(const echo of state.weaponEchoHits??[]){
+  if(now-echo.at>750||seenWeaponEchoes.has(echo.id))continue;
+  seenWeaponEchoes.add(echo.id);
+  if(seenWeaponEchoes.size>64)seenWeaponEchoes.delete(seenWeaponEchoes.values().next().value!);
+  if(!canSeeBody(echo.x,echo.y))continue;
+  const x=(echo.x+.5)*T,y=(echo.y+.5)*T;
+  scene.elementImpacts?.hit(echo.code==='S'?'wind':echo.code==='Z'?'lightning':'dark',x,y,undefined,24);
+  scene.combatFeedback?.damage(echo.damage,x,y-20);
+ }
  if(sig!==sightSignature){
   sightSignature=sig;
   const stationVisible=(x:number,y:number)=>floor>=2?!!railStationAt(floor,x,y)&&allies.some((p:any)=>railStationAt(floor,p.x,p.y)&&Math.abs(p.y-y)<9):!arena&&stationDecorVisible(x,y,allies);
