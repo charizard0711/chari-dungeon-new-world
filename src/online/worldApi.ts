@@ -1,5 +1,6 @@
 import {boundedRequest,recordRequest}from './requestTiming';
 import type {AdventureState} from './adventure/types';
+import type {SideEvent} from './adventure/sideEvents';
 import type {CombatPulse} from './adventure/realtimePulse';
 import type {SpiritElement} from './spiritEggs';
 import { online } from './api';
@@ -14,6 +15,7 @@ export interface OnlineCharacter {location?:'town'|'warehouse'|'dungeon'|'house'
 export interface WorldPlayer { character_id:string; name:string; gender:'male'|'female';armor?:string;weapon?:string|null;shield?:string|null; x:number;y:number;dir:'up'|'down'|'left'|'right'; }
 export interface GroundItem {amount?:number;id:string;kind:string;category?:'item'|'weapon'|'armor'|'shield'|'necklace'|'boots'|'gloves';x:number;y:number;expiresAt?:number|null;}
 export interface WorldState {bossChestRewards?:Pick<GroundItem,'kind'|'category'|'amount'>[];}
+export interface WorldState {sideEvent?:SideEvent|null;}
 export interface OnlineCharacter {panelSkillReadyAt?:number;}
 export interface WorldState {placedPanel?:NonNullable<AdventureState['snapshot']['effectPanels']>[number];}
 export interface TrainingHit {hit_tiles?:{x:number;y:number}[];spirit_hits?:{x:number;y:number;damage:number}[];id:number;character_id:string;damage:number;dir:WorldPlayer['dir'];weapon_key?:string|null;origin_x?:number;origin_y?:number;action_kind?:string;skill_type?:string|null;hit_target?:boolean;}

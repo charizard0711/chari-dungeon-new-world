@@ -10,6 +10,7 @@ import {preloadMagmaCombat} from './adventure/magmaCombat';
 import {RAIL_AUDIO} from './adventure/railAudio';
 import {preloadSnowArt} from './adventure/snowArt';
 import {bossStage} from './adventure/stage';
+import {SIDE_EVENT_ASSETS} from './adventure/sideEventArt';
 import {preloadStormArt} from './adventure/stormArt';
 import {preloadStormCombat} from './adventure/stormCombat';
 import {preloadBossStartPanel, preloadFloorMechanisms} from './adventure/triggerPanels';
@@ -60,6 +61,7 @@ const dungeon: AssetGroup = {
     preloadBossStairsArt(scene);
     preloadBossStartPanel(scene);
     preloadEffectPanels(scene);
+    for (const [key,path] of Object.entries(SIDE_EVENT_ASSETS)) scene.load.image(key,path);
     scene.load.spritesheet('adventure_detail_v2', 'assets/online/adventure-v2/props.webp', {frameWidth: 256, frameHeight: 256});
     for (const key of ['common', 'common-open', 'rare', 'rare-open']) {
       scene.load.image(`online_chest_${key}`, `assets/online/maze-v1/${key}.png`);

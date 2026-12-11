@@ -56,6 +56,8 @@ import {STORM_FLOOR} from './adventure/stormLayout';
 import {DARK_FLOOR} from './adventure/darkLayout';
 import {darkLordVeiled} from './adventure/darkLordArt';
 import {mountAdventureView} from './adventure/view';
+import {mergeSideEvent,requestSideEvent,sameSideTile,sideEventBlocked,sideEventStrikeTarget,type SideEventAction} from './adventure/sideEvents';
+import {openSideEventShop} from './adventure/sideEventShop';
 import {adventureBlocked,ADVENTURE_W,ADVENTURE_H,ADVENTURE_MONSTERS,ADVENTURE_PROPS} from './adventure/layout';
 import {equipmentIconTexture} from '../artRefresh';
 import {NPC_DIRECTION_FRAME,NPC_GESTURE_CYCLE_MS,NPC_IDLE_INTERVAL,npcGestureFrame} from './npcPresentation';
@@ -246,11 +248,13 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   get inHouse(){return !!this.packet?.house;}
   get worldKind(){return this.inHouse?'house:'+this.packet.house!.id:this.inDungeon?(bossStage(this.packet.adventure)?'dungeon:boss':'dungeon'):'town';}
   get inDungeon(){return !!this.packet?.adventure?.inside;}
+  get sideEvent(){return this.inDungeon?this.packet.sideEvent??undefined:undefined;}
   blocked(x:number,y:number){
    if(this.inInn)return innBlocked(x,y);
    if(this.inHouse)return houseBlocked(x,y,this.packet.house!);
    const adventure=this.packet.adventure;
    if(!this.inDungeon||!adventure)return townBlocked(x,y);
+   if(sideEventBlocked(this.sideEvent,x,y))return true;
    const {snapshot}=adventure,veil=snapshot.darkKingVeil;
    if(adventure.floor===5&&veil?.fromX===x&&veil.fromY===y&&darkLordVeiled(snapshot,railNow(this)))return true;
    const opened=snapshot.personalChests?.[this.packet.active?.id??''];
@@ -717,7 +721,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.attackPending=true;
    this.attackVisualUntil=this.time.now+this.playerAttackMs;
    try{
-    await this.action(skill?'skill':'attack',{dir});
+    const target=sideEventStrikeTarget(this.sideEvent);
+    const x=this.player.x+(dir==='left'?-1:dir==='right'?1:0);
+    const y=this.player.y+(dir==='up'?-1:dir==='down'?1:0);
+    if(!skill&&sameSideTile(target,x,y)&&!this.enemyAt(x,y)&&!this.moveSending){
+     await this.strikeSideEvent(x,y,dir);
+    }else await this.action(skill?'skill':'attack',{dir});
     if(skill)this.skillArmed=false;
    }catch(e){this.log((e as Error).message);}
    finally{this.attackPending=false;}
@@ -964,6 +973,79 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    }}catch(error){loading?.destroy();if(gen===this.generation){this.drawPlayers();}throw error;}finally{if(gen===this.generation)this.requestBusy=false;}}
   updateCursorTile(){const p=this.input.activePointer;const valid=this.input.isOver&&!p.wasTouch&&this.hud?.overlayMode==='none'&&p.x>=MAP_X&&p.x<MAP_X+MAP_W&&p.y>=MAP_Y&&p.y<MAP_Y+MAP_H;if(!valid){this.cursorTile?.setVisible(false);return;}const point=this.cameras.main.getWorldPoint(p.x,p.y);const x=Math.floor(point.x/TILE),y=Math.floor(point.y/TILE);this.cursorTile?.setPosition((x+.5)*TILE,(y+.5)*TILE).setVisible(!this.blocked(x,y));}
   tapTarget?:TapTarget;
+  private attemptedSideGem?:number;
+  private async runSideEvent(action:SideEventAction,detail:{key?:string;index?:number}={}){
+   const {adventure}=this.packet;
+   const event=this.sideEvent;
+   if(!event||!adventure?.inside||this.busy||this.requestBusy||this.moveSending||
+      this.pendingBossWarp||this.deathPlaying||adventure.railTrip||bossCinematicLocked(adventure,railNow(this))){
+    throw Error('今は仕掛けを操作できません。');
+   }
+   const generation=this.generation;
+   this.requestBusy=true;
+   this.requestRevision++;
+   try{
+    const result=await requestSideEvent(action,{id:event.id,roomId:adventure.id,floor:adventure.floor,...detail});
+    if(generation!==this.generation||this.pendingBossWarp)return;
+    const state=mergeSideEvent(this.confirmedPacket??this.packet,result);
+    if(!state)return;
+    this.confirmedPacket=this.packet=state;
+    this.syncPlayer();
+    this.drawPlayers();
+    if(result.message)this.log(result.message);
+    if(action==='claim'||action==='gem'||action==='catch')playTownSound(this as Phaser.Scene,'pickup');
+    return result.message;
+   }finally{if(generation===this.generation)this.requestBusy=false;}
+  }
+  private async strikeSideEvent(x:number,y:number,dir:WorldPlayer['dir']){
+   if(!await this.runSideEvent('strike'))return;
+   const character_id=this.packet.active?.id;
+   if(character_id)this.showTrainingHit({id:0,character_id,damage:0,dir,
+    origin_x:this.player.x,origin_y:this.player.y,hit_tiles:[{x,y}]});
+  }
+  tapSideEvent(action:Exclude<SideEventAction,'buy'>,x:number,y:number,index?:number){
+   const event=this.sideEvent;
+   if(!event)return;
+   const {nodes}=event.layout;
+   const push=action==='push'&&nodes.weight&&nodes.plateB;
+   const reach=push||action==='gem'?0:action==='interact'&&event.kind==='E'?2:1;
+   const target=push&&nodes.weight&&nodes.plateB?
+    {x:2*nodes.weight.x-nodes.plateB.x,y:2*nodes.weight.y-nodes.plateB.y}:{x,y};
+   startTapAction(this,{...target,reach,valid:()=>this.sideEvent?.id===event.id,run:()=>{
+    if(action==='strike'){
+     const dir=x!==this.player.x?(x>this.player.x?'right':'left'):(y>this.player.y?'down':'up');
+     void this.performAttack(dir,false);
+    }else if(action==='interact'&&event.kind==='B')void this.visitSideMerchant().catch(error=>this.log(error.message));
+    else void this.runSideEvent(action,{index}).catch(error=>this.log(error.message));
+   }});
+  }
+  private async visitSideMerchant(){
+   const generation=this.generation;
+   if(!await this.runSideEvent('interact')||generation!==this.generation||this.housingModal)return;
+   this.clearMoveInput();
+   this.stopClickPath();
+   this.housingModal=true;
+   this.hud.overlayMode='commerce';
+   const shop=openSideEventShop(
+    ()=>({gold:this.packet.active?.gold??0,bought:this.sideEvent?.bought??[]}),
+    key=>this.runSideEvent('buy',{key}),
+    ()=>{
+     if(generation===this.generation){this.housingModal=false;this.hud.overlayMode='none';}
+     this.events.off('shutdown',cleanup);
+    });
+   const cleanup=()=>shop.destroy();
+   this.events.once('shutdown',cleanup);
+  }
+  private pickUpSideGem(){
+   const event=this.sideEvent;
+   if(event?.kind!=='E'||this.moveSending||this.requestBusy||this.tapTarget)return false;
+   const index=event.state.trail?.findIndex(point=>sameSideTile(point,this.player.x,this.player.y))??-1;
+   if(index<0){this.attemptedSideGem=undefined;return false;}
+   if(index===this.attemptedSideGem||event.picked.includes(index))return false;
+   this.attemptedSideGem=index;
+   void this.runSideEvent('gem',{index}).catch(error=>this.log(error.message));
+   return true;
+  }
   get adventureProps(){return this.packet.adventure?.floor===2?SNOW_FLOOR.props:this.packet.adventure?.floor===3?MAGMA_FLOOR.props:this.packet.adventure?.floor===4?STORM_FLOOR.props:this.packet.adventure?.floor===5?DARK_FLOOR.props:ADVENTURE_PROPS;}
   tapAdventure(id:string){
    const state=this.packet.adventure?.snapshot;
@@ -1108,6 +1190,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(!this.inDungeon&&!this.moveSending&&!this.requestBusy&&this.warehousePending&&this.player.x===WAREHOUSE_DOOR.x&&this.player.y===WAREHOUSE_DOOR.y+1){this.warehousePending=false;this.approachWarehouse();return;}
    if(!this.inDungeon&&this.spaceKey?.isDown)this.queueTraining();if(!this.inDungeon&&this.attackTarget)this.tryTraining();if((this.requestBusy&&!this.moveSending)||this.attackTarget&&!this.destination||time<(this.actors.get(this.packet.active?.id??'')?.attackStarted??-1000)+80)return;
    const loot=walkoverDrop(this.packet.drops??[],this.player,this.autoPickupIgnored,serverNow);if(loot){if(this.moveSending||stillWalking)return;this.pickupDrop(loot);return;}
+   if(!stillWalking&&this.pickUpSideGem())return;
 
    const heldDirection=this.touchDir??this.movementKeys?.direction()??null;
    let dir=heldDirection;
