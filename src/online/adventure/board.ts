@@ -2,7 +2,7 @@
 import {loadAdventureBoard,type AdventureBoardState,type BoardGuest,type BoardListing,type OwnAdventure,type RecruitGoal} from './boardApi';
 import './board.css';
 
-const FLOORS=['精霊樹と結晶門の遺跡','白嶺の氷鐘堂','熔冠の火炉迷宮','雷雲の天空楼','黒蝕の王廟'];
+const FLOORS=['精霊樹と結晶門の遺跡','白嶺の氷鐘堂','熔冠の火炉迷宮','雷雲の天空楼','黒蝕の王廟','花霞の旧庭園'];
 const GOALS:Record<RecruitGoal,string>={explore:'迷路探索',treasure:'宝箱探し',boss:'ボス討伐'};
 const node=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>{
  const n=document.createElement(tag);
@@ -166,7 +166,7 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
    return section;
   }
   if(own.completed){
-   section.append(node('p','黒蝕王 ダークロードを討伐しました。'));
+   section.append(node('p',own.maxFloor>=6?'桜守の大鹿 オボロを討伐しました。':'黒蝕王 ダークロードを討伐しました。'));
   }else if(own.goal){
    section.append(node('span',own.recruiting?'募集中':own.remaining===0?'満員':'受付を一時停止中','board-purpose'),
     node('p',own.recruitName??own.name,'board-adventure-name'),

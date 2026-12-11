@@ -20,6 +20,7 @@ const profiles:readonly Record<string,Profile>[]=[
   storm_conductor:['pulse',.83],storm_roc:['thunder',.78]},
  {dark_wraith:['shade'],dark_hound:['fang',.76],dark_knight:['blade',.91],
   dark_warden:['blade',.77],dark_lord:['blade',.65]},
+ {sakura_fox:['fang',1.22],sakura_lantern:['shade',1.18],sakura_samurai:['blade',.93],sakura_oboro:['beast',.79]},
 ];
 const byEnemy=new Map(profiles.flatMap(list=>Object.entries(list)));
 export const mobAttackProfile=(enemyKey:string):Profile=>byEnemy.get(enemyKey)??['blade'];
@@ -29,6 +30,7 @@ export function preloadMobAttackAudio(scene:Phaser.Scene,floor:number){
  if(!list||scene.game.config.audio.noAudio)return;
  const cues=new Set<Cue>(['hit','blade',...Object.values(list).map(([cue])=>cue)]);
  if(floor===5)cues.add('split');
+ if(floor===6){cues.add('stone');cues.add('pulse');}
  for(const cue of cues){
   if(!scene.cache.audio.exists(key(cue)))scene.load.audio(key(cue),PATH+cue+'.wav');
  }

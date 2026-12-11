@@ -10,10 +10,10 @@ const railways=[plan.railway,snow.railway,magma.railway,storm.railway,dark.railw
 const railCells=railways.map(({route})=>new Set(route.map(({x,y})=>`${x},${y}`)));
 export const railwayForFloor=(floor:number)=>railways[floor-1]??plan.railway;
 export const railTrackAt=(floor:number,x:number,y:number)=>railCells[floor-1]?.has(`${x},${y}`)??false;
-export const railStationAt=(floor:number,x:number,y:number)=>railwayForFloor(floor).stations.find(s=>x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h);
+export const railStationAt=(floor:number,x:number,y:number)=>railways[floor-1]?.stations.find(s=>x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h);
 export const railPropSide=(id:string)=>id.endsWith('_entry')?'entry':'boss';
 export function deepRailGateBlocked(floor:number,x:number,y:number,gates?:Record<string,boolean>){
- return railwayForFloor(floor).stations.some(s=>y===s.gateY&&x>=s.gateX&&x<=s.gateX+1&&!gates?.[s.id]);
+ return railways[floor-1]?.stations.some(s=>y===s.gateY&&x>=s.gateX&&x<=s.gateX+1&&!gates?.[s.id])??false;
 }
 export function railProgress(t:number){return t<=0?0:t>=1?1:t<.15?t*t/.255:t>.85?1-(1-t)*(1-t)/.255:(t-.075)/.85;}
 export function railPose(trip:RailTrip,now:number,floor=1){

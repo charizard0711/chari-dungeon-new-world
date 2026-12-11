@@ -1,9 +1,11 @@
 import type Phaser from 'phaser';
 import {preloadBossCinematic, preloadBossStairsArt, preloadFracturedFloor} from './adventure/bossCinematic';
-import {preloadBossDefeat} from './adventure/bossDefeat';
+import {preloadBossDefeat,preloadBossDefeatSound} from './adventure/bossDefeat';
 import {preloadCoveredSiding} from './adventure/coveredSiding';
 import {preloadDarkArt} from './adventure/darkArt';
 import {preloadDarkCombat} from './adventure/darkCombat';
+import {preloadSakuraArt} from './adventure/sakuraArt';
+import {preloadSakuraMotion} from './adventure/sakuraMotion';
 import {preloadEffectPanels} from './adventure/effectPanels';
 import {preloadMagmaArt} from './adventure/magmaArt';
 import {preloadMagmaCombat} from './adventure/magmaCombat';
@@ -160,6 +162,14 @@ const dark: AssetGroup = {
   generated: ['dark_prop_hit', 'dark-rift-glow'],
 };
 
+const sakura: AssetGroup = {
+  preload(scene) {
+    preloadSakuraArt(scene);
+    preloadSakuraMotion(scene);
+    preloadBossDefeatSound(scene);
+  },
+};
+
 const inn: AssetGroup = {preload: preloadInn};
 
 function groupsFor(state: WorldState): readonly AssetGroup[] {
@@ -170,6 +180,7 @@ function groupsFor(state: WorldState): readonly AssetGroup[] {
     case 3: return [dungeon, railway, summerRail, magma];
     case 4: return [dungeon, railway, summerRail, storm];
     case 5: return [dungeon, railway, summerRail, dark];
+    case 6: return [dungeon, sakura];
     default: return bossStage(state.adventure)
       ? [dungeon, bridge, maze, defeat, arena]
       : [dungeon, railway, summerRail, bridge, maze];

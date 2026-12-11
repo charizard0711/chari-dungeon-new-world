@@ -8,6 +8,10 @@ const ease=(n:number)=>{const p=clamp(n);return p*p*(3-2*p);};
 
 export function preloadBossDefeat(scene:any){
  if(!scene.textures.exists(ART))scene.load.spritesheet(ART,'assets/online/snow-floor-polish-v1/boss-kneel.png',{frameWidth:192,frameHeight:192});
+ preloadBossDefeatSound(scene);
+}
+
+export function preloadBossDefeatSound(scene:any){
  if(!scene.cache.audio.exists('boss_last_groan'))scene.load.audio('boss_last_groan','assets/online/action-audio-v1/boss-last-groan.wav');
 }
 

@@ -4,7 +4,7 @@ import type {AdventureState} from './adventure/types';
 export function combatSyncInterval(adventure:AdventureState|undefined|null){
  if(!adventure?.inside)return 0;
  if(adventure.railTrip)return 320;
- if(adventure.floor>5)return 480;
+ if(adventure.floor>6)return 480;
  const {snapshot,x,y}=adventure;
  if(snapshot.telegraphs?.length||snapshot.bossEncounter?.smash&&!snapshot.bossEncounter.smash.applied)return 160;
  const boss=bossStage(adventure);
