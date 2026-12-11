@@ -69,6 +69,13 @@ async function clickCell(page, cell, button = 'left') {
   await page.mouse.click(point.x, point.y, { button });
 }
 
+async function waitForPosition(page, cell) {
+  await page.waitForFunction(({ x, y }) => {
+    const player = window.__game?.scene.keys.OnlineTownScene?.confirmedPacket?.adventure;
+    return player?.x === x && player.y === y;
+  }, cell, { timeout: 8000 });
+}
+
 try {
   await db.query('insert into auth.users values($1)', [user]);
   await login(user);
@@ -148,10 +155,7 @@ try {
   assert.equal(await wallBlocked(), false);
   await clickCell(page, rewardSide);
   try {
-    await page.waitForFunction(({ x, y }) => {
-      const player = window.__game?.scene.keys.OnlineTownScene?.confirmedPacket?.adventure;
-      return player?.x === x && player.y === y;
-    }, rewardSide, { timeout: 8000 });
+    await waitForPosition(page, rewardSide);
   } catch (error) {
     const failure = await page.evaluate(() => {
       const scene = window.__game?.scene.keys.OnlineTownScene;
@@ -180,6 +184,41 @@ try {
   assert.deepEqual(inventoryInUi, after);
   assert.equal((await rpc('poll')).sideEvent.claimed, true);
 
+  const surveyor = { x: 76, y: 73 }, surveyorSide = { x: 77, y: 73 }, away = { x: 78, y: 74 };
+  const surveyorScene = await pollAt(characterId, surveyorSide);
+  await updateScene(page, surveyorScene);
+  await assertArt(page, 'dungeon-surveyor', 'dungeon_surveyor_v1');
+  const surveyorBody = await page.evaluate(({ x, y }) => {
+    const scene = window.__game.scene.keys.OnlineTownScene;
+    const sprite = scene.children.getByName('dungeon-surveyor');
+    return { frame: String(sprite.frame.name), blocked: scene.blocked(x, y) };
+  }, surveyor);
+  assert.deepEqual(surveyorBody, { frame: '0', blocked: true });
+
+  const surveyorLine = 'さっきね、奥から熱い風が吹いたの。すぐあとに、雪の匂いがしてね……';
+  const waitForSurveyorSpeech = () => page.waitForFunction(line => {
+    const scene = window.__game?.scene.keys.OnlineTownScene;
+    const sprite = scene?.children.getByName('dungeon-surveyor');
+    const bubble = scene?.children.getByName('dungeon-surveyor-speech');
+    return String(sprite?.frame.name) === '1' && bubble?.visible &&
+      bubble.getByName('dungeon-surveyor-line')?.text === line && scene.hud?.overlayMode === 'none';
+  }, surveyorLine, { timeout: 8000 });
+  const beforeTalk = calls.length;
+  await clickCell(page, surveyor);
+  await waitForSurveyorSpeech();
+  assert.equal(calls.length, beforeTalk, 'the dialogue is local and sends no commerce command');
+  assert.equal(await page.getByRole('dialog', { name: '迷宮の旅商人' }).count(), 0);
+  assert.equal((await rpc('poll')).active.gold, surveyorScene.active.gold);
+
+  await clickCell(page, away);
+  await waitForPosition(page, away);
+  await page.waitForFunction(() => !window.__game?.scene.keys.OnlineTownScene?.children.getByName('dungeon-surveyor-speech')?.visible);
+  assert.ok(calls.slice(beforeTalk).some(([name]) => name === 'online_dungeon_walk'), 'movement stays available while talking');
+  await clickCell(page, surveyorSide);
+  await waitForPosition(page, surveyorSide);
+  await clickCell(page, surveyor);
+  await waitForSurveyorSpeech();
+
   const snow = (await db.query('select public.online_snow_plan() as plan')).rows[0].plan;
   await db.query('update online_characters set gold=500 where id=$1', [characterId]);
   await db.query('update online_adventure_members set floor=2,x=$2,y=$3 where character_id=$1', [characterId, snow.spawn.x, snow.spawn.y]);
@@ -191,6 +230,10 @@ try {
   assert.ok(merchantSide, 'the merchant has a walkable neighboring cell');
   const shopScene = await pollAt(characterId, merchantSide);
   await updateScene(page, shopScene);
+  assert.ok(await page.evaluate(() => {
+    const children = window.__game.scene.keys.OnlineTownScene.children;
+    return !children.getByName('dungeon-surveyor') && !children.getByName('dungeon-surveyor-speech');
+  }), 'leaving floor one removes the surveyor and her active dialogue');
   await assertArt(page, 'side-event-merchant', 'side-event-art-merchant');
   await clickCell(page, merchant);
   const dialog = page.getByRole('dialog', { name: '迷宮の旅商人' });
@@ -210,7 +253,7 @@ try {
   assert.deepEqual(errors, []);
   assert.deepEqual(externalRequests, []);
   assert.deepEqual(badResponses, []);
-  console.log('PASS Phaser floors 1–2: three strikes, compact movement, reward delivery, and purchase in the real shop dialog');
+  console.log('PASS Phaser floors 1–2: crystal wall and reward, surveyor dialogue and cleanup, and purchase in the real shop dialog');
 } catch (error) {
   console.error(error.stack?.split('\n').slice(0, 5).join('\n') ?? String(error));
   process.exitCode = 1;

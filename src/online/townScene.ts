@@ -56,6 +56,7 @@ import {STORM_FLOOR} from './adventure/stormLayout';
 import {DARK_FLOOR} from './adventure/darkLayout';
 import {darkLordVeiled} from './adventure/darkLordArt';
 import {mountAdventureView} from './adventure/view';
+import {SURVEYOR_ID} from './adventure/surveyor';
 import {mergeSideEvent,requestSideEvent,sameSideTile,sideEventBlocked,sideEventStrikeTarget,type SideEventAction} from './adventure/sideEvents';
 import {openSideEventShop} from './adventure/sideEventShop';
 import {adventureBlocked,ADVENTURE_W,ADVENTURE_H,ADVENTURE_MONSTERS,ADVENTURE_PROPS} from './adventure/layout';
@@ -1203,7 +1204,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const chest=adventure?.snapshot.bossChest;
    const opened=adventure?.snapshot.personalChests?.[this.packet.active?.id??''];
    const prop=adventure?this.adventureProps.find(p=>p.x===x&&p.y===y&&
-    !['decor','pad','start','gate'].includes(p.kind)&&
+    p.id!==SURVEYOR_ID&&!['decor','pad','start','gate'].includes(p.kind)&&
     (p.kind!=='chest'||fixedChestBlocks(p.id,opened))&&
     (p.kind!=='stairs'||adventure.snapshot.stairs)&&
     !(p.kind==='rail'&&adventure.railGates?.[p.id.endsWith('entry')?'entry':'boss'])&&
@@ -1234,6 +1235,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(held)this.heldAdventureInteraction=held;
    const prop=this.adventureProps.find(p=>p.id===id);
    this.stopClickPath();
+   if(id===SURVEYOR_ID){
+    if(this.inDungeon&&this.packet.adventure?.floor===1&&prop&&
+       Math.abs(this.player.x-prop.x)+Math.abs(this.player.y-prop.y)<=1)
+     this.adventureView?.talkToSurveyor();
+    return;
+   }
    void this.action('interact',id==='storm_exit'?{id,nextFloor:5}:{id}).then(()=>{
     if(held&&this.heldAdventureInteraction===held)this.heldAdventureInteraction=undefined;
     const current=this.packet.adventure?.snapshot;

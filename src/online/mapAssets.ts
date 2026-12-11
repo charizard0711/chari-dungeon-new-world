@@ -11,6 +11,7 @@ import {RAIL_AUDIO} from './adventure/railAudio';
 import {preloadSnowArt} from './adventure/snowArt';
 import {bossStage} from './adventure/stage';
 import {SIDE_EVENT_ASSETS} from './adventure/sideEventArt';
+import {SURVEYOR_FRAME_SIZE, SURVEYOR_TEXTURE} from './adventure/surveyor';
 import {preloadStormArt} from './adventure/stormArt';
 import {preloadStormCombat} from './adventure/stormCombat';
 import {preloadBossStartPanel, preloadFloorMechanisms} from './adventure/triggerPanels';
@@ -97,6 +98,8 @@ const winterRail: AssetGroup = {
 
 const maze: AssetGroup = {
   preload(scene) {
+    scene.load.spritesheet(SURVEYOR_TEXTURE, 'assets/online/dungeon-surveyor-v1.webp',
+      {frameWidth: SURVEYOR_FRAME_SIZE, frameHeight: SURVEYOR_FRAME_SIZE});
     for (const name of ['a', 'b', 'c', 'd']) {
       scene.load.spritesheet('adventure_mobs_' + name, `assets/online/exploration-v3/mobs-${name}.webp`,
         {frameWidth: 192, frameHeight: 192});
