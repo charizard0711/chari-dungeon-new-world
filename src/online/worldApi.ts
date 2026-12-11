@@ -36,8 +36,36 @@ async function requestWorld<T extends object>(action: string, payload: Record<st
   }catch(error){if((error as Error).name!=='DeferredPoll')recordRequest(action,performance.now()-started,(error as Error).name==='RequestTimeout'?'timeout':'error');throw error;}
 }
 
-export function world(action: string, payload: Record<string, unknown> = {}) {
-  return requestWorld<WorldState>(action, payload);
+export async function world(action: string, payload: Record<string, unknown> = {}) {
+  const state = await requestWorld<WorldState>(action, payload);
+  // Saved adventures are accessed through the board. Keep the snapshot only while inside.
+  return state.adventure && !state.adventure.inside ? { ...state, adventure: null } : state;
+}
+
+/** Undefined indicates that the server still uses the legacy world poll. */
+export async function townMetadata(): Promise<WorldState | { worldChanged: true } | undefined> {
+  if (!online) throw Error('オンラインに接続できません。');
+  const client = online;
+  const started = performance.now();
+  const rpc = 'online_town_metadata';
+  try {
+    const { data, error } = await boundedRequest(signal => client.rpc(rpc).abortSignal(signal), 2200);
+    if (error?.code === 'PGRST202' || error?.code === '42883') return;
+    if (error) throw Error(error.message);
+    if (data?.pollDeferred) {
+      const deferred = new Error('');
+      deferred.name = 'DeferredPoll';
+      throw deferred;
+    }
+    const received = performance.now();
+    recordRequest(rpc, received - started, 'ok');
+    if (data?.worldChanged) return { worldChanged: true };
+    return { ...data, clockReceivedAt: received, clockLatencyMs: Math.min(250, (received - started) / 2) };
+  } catch (error) {
+    const name = (error as Error).name;
+    if (name !== 'DeferredPoll') recordRequest(rpc, performance.now() - started, name === 'RequestTimeout' ? 'timeout' : 'error');
+    throw error;
+  }
 }
 
 export function dungeonAttack(payload: Record<string, unknown>) {

@@ -1,8 +1,5 @@
-import {WALL_MATERIAL_KEY,WALL_MATERIAL_PATH} from './adventure/wallMasonry';
-import {innBlocked,innInteractionAt,mountInnInterior,preloadInn} from './inn';
-import {preloadVesper} from './adventure/vesperArt';
-import {preloadVesperArenaArt} from './adventure/vesperArenaArt';
-import {preloadBossDefeat} from './adventure/bossDefeat';
+import {innBlocked,innInteractionAt,mountInnInterior} from './inn';
+import {MapAssetCache} from './mapAssets';
 import {preloadNpcVoices,installNpcVoice,playNpcVoice} from './npcVoices';
 import {mountFloorRoster} from './floorHud';
 import {mountPerformanceTrace} from './performanceTrace';
@@ -21,9 +18,7 @@ import {combatPulse,mergeCombatPulse,reconcileWorldMetadata,type CombatPulse}fro
 import {quickSlots} from './quickSlots';
 import {mountRedesignedModals} from './redesignedModals';
 import {preloadPanelAudio,playPanelChanges} from './adventure/panelAudio';
-import {preloadEffectPanels} from './adventure/effectPanels';
-import {preloadBossCinematic,bossCinematicLocked,preloadBossStairsArt} from './adventure/bossCinematic';
-import {RAIL_AUDIO} from './adventure/railAudio';
+import {bossCinematicLocked} from './adventure/bossCinematic';
 import {bossStage,inStage} from './adventure/stage';
 import {emoteText,speakEmote,emoteFromMessage,emoteFrame,EMOTE_ART,prepareEmoteArt,preloadEmoteVoices,installEmoteVoice} from './emotes';
 import {mountInbox} from './inbox';
@@ -34,7 +29,6 @@ import {movementStepMs,attackTiming,weaponAttackSpeed,enemyAttackSpeed} from './
 import {originalMuzzle} from '../motionLab/originalWeaponRig';
 import {greatswordMotionPhase} from '../motionLab/greatswordMotion';
 import {installMovementKeys} from './movementKeys';
-import {preloadGarden} from './gardenRenderer';
 import {isTap,isPrimaryAction,startTapAction,advanceTapAction,type TapTarget} from './tapActions';
 import {IMPACT_TYPES,impactPath,playWeaponImpact} from './weaponImpact';
 import {prepareCharacterAppearance} from './characterRig';
@@ -52,23 +46,14 @@ import {openBarber,drawBarber} from './barber';
 import {mountHousingUI,mountHousingTown,mountHouseInterior} from './housingUI';
 import {HOUSES,HOUSING_STALL,houseAtDoor,houseBlocked} from './housingCatalog';
 import {adventureBgm} from './adventure/music';
-import {preloadBossStartPanel,preloadFloorMechanisms} from './adventure/triggerPanels';
-import {preloadCoveredSiding} from './adventure/coveredSiding';
 import {predictedWorld, movementAccepted, lootSoundForAction} from './responsiveness';
 import {installTownTextInput} from './textInput';
 import {WEAPON_AUDIO,playTownWeaponSound} from './weaponAudio';
 import type Phaser from 'phaser';
-import {preloadSnowArt} from './adventure/snowArt';
 import {SNOW_FLOOR} from './adventure/snowLayout';
 import {MAGMA_FLOOR} from './adventure/magmaLayout';
-import {preloadMagmaArt} from './adventure/magmaArt';
-import {preloadMagmaCombat} from './adventure/magmaCombat';
 import {STORM_FLOOR} from './adventure/stormLayout';
-import {preloadStormArt} from './adventure/stormArt';
-import {preloadStormCombat} from './adventure/stormCombat';
 import {DARK_FLOOR} from './adventure/darkLayout';
-import {preloadDarkArt} from './adventure/darkArt';
-import {preloadDarkCombat} from './adventure/darkCombat';
 import {darkLordVeiled} from './adventure/darkLordArt';
 import {mountAdventureView} from './adventure/view';
 import {adventureBlocked,ADVENTURE_W,ADVENTURE_H,ADVENTURE_MONSTERS,ADVENTURE_PROPS} from './adventure/layout';
@@ -96,7 +81,7 @@ import {BOSS_CHEST_IDS,CHEST_REACH,bossChestBlocks,fixedChestBlocks} from './adv
 import {townPath,type TownTile} from './gridPath';
 import { versionedPlayerAssetPath,playerFrameIndex, playerSheetKey,makePlayerArmor,isPlayerArmor } from '../playerAppearance';
 import { IS_MOBILE, MAP_X,MAP_Y,MAP_W,MAP_H,GAME_W,GAME_H } from '../layout';
-import { world, dungeonAttack, type GroundItem, type OnlineCharacter, type WorldState, type WorldPlayer, type TrainingHit } from './worldApi';
+import { world, dungeonAttack, townMetadata, type GroundItem, type OnlineCharacter, type WorldState, type WorldPlayer, type TrainingHit } from './worldApi';
 import { getSpiritEgg } from './spiritEggs';
 import { SPIRIT_SKILLS, SPIRIT_SKILL_POWER, SPIRIT_SKILL_STEPS, spiritSkillTiles } from './spiritSkills';
 import {readPanelSkill,type PanelSkillKind} from './panelSkillSelection';
@@ -302,32 +287,27 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   constructor(){super('OnlineTownScene');}
   init(data:{state:WorldState;preview?:boolean;entryLoading?:TownLoading;deathReady?:()=>void}){if(this.entryLoading&&this.entryLoading!==data.entryLoading)this.entryLoading.destroy();this.deathReady=data.deathReady;this.entryLoading=data.deathReady?undefined:data.entryLoading??mountTownLoading(this as Phaser.Scene,data.state.adventure?.inside?`${data.state.adventure.name}へ`:undefined);this.chatAfterId=entryMessageId(data.state.messages);this.preview=!!data.preview&&(import.meta as any).env.DEV&&location.hostname==='localhost';this.packet=data.state;this.levelCueCharacter=data.state.active?.id;this.levelCueLevel=data.state.active?.level??1;this.deathPlaying=!!data.deathReady;this.deathReveal=!!data.deathReady;this.remoteDeaths={...data.state.adventure?.snapshot.deaths};this.deathRevision=data.state.adventure?.snapshot.deaths?.[data.state.active?.id??'']??0;this.entryLoading?.setDestination(this.inHouse?`${this.packet.house!.ownerName}の家へ`:this.inDungeon?(bossStage(this.packet.adventure)?'結晶門の守護者 · ボスエリアへ':`${this.packet.adventure?.name} · 第${this.packet.adventure?.floor}層へ`):'はじまりの町へ',this.inDungeon);this.tapTarget=undefined;this.moveQueue=[];this.moveSending=false;this.lastMotionReplyAt=0;this.motionPause=false;this.attackPending=false;this.lastMoveSent=0;this.confirmedPacket=data.state;this.playerSignature='';this.inventorySignature='';this.lastPlayerEquipment=undefined;this.adventureBoardPending=false;this.sceneWorld=this.worldKind;this.housingModal=false;this.hoverHousing=undefined;this.housePending=undefined;this.sceneFloor=this.packet.adventure?.floor??1;this.transitioning=false;this.adventureView=undefined;this.adventureHover=undefined;this.generation++;this.gameEnded=false;this.requestBusy=false;this.pollBusy=false;this.actors=new Map();this.destination=undefined;this.lastMove=0;this.logHistory=[];this.adventureHistory=[];this.lastBubbleId=undefined;this.lastHitId=undefined;this.bubbles.clear();this.autoPickupIgnored=new Set();this.attackTarget=false;this.lastAttackAttempt=-1000;this.attackVisualUntil=0;this.combatImpactUntil=0;this.skillArmed=false;this.player=new Player();this.player.onlineEquipmentRules=true;this.player.weapons=[makeWeapon('w_iron_dagger',[])];this.player.armors[0].trait=undefined;this.syncPlayer();}
   rigReady:Promise<unknown>=Promise.resolve();
+  private readonly mapAssets=new MapAssetCache();
   preload(){
-   if(this.inDungeon)preloadBossStartPanel(this);
-   if(bossStage(this.packet.adventure))preloadVesperArenaArt(this);
-   if(this.inDungeon&&this.packet.adventure?.floor===5){preloadDarkArt(this);preloadDarkCombat(this);preloadBossStairsArt(this);}
-   else if(this.inDungeon&&this.packet.adventure?.floor===4){preloadStormArt(this);preloadStormCombat(this);preloadBossStairsArt(this);}
-   else if(this.inDungeon&&this.packet.adventure?.floor===3){preloadMagmaArt(this);preloadMagmaCombat(this);preloadBossStairsArt(this);}
-   else if(this.inDungeon&&this.packet.adventure?.floor===2)preloadSnowArt(this);
-   else if(this.inDungeon&&this.packet.adventure?.floor===1)preloadFloorMechanisms(this);
-   if(this.inDungeon)preloadCoveredSiding(this,this.packet.adventure?.floor===2);
+   this.mapAssets.preload(this,this.packet);
    this.load.image('online_emotes_v1',EMOTE_ART);preloadEmoteVoices(this);
    this.load.svg('crystal_corner','assets/ui/auth-corner.svg',{width:64,height:64});
-   if(!this.inDungeon&&!this.inHouse)preloadGarden(this);
    this.rigReady=Promise.allSettled(this.packet.players.map(p=>prepareCharacterAppearance(p.gender,p.armor??'leather',p.hair_color??'brown',p.weapon)));
    for(const player of this.packet.players)prepareActorFallArt(this as Phaser.Scene,this.actorFallLook(player));
-   if(!this.inDungeon&&!this.inHouse){for(const d of ['north','east','south','west'])if(!this.textures.exists('housing_'+d))this.load.spritesheet('housing_'+d,`assets/online/housing-v1/${d}.webp`,{frameWidth:512,frameHeight:512});if(!this.textures.exists('housing_booth'))this.load.image('housing_booth','assets/online/housing-v1/booth.webp');}
-   if(this.inInn)preloadInn(this);
-   if(this.inHouse&&!this.inInn){if(!this.textures.exists('housing_furniture'))this.load.spritesheet('housing_furniture','assets/online/housing-v1/furniture.webp',{frameWidth:384,frameHeight:384});if(!this.textures.exists('housing_floor'))this.load.spritesheet('housing_floor','assets/online/housing-v1/floors.webp',{frameWidth:256,frameHeight:256});}
-   for(const flag of GUILD_FLAGS)if(!this.textures.exists('guild_flag_'+flag.id))this.load.svg('guild_flag_'+flag.id,flag.path,{width:48,height:56});this.load.image('ui_nav_guild','assets/online/guild-v1.svg');this.load.image('ui_online_map','assets/terrain/objects/room-props/map-table.png');this.load.spritesheet('adventure_bridges_v3','assets/online/exploration-v3/bridges.webp',{frameWidth:512,frameHeight:512});for(const name of ['a','b','c','d'])this.load.spritesheet('adventure_mobs_'+name,'assets/online/exploration-v3/mobs-'+name+'.webp',{frameWidth:192,frameHeight:192});
-   for(const [key,file,fw,fh]of [['adventure_floor_v2','floors',128,128],['adventure_detail_v2','props',256,256],['adventure_arch_v2','architecture',256,256],['adventure_vesper_v2','vesper',256,256],['adventure_guardians_v2','guardians',256,256]] as const)this.load.spritesheet(key,`assets/online/adventure-v2/${file}.webp`,{frameWidth:fw,frameHeight:fh});
-   for(const key of ['common','common-open','rare','rare-open'])this.load.image(`online_chest_${key}`,`assets/online/maze-v1/${key}.png`);
-   this.load.image('online_chest_diamond','assets/treasury/diamond-chest.png');
-   this.load.image('online_chest_diamond_open','assets/treasury/diamond-chest-open.png');
+   for(const flag of GUILD_FLAGS)if(!this.textures.exists('guild_flag_'+flag.id))this.load.svg('guild_flag_'+flag.id,flag.path,{width:48,height:56});
+   this.load.image('ui_nav_guild','assets/online/guild-v1.svg');
+   this.load.image('ui_online_map','assets/terrain/objects/room-props/map-table.png');
+   this.load.spritesheet('adventure_props','assets/online/adventure-v1/props.webp',{frameWidth:256,frameHeight:256});
    for(const type of IMPACT_TYPES)if(!this.cache.audio.exists(`online_impact_${type}`))this.load.audio(`online_impact_${type}`,impactPath(type));
    for(const [kind,path]of Object.entries(WEAPON_AUDIO))if(!this.cache.audio.exists(`online_weapon_${kind}`))this.load.audio(`online_weapon_${kind}`,path);
-   for(const [name,path]of Object.entries(RAIL_AUDIO))this.load.audio('rail_'+name,path);preloadEffectPanels(this);preloadPanelAudio(this);if(this.packet.adventure?.inside&&this.packet.adventure.floor===1)preloadBossCinematic(this);if(bossStage(this.packet.adventure)||this.packet.adventure?.floor===2)preloadBossDefeat(this);if(this.packet.adventure?.inside&&this.packet.adventure.floor===1)preloadVesper(this,bossStage(this.packet.adventure));preloadEnemyEffects(this);preloadPlayerEffects(this);preloadElementImpacts(this);preloadBoots(this);preloadNpcVoices(this);preloadGloves(this);this.load.image('station_modules_v4','assets/online/railway-v4/modules.png');this.load.image('rail_gate_v5','assets/online/gate-v5/gates.png');this.load.image('maze_station_v3','assets/online/railway-v3/station.png');this.load.image('maze_rail_directions','assets/online/railway-v2/tram-directions.png');this.load.image('maze_tracks','assets/online/railway-v2/tracks.png');this.load.image(WALL_MATERIAL_KEY,WALL_MATERIAL_PATH);this.load.image('maze_rail_atlas','assets/online/railway-v1/station-tram.png');this.load.image('adventure_web','assets/online/web-v1/web.png');this.load.image('online_bullet','assets/online/projectile-v1/bullet.png');this.load.spritesheet('maze_floor','assets/online/maze-v1/floors.webp',{frameWidth:128,frameHeight:128});this.load.image('maze_boss_wall','assets/treasury/gilded-wall.png');for(const kind of ['healing','silver','gold'])this.load.image('maze_fountain_'+kind,`assets/terrain/objects/${kind}-fountain-pixel.png`);this.load.audio('maze_motor','assets/online/maze-v1/motor.wav');
-   this.load.spritesheet('adventure_props','assets/online/adventure-v1/props.webp',{frameWidth:256,frameHeight:256});this.load.image('boss_vesper','assets/online/adventure-v1/boss.webp');this.load.image('adventure_wall','assets/terrain/ruins-low-v1/1/wall-a.png');
+   preloadPanelAudio(this);
+   if(this.inDungeon)preloadEnemyEffects(this);
+   preloadPlayerEffects(this);
+   preloadElementImpacts(this);
+   preloadBoots(this);
+   preloadNpcVoices(this);
+   preloadGloves(this);
+   this.load.image('online_bullet','assets/online/projectile-v1/bullet.png');
    this.load.on('progress',(progress:number)=>this.entryLoading?.update(.12+progress*.84));
    for(const kind of ['hit','step','equip','jingle','pickup','drop','deny'] as const)if(!this.cache.audio.exists(`online_charia_${kind}`))this.load.audio(`online_charia_${kind}`,`assets/online/${kind==='pickup'||kind==='drop'?'loot':kind==='equip'||kind==='jingle'?'equipment':'charia'}-${kind}-v1.wav`);
    const manifest=this.registry.get('assetManifest') as any[]??[];
@@ -344,13 +324,11 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     if(e.kind==='spritesheet')this.load.spritesheet(e.key,versionedPlayerAssetPath(e.path),e.config);else this.load.image(e.key,versionedPlayerAssetPath(e.path));
    }
    for(const entry of ITEM_CATALOG.filter(e=>e.category==='weapon'&&!windEquipmentKey(e.key))){const menuKey=`icon_star_${entry.key}`;const menuSource=this.textures.exists(menuKey)?this.textures.get(menuKey).getSourceImage():null;if((menuSource as HTMLImageElement|null)?.tagName!=='IMG'){if(this.textures.exists(menuKey))this.textures.remove(menuKey);this.load.image(menuKey,entry.key.startsWith('w_dark_handgun_')?'assets/online/dark-gun-v4/star.png':`assets/online/item-icons-v3/star_${entry.key}.webp`);}const key=`star_${entry.key}`;const source=this.textures.exists(key)?this.textures.get(key).getSourceImage():null;if((source as HTMLImageElement|null)?.tagName!=='IMG'){if(this.textures.exists(key))this.textures.remove(key);this.load.image(key,expansionEquipmentKey(entry.key)?entry.key.startsWith('w_dark_handgun_')?'assets/online/dark-gun-v4/star.png':`assets/online/equipment-v2/${key}.webp`:`assets/star-weapons-v1/${key}.webp`);}if(entry.key.startsWith('w_katana_')||entry.key.includes('_katana_')){const sheath=`sheath_${key}`;if(!this.textures.exists(sheath))this.load.image(sheath,expansionEquipmentKey(entry.key)?`assets/online/equipment-v2/${sheath}.webp`:`assets/katana-sheaths-v1/${sheath}.webp`);}}
-   this.load.spritesheet('online_npcs_v1','assets/online/warehouse-v1/npcs.webp',{frameWidth:128,frameHeight:128});this.load.image('online_warehouse_open','assets/online/warehouse-v1/warehouse.webp');this.load.image('ui_nav_friends','assets/online/warehouse-v1/friends.webp');if(!this.textures.exists(MENU_ART_KEY))this.load.spritesheet(MENU_ART_KEY,MENU_ART_PATH,{frameWidth:128,frameHeight:128});
-   this.load.audio('gacha_rattle','assets/online/action-audio-v1/gacha-rattle.wav');this.load.image('online_gacha_machine','assets/online/gacha-v3.png');this.load.image('online_merchant','assets/online/merchant-v2.webp');for(const n of NECKLACE_DEFS)this.load.image(n.key,expansionArt(n.key));
-   this.load.spritesheet('online_town_props','assets/online/town-props-v2.png',{frameWidth:512,frameHeight:512});
-   this.load.spritesheet('online_town_floor','assets/terrain/ruins-floor-v1/1.png',{frameWidth:64,frameHeight:64});
-   this.load.spritesheet('online_town_grass','assets/online/town-grass-v1.png',{frameWidth:128,frameHeight:128});
-   this.load.image('online_training_barrel','assets/online/training-barrel-v1.png');
-   this.load.image('online_town_fountain','assets/terrain/objects/healing-fountain-pixel.png');
+   this.load.spritesheet('online_npcs_v1','assets/online/warehouse-v1/npcs.webp',{frameWidth:128,frameHeight:128});
+   this.load.image('ui_nav_friends','assets/online/warehouse-v1/friends.webp');
+   if(!this.textures.exists(MENU_ART_KEY))this.load.spritesheet(MENU_ART_KEY,MENU_ART_PATH,{frameWidth:128,frameHeight:128});
+   this.load.audio('gacha_rattle','assets/online/action-audio-v1/gacha-rattle.wav');
+   for(const n of NECKLACE_DEFS)this.load.image(n.key,expansionArt(n.key));
   }
   create(){
    this.pendingBossWarp=undefined;
@@ -418,12 +396,13 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.combatPulseBusy=false;
    this.lastWorldSnapshotAt=performance.now();
    let pollAfter=0,pulseAfter=0,pollFailures=0,pulseFailures=0;
-   let supportsTownLive=true;
+   let supportsTownLive=true,supportsTownMetadata=true;
    this.pollTimer=setInterval(async()=>{
     if(this.pendingBossWarp){void this.refreshBossWarp();return;}
     const now=performance.now();
     const elapsed=now-this.lastWorldSnapshotAt;
-    const liveTown=supportsTownLive&&!this.inDungeon&&!this.inHouse&&this.packet.active?.location==='town';
+    const town=!this.inDungeon&&!this.inHouse&&this.packet.active?.location==='town';
+    const liveTown=town&&supportsTownLive;
     const liveOnly=liveTown&&elapsed<4000;
     const interval=liveTown?650:worldSyncInterval(this.inDungeon,elapsed);
     if(this.deathPlaying||this.preview||this.moveSending||this.requestBusy||this.pollBusy||
@@ -440,11 +419,16 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       if(generation!==this.generation)return;
       if(live===undefined){supportsTownLive=false;pollAfter=0;return;}
       response=mergeTownLive(current,live);
+     }else if(town&&supportsTownMetadata){
+      const metadata=await townMetadata();
+      if(generation!==this.generation||revision!==this.requestRevision||this.requestBusy)return;
+      if(metadata===undefined){supportsTownMetadata=false;pollAfter=0;return;}
+      response='worldChanged' in metadata?await world('poll'):metadata;
      }else response=await world('poll');
      if(generation!==this.generation)return;
      pollFailures=0;
      if(!response||revision!==this.requestRevision||this.requestBusy)return;
-     if(!liveOnly&&(liveTown||this.inDungeon))this.lastWorldSnapshotAt=performance.now();
+     if(!liveOnly&&(town||this.inDungeon))this.lastWorldSnapshotAt=performance.now();
      if(this.applyBossWarpPacket(response))return;
      const state=reconcileWorldMetadata(response,this.confirmedPacket);
      playPanelChanges(this as Phaser.Scene,this.confirmedPacket,state);
@@ -483,7 +467,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      if(generation===this.generation)pulseAfter=performance.now()+backgroundRetryDelay(++pulseFailures,320,2400);
     }finally{if(generation===this.generation)this.combatPulseBusy=false;}
    },80);
-   this.events.once('shutdown',()=>{this.generation++;clearInterval(this.pollTimer);clearInterval(this.combatPulseTimer);this.chat?.destroy();this.chat=undefined;this.scene.stop('OnlineUIScene');if(!this.transitioning)void Audio.playBgm('title');if(!this.preview&&!this.transitioning)void world('leave').catch(()=>{});});
+   this.events.once('shutdown',()=>{this.generation++;clearInterval(this.pollTimer);clearInterval(this.combatPulseTimer);this.chat?.destroy();this.chat=undefined;this.scene.stop('OnlineUIScene');if(!this.transitioning){this.mapAssets.release(this);void Audio.playBgm('title');if(!this.preview)void world('leave').catch(()=>{});}});
   }
   approachAdventureBoard(){if(this.busy||this.requestBusy||this.moveSending||this.hud?.overlayMode!=='none')return;if(Math.abs(this.player.x-3)+Math.abs(this.player.y-9)<=3){this.stopClickPath();this.hud?.townUI?.openBoard();}else{this.adventureBoardPending=true;this.destination={x:4,y:10};}}
   addNpc(n:Extract<TownInteraction,{id:'guide'|'merchant'}>,row:number,size:number){
@@ -948,7 +932,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     apply(this.packet);return;
    }
    if(this.supportsTownWalk&&!this.inDungeon&&!this.inHouse&&this.packet.active?.location==='town'&&
-      performance.now()-this.lastWorldSnapshotAt<4000&&(action==='move'||action==='walk_batch')){
+      (action==='move'||action==='walk_batch')){
     const current=this.confirmedPacket??this.packet;
     const steps=(action==='walk_batch'?payload.steps:[payload]) as {x:number;y:number}[];
     const live=await townLive(this.lastBubbleId??0,this.lastHitId??0,steps);

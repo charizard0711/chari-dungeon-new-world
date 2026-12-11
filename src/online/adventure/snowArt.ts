@@ -9,7 +9,6 @@ import {mountEffectPanels} from './effectPanels';
 import {drawPanelGloss} from './panelGloss';
 import {BOSS_ENTRY_SEALED,mountRisingBridge,mountTriggerPanel} from './triggerPanels';
 import {mountDungeonSign} from './dungeonSign';
-import {preloadBossStairsArt} from './bossCinematic';
 import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
 import {mountSnowGate,mountSnowHeat,preloadSnowStructures,snowPropArt} from './snowStructures';
 import {applySnowBossMotion,preloadSnowBossMotion} from './snowBossMotion';
@@ -36,14 +35,14 @@ export const snowEnemyFrame=(enemy:{key:string;dir?:string})=>{
 
 export function preloadSnowArt(scene:Phaser.Scene){
  preloadCardinalMobs(scene,2);
- preloadBossStairsArt(scene);
  preloadSnowStructures(scene);
  if(!scene.textures.exists('snow_frost_stone'))scene.load.spritesheet('snow_frost_stone',FLOOR_ART+'frost-stone.png',{frameWidth:96,frameHeight:96});
  if(!scene.textures.exists('snow_slide_panel'))scene.load.image('snow_slide_panel',FLOOR_ART+'slide-panel.png');
  if(!scene.textures.exists('snow_ice_rock'))scene.load.image('snow_ice_rock','assets/online/snow-encounter-v2/ice-rock.png');
  if(!scene.textures.exists('snow_behemoth'))scene.load.spritesheet('snow_behemoth','assets/online/snow-encounter-v2/behemoth.png',{frameWidth:128,frameHeight:128});
  preloadSnowBossMotion(scene);
- for(const [name] of usedFrames)if(!scene.textures.exists('snow_'+name))scene.load.image('snow_'+name,`assets/online/snow-floor-v1/${name}.webp`);
+ // The props atlas is also used by the rising bridge on the first floor.
+ for(const [name] of usedFrames)if(name!=='props'&&!scene.textures.exists('snow_'+name))scene.load.image('snow_'+name,`assets/online/snow-floor-v1/${name}.webp`);
  for(const [name] of encounterArt)if(!scene.textures.exists('snow_'+name))scene.load.image('snow_'+name,`assets/online/snow-encounter-v2/${name}.webp`);
 }
 function prepareSnowArt(scene:Phaser.Scene){

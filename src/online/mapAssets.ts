@@ -1,0 +1,208 @@
+import type Phaser from 'phaser';
+import {preloadBossCinematic, preloadBossStairsArt, preloadFracturedFloor} from './adventure/bossCinematic';
+import {preloadBossDefeat} from './adventure/bossDefeat';
+import {preloadCoveredSiding} from './adventure/coveredSiding';
+import {preloadDarkArt} from './adventure/darkArt';
+import {preloadDarkCombat} from './adventure/darkCombat';
+import {preloadEffectPanels} from './adventure/effectPanels';
+import {preloadMagmaArt} from './adventure/magmaArt';
+import {preloadMagmaCombat} from './adventure/magmaCombat';
+import {RAIL_AUDIO} from './adventure/railAudio';
+import {preloadSnowArt} from './adventure/snowArt';
+import {bossStage} from './adventure/stage';
+import {preloadStormArt} from './adventure/stormArt';
+import {preloadStormCombat} from './adventure/stormCombat';
+import {preloadBossStartPanel, preloadFloorMechanisms} from './adventure/triggerPanels';
+import {preloadVesperArenaArt} from './adventure/vesperArenaArt';
+import {preloadVesper, preloadVesperMotion} from './adventure/vesperArt';
+import {WALL_MATERIAL_KEY, WALL_MATERIAL_PATH} from './adventure/wallMasonry';
+import {preloadGarden} from './gardenRenderer';
+import {preloadInn} from './inn';
+import {STANDALONE_NPC_GESTURE_KEY} from './npcStandaloneGestures';
+import type {WorldState} from './worldApi';
+
+type AssetGroup = {
+  preload: (scene: Phaser.Scene) => void;
+  generated?: readonly string[];
+};
+
+const town: AssetGroup = {
+  preload(scene) {
+    preloadGarden(scene);
+    for (const direction of ['north', 'east', 'south', 'west']) {
+      scene.load.spritesheet('housing_' + direction, `assets/online/housing-v1/${direction}.webp`,
+        {frameWidth: 512, frameHeight: 512});
+    }
+    scene.load.image('housing_booth', 'assets/online/housing-v1/booth.webp');
+    scene.load.image('online_warehouse_open', 'assets/online/warehouse-v1/warehouse.webp');
+    scene.load.image('online_gacha_machine', 'assets/online/gacha-v3.png');
+    scene.load.spritesheet('online_town_props', 'assets/online/town-props-v2.png', {frameWidth: 512, frameHeight: 512});
+    scene.load.image('online_training_barrel', 'assets/online/training-barrel-v1.png');
+    scene.load.image('online_town_fountain', 'assets/terrain/objects/healing-fountain-pixel.png');
+  },
+  generated: [
+    STANDALONE_NPC_GESTURE_KEY, 'shopkeeper-idle-estate', 'shopkeeper-idle-barber',
+    'shopkeeper-idle-lottery', 'shopkeeper-idle-housing_booth',
+  ],
+};
+
+const house: AssetGroup = {
+  preload(scene) {
+    scene.load.spritesheet('housing_furniture', 'assets/online/housing-v1/furniture.webp', {frameWidth: 384, frameHeight: 384});
+    scene.load.spritesheet('housing_floor', 'assets/online/housing-v1/floors.webp', {frameWidth: 256, frameHeight: 256});
+    scene.load.image('adventure_wall', 'assets/terrain/ruins-low-v1/1/wall-a.png');
+  },
+};
+
+const dungeon: AssetGroup = {
+  preload(scene) {
+    // All five floors render boss stairs from the same texture.
+    preloadBossStairsArt(scene);
+    preloadBossStartPanel(scene);
+    preloadEffectPanels(scene);
+    scene.load.spritesheet('adventure_detail_v2', 'assets/online/adventure-v2/props.webp', {frameWidth: 256, frameHeight: 256});
+    for (const key of ['common', 'common-open', 'rare', 'rare-open']) {
+      scene.load.image(`online_chest_${key}`, `assets/online/maze-v1/${key}.png`);
+    }
+    scene.load.image('online_chest_diamond', 'assets/treasury/diamond-chest.png');
+    scene.load.image('online_chest_diamond_open', 'assets/treasury/diamond-chest-open.png');
+  },
+  generated: ['speed_panel'],
+};
+
+const railway: AssetGroup = {
+  preload(scene) {
+    for (const [name, path] of Object.entries(RAIL_AUDIO)) scene.load.audio('rail_' + name, path);
+    scene.load.image('rail_gate_v5', 'assets/online/gate-v5/gates.png');
+    scene.load.image('maze_rail_directions', 'assets/online/railway-v2/tram-directions.png');
+    scene.load.image('maze_rail_atlas', 'assets/online/railway-v1/station-tram.png');
+  },
+  generated: ['maze_rail_gate', 'maze_rail_tram'],
+};
+
+const summerRail: AssetGroup = {
+  preload(scene) {
+    preloadCoveredSiding(scene, false);
+    scene.load.image('station_modules_v4', 'assets/online/railway-v4/modules.png');
+  },
+  generated: Array.from({length: 6}, (_, frame) => 'rail-connected-' + frame),
+};
+
+const winterRail: AssetGroup = {
+  preload: scene => preloadCoveredSiding(scene, true),
+  generated: Array.from({length: 6}, (_, frame) => 'snow-rail-connected-' + frame),
+};
+
+const maze: AssetGroup = {
+  preload(scene) {
+    for (const name of ['a', 'b', 'c', 'd']) {
+      scene.load.spritesheet('adventure_mobs_' + name, `assets/online/exploration-v3/mobs-${name}.webp`,
+        {frameWidth: 192, frameHeight: 192});
+    }
+    scene.load.spritesheet('adventure_bridges_v3', 'assets/online/exploration-v3/bridges.webp', {frameWidth: 512, frameHeight: 512});
+    scene.load.spritesheet('adventure_arch_v2', 'assets/online/adventure-v2/architecture.webp', {frameWidth: 256, frameHeight: 256});
+    scene.load.spritesheet('adventure_guardians_v2', 'assets/online/adventure-v2/guardians.webp', {frameWidth: 256, frameHeight: 256});
+    scene.load.image(WALL_MATERIAL_KEY, WALL_MATERIAL_PATH);
+    scene.load.image('adventure_web', 'assets/online/web-v1/web.png');
+    scene.load.spritesheet('maze_floor', 'assets/online/maze-v1/floors.webp', {frameWidth: 128, frameHeight: 128});
+    for (const kind of ['healing', 'silver', 'gold']) {
+      scene.load.image('maze_fountain_' + kind, `assets/terrain/objects/${kind}-fountain-pixel.png`);
+    }
+    scene.load.audio('maze_motor', 'assets/online/maze-v1/motor.wav');
+    preloadVesper(scene);
+    preloadFracturedFloor(scene);
+  },
+  generated: ['crystal_pit'],
+};
+
+const arena: AssetGroup = {
+  preload(scene) {
+    preloadVesperArenaArt(scene);
+    preloadVesperMotion(scene);
+    preloadBossCinematic(scene);
+  },
+};
+
+// The bridge atlas ('snow_props') belongs to both early floors.
+const bridge: AssetGroup = {preload: preloadFloorMechanisms};
+const defeat: AssetGroup = {preload: preloadBossDefeat};
+const snow: AssetGroup = {
+  preload: preloadSnowArt,
+  generated: ['snow-hearth-flames', 'snow-structure-glow', 'snow-structure-grate'],
+};
+
+const magma: AssetGroup = {
+  preload(scene) {
+    preloadMagmaArt(scene);
+    preloadMagmaCombat(scene);
+  },
+  generated: ['magma_valve_hit'],
+};
+
+const storm: AssetGroup = {
+  preload(scene) {
+    preloadStormArt(scene);
+    preloadStormCombat(scene);
+  },
+  generated: ['storm_relay_hit'],
+};
+
+const dark: AssetGroup = {
+  preload(scene) {
+    preloadDarkArt(scene);
+    preloadDarkCombat(scene);
+  },
+  generated: ['dark_prop_hit', 'dark-rift-glow'],
+};
+
+const inn: AssetGroup = {preload: preloadInn};
+
+function groupsFor(state: WorldState): readonly AssetGroup[] {
+  if (state.house) return state.house.id === 'adventurers-inn' ? [inn] : [house];
+  if (!state.adventure?.inside) return [town];
+  switch (state.adventure.floor) {
+    case 2: return [dungeon, railway, winterRail, bridge, defeat, snow];
+    case 3: return [dungeon, railway, summerRail, magma];
+    case 4: return [dungeon, railway, summerRail, storm];
+    case 5: return [dungeon, railway, summerRail, dark];
+    default: return bossStage(state.adventure)
+      ? [dungeon, bridge, maze, defeat, arena]
+      : [dungeon, railway, summerRail, bridge, maze];
+  }
+}
+
+export class MapAssetCache {
+  private readonly groups = new Map<AssetGroup, {textures: Set<string>; audio: Set<string>}>();
+
+  preload(scene: Phaser.Scene, state: WorldState) {
+    const next = groupsFor(state);
+    this.release(scene, next);
+    for (const group of next) {
+      let assets = this.groups.get(group);
+      if (!assets) {
+        assets = {textures: new Set(group.generated), audio: new Set()};
+        this.groups.set(group, assets);
+      }
+      const record = (key: string, type: string) => {
+        if (type === 'image' || type === 'spritesheet') assets.textures.add(key);
+        if (type === 'audio') assets.audio.add(key);
+      };
+      // These requests belong to this group. Shared HUD assets, effects and BGM use their own lifetimes.
+      scene.load.on('addfile', record);
+      try {
+        group.preload(scene);
+      } finally {
+        scene.load.off('addfile', record);
+      }
+    }
+  }
+
+  release(scene: Phaser.Scene, keep: readonly AssetGroup[] = []) {
+    for (const [group, assets] of this.groups) {
+      if (keep.includes(group)) continue;
+      for (const key of assets.textures) if (scene.textures.exists(key)) scene.textures.remove(key);
+      for (const key of assets.audio) scene.cache.audio.remove(key);
+      this.groups.delete(group);
+    }
+  }
+}

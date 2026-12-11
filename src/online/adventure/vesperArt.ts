@@ -16,18 +16,16 @@ const walk:Sheet={
 };
 const artScale=138/299;
 
-export function preloadVesper(scene:Phaser.Scene,animated=false){
+export function preloadVesper(scene:Phaser.Scene){
  if(!scene.textures.exists(VESPER_ART)){
   scene.load.spritesheet(VESPER_ART,'assets/online/vesper-greatsword-v1/poses.png',{frameWidth:299,frameHeight:328});
  }
- if(!scene.textures.exists('vesper_stab_floor')){
-  scene.load.image('vesper_stab_floor','assets/online/vesper-greatsword-v1/stab-floor.png');
- }
- if(animated){
-  if(!scene.textures.exists(RETAINER_ART))scene.load.spritesheet(RETAINER_ART,'assets/online/vesper-retainer-v1/poses.webp',{frameWidth:299,frameHeight:328});
-  for(const name of ['walk','swing'])if(!scene.textures.exists(RETAINER_ART+'_'+name))scene.load.image(RETAINER_ART+'_'+name,'assets/online/vesper-retainer-v1/'+name+'.webp');
-  if(!scene.textures.exists(MOTION))scene.load.spritesheet(MOTION,'assets/online/vesper-greatsword-v3/motion.webp',{frameWidth:MOTION_CELL,frameHeight:MOTION_CELL});
- }
+}
+
+export function preloadVesperMotion(scene:Phaser.Scene){
+ if(!scene.textures.exists(RETAINER_ART))scene.load.spritesheet(RETAINER_ART,'assets/online/vesper-retainer-v1/poses.webp',{frameWidth:299,frameHeight:328});
+ for(const name of ['walk','swing'])if(!scene.textures.exists(RETAINER_ART+'_'+name))scene.load.image(RETAINER_ART+'_'+name,'assets/online/vesper-retainer-v1/'+name+'.webp');
+ if(!scene.textures.exists(MOTION))scene.load.spritesheet(MOTION,'assets/online/vesper-greatsword-v3/motion.webp',{frameWidth:MOTION_CELL,frameHeight:MOTION_CELL});
 }
 
 export function prepareVesperMotion(scene:Phaser.Scene){

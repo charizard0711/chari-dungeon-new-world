@@ -16,7 +16,13 @@ const INTRO='vesper_intro_motion_v3',INTRO_CELL=240;
 const MARCH_STEPS=[[0,24,1,2,25,3],[4,26,5,6,27,7]];
 const SWING_READY=[8,9,28,29,16,15],SWING_THRUST=[30,10,12,13,11],SWING_RESET=[14,31,32,17];
 const STAB_READY=[18,19,33,20],STAB_FALL=[21,34,22];
-export function preloadBossCinematic(scene:any){if(!scene.textures.exists('crystal_pit'))scene.load.image('crystal_pit_source','assets/online/combat-fx-v2/crystal-pit.png');scene.load.audio('boss_sword_stab',BOSS_STAB_PATH);preloadBossStairsArt(scene);if(!scene.textures.exists(INTRO))scene.load.spritesheet(INTRO,'assets/online/vesper-intro-v3/poses.webp',{frameWidth:INTRO_CELL,frameHeight:INTRO_CELL});}
+export function preloadFracturedFloor(scene:Phaser.Scene){
+ if(!scene.textures.exists('crystal_pit'))scene.load.image('crystal_pit_source','assets/online/combat-fx-v2/crystal-pit.png');
+}
+export function preloadBossCinematic(scene:Phaser.Scene){
+ scene.load.audio('boss_sword_stab',BOSS_STAB_PATH);
+ if(!scene.textures.exists(INTRO))scene.load.spritesheet(INTRO,'assets/online/vesper-intro-v3/poses.webp',{frameWidth:INTRO_CELL,frameHeight:INTRO_CELL});
+}
 const clamp=(n:number)=>Math.max(0,Math.min(1,n)),ease=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};
 const stepPose=(poses:number[],progress:number)=>poses[Math.min(poses.length-1,Math.floor(clamp(progress)*poses.length))];
 function applyIntroPose(body:Phaser.GameObjects.Image,pose:number,scale:number){
