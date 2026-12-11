@@ -8,8 +8,8 @@ export const COSTUMES=[
  {key:'arcane',name:'秘術装甲',grade:'A',icon:'/assets/ui/generated/armor-arcane.png'},
  {key:'dragon',name:'竜鱗神鎧',grade:'S',icon:'/assets/ui/generated/armor-dragon.png'},
  {key:'dawn',name:'暁白の聖装',grade:'SS',icon:'/assets/armor-icons-v3/armor_dawn.webp'},
- {key:'aqua',name:'蒼白の天聖鎧',grade:'SSS',icon:'/assets/characters/celestial-armor-v9/armor_aqua.webp',hood:true},
- {key:'crimson',name:'紅黒の天聖鎧',grade:'SSS',icon:'/assets/characters/celestial-armor-v9/armor_crimson.webp',hood:true},
+ {key:'aqua',name:'蒼白の天聖鎧',grade:'SSS',icon:'/assets/characters/aqua-vanguard-v1/armor_aqua.webp',hood:true},
+ {key:'crimson',name:'紅黒の天聖鎧',grade:'SSS',icon:'/assets/characters/crimson-vanguard-v1/armor_crimson.webp',hood:true},
  {key:'pumpkin',name:'かぼちゃの騎士服',grade:'A',icon:'/assets/characters/pumpkin-outfit-v3/armor_pumpkin.webp',hood:true},
 ] as const;
 export type Costume=typeof COSTUMES[number];
@@ -21,7 +21,7 @@ export const HAIR_COLORS=[
  {key:'red',name:'ワインレッド',rgb:[152,42,57]},
  {key:'blue',name:'ミッドナイトブルー',rgb:[47,89,154]},
 ] as const;
-export interface CostumeAsset {path:string;cols:number;rows:number;directions:number[];arms:string;rowBounds?:number[];attackDirections?:number[];}
+export interface CostumeAsset {path:string;cols:number;rows:number;directions:number[];arms:string;rowBounds?:number[];attackDirections?:number[];hoodFringe?:boolean;}
 // The celestial atlases keep the face registration fixed through all walk and attack frames.
 // The three masks follow the visible fringe in each 96px cell. The rear view is fully covered.
 const hoodFringes=[
@@ -60,7 +60,6 @@ export function wardrobeAtlas(image:HTMLImageElement,asset:CostumeAsset,hair:str
  const color=HAIR_COLORS.find(c=>c.key===hair)??HAIR_COLORS[0];
  const rows=[...asset.directions,...asset.attackDirections??[]];
  const paintArmor=armorKey&&isEquipmentVariant(armorKey)?variantPainter('armor',armorKey):undefined;
- const celestial=asset.path.includes('/celestial-armor-v9/');
  const faceLift=asset.path.endsWith('_female.png')?1:0;
  for(let row=0;row<rows.length;row++)for(let col=0;col<asset.cols;col++){
   const sourceRow=rows[row],sx=Math.round(col*image.width/asset.cols),sy=asset.rowBounds?.[sourceRow]??Math.round(sourceRow*image.height/asset.rows),cw=Math.round((col+1)*image.width/asset.cols)-sx,ch=(asset.rowBounds?.[sourceRow+1]??Math.round((sourceRow+1)*image.height/asset.rows))-sy;
@@ -73,7 +72,7 @@ export function wardrobeAtlas(image:HTMLImageElement,asset:CostumeAsset,hair:str
    if(!isHair)continue;const light=Math.max(.22,Math.min(1.7,(r*.3+gr*.59+b*.11)/65));
    for(let n=0;n<3;n++)data[i+n]=Math.min(255,color.rgb[n]*light);
   }
-  const opening=celestial?hoodOpenings[row%4]:undefined;
+  const opening=asset.hoodFringe?hoodOpenings[row%4]:undefined;
   if(paintArmor)for(let y=covered?top:Math.floor(top+height*.29);y<=bottom;y++)for(let x=left;x<=right;x++){
    if(opening){
     const [cx,cy,rx,ry]=opening,dx=(x-cx)/rx,dy=(y+faceLift-cy)/ry;
@@ -81,7 +80,7 @@ export function wardrobeAtlas(image:HTMLImageElement,asset:CostumeAsset,hair:str
    }
    paintArmor(data,((sy+y)*canvas.width+sx+x)*4);
   }
-  const fringe=celestial?hoodFringes[row%4]:undefined;
+  const fringe=asset.hoodFringe?hoodFringes[row%4]:undefined;
   if(fringe)for(const [x,y,length] of fringe)for(let n=0;n<length;n++){
    const i=((sy+y-faceLift)*canvas.width+sx+x+n)*4;
    if(!data[i+3])continue;

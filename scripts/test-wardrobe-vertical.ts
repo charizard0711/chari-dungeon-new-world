@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {COSTUMES} from '../src/motionLab/wardrobe';
 import {verticalAttack} from '../src/motionLab/verticalAttack';
+import {PLAYER_GENDERS,playerSheetPath} from '../src/playerAppearance';
 const manifest=JSON.parse(readFileSync(new URL('../src/motionLab/wardrobe-assets.json',import.meta.url),'utf8'));
 let combinations=0;
-for(const costume of COSTUMES)for(const gender of ['male','female']){
+for(const costume of COSTUMES)for(const gender of PLAYER_GENDERS){
  if('gender' in costume&&costume.gender!==gender)continue;
  const a=manifest[`${costume.key}_${gender}`];assert.ok(a,`${costume.key} ${gender}`);combinations++;
  for(const p of [a.path,a.arms])assert.ok(existsSync(new URL('../public'+p,import.meta.url)),p);
@@ -13,8 +14,10 @@ for(const costume of COSTUMES)for(const gender of ['male','female']){
  if(costume.key==='crimson'||costume.key==='aqua'){
   assert.equal(a.cols,8);assert.equal(a.rows,8);
   assert.deepEqual(a.attackDirections,[4,5,6,7]);
-  assert.ok(a.path.includes('/celestial-armor-v9/'));
+  assert.ok(a.path.includes(`/${costume.key}-vanguard-v1/`));
+  assert.equal(a.hoodFringe,true);
   assert.ok(existsSync(new URL('../public'+costume.icon,import.meta.url)));
+  assert.ok(existsSync(new URL('../public/'+playerSheetPath(gender,costume.key),import.meta.url)));
  }
  if(a.rowBounds){assert.equal(a.rowBounds.length,a.rows+1);assert.ok(a.rowBounds.every((v:number,i:number)=>i===0||v>a.rowBounds[i-1]));}
 }

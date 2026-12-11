@@ -12,7 +12,8 @@
     "arms": "/assets/characters/weapon-rig-v4/arms.png"
   },
   "crimson_male": {
-    "path": "/assets/characters/celestial-armor-v9/crimson_male.png",
+    "path": "/assets/characters/crimson-vanguard-v1/crimson_male.png",
+    "hoodFringe": true,
     "cols": 8,
     "rows": 8,
     "directions": [
@@ -30,7 +31,8 @@
     ]
   },
   "crimson_female": {
-    "path": "/assets/characters/celestial-armor-v9/crimson_female.png",
+    "path": "/assets/characters/crimson-vanguard-v1/crimson_female.png",
+    "hoodFringe": true,
     "cols": 8,
     "rows": 8,
     "directions": [
@@ -48,7 +50,8 @@
     ]
   },
   "aqua_male": {
-    "path": "/assets/characters/celestial-armor-v9/aqua_male.png",
+    "path": "/assets/characters/aqua-vanguard-v1/aqua_male.png",
+    "hoodFringe": true,
     "cols": 8,
     "rows": 8,
     "directions": [
@@ -66,7 +69,8 @@
     ]
   },
   "aqua_female": {
-    "path": "/assets/characters/celestial-armor-v9/aqua_female.png",
+    "path": "/assets/characters/aqua-vanguard-v1/aqua_female.png",
+    "hoodFringe": true,
     "cols": 8,
     "rows": 8,
     "directions": [
