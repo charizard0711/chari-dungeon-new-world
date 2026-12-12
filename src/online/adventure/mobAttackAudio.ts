@@ -25,6 +25,16 @@ const profiles:readonly Record<string,Profile>[]=[
  {light_eye:['pulse',1.3],light_knight:['blade',1.12],light_luxia:['pulse',.79]},
  {water_crab:['skitter',.86],water_jelly:['gel',1.18],water_nereus:['pulse',.62]},
  {twin_lizard:['flame',1.1],twin_ram:['frost',1.03],twin_ignivel:['flame',.71]},
+ {spore_cap:['brush',.88],spore_moth:['bat',1.24],spore_miseria:['brush',.72]},
+ {sand_scarab:['skitter',.93],sand_guard:['stone',1.06],sand_kairos:['stone',.73]},
+ {wreck_wisp:['shade',1.12],wreck_sailor:['blade',.9],wreck_morgan:['shade',.77]},
+ {gear_drone:['skitter',1.15],gear_soldier:['blade',.91],gear_gerhardt:['stone',.68]},
+ {tempest_fox:['brush',1.17],tempest_ram:['thunder',1.13],tempest_twins:['beast',.73]},
+ {root_bird:['raven',1.15],root_golem:['stone',.92],root_elda:['brush',.72]},
+ {rose_bat:['bat',.94],rose_knight:['blade',.9],rose_valeris:['shade',.81]},
+ {mirror_jelly:['gel',1.17],mirror_sentinel:['blade',1.14],mirror_rifrea:['frost',.85]},
+ {rift_spark:['thunder',1.12],rift_knight:['blade',.89],rift_void:['split',.84]},
+ {scales_eye:['pulse',1.29],scales_guard:['shade',.97],scales_justia:['pulse',.68]},
 ];
 const byEnemy=new Map(profiles.flatMap(list=>Object.entries(list)));
 export const mobAttackProfile=(enemyKey:string):Profile=>byEnemy.get(enemyKey)??['blade'];

@@ -1,3 +1,4 @@
+import {MAX_DUNGEON_FLOOR, pathLabel} from './deepThemes';
 import {VESPER_ART,RETAINER_ART,VESPER_STRIKE_MS,VESPER_SWING_MS,prepareVesperMotion,applyVesperMotion,drawVesperSlash} from './vesperArt';
 import {mountArenaCombatEffects} from './arenaCombatEffects';
 import {applyVesperGroundStab,bossCinematicLocked} from './bossCinematic';
@@ -210,7 +211,7 @@ export function mountAdventureView(scene:any){
   if(stage){
    const count=state.elementCrests?.length??0,alt=!!state.elementAlt,completed=!!state.eventDone;
    if(crestCount!==undefined&&(count>crestCount||alternate!==alt)){
-    const branch=floor===7?(alt?'東の島へ風が吹く':'北の島へ風が吹く'):floor===8?'光の道が変わった':floor===9?(alt?'干潮で海底道が現れた':'満潮で桟橋が浮かんだ'):(alt?'東の氷が融けた':'西の溶岩が固まった');
+    const branch=floor>10?'通路が切り替わりました（'+pathLabel(floor,alt)+'）':floor===7?(alt?'東の島へ風が吹く':'北の島へ風が吹く'):floor===8?'光の道が変わった':floor===9?(alt?'干潮で海底道が現れた':'満潮で桟橋が浮かんだ'):(alt?'東の氷が融けた':'西の溶岩が固まった');
     scene.log(branch+'。'+(state.elementGateOpen?'ボスの門は開いています。':'仕掛け '+count+' / '+stage.crests.length));
     const volume=actionSoundVolume(scene);
     if(volume>0&&scene.cache.audio.exists('online-mob-attack-pulse'))scene.sound.play('online-mob-attack-pulse',{volume:volume*.42});
@@ -227,10 +228,10 @@ export function mountAdventureView(scene:any){
    }
    crestCount=count;
   }
-  if(floor>=2&&floor<=10){
+  if(floor>=2&&floor<=MAX_DUNGEON_FLOOR){
    for(const p of interactProps)if(p.kind==='chest')updateChestImage(p,state.goldChests);
   }
-  if(floor>=1&&floor<=10){
+  if(floor>=1&&floor<=MAX_DUNGEON_FLOOR){
    const liveEnemies=new Set(state.enemies.map((e:any)=>e.id));for(const [id,n]of enemies)if(!liveEnemies.has(id)){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();enemies.delete(id);}
    const warnings=JSON.stringify(state.telegraphs.map((warn:any)=>[warn.id,warn.source,warn.resolvesAt,warn.mode,warn.remaining,warn.tiles,warn.arenaWide,warn.safeTiles,warn.kind]));
    if(warnings!==warningSignature){mobWarnings.clear();for(const warn of state.telegraphs)mobWarnings.set(warn.source,warn);const clock=encounterClock.now(performance.now()),keys=new Set(state.telegraphs.map(areaKey));for(const [key,old]of areaPending)if(!keys.has(key)){if(clock>=old.deadline-100)playArea(key,old.warn);areaPending.delete(key);}for(const warn of state.telegraphs)if(warn.mode!=='turn'&&warn.resolvesAt&&!areaPlayed.has(areaKey(warn)))areaPending.set(areaKey(warn),{warn,deadline:warn.resolvesAt});warningSignature=warnings;danger.clear();for(const n of numbers)n.text.setVisible(false);let numberIndex=0;
@@ -264,7 +265,7 @@ export function mountAdventureView(scene:any){
      else if(!n.stepping){n.root.setPosition((e.x+.5)*T,(e.y+.95)*T);n.moving=false;}
      n.x=e.x;n.y=e.y;
     }else if(!n.moving)n.dir=n.lastFacing;
-    if(e.hp<n.hp)hit(n);n.hp=e.hp;if((e.attackBeat??-1)>n.attackBeat){n.attackBeat=e.attackBeat;const respond=()=>{if(!n.root.active||n.dead||!n.root.visible)return;const target=scene.packet.players.find((p:any)=>p.character_id===e.target)??{x:e.x+(n.dir==='right'?1:n.dir==='left'?-1:0),y:e.y+(n.dir==='down'?1:n.dir==='up'?-1:0)};if(floor>=2&&floor<=10){n.swingAt=scene.time.now;n.swingDir=e.dir??n.dir;}
+    if(e.hp<n.hp)hit(n);n.hp=e.hp;if((e.attackBeat??-1)>n.attackBeat){n.attackBeat=e.attackBeat;const respond=()=>{if(!n.root.active||n.dead||!n.root.visible)return;const target=scene.packet.players.find((p:any)=>p.character_id===e.target)??{x:e.x+(n.dir==='right'?1:n.dir==='left'?-1:0),y:e.y+(n.dir==='down'?1:n.dir==='up'?-1:0)};if(floor>=2&&floor<=MAX_DUNGEON_FLOOR){n.swingAt=scene.time.now;n.swingDir=e.dir??n.dir;}
      if(e.id==='vesper'||e.retainer){
       n.swingAt=scene.time.now;n.swingDir=e.dir??n.dir;
       enemyEffects.sound(e,target);

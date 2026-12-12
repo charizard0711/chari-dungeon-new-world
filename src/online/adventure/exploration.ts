@@ -1,3 +1,4 @@
+import {accent} from './deepThemes';
 import {ADVENTURE_CONFIG as C,ADVENTURE_AREAS} from './layout';
 import {SNOW_FLOOR} from './snowLayout';
 import {MAGMA_FLOOR,magmaTile,inMagmaArena} from './magmaLayout';
@@ -18,6 +19,7 @@ export function mapFloorColor(x:number,y:number,floor=1){
   if(inElementalArena(floor,x,y))return '#ce665f';
   if(tile==='M')return '#26354b';
   if(tile==='X'||tile==='Y')return '#fff1ba';
+  if(floor>10)return '#'+accent(floor,x>35).toString(16).padStart(6,'0');
   return floor===7?'#62cfae':floor===8?'#f7cd77':floor===9?'#53c3e8':x<35?'#ed875a':'#7dbff2';
  }
  if(floor===6){const tile=sakuraTile(x,y);return inSakuraArena(x,y)?'#c76d83':tile==='B'?'#d7ac7e':tile==='W'?'#507b83':tile==='R'?'#d38e95':'#9d9e83';}

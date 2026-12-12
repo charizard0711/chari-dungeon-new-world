@@ -5,15 +5,10 @@
 // - Phaser の sound マネージャー(ゲーム全体で共有)経由で再生
 // ========================================================================
 import Phaser from 'phaser';
-import { BGM_DEFS, SE_DEFS, FILE_BGM_NAMES, BgmName, SeName } from './config';
+import { BGM_DEFS, SE_DEFS, FILE_BGM_NAMES, FLOOR_BGM_NAMES, BgmName, SeName } from './config';
 import { renderBgm, renderSe } from './synth';
 
-const floorAudioKeys: ReadonlySet<string> = new Set([
-  BGM_DEFS.snowExplore.key, BGM_DEFS.snowBoss.key,
-  BGM_DEFS.magmaExplore.key, BGM_DEFS.magmaBoss.key,
-  BGM_DEFS.stormExplore.key, BGM_DEFS.stormBoss.key,
-  BGM_DEFS.darkExplore.key, BGM_DEFS.darkBoss.key,
-]);
+const floorAudioKeys: ReadonlySet<string> = new Set(FLOOR_BGM_NAMES.map(name => BGM_DEFS[name].key));
 
 class AudioManagerImpl {
   private game: Phaser.Game | null = null;

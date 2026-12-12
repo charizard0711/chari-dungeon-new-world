@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import {deepCombatTheme,deepShade,drawDeepSpecial} from './deepSpecial';
 import {actionSoundVolume} from '../actionAudio';
 import {elementalFloor, inElementalArena} from './elementalLayout';
 import {drawElementalDefeat, drawElementalEnemy, drawElementalIntroduction, elementalEnemyArt} from './elementalMotion';
@@ -20,6 +21,7 @@ const cues=['brush','pulse','gel','flame'];
 
 /** Match the server's lateral axis even after the dragon turns or reverses its elements. */
 export function elementalWarningColor(id:number,warning:Warning,tile:Point){
+ if(deepCombatTheme(id))return deepShade(id,tile.x,warning.originX??tile.x,warning);
  if(id===7)return 0x14be88;
  if(id===8)return 0xf6b42c;
  if(id===9)return 0x168fea;
@@ -59,7 +61,7 @@ function sweep(g:Graphics,x:number,y:number,angle:number,p:number,color:number,a
 }
 
 export function mountElementalCombat(scene:Scene,id:number){
- const plan=elementalFloor(id),boss=plan.boss,idx=id-7,color=tint[idx],key='elemental'+id+'_';
+ const plan=elementalFloor(id),boss=plan.boss,idx=id-7,theme=deepCombatTheme(id),color=theme?.primary??tint[idx],key='elemental'+id+'_';
  const art=elementalEnemyArt(boss.key)!;
  const figure=scene.add.image(0,0,art.texture,0).setOrigin(.5,.94).setVisible(false).setName(key+'boss-presentation');
  const unit={body:figure,size:art.size,dir:'down' as const,swingDir:'down' as const,moving:false,
@@ -90,13 +92,15 @@ export function mountElementalCombat(scene:Scene,id:number){
   const now=scene.time.now;
   if(!isBoss&&Math.max(Math.abs(target.x-scene.player.x),Math.abs(target.y-scene.player.y))>13)return;
   if(isBoss&&!inElementalArena(id,scene.player.x,scene.player.y))return;
-  const duration=!isBoss?300:warning.pattern===0?[940,810,1200,1060][idx]:610;
+  const duration=!isBoss?300:warning.pattern===0?(theme?.duration??[940,810,1200,1060][idx]):610;
   strikes.push({warning,origin,target,at:now,duration,boss:isBoss});
   if(strikes.length>10)strikes.splice(Math.max(0,strikes.findIndex(s=>!s.boss)),1);
   if(isBoss&&now-lastStrikeSound>200){
    lastStrikeSound=now;
-   const cue=warning.pattern===1?'blade':id===10&&warning.pattern===2?'frost':cues[idx];
+   const cue=warning.pattern===1?'blade':id===10&&warning.pattern===2?'frost':theme?.cue??cues[idx];
    sound('online-mob-attack-'+cue,.7,warning.pattern===0?.73:.93);
+   if(id===15&&warning.pattern===0)sound('online-mob-attack-brush',.46,.74);
+   if(id===20&&warning.pattern===0)sound('online-mob-attack-shade',.49,.83);
    if(id===10&&warning.pattern===0)sound('online-mob-attack-frost',.4,.86);
   }
  }
@@ -194,7 +198,7 @@ export function mountElementalCombat(scene:Scene,id:number){
    if(!see(tile.x,tile.y))continue;
    const lateral=dy*(tile.x-s.origin.x)-dx*(tile.y-s.origin.y);
    const ice=s.warning.kind==='twin_breath'?(lateral>0)!==!!s.warning.reversed:s.warning.element==='ice';
-   const shade=ice?frost:color;
+   const shade=theme?deepShade(id,tile.x,s.origin.x,s.warning):ice?frost:color;
    const x=pixel(tile.x),y=pixel(tile.y);
    floorFX.fillStyle(shade,.28*alpha).fillRoundedRect(x-22,y-22,44,44,4);
    if(s.warning.pattern===2||n%6===0){
@@ -212,7 +216,8 @@ export function mountElementalCombat(scene:Scene,id:number){
   const [dx,dy]=dir[w.dir??'down'];
   if(!s.boss){
    if(!see(s.target.x,s.target.y))return;
-   const c=w.name.includes('氷')?frost:color;
+   const c=theme?deepShade(id,s.target.x,s.origin.x,w):w.name.includes('氷')?frost:color;
+   if(theme)drawDeepSpecial(id,floorFX,impact,s,p,alpha*.82,see);
    if(id===8||id===10)beam(impact,x,y-25,tx,ty-13,c,alpha*.71,.46);
    if(id===9)impact.lineStyle(2,c,alpha).strokeEllipse(tx,ty,12+44*p,6+23*p);
    sweep(impact,x,y-11,Math.atan2(dy,dx),p,c,alpha,56);
@@ -228,7 +233,8 @@ export function mountElementalCombat(scene:Scene,id:number){
     floorFX.lineStyle(6-j*2,j===1?0xffffff:c,alpha*.71).strokeEllipse(tx,ty,d,d*.83);
    }
    sparks(impact,tx,ty,p+.15,177,c,alpha,28);
-  }else if(id===7)gale(s,p,alpha);
+  }else if(theme)drawDeepSpecial(id,floorFX,impact,s,p,alpha,see);
+  else if(id===7)gale(s,p,alpha);
   else if(id===8)radiance(s,p,alpha,stun);
   else if(id===9)tide(s,p,alpha);
   else breath(s,p,alpha);
@@ -244,7 +250,7 @@ export function mountElementalCombat(scene:Scene,id:number){
   vortex?.setVisible(false);
   if(encounter?.phase==='opening'&&encounterAt!==encounter.at){
    encounterAt=encounter.at;defeatAt=undefined;rageAt=undefined;strikes.length=0;
-   if(inside&&now-encounter.at<1400)sound('online-mob-attack-'+(id===7?'beast':id===10?'flame':'pulse'),.67,.71);
+   if(inside&&now-encounter.at<1400)sound('online-mob-attack-'+(theme?.cue??(id===7?'beast':id===10?'flame':'pulse')),.67,.71);
   }
   const enemy=(inside?s.enemies.find(e=>e.id===boss.id):undefined) as (AdventureEnemy&{stunnedUntil?:number})|undefined;
   const stunned=(enemy?.stunnedUntil??0)>now;
@@ -257,11 +263,11 @@ export function mountElementalCombat(scene:Scene,id:number){
   if(encounter?.phase==='opening'&&seeBody(boss.x,boss.y)){
    const p=clamp((now-encounter.at)/INTRO),rise=1-Math.pow(1-clamp(p*2.3),2);
    const x=pixel(boss.x),y=pixel(boss.y)+20;
-   const lift=[54,97,-72,62][idx];
+   const lift=theme?.lift??[54,97,-72,62][idx];
    unit.moving=id===7&&p<.46;
    unit.strideAt=t-((p*2520)%unit.stepDuration);
    if(unit.moving)drawElementalEnemy(unit,boss.key,t,now);
-   else drawElementalIntroduction(figure,art.size,boss.key);
+   else drawElementalIntroduction(figure,art.size,boss.key,now-encounter.at);
    const size=art.size*(.66+rise*.34);
    figure.setDisplaySize(size,size).setVisible(true).setAlpha(.19+.81*rise).setPosition(x,y-lift*(1-rise)).setDepth(boss.y+.84);
    const alpha=Math.sin(p*pi),angle=t*.002;
@@ -273,8 +279,8 @@ export function mountElementalCombat(scene:Scene,id:number){
    for(let j=0;j<12;j++){
     const a=angle+pi*j/6;
     const tx=x+Math.cos(a)*(size*.6),ty=y+Math.sin(a)*size*.19;
-    const shade=id===10&&tx>x?frost:color;
-    if(id===8||id===10)beam(floorFX,tx,ty,tx,ty-(40+j%3*39)*rise,shade,alpha*.54,.48);
+    const shade=theme?(tx>x?theme.secondary:color):id===10&&tx>x?frost:color;
+    if(theme||id===8||id===10)beam(floorFX,tx,ty,tx,ty-(40+j%3*39)*rise,shade,alpha*.54,.48);
     star(crown,tx,ty-112*p,5+j%4,shade,alpha*.94);
    }
    sparks(crown,x,y,p+.2,189,color,alpha,25);
@@ -293,7 +299,7 @@ export function mountElementalCombat(scene:Scene,id:number){
     for(let i=0;i<16;i++){
      const a=t*.003+i*2.399,r=34+(1-ratio)*132+i%4*9;
      const px=x+Math.cos(a)*r,py=y-79+Math.sin(a)*r*.8;
-     const shade=id===10&&((px>x)!==!!s.elementRage)?frost:color;
+     const shade=theme?(((px>x)!==!!s.elementRage)?theme.secondary:color):id===10&&((px>x)!==!!s.elementRage)?frost:color;
      star(crown,px,py,4+i%5,shade,.7);
     }
    }
@@ -315,14 +321,14 @@ export function mountElementalCombat(scene:Scene,id:number){
   }
   if(!encounter||phase!=='cleared'||!enemy||enemy.hp!==0||(defeatAt===undefined&&now-encounter.at>3100))return false;
   if(defeatAt===undefined&&t>=(scene.combatImpactUntil??0)){
-   defeatAt=t;sound('boss_last_groan',.77,[.84,1.24,.71,.68][idx]);
+   defeatAt=t;sound('boss_last_groan',.77,theme?.pitch??[.84,1.24,.71,.68][idx]);
   }
   const age=defeatAt===undefined?0:t-defeatAt;
   if(age>=ENDING)return false;
   if(seeBody(enemy.x,enemy.y)){
    const x=pixel(enemy.x),y=pixel(enemy.y)+18,rise=clamp((age-640)/(ENDING-640));
    const flare=Math.sin(rise*pi),height=y-rise*rise*114;
-   drawElementalDefeat(figure,art.size,boss.key);
+   drawElementalDefeat(figure,art.size,boss.key,age);
    figure.setPosition(x,height).setDepth(enemy.y+.78).setAlpha(1-rise).setVisible(true);
    halo.setVisible(true).setPosition(x,height-art.size*.35).setDisplaySize(340,350).setAlpha(flare*.91);
    sparks(crown,x,height,.08+rise,211,color,flare,43);

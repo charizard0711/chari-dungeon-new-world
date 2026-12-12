@@ -1,3 +1,6 @@
+import {DEEP_THEMES, hasShrine, accent, pathLabel} from './deepThemes';
+import {mountDeepShrine} from './deepShrine';
+import {railNow} from './railway';
 import type Phaser from 'phaser';
 import {elementalFloor, elementalGateClosed, inElementalArena} from './elementalLayout';
 import {mountDungeonSign} from './dungeonSign';
@@ -8,11 +11,11 @@ import type {AdventureSnapshot} from './types';
 
 const T = 48;
 const PATH = 'assets/online/elemental-floor-v1/';
-const primary = [0x8affe0, 0xffdb69, 0x63ebff, 0xff913b];
-const deviceName = ['風見塔', '星鏡', '真珠の祭壇', '双極の結晶'];
-const gateName = ['風鳴りの門', '天光の門', '珊瑚の水門', '氷焔の封印'];
-const eventName = ['金羽の宝島', '星の聖歌', '迷子の子ガメ', '双極の鍛冶場'];
-const gateText = ['三つの風見塔を起動する', '左右の星鏡を灯す', '三つの祭壇で潮を変える', '火と氷の結晶を起動する'];
+const primary = [0x8affe0, 0xffdb69, 0x63ebff, 0xff913b,...DEEP_THEMES.map(t=>t[2])];
+const deviceName = ['風見塔', '星鏡', '真珠の祭壇', '双極の結晶',...DEEP_THEMES.map(t=>t[3])];
+const gateName = ['風鳴りの門', '天光の門', '珊瑚の水門', '氷焔の封印',...DEEP_THEMES.map(t=>t[4])];
+const eventName = ['金羽の宝島', '星の聖歌', '迷子の子ガメ', '双極の鍛冶場',...DEEP_THEMES.map(t=>t[6])];
+const gateText = ['三つの風見塔を起動する', '左右の星鏡を灯す', '三つの祭壇で潮を変える', '火と氷の結晶を起動する',...DEEP_THEMES.map(t=>t[5])];
 const center = (tile: number) => (tile + .5) * T;
 const keyOf = (id: number, name: string) => 'elemental' + id + '_' + name;
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
@@ -26,16 +29,18 @@ type Point = {x: number; y: number};
 type Visibility = (x: number, y: number) => boolean;
 
 export function preloadElementalArt(scene: Phaser.Scene, id: number) {
+ const folder=id>10?'assets/online/deep-floor-v1/':PATH;
  const image = (name: string, file = name + id) => {
   const key = keyOf(id, name);
-  if (!scene.textures.exists(key)) scene.load.image(key, PATH + file + '.webp');
+  if (!scene.textures.exists(key)) scene.load.image(key, (name==='glow'?PATH:folder) + file + '.webp');
  };
  const sheet = (name: string, file: string, frameWidth: number, frameHeight: number) => {
   const key = keyOf(id, name);
-  if (!scene.textures.exists(key)) scene.load.spritesheet(key, PATH + file + '.webp', {frameWidth, frameHeight});
+  if (!scene.textures.exists(key)) scene.load.spritesheet(key, folder + file + '.webp', {frameWidth, frameHeight});
  };
  for (const name of ['sky','column','prop','event']) image(name);
  image('glow','glow');
+ if(hasShrine(id))for(const name of ['base','left','right',...(id===15?['rotor']:['beam','sun','moon'])])image(name);
  sheet('tiles', 'tiles' + id, T, T);
  sheet('arena', 'arena' + id, T, T);
  if (id === 7 || id === 9) image('strike');
@@ -65,7 +70,7 @@ export function drawElementalGround(scene: Phaser.Scene, id: number) {
   for (let y=cy;y<Math.min(floor.height,cy+TERRAIN_CHUNK);y++) {
    for (let x=cx;x<Math.min(floor.width,cx+TERRAIN_CHUNK);x++) {
     const tile = cell(x,y), px=(x-cx)*T, py=(y-cy)*T, variation=seed(x,y)%8;
-    const icy = id===10 && x>floor.boss.x;
+    const icy = (id===10||hasShrine(id)) && x>floor.boss.x;
     const ax=x-arena.x+1, ay=y-arena.y+1;
     if (tile==='X'||tile==='Y'||tile==='T') continue;
     if (tile!=='R' && tile!=='M' && ax>=0 && ax<arena.w+2 && ay>=0 && ay<arena.h+2) {
@@ -100,12 +105,12 @@ function mountBackdrop(scene: Phaser.Scene, id: number, fog: Graphics) {
  function update(){
   const view=scene.cameras.main.worldView;
   const width=Math.max(view.width+80,(view.height+80)*2),height=width*.5;
-  const offsetX=id===10?Math.max(-width*.48,Math.min(width*.48,center(plan.boss.x)-view.centerX)):
+  const offsetX=id===10||hasShrine(id)?Math.max(-width*.48,Math.min(width*.48,center(plan.boss.x)-view.centerX)):
    (view.centerX/(plan.width*T)-.5)*56;
   const x=view.centerX+offsetX,y=view.centerY+(view.centerY/(plan.height*T)-.5)*58;
   for(const image of [backdrop,covered]){
    // A fixed split in the twin world travels with the seam in the floor.
-   image.setDisplaySize(id===10?width+Math.abs(offsetX)*2:width,height).setPosition(x,y).setTint(0xcedbe1);
+   image.setDisplaySize(id===10||hasShrine(id)?width+Math.abs(offsetX)*2:width,height).setPosition(x,y).setTint(0xcedbe1);
   }
  }
  update();
@@ -120,10 +125,10 @@ function mountCauseways(scene: Phaser.Scene, id: number) {
    const v=row[x]; if(v!=='X'&&v!=='Y') continue;
    let mask=0;
    for(let i=0;i<4;i++) if(edge(floor.rows[y+dirs[i][1]]?.[x+dirs[i][0]]??'#'))mask|=1<<i;
-   const material=id===9&&v==='Y'?10:(seed(x,y)%8)+(id===10&&x>floor.boss.x?12:0);
+   const material=id===9&&v==='Y'?10:(seed(x,y)%8)+((id===10||hasShrine(id))&&x>floor.boss.x?12:0);
    const image=scene.add.image(center(x),center(y),keyOf(id,'tiles'),material*16+mask)
     .setDepth(-4.85).setVisible(false).setName('elemental-bridge-'+v);
-   image.setTint(id===7?0xc5ffdd:id===8?0xffe39a:id===9?0xb5faff:x>floor.boss.x?0xcdf3ff:0xffc381);
+   image.setTint(id>10?accent(id,x>floor.boss.x):id===7?0xc5ffdd:id===8?0xffe39a:id===9?0xb5faff:x>floor.boss.x?0xcdf3ff:0xffc381);
    panels.push({x,y,alt:v==='X',image});
   }
  });
@@ -141,7 +146,7 @@ function mountCauseways(scene: Phaser.Scene, id: number) {
     image.setVisible(visible&&amount>.02);
     if(!visible)continue;
     image.setY(py+12*(1-amount)).setAlpha(amount);
-    const color=id===10&&x>floor.boss.x?0x98efff:primary[id-7];
+    const color=id>10?accent(id,x>floor.boss.x):id===10&&x>floor.boss.x?0x98efff:primary[id-7];
     if(!raised){
      const u=(t/1700+(x+y)*.17)%1;
      glow.lineStyle(1,color,.55*(1-u)).strokeEllipse(px,py,8+u*40,3+u*19);
@@ -203,12 +208,22 @@ function mountAmbient(scene:Phaser.Scene,id:number) {
    const count=Math.min(44,Math.max(15,Math.round(w*h/15800)));
    for(let i=0;i<count;i++){
     const speed=.65+(i%7)*.08,t=now*speed;
-    const x=view.left+((i*293+t*(id===7?.13:.009))%w)+Math.sin(i+t*.002)*7;
+    const x=view.left+((i*293+t*(id===7||id===15?.13:id===12?.072:.009))%w)+Math.sin(i+t*.002)*7;
     const ice=id===10&&x>center(floor.boss.x);
-    const y=view.top+((i*179+t*(ice||id===7?.046:-.042))%h+h)%h;
+    const y=view.top+((i*179+t*(ice||id===7||id===16||id===17?.046:-.042))%h+h)%h;
     if(!see(Math.floor(x/T),Math.floor(y/T)))continue;
     const alpha=.45+.25*Math.sin(i+now*.003);
-    if(id===7){
+    if(id>10){
+     const c=accent(id,x>center(floor.boss.x));
+     if(id===16||id===17){
+      const r=Math.sin(i+t*.004)*4;
+      particles.fillStyle(c,alpha+.14).fillTriangle(x-4,y+r,x,y-2,x+5,y-r).fillStyle(id===16?0xd7fb98:0xffbcba,alpha).fillTriangle(x-4,y+r,x,y+2,x+5,y-r);
+     }else if(id===15||id===12){
+      particles.lineStyle(1,c,.75*alpha).lineBetween(x,y,x-4-i%15,y-2);
+     }else if(id===11||id===13){
+      particles.fillStyle(c,alpha*.19).fillCircle(x,y,4).fillStyle(c,alpha).fillCircle(x,y,1.55);
+     }else sparkle(particles,x,y,1+i%4,c,.8*alpha);
+    }else if(id===7){
      const dy=Math.cos(i+t*.004)*4;
      particles.fillStyle(i%2?0x91df56:0x399965,alpha+.1).fillTriangle(x-5,y+dy,x,y-2,x+5,y-dy)
       .fillStyle(0xe8ffac,alpha).fillTriangle(x-5,y+dy,x,y+2,x+5,y-dy);
@@ -231,19 +246,20 @@ function mountDevices(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
  const list=[...floor.crests.map(p=>({...p,event:false})),...floor.eventPads.map(p=>({...p,event:true}))];
  const pads=list.map(p=>{
   const x=center(p.x),y=center(p.y),ice=id===10&&p.x>floor.boss.x;
-  const texture=p.event?'event':id===10&&!ice?'column':'prop';
-  const body=scene.add.image(x,y,keyOf(id,texture)).setOrigin(.5,p.event?.5:.99)
-   .setDepth(p.event?-.76:p.y-.15).setVisible(false).setName(p.id);
-  const height=p.event?47:100;
+  const plate=!p.event&&hasShrine(id);
+  const texture=plate?(p.order===1?'left':'right'):p.event?'event':id===10&&!ice?'column':'prop';
+  const body=scene.add.image(x,y,keyOf(id,texture)).setOrigin(.5,(p.event||plate) ? .5 : .99)
+   .setDepth(p.event||plate?-.76:p.y-.15).setVisible(false).setName(p.id);
+  const height=p.event||plate?47:100;
   body.setDisplaySize(height*body.width/body.height,height);
   const name=p.event&&floor.eventPads.length===1?eventName[i]:p.event?'':id===10?(ice?'氷の結晶':'火の結晶'):deviceName[i];
-  const badge=scene.add.text(x,y+(p.event?-32:38),'',{
+  const badge=scene.add.text(x+(plate?(p.order===1?16:-16):0),y+(p.event?-32:38),'',{
    fontFamily:'"Yu Gothic", Meiryo, sans-serif',fontSize:'12px',fontStyle:'bold',color:'#ffefce',
    backgroundColor:'#0d1727ed',padding:{x:6,y:3},
   }).setOrigin(.5).setDepth(95).setVisible(false);
-  return {p,body,badge,name,x,y,color:ice?0x71dcff:primary[i]};
+  return {p,body,badge,name,x,y,plate,color:plate?accent(id,p.order===2):ice?0x71dcff:primary[i]};
  });
- const bridgeHint=[
+ const bridgeHint=id>10?[pathLabel(id,false),pathLabel(id,true)]:[
   ['北へ開通','東へ開通'],['西側へ開通','東側へ開通'],['満潮','干潮'],['溶岩が固まった','氷壁が融けた'],
  ][i];
  const eventHint=['風を東へ','星を順に踏む','潮を引かせる','火の炉 → 氷の泉'][i];
@@ -253,29 +269,41 @@ function mountDevices(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
    const alt=!!s.elementAlt,done=s.elementCrests??[],steps=s.eventSteps??[];
    const redraw=t-last>=42;
    if(redraw){last=t;glow.clear();energy.clear();}
-   for(const {body,badge,name,p,x,y,color} of pads){
-    const visible=see(p.x,p.y),active=p.event?steps.includes(p.id)||!!s.eventDone:done.includes(p.id);
-    const eligible=!p.event||((id===7||id===9)?alt:p.order===steps.length+1);
+   const mirrorTime=id===18&&steps.length===1&&s.eventAt?Math.max(0,Math.min(12,Math.ceil((s.eventAt+12000-railNow(scene))/1000))):0;
+   for(const {body,badge,name,p,x,y,color,plate} of pads){
+    const visible=see(p.x,p.y),active=p.event?!!s.eventDone||((id!==18||mirrorTime>0)&&steps.includes(p.id)):done.includes(p.id);
+    const eligible=id>10?(p.event?
+     (id===18?!mirrorTime?p.order===1:p.order===2:
+      p.order===steps.length+1&&(id!==17||alt===(p.order===1))):
+      (id!==11&&id!==15)||p.order<=done.length+1):!p.event||((id===7||id===9)?alt:p.order===steps.length+1);
     const shown=visible&&(!p.event||id!==9||!s.eventDone);
     body.setVisible(shown);badge.setVisible(shown);
     if(!shown)continue;
     body.setAlpha(p.event?(active?.43:eligible?1:.58):1);
-    if(!p.event)reveal(body);
+    if(!p.event&&!plate)reveal(body);
     if(!redraw)continue;
     const pulse=.6+.4*Math.sin(t*.004),highlight=active?0x8af0bd:eligible?color:0x65728c;
     let label='';
     if(p.event){
      if(s.eventDone)label='宝箱解放';
+     else if(id===18)label=mirrorTime?'双鏡 '+p.order+'・残り'+mirrorTime+'秒':'双鏡 '+p.order+'・12秒以内';
+     else if(id===17)label=(active?'✓ ':'')+'薔薇 '+p.order+'・'+pathLabel(id,p.order===1);
+     else if(id>10)label=(active?'✓ ':'')+eventName[i]+' '+p.order;
      else if(id===9&&active)label='満潮に戻そう';
      else if(id===7||id===9)label=eligible?name:eventHint;
      else label=(active?'✓ ':'')+(id===10?(p.order===1?'① 火の炉':'② 氷の泉'):'星 '+p.order);
-    }else label=(active?'✓ ':'')+name+' · '+bridgeHint[Number(alt)];
+    }else if(plate)label=(active?'✓ ':'')+(id===15?(p.order===1?'① 風の印':'② 雷の印'):(p.order===1?'太陽の印':'月の印'));
+    else label=(active?'✓ ':'')+name+(id>10?' '+p.order:'')+' · '+bridgeHint[Number(alt)];
     if(badge.text!==label)badge.setText(label);
     glow.fillStyle(0x101d2e,.93).fillRoundedRect(x-22,y-22,44,44,6)
      .lineStyle(2,highlight,.8).strokeRoundedRect(x-21,y-21,42,42,6)
      .lineStyle(1,0xf9d89d,.67).strokeCircle(x,y,17)
      .fillStyle(highlight,.15+.18*pulse).fillCircle(x,y,14);
     if(!active||!p.event)drawPanelGloss(glow,x-22,y-22,t,p.order*.25,44);
+    if(plate){
+     if(active||eligible)sparkle(energy,x+8,y-17-pulse*10,active?6:3,color,.93);
+     continue;
+    }
     if(p.event){
      if(id!==8)body.setY(y+2*Math.sin(t*.004));
      if(!active&&eligible) {
@@ -321,7 +349,7 @@ function mountShelters(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
  const base=scene.add.graphics().setDepth(-1.31);
  const shelters=floor.shelters.map(point=>{
   const px=center(point.x),py=center(point.y);
-  const prop=scene.add.image(px,py+(id===9?-10:21),keyOf(id,id===7?'column':id===8?'prop':'bubble'))
+  const prop=scene.add.image(px,py+(id===9?-10:21),keyOf(id,id===7||id>10?'column':id===8?'prop':'bubble'))
    .setOrigin(.5,id===9?.5:.98).setDepth(id===9?point.y+1:point.y-.25).setVisible(false).setName('elemental-shelter');
   const size=id===7?137:id===8?111:108;
   prop.setDisplaySize(size*prop.width/prop.height,size);
@@ -364,6 +392,7 @@ export function mountElementalScenery(scene:Phaser.Scene,id:number,reveal:(image
  const backdrop=mountBackdrop(scene,id,fog);
  const ambient=mountAmbient(scene,id);
  const devices=mountDevices(scene,id,reveal);
+ const shrine=mountDeepShrine(scene,id,reveal);
  const spans=mountCauseways(scene,id);
  const shelters=mountShelters(scene,id,reveal);
  const {gate,railway:{rear},bossPad}=floor;
@@ -373,7 +402,7 @@ export function mountElementalScenery(scene:Phaser.Scene,id:number,reveal:(image
  const start=mountTriggerPanel(scene,bossPad.x,bossPad.y,'boss');
  const signs=floor.areas.map(area=>({area,sign:mountDungeonSign(scene,center(area.sign.x),center(area.sign.y)-18,area.name)}));
  const staticProps=[...floor.decor,...[gate.x-1,gate.x+gate.w].map((x,n)=>({
-  x,y:gate.y,size:127,art:n===1&&id===10?'prop':'column',
+  x,y:gate.y,size:127,art:n===1&&(id===10||hasShrine(id))?'prop':'column',
  }))];
  const decor=staticProps.map(prop=>{
   const x=center(prop.x),y=(prop.y+.97)*T;
@@ -406,11 +435,11 @@ export function mountElementalScenery(scene:Phaser.Scene,id:number,reveal:(image
    }
    start.update(!!s.elementGateOpen&&phase==='waiting'&&see(bossPad.x,bossPad.y));
    backdrop.update();spans.update(!!s.elementAlt,see,now);ambient.update(see,now);
-   devices.update(s,see,now);shelters.update(s,see,now);
+   devices.update(s,see,now);shrine?.update(s,see,now);shelters.update(s,see,now);
   },
   destroy(){
    start.destroy();seal.destroy();side.destroy();frontGate.destroy();rearGate.destroy();
-   backdrop.destroy();spans.destroy();ambient.destroy();devices.destroy();shelters.destroy();
+   backdrop.destroy();spans.destroy();ambient.destroy();devices.destroy();shrine?.destroy();shelters.destroy();
    for(const {body,shadow} of decor){body.destroy();shadow.destroy();}
    for(const {sign} of signs)sign.destroy();
   },

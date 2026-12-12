@@ -2,11 +2,12 @@ import type Phaser from 'phaser';
 import {preloadBossCinematic, preloadBossStairsArt, preloadFracturedFloor} from './adventure/bossCinematic';
 import {preloadBossDefeat,preloadBossDefeatSound} from './adventure/bossDefeat';
 import {preloadCoveredSiding} from './adventure/coveredSiding';
+import {preloadDeepRailArt} from './adventure/deepRailArt';
 import {preloadDarkArt} from './adventure/darkArt';
 import {preloadDarkCombat} from './adventure/darkCombat';
 import {preloadElementalArt} from './adventure/elementalArt';
 import {preloadElementalMotion} from './adventure/elementalMotion';
-import {isElementalFloor} from './adventure/elementalLayout';
+import {ELEMENTAL_FLOORS,isElementalFloor} from './adventure/elementalLayout';
 import {preloadSakuraArt} from './adventure/sakuraArt';
 import {preloadSakuraMotion} from './adventure/sakuraMotion';
 import {preloadEffectPanels} from './adventure/effectPanels';
@@ -143,6 +144,7 @@ const snow: AssetGroup = {
 
 const magma: AssetGroup = {
   preload(scene) {
+    preloadDeepRailArt(scene,3);
     preloadMagmaArt(scene);
     preloadMagmaCombat(scene);
   },
@@ -151,6 +153,7 @@ const magma: AssetGroup = {
 
 const storm: AssetGroup = {
   preload(scene) {
+    preloadDeepRailArt(scene,4);
     preloadStormArt(scene);
     preloadStormCombat(scene);
   },
@@ -159,14 +162,16 @@ const storm: AssetGroup = {
 
 const dark: AssetGroup = {
   preload(scene) {
+    preloadDeepRailArt(scene,5);
     preloadDarkArt(scene);
     preloadDarkCombat(scene);
   },
   generated: ['dark_prop_hit', 'dark-rift-glow'],
 };
 
-const elemental = [7,8,9,10].map((floor):AssetGroup=>({
+const elemental = ELEMENTAL_FLOORS.map(({floor}):AssetGroup=>({
   preload(scene) {
+    preloadDeepRailArt(scene,floor);
     preloadElementalArt(scene,floor);
     preloadElementalMotion(scene,floor);
     preloadBossDefeatSound(scene);

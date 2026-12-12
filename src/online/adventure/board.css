@@ -110,3 +110,14 @@ body.zero-unified-modals .adventure-board button.board-danger:not(:disabled) {bo
 .town-equipment-ui.mobile .board-hero h3 {font-size:24px}
 body.zero-unified-modals .town-equipment-ui.mobile .adventure-board .board-tabs button.board-tab:not(:disabled) {min-width:0; flex:1; padding:12px 5px}
 .town-equipment-ui.mobile .adventure-board footer {padding:8px 10px}
+
+.adventure-board [data-floor="11"] {--floor-art:url('/assets/online/adventure-board-v1/floor-11.webp'); --floor-ink:#7cfbea}
+.adventure-board [data-floor="12"] {--floor-art:url('/assets/online/adventure-board-v1/floor-12.webp'); --floor-ink:#ffd382}
+.adventure-board [data-floor="13"] {--floor-art:url('/assets/online/adventure-board-v1/floor-13.webp'); --floor-ink:#75f4be}
+.adventure-board [data-floor="14"] {--floor-art:url('/assets/online/adventure-board-v1/floor-14.webp'); --floor-ink:#ffb569}
+.adventure-board [data-floor="15"] {--floor-art:url('/assets/online/adventure-board-v1/floor-15.webp'); --floor-ink:#74fadd}
+.adventure-board [data-floor="16"] {--floor-art:url('/assets/online/adventure-board-v1/floor-16.webp'); --floor-ink:#c0ed83}
+.adventure-board [data-floor="17"] {--floor-art:url('/assets/online/adventure-board-v1/floor-17.webp'); --floor-ink:#ff7890}
+.adventure-board [data-floor="18"] {--floor-art:url('/assets/online/adventure-board-v1/floor-18.webp'); --floor-ink:#adeeff}
+.adventure-board [data-floor="19"] {--floor-art:url('/assets/online/adventure-board-v1/floor-19.webp'); --floor-ink:#cd98ff}
+.adventure-board [data-floor="20"] {--floor-art:url('/assets/online/adventure-board-v1/floor-20.webp'); --floor-ink:#ffd687}

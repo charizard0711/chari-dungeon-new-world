@@ -2,11 +2,22 @@ import wind from './floor7-wind.json';
 import light from './floor8-light.json';
 import water from './floor9-water.json';
 import twin from './floor10-twin.json';
+import spore from './floor11-spore.json';
+import sand from './floor12-sand.json';
+import wreck from './floor13-wreck.json';
+import gear from './floor14-gear.json';
+import tempest from './floor15-tempest.json';
+import root from './floor16-root.json';
+import rose from './floor17-rose.json';
+import mirror from './floor18-mirror.json';
+import rift from './floor19-rift.json';
+import scales from './floor20-scales.json';
 import {buildAbyssWallCorners} from './abyssWallCorners';
 import {fixedChestBlocks} from './chests';
 
-export const ELEMENTAL_FLOORS=[wind,light,water,twin] as const;
-export const isElementalFloor=(n?:number):n is 7|8|9|10=>n!==undefined&&Number.isInteger(n)&&n>=7&&n<=10;
+export const ELEMENTAL_FLOORS=[wind,light,water,twin,spore,sand,wreck,gear,tempest,root,rose,mirror,rift,scales] as const;
+export const isElementalFloor=(n?:number):n is 7|8|9|10|11|12|13|14|15|16|17|18|19|20=>
+ n!==undefined&&Number.isInteger(n)&&n>=7&&n<7+ELEMENTAL_FLOORS.length;
 export function elementalFloor(n:number){
  const plan=ELEMENTAL_FLOORS[n-7];
  if(!plan)throw new Error('Unknown elemental floor '+n);
@@ -15,8 +26,15 @@ export function elementalFloor(n:number){
 type State={elementGateOpen?:boolean;elementAlt?:boolean;bossEncounter?:{phase:string};stairs?:boolean};
 const props=ELEMENTAL_FLOORS.map(plan=>new Map(plan.props.map(p=>[p.y*plan.width+p.x,p])));
 export const elementalTile=(n:number,x:number,y:number)=>elementalFloor(n).rows[y]?.[x]??'#';
-const cornerMasks=ELEMENTAL_FLOORS.map(plan=>buildAbyssWallCorners(plan.width,plan.height,(x,y)=>plan.rows[y]?.[x]??'#'));
-export const elementalWallCorners=(n:number,x:number,y:number)=>cornerMasks[n-7](x,y);
+// Build only the active map's masks when first drawn; boot and town should not scan all 14 floors.
+const cornerMasks: Array<ReturnType<typeof buildAbyssWallCorners>>=[];
+export function elementalWallCorners(n:number,x:number,y:number){
+ if(!cornerMasks[n-7]){
+  const plan=elementalFloor(n);
+  cornerMasks[n-7]=buildAbyssWallCorners(plan.width,plan.height,(a,b)=>plan.rows[b]?.[a]??'#');
+ }
+ return cornerMasks[n-7](x,y);
+}
 export const inElementalArena=(n:number,x:number,y:number)=>{
  const r=elementalFloor(n).arena;
  return x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h;

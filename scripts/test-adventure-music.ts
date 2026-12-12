@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {adventureBgm} from '../src/online/adventure/music';
-import {BGM_DEFS,FILE_BGM_NAMES} from '../src/audio/config';
+import {BGM_DEFS,FILE_BGM_NAMES,FLOOR_BGM_NAMES} from '../src/audio/config';
 import {ADVENTURE_MONSTERS} from '../src/online/adventure/layout';
 import {MAGMA_FLOOR} from '../src/online/adventure/magmaLayout';
 import {STORM_FLOOR} from '../src/online/adventure/stormLayout';
 import {DARK_FLOOR} from '../src/online/adventure/darkLayout';
+import {SAKURA_FLOOR} from '../src/online/adventure/sakuraLayout';
+import {elementalFloor} from '../src/online/adventure/elementalLayout';
 import type {AdventureState} from '../src/online/adventure/types';
 
 const floorBoss=ADVENTURE_MONSTERS.find(e=>e.boss)!;
@@ -84,9 +87,60 @@ assert.equal(adventureBgm(dark),'title','returning from floor five restores the 
 assert.equal(BGM_DEFS.darkExplore.path,'assets/audio/floor05-mausoleum-suno-v1.mp3');
 assert.equal(BGM_DEFS.darkBoss.path,'assets/audio/floor05-dark-lord-suno-v1.mp3');
 assert.ok(FILE_BGM_NAMES.includes('darkExplore')&&FILE_BGM_NAMES.includes('darkBoss'));
-for(const name of ['boss','floor01','snowExplore','snowBoss','magmaExplore','magmaBoss','stormExplore','stormBoss','darkExplore','darkBoss'] as const){
+for(const [floor,explore,boss,fieldTrack,bossTrack] of [
+  [6,'sakuraExplore','sakuraBoss','sakura','oboro'],
+  [7,'windExplore','windBoss','wind','verga'],
+  [8,'lightExplore','lightBoss','light','luxia'],
+  [9,'waterExplore','waterBoss','water','nereus'],
+  [10,'twinExplore','twinBoss','twin','ignivel'],
+  [11,'sporeExplore','sporeBoss','spore','miseria'],
+  [12,'sandExplore','sandBoss','sand','kairos'],
+  [13,'wreckExplore','wreckBoss','wreck','morgan'],
+  [14,'gearExplore','gearBoss','gear','gerhardt'],
+  [15,'tempestExplore','tempestBoss','tempest','twins'],
+  [16,'rootExplore','rootBoss','root','elda'],
+  [17,'roseExplore','roseBoss','rose','valeris'],
+  [18,'mirrorExplore','mirrorBoss','mirror','rifrea'],
+  [19,'riftExplore','riftBoss','rift','void'],
+  [20,'scalesExplore','scalesBoss','scales','justia']
+] as const){
+ const plan=floor===6?SAKURA_FLOOR:elementalFloor(floor);
+ const encounter={phase:'waiting',at:0};
+ const player={inside:true,status:'active',floor,...plan.spawn,snapshot:{enemies:[],bossEncounter:encounter}} as unknown as AdventureState;
+ assert.equal(adventureBgm(player),explore,`F${floor} arrival`);
+ Object.assign(player,plan.bossPad);
+ assert.equal(adventureBgm(player),explore,'waiting on the panel');
+ for(const phase of ['opening','battle']){
+  encounter.phase=phase;
+  assert.equal(adventureBgm(player),boss,'boss intro and battle use one track');
+  Object.assign(player,plan.spawn);
+  assert.equal(adventureBgm(player),explore,'a fight elsewhere on the floor is silent here');
+  Object.assign(player,plan.bossPad);
+ }
+ encounter.phase='cleared';
+ assert.equal(adventureBgm(player),explore,'the field music resumes after victory');
+ player.inside=false;
+ assert.equal(adventureBgm(player),'title','return to town');
+ const prefix='assets/audio/floor'+String(floor).padStart(2,'0')+'-';
+ const suffix=floor<=8?'-suno-v1.mp3':'-v1.mp3';
+ assert.equal(BGM_DEFS[explore].path,prefix+fieldTrack+suffix);
+ assert.equal(BGM_DEFS[boss].path,prefix+bossTrack+suffix);
+ for(const name of [explore,boss]){
+  assert.ok(FLOOR_BGM_NAMES.includes(name)&&FILE_BGM_NAMES.includes(name));
+  assert.equal(BGM_DEFS[name].loop,true);
+ }
+}
+const tracks=['boss','floor01',...FLOOR_BGM_NAMES] as const;
+assert.equal(new Set(tracks.map(name=>BGM_DEFS[name].key)).size,40,'40 distinct floor cache entries');
+assert.equal(new Set(tracks.map(name=>BGM_DEFS[name].path)).size,40,'40 distinct floor tracks');
+assert.equal(tracks.length,40,'floor tracks are registered only once');
+const recordings=new Set<string>();
+for(const name of tracks){
  const asset=fs.readFileSync('public/'+BGM_DEFS[name].path);
+ const digest=createHash('sha256').update(asset).digest('hex');
+ assert.ok(!recordings.has(digest),name+' must not repackage a previous floor recording');
+ recordings.add(digest);
  assert.ok(asset.length>1_000_000,`${name} selected audio is packaged`);
  assert.ok(asset.subarray(0,3).toString()==='ID3'||asset[0]===0xff,`${name} MP3 header`);
 }
-console.log('PASS: town and floors 1–5 music routing, local boss phases, clear and return music; packaged MP3. No audio played.');
+console.log('PASS: town and floors 1–20 music routing, local boss phases, clear and return music; packaged MP3. No audio played.');

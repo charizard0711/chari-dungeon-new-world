@@ -16,7 +16,7 @@ export interface AdventureEffectPanel {
 }
 export interface AdventureSnapshot{
  elementGateOpen?:boolean; elementCrests?:string[]; elementAlt?:boolean; elementRage?:boolean;
- eventSteps?:string[]; eventDone?:boolean;
+ eventAt?:number; eventSteps?:string[]; eventDone?:boolean;
 }
 export interface AdventureSnapshot{sakuraGateOpen?:boolean;sakuraCrests?:string[];sakuraRage?:boolean;sakuraRageAt?:number;}
 export interface AdventureSnapshot{magmaGateOpen?:boolean;magmaMidbossDown?:boolean;magmaValves?:Record<string,number>;magmaValvesSynchronized?:boolean;magmaHearthUsed?:string[];}

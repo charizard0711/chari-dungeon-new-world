@@ -31,6 +31,37 @@ export const BGM_DEFS = {
   stormBoss: { key: 'bgm_storm_boss', path: 'assets/audio/floor04-volgar-suno-v1.mp3', volume: 0.44, loop: true },
   darkExplore: { key: 'bgm_dark_explore', path: 'assets/audio/floor05-mausoleum-suno-v1.mp3', volume: 0.45, loop: true },
   darkBoss: { key: 'bgm_dark_boss', path: 'assets/audio/floor05-dark-lord-suno-v1.mp3', volume: 0.43, loop: true },
+  sakuraExplore: { key: 'bgm_sakura_explore', path: 'assets/audio/floor06-sakura-suno-v1.mp3', volume: 0.45, loop: true },
+  sakuraBoss: { key: 'bgm_sakura_boss', path: 'assets/audio/floor06-oboro-suno-v1.mp3', volume: 0.44, loop: true },
+  windExplore: { key: 'bgm_wind_explore', path: 'assets/audio/floor07-wind-suno-v1.mp3', volume: 0.45, loop: true },
+  windBoss: { key: 'bgm_wind_boss', path: 'assets/audio/floor07-verga-suno-v1.mp3', volume: 0.44, loop: true },
+  lightExplore: { key: 'bgm_light_explore', path: 'assets/audio/floor08-light-suno-v1.mp3', volume: 0.45, loop: true },
+  lightBoss: { key: 'bgm_light_boss', path: 'assets/audio/floor08-luxia-suno-v1.mp3', volume: 0.44, loop: true },
+  // 9–20F: original paired loops, rendered offline by scripts/render-deep-music.py.
+  waterExplore: { key: 'bgm_water_explore', path: 'assets/audio/floor09-water-v1.mp3', volume: 0.45, loop: true },
+  waterBoss: { key: 'bgm_water_boss', path: 'assets/audio/floor09-nereus-v1.mp3', volume: 0.44, loop: true },
+  twinExplore: { key: 'bgm_twin_explore', path: 'assets/audio/floor10-twin-v1.mp3', volume: 0.45, loop: true },
+  twinBoss: { key: 'bgm_twin_boss', path: 'assets/audio/floor10-ignivel-v1.mp3', volume: 0.44, loop: true },
+  sporeExplore: { key: 'bgm_spore_explore', path: 'assets/audio/floor11-spore-v1.mp3', volume: 0.45, loop: true },
+  sporeBoss: { key: 'bgm_spore_boss', path: 'assets/audio/floor11-miseria-v1.mp3', volume: 0.44, loop: true },
+  sandExplore: { key: 'bgm_sand_explore', path: 'assets/audio/floor12-sand-v1.mp3', volume: 0.45, loop: true },
+  sandBoss: { key: 'bgm_sand_boss', path: 'assets/audio/floor12-kairos-v1.mp3', volume: 0.44, loop: true },
+  wreckExplore: { key: 'bgm_wreck_explore', path: 'assets/audio/floor13-wreck-v1.mp3', volume: 0.45, loop: true },
+  wreckBoss: { key: 'bgm_wreck_boss', path: 'assets/audio/floor13-morgan-v1.mp3', volume: 0.44, loop: true },
+  gearExplore: { key: 'bgm_gear_explore', path: 'assets/audio/floor14-gear-v1.mp3', volume: 0.45, loop: true },
+  gearBoss: { key: 'bgm_gear_boss', path: 'assets/audio/floor14-gerhardt-v1.mp3', volume: 0.44, loop: true },
+  tempestExplore: { key: 'bgm_tempest_explore', path: 'assets/audio/floor15-tempest-v1.mp3', volume: 0.45, loop: true },
+  tempestBoss: { key: 'bgm_tempest_boss', path: 'assets/audio/floor15-twins-v1.mp3', volume: 0.44, loop: true },
+  rootExplore: { key: 'bgm_root_explore', path: 'assets/audio/floor16-root-v1.mp3', volume: 0.45, loop: true },
+  rootBoss: { key: 'bgm_root_boss', path: 'assets/audio/floor16-elda-v1.mp3', volume: 0.44, loop: true },
+  roseExplore: { key: 'bgm_rose_explore', path: 'assets/audio/floor17-rose-v1.mp3', volume: 0.45, loop: true },
+  roseBoss: { key: 'bgm_rose_boss', path: 'assets/audio/floor17-valeris-v1.mp3', volume: 0.44, loop: true },
+  mirrorExplore: { key: 'bgm_mirror_explore', path: 'assets/audio/floor18-mirror-v1.mp3', volume: 0.45, loop: true },
+  mirrorBoss: { key: 'bgm_mirror_boss', path: 'assets/audio/floor18-rifrea-v1.mp3', volume: 0.44, loop: true },
+  riftExplore: { key: 'bgm_rift_explore', path: 'assets/audio/floor19-rift-v1.mp3', volume: 0.45, loop: true },
+  riftBoss: { key: 'bgm_rift_boss', path: 'assets/audio/floor19-void-v1.mp3', volume: 0.44, loop: true },
+  scalesExplore: { key: 'bgm_scales_explore', path: 'assets/audio/floor20-scales-v1.mp3', volume: 0.45, loop: true },
+  scalesBoss: { key: 'bgm_scales_boss', path: 'assets/audio/floor20-justia-v1.mp3', volume: 0.44, loop: true },
   halloweenMap: { key: 'bgm_halloween_map', path: 'assets/audio/halloween-v1/map_01.wav', volume: 0.46, loop: true },
   halloweenMidboss: { key: 'bgm_halloween_midboss', path: 'assets/audio/halloween-v1/mid_01.wav', volume: 0.40, loop: true },
   halloweenBoss: { key: 'bgm_halloween_boss', path: 'assets/audio/halloween-v1/boss_01.wav', volume: 0.42, loop: true },
@@ -42,8 +73,32 @@ export const BGM_DEFS = {
 } satisfies Record<string, AudioDef>;
 
 export type BgmName = keyof typeof BGM_DEFS;
-// 配置済みの圧縮BGM。タイトル・ジングルは未配置のため内蔵音を使う。
-export const FILE_BGM_NAMES: readonly BgmName[] = ['title', 'floor01', 'midboss', 'boss', 'snowExplore', 'snowBoss', 'magmaExplore', 'magmaBoss', 'stormExplore', 'stormBoss', 'darkExplore', 'darkBoss', 'halloweenMap', 'halloweenMidboss', 'halloweenBoss', 'halloweenGolden'];
+export const FLOOR_BGM: Readonly<Record<number, {explore: BgmName; boss: BgmName}>> = {
+  2: { explore: 'snowExplore', boss: 'snowBoss' },
+  3: { explore: 'magmaExplore', boss: 'magmaBoss' },
+  4: { explore: 'stormExplore', boss: 'stormBoss' },
+  5: { explore: 'darkExplore', boss: 'darkBoss' },
+  6: { explore: 'sakuraExplore', boss: 'sakuraBoss' },
+  7: { explore: 'windExplore', boss: 'windBoss' },
+  8: { explore: 'lightExplore', boss: 'lightBoss' },
+  9: { explore: 'waterExplore', boss: 'waterBoss' },
+  10: { explore: 'twinExplore', boss: 'twinBoss' },
+  11: { explore: 'sporeExplore', boss: 'sporeBoss' },
+  12: { explore: 'sandExplore', boss: 'sandBoss' },
+  13: { explore: 'wreckExplore', boss: 'wreckBoss' },
+  14: { explore: 'gearExplore', boss: 'gearBoss' },
+  15: { explore: 'tempestExplore', boss: 'tempestBoss' },
+  16: { explore: 'rootExplore', boss: 'rootBoss' },
+  17: { explore: 'roseExplore', boss: 'roseBoss' },
+  18: { explore: 'mirrorExplore', boss: 'mirrorBoss' },
+  19: { explore: 'riftExplore', boss: 'riftBoss' },
+  20: { explore: 'scalesExplore', boss: 'scalesBoss' },
+};
+export const FLOOR_BGM_NAMES: readonly BgmName[] = [...new Set(Object.values(FLOOR_BGM).flatMap(({explore, boss}) => [explore, boss]))];
+export const FILE_BGM_NAMES: readonly BgmName[] = [
+  'title', 'floor01', 'midboss', 'boss', ...FLOOR_BGM_NAMES,
+  'halloweenMap', 'halloweenMidboss', 'halloweenBoss', 'halloweenGolden'
+];
 
 // 階層 → BGMトラックのマッピング
 export function bgmForFloor(_floor: number): BgmName {

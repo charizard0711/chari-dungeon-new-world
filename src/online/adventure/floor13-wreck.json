@@ -1,0 +1,1461 @@
+{
+ "floor": 13,
+ "prefix": "wreck",
+ "name": "幽帆の漂流墓地",
+ "element": "water",
+ "width": 70,
+ "height": 98,
+ "spawn": {
+  "x": 31,
+  "y": 88
+ },
+ "arena": {
+  "x": 22,
+  "y": 3,
+  "w": 27,
+  "h": 15
+ },
+ "gate": {
+  "x": 34,
+  "y": 18,
+  "w": 3,
+  "h": 1
+ },
+ "bossPad": {
+  "x": 35,
+  "y": 16
+ },
+ "boss": {
+  "id": "wreck_morgan",
+  "key": "wreck_morgan",
+  "name": "幽霊船長 モルガン",
+  "x": 35,
+  "y": 8,
+  "hp": 3740,
+  "max": 3740,
+  "atk": 68,
+  "def": 26,
+  "dir": "down",
+  "moveIntervalMs": 246,
+  "attackIntervalMs": 1360,
+  "boss": true,
+  "element": "water"
+ },
+ "rows": [
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####################",
+  "MMMMMMMMMMMMMMMMMMMMMM###########################M#HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA###HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHHHHHHHHHHHHHHT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA####HH##############T",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA########MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA##MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM############RRR############MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMM##########MMMMMMMM###...###MMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMM#........#MMMMMMM##.......##MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMM########.#MMMMMM##.........##MMMMMMMMMMMMM###########MMMT",
+  "MMMMMMMMMMMMMMMMMMMM#.#MMMMM##...........##MMMMMMMMMMMM#.........#MMMT",
+  "MMMMM##########MMMMM#.#MMMMM#.............###MMMMMMMMMM#########.#MMMT",
+  "MMMMM#........#MMMMM#.#MMMMM#...............######MMMMMMMMMMMMM#.#MMMT",
+  "MMMMM#.########MMMMM#.#MMMMM#....................######MMMMMMMM#.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#.#MMMMM##........................####MMMMM#.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#.#########.........##...............#MMMMM#.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#..................########..........##MMMM#.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#................###MMMMMM######......##MMM#.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#..############..#MMMMMMMMMMMM##.......##MM#.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#..#MMMMMMMMMM#..#MMMMMMMMMMM##.........##M#.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#..#MMMMMMMM###..#MMMMMMMMMM##...........###.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#..#MMMMMMM##....#MMMMMMMMMM#.............##.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#..#MMMMMM##.....##MMMMMMMMM#.............##.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#..#MMMMM##.......##MMMMMMMM#.............##.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#..#MMMM##.........##MMMMMMM#.....###.....##.#MMMT",
+  "MMMMM#.#MMMMMMMMMMMM#..#MMM##...........##MMMMMM#....##M##....##.#MMMT",
+  "MMMMM#.##############..#####.............#MMMMMM#....#####....##.#MMMT",
+  "MMMMM#.................XXXX..............#MMMMMM#....##..........#MMMT",
+  "MMMMM########..........XXXX..............#MMMMMM#....#####....####MMMT",
+  "MMMMMMMMMMMM#..#############.............#MMMMMM#....##M##....#MMMMMMT",
+  "MMMMMMMMMMMM#..#MMMMMMMMMMM#.............#MMMMM##.....###.....#MMMMMMT",
+  "MMMMMMMMMMMM#..#MMMMMMMMMMM#.....###.....#MMMM##..............#MMMMMMT",
+  "MMMMMMMMMMMM#..#MMMMMMMMMMM#....##M##....######...............#MMMMMMT",
+  "MMMMMMMMMMMM#..#MMMMMMMMMMM#....#MMM#.........................#MMMMMMT",
+  "MMMMMMMMMMMM#..#MMMMMMMMMMM#....#MMM#........................##MMMMMMT",
+  "MMMMMMMMMMM##..#MMMMMMMMMMM#....#MMM#............##.........##MMMMMMMT",
+  "MMMMMMMMMM##...##MMMMMMMMMM#....##M##....######..###.......##MMMMMMMMT",
+  "MMMMMMMMM##.....##MMMMMMMMM#.....###.....#MMMM#YY#M##.....##MMMMMMMMMT",
+  "MMMMMMMM##.......##MMMMMMMM#.............#MMMM#YY#MM##...##MMMMMMMMMMT",
+  "MMMMMMM##.........##MMMMMM##.............#MMMM#YY#MMM##..#MMMMMMMMMMMT",
+  "MMMMMM##...........########..............#MMMM#YY#MMMM#..#MMMMMMMMMMMT",
+  "MMMMMM#..................................#MMMM#YY#MMMM#..#MMMMMMMMMMMT",
+  "MMMMMM#..................................#MMMM#..#MMMM#..#MMMMMMMMMMMT",
+  "MMMMMM#.................................#######..#MMMM#..#MMMMMMMMMMMT",
+  "MMMMMM#.....###.....##########...................#MMMM#..#MMMMMMMMMMMT",
+  "MMMMMM#....##M##....#MMMMMMMM##..................#MMMM#..#MMMMMMMMMMMT",
+  "MMMMMM#....#MMM#....#MMMMMMMMM##.....##########..#MMMM#..#MMMMMMMMMMMT",
+  "MMMMMM#....#MMM#....#MMMMMMMMMM##...##MMMMMMMM#..#MMMM#..#MMMMMMMMMMMT",
+  "MMMMMM#....#MMM#....#MMMMMMMMMMM#####MMMMMMMMM#..#MMMM#..#MMMMMMMMMMMT",
+  "MMMMMM#....##M##....#MMMMMMMMMMMMMMMMMMMMMMMMM#..######..#M####MMMMMMT",
+  "MMMMMM#.....###.....#MMMMMMMMMMMMMMMMMMMMMMMMM#..........#M#..#MMMMMMT",
+  "MMMMMM#.............#MMMMMMMMMMMMMMMMMMMMMMMMM#..........#M#..#MMMMMMT",
+  "MMMMMM#.............#MMMMMMMMMMMMMMMMMMMMMMMMM#..#########M#..#MMMMMMT",
+  "MMMMMM#.............#MMMMMMMMMMMMMMMMMMMMMMMMM#..#MMMMMMMMM#..#MMMMMMT",
+  "MMMMMM##...........##MMMMMMMMM###########MMMMM#..#MMMMMMMMM#..#MMMMMMT",
+  "MMMMMMM##.........########MMM##.........#######..#MMMMMMMMM#..#MMMMMMT",
+  "MMMMMMMM##...............#####...................###########..#MMMMMMT",
+  "MMMMMMMMM##...................................................#MMMMMMT",
+  "MMMMMMMMMM##...#...........................####...............#MMMMMMT",
+  "MMMMMMMMMMM############....................#MM#.###############MMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM######...............#MM#.#MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMM##.............##MM#.#MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMM##...........##MMM#.#MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM##.........##MMMM#.##########MMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#......####MMMMM#..........#MMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#......#MMMMMMMM############MMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#######...#######MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHH...#HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHH...#HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH###HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#########HH#########MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############MMMMMMMMMMMMMMMMMMMMMMMMMM"
+ ],
+ "areas": [
+  {
+   "id": "entry",
+   "name": "霧の波止場",
+   "x": 25,
+   "y": 85,
+   "w": 15,
+   "h": 6,
+   "sign": {
+    "x": 32,
+    "y": 85
+   }
+  },
+  {
+   "id": "arena",
+   "name": "亡者の艦橋",
+   "x": 22,
+   "y": 3,
+   "w": 27,
+   "h": 15,
+   "sign": {
+    "x": 35,
+    "y": 4
+   }
+  },
+  {
+   "id": "aft",
+   "name": "霧中の船尾楼",
+   "x": 28,
+   "y": 70,
+   "w": 15,
+   "h": 9,
+   "sign": {
+    "x": 35,
+    "y": 71
+   }
+  },
+  {
+   "id": "port",
+   "name": "西の幽霊船",
+   "x": 7,
+   "y": 51,
+   "w": 13,
+   "h": 23,
+   "sign": {
+    "x": 13,
+    "y": 52
+   }
+  },
+  {
+   "id": "starboard",
+   "name": "東の漂流船",
+   "x": 49,
+   "y": 31,
+   "w": 13,
+   "h": 23,
+   "sign": {
+    "x": 55,
+    "y": 32
+   }
+  },
+  {
+   "id": "deck",
+   "name": "沈没船の甲板",
+   "x": 28,
+   "y": 36,
+   "w": 13,
+   "h": 27,
+   "sign": {
+    "x": 34,
+    "y": 37
+   }
+  },
+  {
+   "id": "prow",
+   "name": "朽ちた船首",
+   "x": 29,
+   "y": 23,
+   "w": 13,
+   "h": 9,
+   "sign": {
+    "x": 35,
+    "y": 24
+   }
+  }
+ ],
+ "props": [
+  {
+   "id": "entry_crystal",
+   "kind": "portal",
+   "x": 30,
+   "y": 89,
+   "size": 80
+  },
+  {
+   "id": "wreck_gate",
+   "kind": "gate",
+   "x": 35,
+   "y": 18
+  },
+  {
+   "id": "wreck_start",
+   "kind": "start",
+   "x": 35,
+   "y": 16
+  },
+  {
+   "id": "wreck_exit",
+   "kind": "stairs",
+   "x": 35,
+   "y": 4,
+   "size": 88
+  },
+  {
+   "id": "wreck_rail_entry",
+   "kind": "rail",
+   "x": 33,
+   "y": 91,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "wreck_board_entry",
+   "kind": "rail_board",
+   "x": 36,
+   "y": 93
+  },
+  {
+   "id": "wreck_rail_boss",
+   "kind": "rail",
+   "x": 53,
+   "y": 6,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "wreck_board_boss",
+   "kind": "rail_board",
+   "x": 58,
+   "y": 3
+  },
+  {
+   "id": "wreck_crest_1",
+   "x": 13,
+   "y": 68,
+   "order": 1,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "wreck_crest_2",
+   "x": 34,
+   "y": 39,
+   "order": 2,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "wreck_crest_3",
+   "x": 55,
+   "y": 48,
+   "order": 3,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "wreck_chest_58_72",
+   "kind": "chest",
+   "x": 58,
+   "y": 72,
+   "size": 43,
+   "chestType": "rare",
+   "event": true
+  },
+  {
+   "id": "wreck_chest_13_27",
+   "kind": "chest",
+   "x": 13,
+   "y": 27,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "wreck_chest_14_23",
+   "kind": "chest",
+   "x": 14,
+   "y": 23,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "wreck_chest_56_25",
+   "kind": "chest",
+   "x": 56,
+   "y": 25,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "wreck_chest_56_79",
+   "kind": "chest",
+   "x": 56,
+   "y": 79,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "wreck_chest_31_48",
+   "kind": "chest",
+   "x": 31,
+   "y": 48,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "wreck_chest_16_64",
+   "kind": "chest",
+   "x": 16,
+   "y": 64,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  }
+ ],
+ "effectPanels": [
+  {
+   "x": 37,
+   "y": 88,
+   "kind": "speed_up",
+   "id": "wreck_panel_0",
+   "bossPanel": false
+  },
+  {
+   "x": 26,
+   "y": 14,
+   "kind": "attack_up",
+   "id": "wreck_panel_1",
+   "bossPanel": true
+  },
+  {
+   "x": 44,
+   "y": 14,
+   "kind": "defense_up",
+   "id": "wreck_panel_2",
+   "bossPanel": true
+  },
+  {
+   "x": 40,
+   "y": 16,
+   "kind": "heal",
+   "id": "wreck_panel_3",
+   "bossPanel": true
+  },
+  {
+   "x": 30,
+   "y": 16,
+   "kind": "speed_up",
+   "id": "wreck_panel_4",
+   "bossPanel": true
+  },
+  {
+   "x": 35,
+   "y": 56,
+   "kind": "heal",
+   "id": "wreck_panel_5",
+   "bossPanel": false
+  },
+  {
+   "x": 9,
+   "y": 61,
+   "kind": "attack_up",
+   "id": "wreck_panel_6",
+   "bossPanel": false
+  },
+  {
+   "x": 59,
+   "y": 44,
+   "kind": "defense_up",
+   "id": "wreck_panel_7",
+   "bossPanel": false
+  }
+ ],
+ "crests": [
+  {
+   "id": "wreck_crest_1",
+   "x": 13,
+   "y": 68,
+   "order": 1
+  },
+  {
+   "id": "wreck_crest_2",
+   "x": 34,
+   "y": 39,
+   "order": 2
+  },
+  {
+   "id": "wreck_crest_3",
+   "x": 55,
+   "y": 48,
+   "order": 3
+  }
+ ],
+ "eventPads": [
+  {
+   "id": "wreck_event_1",
+   "x": 60,
+   "y": 65,
+   "order": 1
+  },
+  {
+   "id": "wreck_event_2",
+   "x": 60,
+   "y": 72,
+   "order": 2
+  }
+ ],
+ "shelters": [
+  {
+   "x": 30,
+   "y": 8
+  },
+  {
+   "x": 39,
+   "y": 12
+  }
+ ],
+ "enemies": [
+  {
+   "x": 36,
+   "y": 23,
+   "id": "wreck_wisp_1",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "down",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 10,
+   "y": 54,
+   "id": "wreck_sailor_2",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "right",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  },
+  {
+   "x": 55,
+   "y": 53,
+   "id": "wreck_wisp_3",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "up",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 64,
+   "y": 26,
+   "id": "wreck_sailor_4",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "left",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  },
+  {
+   "x": 6,
+   "y": 27,
+   "id": "wreck_wisp_5",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "down",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 33,
+   "y": 61,
+   "id": "wreck_sailor_6",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "right",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  },
+  {
+   "x": 55,
+   "y": 79,
+   "id": "wreck_wisp_7",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "up",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 28,
+   "y": 42,
+   "id": "wreck_sailor_8",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "left",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  },
+  {
+   "x": 17,
+   "y": 72,
+   "id": "wreck_wisp_9",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "down",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 50,
+   "y": 36,
+   "id": "wreck_sailor_10",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "right",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  },
+  {
+   "x": 40,
+   "y": 75,
+   "id": "wreck_wisp_11",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "up",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 41,
+   "y": 49,
+   "id": "wreck_sailor_12",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "left",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  },
+  {
+   "x": 21,
+   "y": 25,
+   "id": "wreck_wisp_13",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "down",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 64,
+   "y": 41,
+   "id": "wreck_sailor_14",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "right",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  },
+  {
+   "x": 48,
+   "y": 65,
+   "id": "wreck_wisp_15",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "up",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 6,
+   "y": 41,
+   "id": "wreck_sailor_16",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "left",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  },
+  {
+   "x": 22,
+   "y": 57,
+   "id": "wreck_wisp_17",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "down",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 61,
+   "y": 67,
+   "id": "wreck_sailor_18",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "right",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  },
+  {
+   "x": 8,
+   "y": 65,
+   "id": "wreck_wisp_19",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "up",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 29,
+   "y": 73,
+   "id": "wreck_sailor_20",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "left",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  },
+  {
+   "x": 17,
+   "y": 43,
+   "id": "wreck_wisp_21",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "down",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 36,
+   "y": 34,
+   "id": "wreck_sailor_22",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "right",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  },
+  {
+   "x": 30,
+   "y": 52,
+   "id": "wreck_wisp_23",
+   "key": "wreck_wisp",
+   "name": "船魂",
+   "hp": 242,
+   "max": 242,
+   "atk": 44,
+   "def": 12,
+   "dir": "up",
+   "moveIntervalMs": 172,
+   "attackIntervalMs": 930,
+   "element": "water"
+  },
+  {
+   "x": 44,
+   "y": 29,
+   "id": "wreck_sailor_24",
+   "key": "wreck_sailor",
+   "name": "幽霊水夫",
+   "hp": 296,
+   "max": 296,
+   "atk": 50,
+   "def": 16,
+   "dir": "left",
+   "moveIntervalMs": 214,
+   "attackIntervalMs": 1220,
+   "element": "water"
+  }
+ ],
+ "decor": [
+  {
+   "x": 30,
+   "y": 72,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 40,
+   "y": 72,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 31,
+   "y": 25,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 39,
+   "y": 25,
+   "art": "prop",
+   "size": 106
+  }
+ ],
+ "railway": {
+  "route": [
+   {
+    "x": 33,
+    "y": 94
+   },
+   {
+    "x": 34,
+    "y": 94
+   },
+   {
+    "x": 35,
+    "y": 94
+   },
+   {
+    "x": 36,
+    "y": 94
+   },
+   {
+    "x": 37,
+    "y": 94
+   },
+   {
+    "x": 38,
+    "y": 94
+   },
+   {
+    "x": 39,
+    "y": 94
+   },
+   {
+    "x": 40,
+    "y": 94
+   },
+   {
+    "x": 41,
+    "y": 94
+   },
+   {
+    "x": 42,
+    "y": 94
+   },
+   {
+    "x": 43,
+    "y": 94
+   },
+   {
+    "x": 44,
+    "y": 94
+   },
+   {
+    "x": 45,
+    "y": 94
+   },
+   {
+    "x": 46,
+    "y": 94
+   },
+   {
+    "x": 47,
+    "y": 94
+   },
+   {
+    "x": 48,
+    "y": 94
+   },
+   {
+    "x": 49,
+    "y": 94
+   },
+   {
+    "x": 50,
+    "y": 94
+   },
+   {
+    "x": 51,
+    "y": 94
+   },
+   {
+    "x": 52,
+    "y": 94
+   },
+   {
+    "x": 53,
+    "y": 94
+   },
+   {
+    "x": 54,
+    "y": 94
+   },
+   {
+    "x": 55,
+    "y": 94
+   },
+   {
+    "x": 56,
+    "y": 94
+   },
+   {
+    "x": 57,
+    "y": 94
+   },
+   {
+    "x": 58,
+    "y": 94
+   },
+   {
+    "x": 59,
+    "y": 94
+   },
+   {
+    "x": 60,
+    "y": 94
+   },
+   {
+    "x": 61,
+    "y": 94
+   },
+   {
+    "x": 62,
+    "y": 94
+   },
+   {
+    "x": 63,
+    "y": 94
+   },
+   {
+    "x": 64,
+    "y": 94
+   },
+   {
+    "x": 65,
+    "y": 94
+   },
+   {
+    "x": 66,
+    "y": 94
+   },
+   {
+    "x": 67,
+    "y": 94
+   },
+   {
+    "x": 68,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 93
+   },
+   {
+    "x": 69,
+    "y": 92
+   },
+   {
+    "x": 69,
+    "y": 91
+   },
+   {
+    "x": 69,
+    "y": 90
+   },
+   {
+    "x": 69,
+    "y": 89
+   },
+   {
+    "x": 69,
+    "y": 88
+   },
+   {
+    "x": 69,
+    "y": 87
+   },
+   {
+    "x": 69,
+    "y": 86
+   },
+   {
+    "x": 69,
+    "y": 85
+   },
+   {
+    "x": 69,
+    "y": 84
+   },
+   {
+    "x": 69,
+    "y": 83
+   },
+   {
+    "x": 69,
+    "y": 82
+   },
+   {
+    "x": 69,
+    "y": 81
+   },
+   {
+    "x": 69,
+    "y": 80
+   },
+   {
+    "x": 69,
+    "y": 79
+   },
+   {
+    "x": 69,
+    "y": 78
+   },
+   {
+    "x": 69,
+    "y": 77
+   },
+   {
+    "x": 69,
+    "y": 76
+   },
+   {
+    "x": 69,
+    "y": 75
+   },
+   {
+    "x": 69,
+    "y": 74
+   },
+   {
+    "x": 69,
+    "y": 73
+   },
+   {
+    "x": 69,
+    "y": 72
+   },
+   {
+    "x": 69,
+    "y": 71
+   },
+   {
+    "x": 69,
+    "y": 70
+   },
+   {
+    "x": 69,
+    "y": 69
+   },
+   {
+    "x": 69,
+    "y": 68
+   },
+   {
+    "x": 69,
+    "y": 67
+   },
+   {
+    "x": 69,
+    "y": 66
+   },
+   {
+    "x": 69,
+    "y": 65
+   },
+   {
+    "x": 69,
+    "y": 64
+   },
+   {
+    "x": 69,
+    "y": 63
+   },
+   {
+    "x": 69,
+    "y": 62
+   },
+   {
+    "x": 69,
+    "y": 61
+   },
+   {
+    "x": 69,
+    "y": 60
+   },
+   {
+    "x": 69,
+    "y": 59
+   },
+   {
+    "x": 69,
+    "y": 58
+   },
+   {
+    "x": 69,
+    "y": 57
+   },
+   {
+    "x": 69,
+    "y": 56
+   },
+   {
+    "x": 69,
+    "y": 55
+   },
+   {
+    "x": 69,
+    "y": 54
+   },
+   {
+    "x": 69,
+    "y": 53
+   },
+   {
+    "x": 69,
+    "y": 52
+   },
+   {
+    "x": 69,
+    "y": 51
+   },
+   {
+    "x": 69,
+    "y": 50
+   },
+   {
+    "x": 69,
+    "y": 49
+   },
+   {
+    "x": 69,
+    "y": 48
+   },
+   {
+    "x": 69,
+    "y": 47
+   },
+   {
+    "x": 69,
+    "y": 46
+   },
+   {
+    "x": 69,
+    "y": 45
+   },
+   {
+    "x": 69,
+    "y": 44
+   },
+   {
+    "x": 69,
+    "y": 43
+   },
+   {
+    "x": 69,
+    "y": 42
+   },
+   {
+    "x": 69,
+    "y": 41
+   },
+   {
+    "x": 69,
+    "y": 40
+   },
+   {
+    "x": 69,
+    "y": 39
+   },
+   {
+    "x": 69,
+    "y": 38
+   },
+   {
+    "x": 69,
+    "y": 37
+   },
+   {
+    "x": 69,
+    "y": 36
+   },
+   {
+    "x": 69,
+    "y": 35
+   },
+   {
+    "x": 69,
+    "y": 34
+   },
+   {
+    "x": 69,
+    "y": 33
+   },
+   {
+    "x": 69,
+    "y": 32
+   },
+   {
+    "x": 69,
+    "y": 31
+   },
+   {
+    "x": 69,
+    "y": 30
+   },
+   {
+    "x": 69,
+    "y": 29
+   },
+   {
+    "x": 69,
+    "y": 28
+   },
+   {
+    "x": 69,
+    "y": 27
+   },
+   {
+    "x": 69,
+    "y": 26
+   },
+   {
+    "x": 69,
+    "y": 25
+   },
+   {
+    "x": 69,
+    "y": 24
+   },
+   {
+    "x": 69,
+    "y": 23
+   },
+   {
+    "x": 69,
+    "y": 22
+   },
+   {
+    "x": 69,
+    "y": 21
+   },
+   {
+    "x": 69,
+    "y": 20
+   },
+   {
+    "x": 69,
+    "y": 19
+   },
+   {
+    "x": 69,
+    "y": 18
+   },
+   {
+    "x": 69,
+    "y": 17
+   },
+   {
+    "x": 69,
+    "y": 16
+   },
+   {
+    "x": 69,
+    "y": 15
+   },
+   {
+    "x": 69,
+    "y": 14
+   },
+   {
+    "x": 69,
+    "y": 13
+   },
+   {
+    "x": 69,
+    "y": 12
+   },
+   {
+    "x": 69,
+    "y": 11
+   },
+   {
+    "x": 69,
+    "y": 10
+   },
+   {
+    "x": 69,
+    "y": 9
+   },
+   {
+    "x": 69,
+    "y": 8
+   },
+   {
+    "x": 69,
+    "y": 7
+   },
+   {
+    "x": 69,
+    "y": 6
+   },
+   {
+    "x": 69,
+    "y": 5
+   },
+   {
+    "x": 69,
+    "y": 4
+   },
+   {
+    "x": 68,
+    "y": 4
+   },
+   {
+    "x": 67,
+    "y": 4
+   },
+   {
+    "x": 66,
+    "y": 4
+   },
+   {
+    "x": 65,
+    "y": 4
+   },
+   {
+    "x": 64,
+    "y": 4
+   },
+   {
+    "x": 63,
+    "y": 4
+   },
+   {
+    "x": 62,
+    "y": 4
+   },
+   {
+    "x": 61,
+    "y": 4
+   },
+   {
+    "x": 60,
+    "y": 4
+   },
+   {
+    "x": 59,
+    "y": 4
+   },
+   {
+    "x": 58,
+    "y": 4
+   },
+   {
+    "x": 57,
+    "y": 4
+   },
+   {
+    "x": 56,
+    "y": 4
+   }
+  ],
+  "stations": [
+   {
+    "id": "entry",
+    "name": "入口駅",
+    "x": 30,
+    "y": 92,
+    "w": 13,
+    "h": 5,
+    "gateX": 33,
+    "gateY": 91,
+    "padX": 36,
+    "padY": 93
+   },
+   {
+    "id": "boss",
+    "name": "ボス部屋・裏口駅",
+    "x": 51,
+    "y": 2,
+    "w": 19,
+    "h": 7,
+    "gateX": 53,
+    "gateY": 6,
+    "padX": 58,
+    "padY": 3
+   }
+  ],
+  "fare": 500,
+  "duration": 8300,
+  "rear": {
+   "x": 49,
+   "y": 7,
+   "w": 1,
+   "h": 2
+  }
+ }
+}

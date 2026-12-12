@@ -44,7 +44,42 @@ function motion(key: string, floor: number, size: number, attackMs: number, reac
   return {key, floor, texture: 'elemental-motion-' + key, size, boss, attackMs, reach, hop, hover, wingMs};
 }
 
+const NEW_ROOT = 'assets/online/deep-motion-v1/';
+const deep = [
+  motion('spore_cap',11,69,365,6,4),
+  motion('spore_moth',11,73,315,8,1,9,165),
+  motion('spore_miseria',11,196,531,4,1,7,275,true),
+  motion('sand_scarab',12,62,326,8,2),
+  motion('sand_guard',12,79,407,11,1.5),
+  motion('sand_kairos',12,207,609,15,2,0,0,true),
+  motion('wreck_wisp',13,66,363,6,2,9,254),
+  motion('wreck_sailor',13,75,388,10,3),
+  motion('wreck_morgan',13,188,464,12,2,6,331,true),
+  motion('gear_drone',14,63,310,6,1,10,187),
+  motion('gear_soldier',14,73,378,8,1),
+  motion('gear_gerhardt',14,206,583,15,3,0,0,true),
+  motion('tempest_fox',15,69,310,9,4,2,186),
+  motion('tempest_ram',15,76,403,11,4),
+  motion('tempest_twins',15,213,486,17,6,0,0,true),
+  motion('root_bird',16,72,320,7,2,6,164),
+  motion('root_golem',16,82,445,10,1),
+  motion('root_elda',16,217,617,12,2,0,0,true),
+  motion('rose_bat',17,67,334,8,2,7,166),
+  motion('rose_knight',17,74,389,12,2),
+  motion('rose_valeris',17,189,436,14,4,0,0,true),
+  motion('mirror_jelly',18,69,358,6,1,8,263),
+  motion('mirror_sentinel',18,76,397,11,1),
+  motion('mirror_rifrea',18,202,518,4,1,9,286,true),
+  motion('rift_spark',19,65,307,5,1,9,190),
+  motion('rift_knight',19,79,385,10,2),
+  motion('rift_void',19,201,448,15,4,0,0,true),
+  motion('scales_eye',20,72,364,5,2,8,199),
+  motion('scales_guard',20,76,397,10,2),
+  motion('scales_justia',20,229,573,6,2,8,324,true),
+];
+
 const units = [
+  ...deep,
   motion('wind_fox', 7, 64, 316, 7, 4, 3, 213),
   motion('wind_guard', 7, 73, 370, 8, 3, 7, 185),
   motion('wind_verga', 7, 189, 480, 14, 5, 0, 0, true),
@@ -65,12 +100,13 @@ export const elementalEnemyArt = (key: string) => byKey.get(key);
 export function preloadElementalMotion(scene: Phaser.Scene, floor: number) {
   for (const {key, texture, floor: id, boss} of units) {
     if (id !== floor) continue;
+    const root = floor >= 11 ? NEW_ROOT : ROOT;
     const cell = boss ? BOSS_CELL : MOB_CELL;
     if (!scene.textures.exists(texture)) {
-      scene.load.spritesheet(texture, ROOT + key + '.webp', {frameWidth: cell, frameHeight: cell});
+      scene.load.spritesheet(texture, root + key + '.webp', {frameWidth: cell, frameHeight: cell});
     }
     if (boss && !scene.textures.exists(texture + '-poses')) {
-      scene.load.spritesheet(texture + '-poses', ROOT + key + '-poses.webp', {frameWidth: cell, frameHeight: cell});
+      scene.load.spritesheet(texture + '-poses', root + key + '-poses.webp', {frameWidth: cell, frameHeight: cell});
     }
   }
 }
@@ -95,10 +131,14 @@ function bossPose(body: Phaser.GameObjects.Image, size: number, key: string, ind
   return !!art?.boss && drawFrame(body, art.texture + '-poses', index, size);
 }
 
-export const drawElementalIntroduction = (body: Phaser.GameObjects.Image, size: number, key: string) =>
-  bossPose(body, size, key, 0);
-export const drawElementalDefeat = (body: Phaser.GameObjects.Image, size: number, key: string) =>
-  bossPose(body, size, key, 1);
+export function drawElementalIntroduction(body:Phaser.GameObjects.Image,size:number,key:string,age=0) {
+  const deep=(elementalEnemyArt(key)?.floor??0)>=11;
+  return bossPose(body,size,key,deep&&age>750&&age<1950?1:0);
+}
+export function drawElementalDefeat(body:Phaser.GameObjects.Image,size:number,key:string,age=0) {
+  const deep=(elementalEnemyArt(key)?.floor??0)>=11;
+  return bossPose(body,size,key,deep?(age<445?2:3):1);
+}
 
 // Offset flight cycles once per actor without timers or per-scene cleanup.
 const flightOffsets = new WeakMap<Unit, number>();
