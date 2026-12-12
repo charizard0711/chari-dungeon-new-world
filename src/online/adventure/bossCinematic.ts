@@ -7,9 +7,10 @@ import {inSnowArena} from './snowLayout';
 import {inMagmaArena} from './magmaLayout';
 import {inStormArena} from './stormLayout';
 import {inDarkArena} from './darkLayout';
+import {isElementalFloor,inElementalArena} from './elementalLayout';
 import {inSakuraArena} from './sakuraLayout';
 import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
-export function bossCinematicLocked(a:any,_now:number){const b=a?.snapshot?.bossEncounter;return (bossStage(a)||a?.floor===2&&inSnowArena(a.x,a.y)||a?.floor===3&&inMagmaArena(a.x,a.y)||a?.floor===4&&inStormArena(a.x,a.y)||a?.floor===5&&inDarkArena(a.x,a.y)||a?.floor===6&&inSakuraArena(a.x,a.y))&&b?.phase==='opening';}
+export function bossCinematicLocked(a:any,_now:number){const b=a?.snapshot?.bossEncounter;return (bossStage(a)||a?.floor===2&&inSnowArena(a.x,a.y)||a?.floor===3&&inMagmaArena(a.x,a.y)||a?.floor===4&&inStormArena(a.x,a.y)||a?.floor===5&&inDarkArena(a.x,a.y)||a?.floor===6&&inSakuraArena(a.x,a.y)||isElementalFloor(a?.floor)&&inElementalArena(a.floor,a.x,a.y))&&b?.phase==='opening';}
 export function preloadBossStairsArt(scene:Phaser.Scene){
  if(!scene.textures.exists('boss_stage_stairs'))scene.load.image('boss_stage_stairs','assets/terrain/boss-entrances/boss-descent.png');
 }

@@ -33,7 +33,7 @@ export function mountEffectPanels(scene:any){
  let disposed=false;const destroy=()=>{if(disposed)return;disposed=true;for(const o of images.values())o.destroy();electric.destroy();gloss.destroy();resize.disconnect();window.removeEventListener('resize',fit);root.remove();};scene.events.once('shutdown',destroy);
  return {update(canSee?:(x:number,y:number)=>boolean){
   const a:AdventureState|undefined=scene.packet.adventure,cid=scene.packet.active?.id;
-  if(!a||a.floor>6||!cid)return;
+  if(!a||a.floor>10||!cid)return;
   const s=a.snapshot,now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now());
   const used=s.panelHealUsed?.[cid]??[],placedUsed=s.panelPlacedUsed?.[cid]??[];
   const invincibility=Math.max(0,Math.ceil(((scene.packet.active?.invulnerableUntil??0)-now)/1000));

@@ -3,6 +3,7 @@ import {deepRailGateBlocked} from './railRoute';
 import {magmaBlocked} from './magmaLayout';
 import {stormBlocked} from './stormLayout';
 import {darkBlocked} from './darkLayout';
+import {elementalBlocked,isElementalFloor} from './elementalLayout';
 import {sakuraBlocked} from './sakuraLayout';
 import type {AdventureSnapshot} from './types';
 import {BOSS_LANTERNS,inStage} from './stage';
@@ -36,6 +37,8 @@ type CollisionState={
  stormGateOpen?:boolean;
  darkGateOpen?:boolean;
  sakuraGateOpen?:boolean;
+ elementGateOpen?:boolean;
+ elementAlt?:boolean;
  iceWalls?:AdventureSnapshot['iceWalls'];
  bossChest?:AdventureSnapshot['bossChest'];
 };
@@ -46,6 +49,7 @@ export function adventureBlocked(x:number,y:number,state?:CollisionState,opened?
  if(state?.floor===2)return snowBlocked(x,y,state as Parameters<typeof snowBlocked>[2],opened);
  if(state?.floor===6)return sakuraBlocked(x,y,state,opened);
  if(state?.floor&&state.floor>=3&&deepRailGateBlocked(state.floor,x,y,state.railGates))return true;
+ if(isElementalFloor(state?.floor))return elementalBlocked(state.floor,x,y,state,opened);
  if(state?.floor===3)return magmaBlocked(x,y,state,opened);
  if(state?.floor===4)return stormBlocked(x,y,state,opened);
  if(state?.floor===5)return darkBlocked(x,y,state,opened);

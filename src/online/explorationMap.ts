@@ -40,7 +40,8 @@ function terrainFor(packet: WorldState) {
     bridge: snapshot.bridge && { phase: snapshot.bridge.phase }, brokenFloors: snapshot.brokenFloors,
     bossEncounter: snapshot.bossEncounter && { phase: snapshot.bossEncounter.phase },
     snowGateOpen: snapshot.snowGateOpen, iceWalls: snapshot.iceWalls, magmaGateOpen: snapshot.magmaGateOpen,
-    stormGateOpen: snapshot.stormGateOpen, darkGateOpen: snapshot.darkGateOpen, bossChest: snapshot.bossChest
+    stormGateOpen: snapshot.stormGateOpen, darkGateOpen: snapshot.darkGateOpen, sakuraGateOpen: snapshot.sakuraGateOpen,
+    elementAlt: snapshot.elementAlt, elementGateOpen: snapshot.elementGateOpen, bossChest: snapshot.bossChest
   };
   const ownedHouses = !house && !adventure ? packet.houses?.filter(entry => entry.mine).map(entry => entry.id).sort() : undefined;
   const key = JSON.stringify([scene, width, height, house?.tier, ownedHouses, adventure?.exploration?.tiles, collision]);

@@ -4,6 +4,9 @@ import {preloadBossDefeat,preloadBossDefeatSound} from './adventure/bossDefeat';
 import {preloadCoveredSiding} from './adventure/coveredSiding';
 import {preloadDarkArt} from './adventure/darkArt';
 import {preloadDarkCombat} from './adventure/darkCombat';
+import {preloadElementalArt} from './adventure/elementalArt';
+import {preloadElementalMotion} from './adventure/elementalMotion';
+import {isElementalFloor} from './adventure/elementalLayout';
 import {preloadSakuraArt} from './adventure/sakuraArt';
 import {preloadSakuraMotion} from './adventure/sakuraMotion';
 import {preloadEffectPanels} from './adventure/effectPanels';
@@ -162,6 +165,13 @@ const dark: AssetGroup = {
   generated: ['dark_prop_hit', 'dark-rift-glow'],
 };
 
+const elemental = [7,8,9,10].map((floor):AssetGroup=>({
+  preload(scene) {
+    preloadElementalArt(scene,floor);
+    preloadElementalMotion(scene,floor);
+    preloadBossDefeatSound(scene);
+  },
+}));
 const sakura: AssetGroup = {
   preload(scene) {
     preloadSakuraArt(scene);
@@ -175,6 +185,7 @@ const inn: AssetGroup = {preload: preloadInn};
 function groupsFor(state: WorldState): readonly AssetGroup[] {
   if (state.house) return state.house.id === 'adventurers-inn' ? [inn] : [house];
   if (!state.adventure?.inside) return [town];
+  if(isElementalFloor(state.adventure.floor))return [dungeon, railway, summerRail, elemental[state.adventure.floor-7]];
   switch (state.adventure.floor) {
     case 2: return [dungeon, railway, winterRail, bridge, defeat, snow];
     case 3: return [dungeon, railway, summerRail, magma];

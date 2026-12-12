@@ -1,3 +1,4 @@
+import {ELEMENTAL_FLOORS} from './elementalLayout';
 import plan from './floor1-maze.json';
 import snow from './floor2-snow.json';
 import magma from './floor3-magma.json';
@@ -6,8 +7,8 @@ import dark from './floor5-dark.json';
 export interface RailTrip{started:number;duration:number;reverse:boolean;}
 export const RAIL_ROUTE=plan.railway.route;
 export const RAIL_CELLS=new Set(RAIL_ROUTE.map(p=>`${p.x},${p.y}`));
-const railways=[plan.railway,snow.railway,magma.railway,storm.railway,dark.railway];
-const railCells=railways.map(({route})=>new Set(route.map(({x,y})=>`${x},${y}`)));
+const railways=[plan.railway,snow.railway,magma.railway,storm.railway,dark.railway,undefined,...ELEMENTAL_FLOORS.map(f=>f.railway)];
+const railCells=railways.map(rail=>new Set(rail?.route.map(({x,y})=>`${x},${y}`)));
 export const railwayForFloor=(floor:number)=>railways[floor-1]??plan.railway;
 export const railTrackAt=(floor:number,x:number,y:number)=>railCells[floor-1]?.has(`${x},${y}`)??false;
 export const railStationAt=(floor:number,x:number,y:number)=>railways[floor-1]?.stations.find(s=>x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h);

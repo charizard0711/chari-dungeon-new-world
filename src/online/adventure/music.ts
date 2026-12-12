@@ -1,3 +1,4 @@
+import {isElementalFloor,inElementalArena} from './elementalLayout';
 import type {BgmName} from '../../audio/config';
 import type {AdventureState} from './types';
 import {inSnowArena} from './snowLayout';
@@ -25,6 +26,13 @@ export function adventureBgm(adventure?:AdventureState|null):BgmName {
   if(adventure.floor===5){
     const phase=adventure.snapshot.bossEncounter?.phase;
     return inDarkArena(adventure.x,adventure.y)&&(phase==='opening'||phase==='battle')?'darkBoss':'darkExplore';
+  }
+  if(isElementalFloor(adventure.floor)){
+    const phase=adventure.snapshot.bossEncounter?.phase;
+    const arena=inElementalArena(adventure.floor,adventure.x,adventure.y)&&(phase==='opening'||phase==='battle');
+    const track=adventure.floor-7;
+    return arena?(['stormBoss','boss','snowBoss','magmaBoss'] as const)[track]
+                :(['stormExplore','floor01','snowExplore','magmaExplore'] as const)[track];
   }
   if(adventure.floor===6){
     const phase=adventure.snapshot.bossEncounter?.phase;

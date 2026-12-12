@@ -38,6 +38,10 @@ import {darkLordVeiled,hasDarkLordRose} from './darkLordArt';
 import {SAKURA_FLOOR,sakuraGround,sakuraBarrier,sakuraWallCorners,inSakuraArena} from './sakuraLayout';
 import {drawSakuraGround,mountSakuraScenery,sakuraPropArt} from './sakuraArt';
 import {drawSakuraEnemy,sakuraEnemyArt} from './sakuraMotion';
+import {elementalFloor,elementalTile,elementalBarrier,elementalWallCorners,inElementalArena,isElementalFloor} from './elementalLayout';
+import {drawElementalGround,mountElementalScenery,elementalPropArt} from './elementalArt';
+import {mountElementalCombat,elementalWarningColor} from './elementalCombat';
+import {drawElementalEnemy,elementalEnemyArt} from './elementalMotion';
 import {mountSakuraCombat} from './sakuraCombat';
 import type {AdventureSnapshot} from './types';
 import {mountEffectPanels} from './effectPanels';
@@ -78,7 +82,8 @@ export function mountAdventureView(scene:any){
  const sideEventArt=mountSideEventArt(scene,floor,target=>{
   if(!scene.busy&&scene.hud?.overlayMode==='none')scene.tapSideEvent(target.action,target.x,target.y,target.index);
  },id=>{if(id||scene.adventureHover?.startsWith('side-event-'))scene.adventureHover=id;});
- const {width:w,height:h}=floor===2?SNOW_FLOOR:floor===3?MAGMA_FLOOR:floor===4?STORM_FLOOR:floor===5?DARK_FLOOR:floor===6?SAKURA_FLOOR:C;
+ const stage=isElementalFloor(floor)?elementalFloor(floor):undefined;
+ const {width:w,height:h}=stage??(floor===2?SNOW_FLOOR:floor===3?MAGMA_FLOOR:floor===4?STORM_FLOOR:floor===5?DARK_FLOOR:floor===6?SAKURA_FLOOR:C);
  scene.cameras.main.setViewport(MAP_X,MAP_Y,MAP_W,MAP_H).setBounds(0,floor===1?C.railway.northMinY*T:0,w*T,(h+(floor===1?-C.railway.northMinY:0))*T).setBackgroundColor('#07101b');
  if(arena)scene.cameras.main.setBounds(40*T,2*T,20*T,22*T);
  const bossId=floor===2?SNOW_FLOOR.boss.id:'vesper';
@@ -86,8 +91,8 @@ export function mountAdventureView(scene:any){
   const volume=actionSoundVolume(scene);
   if(volume>0&&scene.cache.audio.exists('boss_last_groan'))scene.sound.play('boss_last_groan',{volume:.85*volume});
  }):undefined;
- const ground=(x:number,y:number)=>floor===2?snowTile(x,y)!=='#':floor===3?magmaGround(x,y):floor===4?stormGround(x,y):floor===5?darkGround(x,y):floor===6?sakuraGround(x,y):mazeStageGround(arena,x,y)||!arena&&northStationFloor(x,y);
- const sightWall=(x:number,y:number)=>sideEventArt.sightBlocked(x,y)||(floor===2?snowBarrier(x,y,scene.packet.adventure.snapshot):floor===3?magmaBarrier(x,y,scene.packet.adventure.snapshot):floor===4?stormBarrier(x,y,scene.packet.adventure.snapshot):floor===5?darkBarrier(x,y,scene.packet.adventure.snapshot):floor===6?sakuraBarrier(x,y,scene.packet.adventure.snapshot):!ground(x,y)||floor===1&&C.gates.some(g=>x>=g.x&&x<g.x+g.w&&y>=g.y&&y<g.y+g.h&&(g.key==='both'?!['amber','violet'].every(k=>scene.packet.adventure.snapshot.keys.includes(k)):!scene.packet.adventure.snapshot.keys.includes(g.key))));
+ const ground=(x:number,y:number)=>stage?elementalTile(floor,x,y)!=='#':floor===2?snowTile(x,y)!=='#':floor===3?magmaGround(x,y):floor===4?stormGround(x,y):floor===5?darkGround(x,y):floor===6?sakuraGround(x,y):mazeStageGround(arena,x,y)||!arena&&northStationFloor(x,y);
+ const sightWall=(x:number,y:number)=>sideEventArt.sightBlocked(x,y)||(stage?elementalBarrier(floor,x,y,scene.packet.adventure.snapshot):floor===2?snowBarrier(x,y,scene.packet.adventure.snapshot):floor===3?magmaBarrier(x,y,scene.packet.adventure.snapshot):floor===4?stormBarrier(x,y,scene.packet.adventure.snapshot):floor===5?darkBarrier(x,y,scene.packet.adventure.snapshot):floor===6?sakuraBarrier(x,y,scene.packet.adventure.snapshot):!ground(x,y)||floor===1&&C.gates.some(g=>x>=g.x&&x<g.x+g.w&&y>=g.y&&y<g.y+g.h&&(g.key==='both'?!['amber','violet'].every(k=>scene.packet.adventure.snapshot.keys.includes(k)):!scene.packet.adventure.snapshot.keys.includes(g.key))));
  const fog=scene.add.graphics().setDepth(PARTY_FOG_DEPTH).setName('party-sight-fog'),flow=scene.add.graphics().setDepth(32);let sightSignature='',visibilitySignature='';const sightCache=new Map<number,boolean>();let sourceEnemies:any;let enemyIndex=new Map<string,any>();
  const overhang=mountBossOverhang(scene,fog);
  let tileCovered=(x:number,y:number)=>false;
@@ -96,8 +101,8 @@ export function mountAdventureView(scene:any){
  let eclipseHint:any;
  const webSprites=new Map<string,any>();
  const grid=scene.add.graphics().setDepth(-2),props=new Map<string,any>(),gates=new Map<string,any>(),enemies=new Map<string,any>(),numbers:any[]=[],danger=scene.add.graphics().setDepth(34),traps=scene.add.graphics().setDepth(-1);
- if(floor===1)drawMazeGround(scene);else if(floor===2)drawSnowGround(scene);else if(floor===4)drawStormGround(scene);else if(floor===5)drawDarkGround(scene);else if(floor===6)drawSakuraGround(scene);else drawMagmaGround(scene);
- const mechanisms=floor===1?mountMazeMechanics(scene):undefined;const railway=(!arena&&floor<=5?mountRailStations(scene):undefined);const snow=floor===2?mountSnowScenery(scene):undefined;const magmaScenery=floor===3?mountMagmaScenery(scene):undefined;
+ if(stage)drawElementalGround(scene,floor);else if(floor===1)drawMazeGround(scene);else if(floor===2)drawSnowGround(scene);else if(floor===4)drawStormGround(scene);else if(floor===5)drawDarkGround(scene);else if(floor===6)drawSakuraGround(scene);else drawMagmaGround(scene);
+ const mechanisms=floor===1?mountMazeMechanics(scene):undefined;const railway=(!arena&&floor!==6?mountRailStations(scene):undefined);const snow=floor===2?mountSnowScenery(scene):undefined;const magmaScenery=floor===3?mountMagmaScenery(scene):undefined;
  const magmaCombat=floor===3?mountMagmaCombat(scene):undefined;
  const stormScenery=floor===4?mountStormScenery(scene):undefined;
  const stormFog=floor===4?mountStormFog(scene,fog):undefined;
@@ -107,13 +112,15 @@ export function mountAdventureView(scene:any){
  const darkCombat=floor===5?mountDarkCombat(scene):undefined;
  const sakuraScenery=floor===6?mountSakuraScenery(scene,image=>overhang.show(image,tileCovered)):undefined;
  const sakuraCombat=floor===6?mountSakuraCombat(scene):undefined;
- const floorCombat=magmaCombat??stormCombat??darkCombat??sakuraCombat;
- const inOpeningRoom=floor===1?inBossRoom:floor===2?inSnowArena:floor===3?inMagmaArena:floor===4?inStormArena:floor===5?inDarkArena:inSakuraArena;
+ const elementalScenery=stage?mountElementalScenery(scene,floor,(image:any)=>overhang.show(image,tileCovered),fog):undefined;
+ const elementalCombat=stage?mountElementalCombat(scene,floor):undefined;
+ const floorCombat=magmaCombat??stormCombat??darkCombat??sakuraCombat??elementalCombat;
+ const inOpeningRoom=stage?(x:number,y:number)=>inElementalArena(floor,x,y):floor===1?inBossRoom:floor===2?inSnowArena:floor===3?inMagmaArena:floor===4?inStormArena:floor===5?inDarkArena:inSakuraArena;
  const introPose=mechanisms?.introPose??snow?.introPose??floorCombat?.introPose;
- const bossIntro=mountBossIntroPresentation(scene,floor===1?'結晶門の守護者 ヴェスパー':
+ const bossIntro=mountBossIntroPresentation(scene,stage?stage.boss.name:floor===1?'結晶門の守護者 ヴェスパー':
   (floor===2?SNOW_FLOOR:floor===3?MAGMA_FLOOR:floor===4?STORM_FLOOR:floor===5?DARK_FLOOR:SAKURA_FLOOR).boss.name);
  const floorPanels=floor>=3?mountEffectPanels(scene):undefined;
- if(!arena&&floor<=5)prepareRailArt(scene);
+ if(!arena&&floor!==6)prepareRailArt(scene);
  if(floor===1){
   for(const b of BRIDGES.filter(b=>belongs(b.x,b.y)))scene.add.image((b.x+b.w/2)*T,(b.y+b.h/2)*T,'adventure_bridges_v3',b.vertical?0:1).setDisplaySize((b.w+(b.vertical?.55:0))*T,(b.h+(b.vertical?0:.55))*T).setDepth(-1.9);
   for(const a of ADVENTURE_AREAS.filter(a=>belongs(a.x+a.w/2,a.y+a.h/2))){
@@ -129,7 +136,7 @@ export function mountAdventureView(scene:any){
    ? SNOW_FLOOR.props.filter(p=>p.frame===3).map(p=>propLight(p,.81,.425,8,'lamp'))
    : [];
  const objectLights=lightAnchors.length?mountDungeonLights(scene,lightAnchors):undefined;
- const interactProps:any[]=floor===1?ADVENTURE_PROPS.filter(p=>belongs(p.x,p.y)):floor===2?SNOW_FLOOR.props.filter(p=>!['decor','pad','start'].includes(p.kind)):(floor===4?STORM_FLOOR.props:floor===5?DARK_FLOOR.props:floor===6?SAKURA_FLOOR.props:MAGMA_FLOOR.props).filter(p=>!['decor','start','gate','crest'].includes(p.kind));
+ const interactProps:any[]=floor===1?ADVENTURE_PROPS.filter(p=>belongs(p.x,p.y)):floor===2?SNOW_FLOOR.props.filter(p=>!['decor','pad','start'].includes(p.kind)):(stage?stage.props:floor===4?STORM_FLOOR.props:floor===5?DARK_FLOOR.props:floor===6?SAKURA_FLOOR.props:MAGMA_FLOOR.props).filter(p=>!['decor','start','gate','crest'].includes(p.kind));
  const surveyorTile=interactProps.find(p=>p.id===SURVEYOR_ID);
  let surveyorSpeech:ReturnType<typeof mountSurveyorSpeech>|undefined;
  let bossChestImage:any;
@@ -146,7 +153,7 @@ export function mountAdventureView(scene:any){
  for(const p of interactProps){
   if(floor>=3&&p.kind==='rail_board'||BOSS_CHEST_IDS.has(p.id))continue;
   const winterKey=floor===2?(p.kind==='rail_board'||p.kind==='rail'?'snow_rail':p.id==='entry_crystal'||['hearth','furnace','pad','start'].includes(p.kind)?'snow_props':undefined):undefined;
-  const propArt=floor===2?snowPropArt(scene,p):floor===3?magmaPropArt(p):floor===4?stormPropArt(p):floor===5?darkPropArt(p):floor===6?sakuraPropArt(p):undefined;
+  const propArt=stage?elementalPropArt(p):floor===2?snowPropArt(scene,p):floor===3?magmaPropArt(p):floor===4?stormPropArt(p):floor===5?darkPropArt(p):floor===6?sakuraPropArt(p):undefined;
   const key=propArt?.key??winterKey??(p.kind==='rail_board'?'maze_rail_directions':p.kind==='rail'?'maze_rail_gate':p.kind==='stairs'?'boss_stage_stairs':p.kind==='blessing'?'maze_fountain_'+(scene.packet.adventure.snapshot.fountainKind==='normal'?'healing':scene.packet.adventure.snapshot.fountainKind??'healing'):p.kind==='chest'?`online_chest_${p.chestType==='gold'?'rare':p.chestType??'common'}`:ATLAS[p.atlas??'detail']),frame=propArt?propArt.frame:winterKey?String(p.kind==='rail_board'?2:p.kind==='rail'?4:p.id==='entry_crystal'?1:p.frame):p.kind==='rail_board'?'south':p.kind==='rail'||p.kind==='chest'||p.kind==='stairs'||p.kind==='blessing'?undefined:p.frame;
   const isSurveyor=p.id===SURVEYOR_ID;
   const image=scene.add.image((p.x+.5)*T,(p.y+1)*T,isSurveyor?SURVEYOR_TEXTURE:key,isSurveyor?0:frame).setOrigin(.5,1).setDisplaySize(p.w?p.w*T:p.size??60,p.h?p.h*T:p.size??60).setDepth(p.y+.8);
@@ -162,13 +169,13 @@ export function mountAdventureView(scene:any){
  const falls=floor===1?[...SCENERY.filter(p=>belongs(p.x,p.y)&&p.atlas==='arch'&&p.frame===6).map(p=>({x:(p.x+.5)*T,y:(p.y+1)*T,h:p.h*T*.7})),...ADVENTURE_PROPS.filter(p=>belongs(p.x,p.y)&&(p.id==='spring'||p.id==='fountain')).map(p=>({x:(p.x+.5)*T,y:(p.y+1)*T,h:p.h*T*.7}))]:[];
  let lastSnapshot:any,lastPending=false,propSignature='',webSignature='',warningSignature='',hp=scene.player.hp,hoverEnemy:string|undefined;let enemyDetail:any;const encounterClock=new EncounterClock();
  const mobWarnings=new Map<string,AdventureSnapshot['telegraphs'][number]>();
- let crestCount:number|undefined;
+ let crestCount:number|undefined,alternate:boolean|undefined,sideComplete:boolean|undefined;
  function hit(n:any){n.hitUntil=scene.time.now+220;scene.tweens.killTweensOf(n.body);n.body.setAngle(-5).setX(-3).setTint(0xffced5);scene.tweens.add({targets:n.body,angle:4,x:3,duration:45,yoyo:true,repeat:1,onComplete:()=>{if(n.body.active)n.body.setAngle(0).setX(0).clearTint();}});}
  function createEnemy(e:any){
-  const sakura=floor===6?sakuraEnemyArt(e.key):undefined;
-  const winter=floor===2?snowEnemyFrame(e):undefined,floorTexture=sakura?.texture??(floor===3?magmaEnemyTexture(e):floor===4?stormEnemyTexture(e):floor===5?darkEnemyTexture(e):undefined);
+  const motion=stage?elementalEnemyArt(e.key):floor===6?sakuraEnemyArt(e.key):undefined;
+  const winter=floor===2?snowEnemyFrame(e):undefined,floorTexture=motion?.texture??(floor===3?magmaEnemyTexture(e):floor===4?stormEnemyTexture(e):floor===5?darkEnemyTexture(e):undefined);
   const isWisp=e.key==='snow_healer',art=e.boss?undefined:cardinalMob(e.key);
-  const mob=MOB_FRAMES[e.key],directional=e.boss||e.retainer||e.elite||mob,key=floorTexture??winter?.key??(e.boss?VESPER_ART:e.retainer?RETAINER_ART:e.elite?'adventure_guardians_v2':mob?'adventure_mobs_'+mob.sheet:e.key),size=sakura?.size??(e.boss?(floor===5?168:floorTexture?162:114):isWisp?45:e.retainer?64:e.elite?82:54);
+  const mob=MOB_FRAMES[e.key],directional=e.boss||e.retainer||e.elite||mob,key=floorTexture??winter?.key??(e.boss?VESPER_ART:e.retainer?RETAINER_ART:e.elite?'adventure_guardians_v2':mob?'adventure_mobs_'+mob.sheet:e.key),size=motion?.size??(e.boss?(floor===5?168:floorTexture?162:114):isWisp?45:e.retainer?64:e.elite?82:54);
   const body=scene.add.image(0,0,key,floorTexture?undefined:winter?(winter.key==='snow_behemoth'?winter.frame:String(winter.frame)):directional?(e.elite?(e.id==='weaver'?4:0):(mob?.row??0)*4)+(DIRECTION[e.dir as keyof typeof DIRECTION]??0):undefined).setOrigin(.5,1).setDisplaySize(size,size).setInteractive();
   if(floorTexture)body.setOrigin(.5,.93).setDisplaySize(size*body.width/Math.max(1,body.height),size);
   else if(winter){
@@ -200,6 +207,17 @@ export function mountAdventureView(scene:any){
    traps.clear();const webKeys=new Set<string>();for(const web of state.webs??[]){if(!belongs(web.x,web.y))continue;const key=`${web.x},${web.y}`;webKeys.add(key);if(!webSprites.has(key))webSprites.set(key,scene.add.image((web.x+.5)*T,(web.y+.5)*T,'adventure_web').setDisplaySize(44,44).setDepth(-.8).setAlpha(.9));}for(const [key,image]of webSprites)if(!webKeys.has(key)){image.destroy();webSprites.delete(key);}if(!state.trapDisabled)for(const t of C.traps.filter(t=>belongs(t.x,t.y)))traps.fillStyle(0xf94149,.2).fillRect(t.x*T,t.y*T,T,T);
    }
   }
+  if(stage){
+   const count=state.elementCrests?.length??0,alt=!!state.elementAlt,completed=!!state.eventDone;
+   if(crestCount!==undefined&&(count>crestCount||alternate!==alt)){
+    const branch=floor===7?(alt?'東の島へ風が吹く':'北の島へ風が吹く'):floor===8?'光の道が変わった':floor===9?(alt?'干潮で海底道が現れた':'満潮で桟橋が浮かんだ'):(alt?'東の氷が融けた':'西の溶岩が固まった');
+    scene.log(branch+'。'+(state.elementGateOpen?'ボスの門は開いています。':'仕掛け '+count+' / '+stage.crests.length));
+    const volume=actionSoundVolume(scene);
+    if(volume>0&&scene.cache.audio.exists('online-mob-attack-pulse'))scene.sound.play('online-mob-attack-pulse',{volume:volume*.42});
+   }
+   if(sideComplete===false&&completed)scene.log('寄り道の宝箱の封印が解けました。');
+   crestCount=count;alternate=alt;sideComplete=completed;
+  }
   if(floor===6){
    const count=state.sakuraCrests?.length??0;
    if(crestCount!==undefined&&count>crestCount){
@@ -209,10 +227,10 @@ export function mountAdventureView(scene:any){
    }
    crestCount=count;
   }
-  if(floor>=2&&floor<=6){
+  if(floor>=2&&floor<=10){
    for(const p of interactProps)if(p.kind==='chest')updateChestImage(p,state.goldChests);
   }
-  if(floor>=1&&floor<=6){
+  if(floor>=1&&floor<=10){
    const liveEnemies=new Set(state.enemies.map((e:any)=>e.id));for(const [id,n]of enemies)if(!liveEnemies.has(id)){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();enemies.delete(id);}
    const warnings=JSON.stringify(state.telegraphs.map((warn:any)=>[warn.id,warn.source,warn.resolvesAt,warn.mode,warn.remaining,warn.tiles,warn.arenaWide,warn.safeTiles,warn.kind]));
    if(warnings!==warningSignature){mobWarnings.clear();for(const warn of state.telegraphs)mobWarnings.set(warn.source,warn);const clock=encounterClock.now(performance.now()),keys=new Set(state.telegraphs.map(areaKey));for(const [key,old]of areaPending)if(!keys.has(key)){if(clock>=old.deadline-100)playArea(key,old.warn);areaPending.delete(key);}for(const warn of state.telegraphs)if(warn.mode!=='turn'&&warn.resolvesAt&&!areaPlayed.has(areaKey(warn)))areaPending.set(areaKey(warn),{warn,deadline:warn.resolvesAt});warningSignature=warnings;danger.clear();for(const n of numbers)n.text.setVisible(false);let numberIndex=0;
@@ -222,7 +240,7 @@ export function mountAdventureView(scene:any){
       tile,distance:Math.abs(tile.x-scene.player.x)+Math.abs(tile.y-scene.player.y),
      })).filter(({distance})=>distance<=12).sort((a,b)=>a.distance-b.distance)
       .slice(0,8).map(({tile})=>tile)):undefined;
-     for(const t of warn.tiles){if(!belongs(t.x,t.y))continue;const rose=floor===5&&warn.kind?.startsWith('dark-rose-');const color=rose?0xcb2671:floor===2?(warn.kind==='wind'?0xaadaef:warn.pattern===2?0xb860ff:warn.pattern===1?0x267fe8:0x24b9e1):floor===3?(warn.pattern===0?0xd95516:warn.pattern===1?0xbe3b24:0xf9a936):floor===4?(warn.pattern===0?0x38cbef:warn.pattern===1?0x975ad6:0xe6bd42):floor===6?(warn.pattern===0?0xe65e90:warn.pattern===1?0xe39d53:0xbe69cb):floor===5?(warn.pattern===0?0x934dc9:warn.pattern===1?0xd052a7:0x685cf3):warn.pattern===1?0xbc63e2:warn.pattern===2?0xea782c:0xe32b53;danger.fillStyle(color,.4).fillRect(t.x*T+2,t.y*T+2,T-4,T-4).lineStyle(2,rose?0xffabd6:floor===6?0xffd6d2:floor===5?0xe5b6ff:floor===2||floor===4?0xb6edff:0xffd06b,.9).strokeRect(t.x*T+2,t.y*T+2,T-4,T-4);
+     for(const t of warn.tiles){if(!belongs(t.x,t.y))continue;const rose=floor===5&&warn.kind?.startsWith('dark-rose-');const color=stage?elementalWarningColor(floor,warn,t):rose?0xcb2671:floor===2?(warn.kind==='wind'?0xaadaef:warn.pattern===2?0xb860ff:warn.pattern===1?0x267fe8:0x24b9e1):floor===3?(warn.pattern===0?0xd95516:warn.pattern===1?0xbe3b24:0xf9a936):floor===4?(warn.pattern===0?0x38cbef:warn.pattern===1?0x975ad6:0xe6bd42):floor===6?(warn.pattern===0?0xe65e90:warn.pattern===1?0xe39d53:0xbe69cb):floor===5?(warn.pattern===0?0x934dc9:warn.pattern===1?0xd052a7:0x685cf3):warn.pattern===1?0xbc63e2:warn.pattern===2?0xea782c:0xe32b53;danger.fillStyle(color,.4).fillRect(t.x*T+2,t.y*T+2,T-4,T-4).lineStyle(2,rose?0xffabd6:floor===6?0xffd6d2:floor===5?0xe5b6ff:floor===2||floor===4?0xb6edff:0xffd06b,.9).strokeRect(t.x*T+2,t.y*T+2,T-4,T-4);
      if(labelTiles&&!labelTiles.has(t))continue;
      const deadline=warn.resolvesAt??encounterClock.now(performance.now())+(warn.remaining??3)*1000;
      const label=warn.mode==='turn'?`${warn.remaining}`:telegraphLabel(deadline,encounterClock.now(performance.now()));let n=numbers[numberIndex++];if(!n){const text=scene.add.text(0,0,'',{fontFamily:'Meiryo',fontSize:'17px',fontStyle:'bold',color:'#fff8cf',stroke:'#49132a',strokeThickness:4}).setOrigin(.5).setDepth(36);n={text};numbers.push(n);}n.text.setPosition((t.x+.5)*T,(t.y+.5)*T).setText(label).setVisible(true);n.deadline=deadline;n.turns=warn.mode==='turn'?warn.remaining:undefined;n.lastLabel=label;
@@ -246,13 +264,13 @@ export function mountAdventureView(scene:any){
      else if(!n.stepping){n.root.setPosition((e.x+.5)*T,(e.y+.95)*T);n.moving=false;}
      n.x=e.x;n.y=e.y;
     }else if(!n.moving)n.dir=n.lastFacing;
-    if(e.hp<n.hp)hit(n);n.hp=e.hp;if((e.attackBeat??-1)>n.attackBeat){n.attackBeat=e.attackBeat;const respond=()=>{if(!n.root.active||n.dead||!n.root.visible)return;const target=scene.packet.players.find((p:any)=>p.character_id===e.target)??{x:e.x+(n.dir==='right'?1:n.dir==='left'?-1:0),y:e.y+(n.dir==='down'?1:n.dir==='up'?-1:0)};if(floor>=2&&floor<=6){n.swingAt=scene.time.now;n.swingDir=e.dir??n.dir;}
+    if(e.hp<n.hp)hit(n);n.hp=e.hp;if((e.attackBeat??-1)>n.attackBeat){n.attackBeat=e.attackBeat;const respond=()=>{if(!n.root.active||n.dead||!n.root.visible)return;const target=scene.packet.players.find((p:any)=>p.character_id===e.target)??{x:e.x+(n.dir==='right'?1:n.dir==='left'?-1:0),y:e.y+(n.dir==='down'?1:n.dir==='up'?-1:0)};if(floor>=2&&floor<=10){n.swingAt=scene.time.now;n.swingDir=e.dir??n.dir;}
      if(e.id==='vesper'||e.retainer){
       n.swingAt=scene.time.now;n.swingDir=e.dir??n.dir;
       enemyEffects.sound(e,target);
       return;
      }
-     enemyEffects.attack(e,n.root,target,(x:number,y:number)=>scene.elementImpacts?.hit(enemyAttackElement(e),x,y,n.dir,25));if(floor!==6&&!n.art&&!(floor===2&&e.boss)&&n.hitUntil<scene.time.now){scene.tweens.killTweensOf(n.body);scene.tweens.add({targets:n.body,angle:n.dir==='left'?-12:12,duration:75,yoyo:true,onComplete:()=>n.body.active&&n.body.setAngle(0)});}};respond();}
+     enemyEffects.attack(e,n.root,target,(x:number,y:number)=>scene.elementImpacts?.hit(enemyAttackElement(e),x,y,n.dir,25));if(floor<6&&!n.art&&!(floor===2&&e.boss)&&n.hitUntil<scene.time.now){scene.tweens.killTweensOf(n.body);scene.tweens.add({targets:n.body,angle:n.dir==='left'?-12:12,duration:75,yoyo:true,onComplete:()=>n.body.active&&n.body.setAngle(0)});}};respond();}
     if(n.barHp!==e.hp||n.barMax!==e.max){n.barHp=e.hp;n.barMax=e.max;const bw=e.boss?100:e.elite?64:38,ratio=Math.max(0,Math.min(1,e.hp/Math.max(1,e.max)));n.bar.clear().fillStyle(0x21121e,.95).fillRect(-bw/2,-n.size,bw,5).fillStyle(e.boss?0xe775ce:0xb5d26e).fillRect(-bw/2,-n.size,bw*ratio,5);}
    }
   }
@@ -292,7 +310,7 @@ export function mountAdventureView(scene:any){
  if(eclipse)eclipseHint?.setText('黒蝕まで '+telegraphLabel(eclipse.resolvesAt!,now)+'　篝火を灯し、光の輪へ');
  const radius=riding?Infinity:partySightRadius(state);
  const sig=JSON.stringify([clip,opening,riding,radius,state.lightTurns,state.keys,state.snowGateOpen,state.magmaGateOpen,
-  state.stormGateOpen,state.darkGateOpen,state.sakuraGateOpen,state.iceWalls,sideEventArt.sightKey,state.bossEncounter?.phase,allies.map((p:any)=>[p.x,p.y]),
+  state.stormGateOpen,state.darkGateOpen,state.sakuraGateOpen,state.elementGateOpen,state.elementAlt,state.iceWalls,sideEventArt.sightKey,state.bossEncounter?.phase,allies.map((p:any)=>[p.x,p.y]),
   eclipse?.id??eclipse?.resolvesAt,eclipse?warningSignature:undefined]);
  if(sig!==visibilitySignature){
   visibilitySignature=sig;sightCache.clear();eclipseSafeKeys.clear();
@@ -328,7 +346,7 @@ export function mountAdventureView(scene:any){
  if(sig!==sightSignature){
   sightSignature=sig;
   const stationVisible=(x:number,y:number)=>floor>=2?!!railStationAt(floor,x,y)&&allies.some((p:any)=>railStationAt(floor,p.x,p.y)&&Math.abs(p.y-y)<9):!arena&&stationDecorVisible(x,y,allies);
-  const visibleGround=(x:number,y:number)=>(ground(x,y)&&!(floor===4&&stormWallCorners(x,y)||floor===5&&darkWallCorners(x,y)||floor===6&&sakuraWallCorners(x,y)))||riding&&railTrackAt(floor,x,y);
+  const visibleGround=(x:number,y:number)=>(ground(x,y)&&!(floor===4&&stormWallCorners(x,y)||floor===5&&darkWallCorners(x,y)||floor===6&&sakuraWallCorners(x,y)||stage&&elementalWallCorners(floor,x,y)))||riding&&railTrackAt(floor,x,y);
   const terrainCanSee=terrainVisibility(w,h,canSee,visibleGround,clip);
   const normalTerrain=eclipse?terrainVisibility(w,h,canSeeNormal,visibleGround,clip):undefined;
   const shadow=(x:number,y:number)=>terrainCanSee(x,y)||stationVisible(x,y)?0:normalTerrain?.(x,y)?1:2;
@@ -387,7 +405,7 @@ export function mountAdventureView(scene:any){
   bossChestImage.setAlpha(bossChest.eligible?1:.6);
  }
  if(bossChestImage){bossChestImage.setVisible(bossChestVisible);bossChestImage.input.enabled=bossChestVisible&&!bossChest?.opened;}
- magmaScenery?.update(canSee,floorStairsOpen);stormScenery?.update(canSee,floorStairsOpen);darkScenery?.update(canSee,floorStairsOpen);sakuraScenery?.update(state,canSee);floorPanels?.update(canSee);objectLights?.update(canSee);for(const p of interactProps){const image=props.get(p.id);if(p.kind==='rail_board')image?.setVisible(canSee(p.x,p.y)&&!scene.packet.players.some((r:any)=>r.railTrip&&r.railTrip.reverse===p.id.endsWith('boss')));if(p.id==='stairs')image?.setVisible(stairsOpen);if(p.id==='snow_stairs')image?.setVisible(stairsOpen&&canSee(p.x,p.y));if(floor>=3&&(p.kind==='stairs'||p.id==='magma_reward'||p.id==='storm_reward'||p.id==='dark_reward'))image?.setVisible(floorStairsOpen&&canSee(p.x,p.y));if(floor===3&&p.kind==='hearth')image?.setAlpha(scene.packet.adventure.snapshot.magmaHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='storm_hearth')image?.setAlpha(scene.packet.adventure.snapshot.stormHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='dark_hearth')image?.setAlpha(scene.packet.adventure.snapshot.darkHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_hearth')image?.setAlpha(scene.packet.adventure.snapshot.snowHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_start')image?.setVisible(scene.packet.adventure.snapshot.bossEncounter?.phase==='waiting'&&canSee(p.x,p.y));const clickable=image?.visible&&canSee(p.x,p.y)&&!(p.kind==='chest'&&openedChests.has(p.id));if(image?.input)image.input.enabled=clickable;if(scene.adventureHover===p.id&&!clickable)scene.adventureHover=undefined;}flow.clear();if(floor===1){for(const f of falls){for(let i=0;i<8;i++){const dy=(scene.time.now*.14+i*f.h/8)%f.h;flow.lineStyle(1.4,0xc2fffa,.2+(i%3)*.12).lineBetween(f.x-6+(i%3)*5,f.y-f.h+dy,f.x-6+(i%3)*5,f.y-f.h+Math.min(f.h,dy+16));}flow.lineStyle(1,0x9ff9ff,.25).strokeEllipse(f.x,f.y-4,14+(scene.time.now*.04)%22,4);}}swordArc.clear();const lightVisible=partyHasLight(allies,state);
+ magmaScenery?.update(canSee,floorStairsOpen);stormScenery?.update(canSee,floorStairsOpen);darkScenery?.update(canSee,floorStairsOpen);sakuraScenery?.update(state,canSee);elementalScenery?.update(state,canSee);floorPanels?.update(canSee);objectLights?.update(canSee);for(const p of interactProps){const image=props.get(p.id);if(p.kind==='rail_board')image?.setVisible(canSee(p.x,p.y)&&!scene.packet.players.some((r:any)=>r.railTrip&&r.railTrip.reverse===p.id.endsWith('boss')));if(p.id==='stairs')image?.setVisible(stairsOpen);if(p.id==='snow_stairs')image?.setVisible(stairsOpen&&canSee(p.x,p.y));if(floor>=3&&(p.kind==='stairs'||p.id==='magma_reward'||p.id==='storm_reward'||p.id==='dark_reward'))image?.setVisible(floorStairsOpen&&canSee(p.x,p.y));if(floor===3&&p.kind==='hearth')image?.setAlpha(scene.packet.adventure.snapshot.magmaHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='storm_hearth')image?.setAlpha(scene.packet.adventure.snapshot.stormHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='dark_hearth')image?.setAlpha(scene.packet.adventure.snapshot.darkHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_hearth')image?.setAlpha(scene.packet.adventure.snapshot.snowHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_start')image?.setVisible(scene.packet.adventure.snapshot.bossEncounter?.phase==='waiting'&&canSee(p.x,p.y));const clickable=image?.visible&&canSee(p.x,p.y)&&!(p.kind==='chest'&&openedChests.has(p.id));if(image?.input)image.input.enabled=clickable;if(scene.adventureHover===p.id&&!clickable)scene.adventureHover=undefined;}flow.clear();if(floor===1){for(const f of falls){for(let i=0;i<8;i++){const dy=(scene.time.now*.14+i*f.h/8)%f.h;flow.lineStyle(1.4,0xc2fffa,.2+(i%3)*.12).lineBetween(f.x-6+(i%3)*5,f.y-f.h+dy,f.x-6+(i%3)*5,f.y-f.h+Math.min(f.h,dy+16));}flow.lineStyle(1,0x9ff9ff,.25).strokeEllipse(f.x,f.y-4,14+(scene.time.now*.04)%22,4);}}swordArc.clear();const lightVisible=partyHasLight(allies,state);
  const veil=floor===5&&darkLordVeiled(state,now);
  let roseAuraPoint: {x:number;y:number}|undefined;
  let roseAuraDepth=0;
@@ -422,6 +440,10 @@ export function mountAdventureView(scene:any){
    roseAuraPoint={x:n.root.x,y:n.root.y};
    roseAuraDepth=n.root.depth;
   }
+ }else if(stage&&enemy){
+  const warning=mobWarnings.get(id);
+  const resolved=enemy.boss?elementalCombat?.activeCast():undefined;
+  drawElementalEnemy(n,enemy.key,scene.time.now,now,(warning?.resolvesAt??0)>now?warning:resolved&&{...resolved,resolved:true,poseImpactAt:n.swingAt});
  }else if(floor===6&&enemy){
   const warning=mobWarnings.get(id);
   const resolved=enemy.boss?sakuraCombat?.activeCast():undefined;
@@ -481,5 +503,5 @@ export function mountAdventureView(scene:any){
    overhang.show(aura.front,tileCovered,undefined,.03);
   }
  }
- arenaFX.update(arena,belongs);if(scene.packet.adventure?.snapshot.telegraphs.length)danger.setAlpha(.75+Math.sin(scene.time.now*.012)*.2);},destroy(){scene.bossCinematicActive=false;bossIntro.destroy();ending?.destroy();overhang.destroy();arenaFX.destroy();swordArc.destroy();for(const n of enemies.values()){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();}enemies.clear();releaseCardinalMobs(scene,floor);for(const image of webSprites.values())image.destroy();webSprites.clear();enemyEffects.destroy();enemyDetail?.destroy();mechanisms?.destroy();railway?.destroy();snow?.destroy();magmaScenery?.destroy();stormScenery?.destroy();stormFog?.destroy();darkScenery?.destroy();sakuraScenery?.destroy();darkFog?.destroy();eclipseMarkers?.destroy();eclipseHint?.destroy();floorCombat?.destroy();floorPanels?.destroy();objectLights?.destroy();sideEventArt.destroy();surveyorSpeech?.destroy();}};
+ arenaFX.update(arena,belongs);if(scene.packet.adventure?.snapshot.telegraphs.length)danger.setAlpha(.75+Math.sin(scene.time.now*.012)*.2);},destroy(){scene.bossCinematicActive=false;bossIntro.destroy();ending?.destroy();overhang.destroy();arenaFX.destroy();swordArc.destroy();for(const n of enemies.values()){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();}enemies.clear();releaseCardinalMobs(scene,floor);for(const image of webSprites.values())image.destroy();webSprites.clear();enemyEffects.destroy();enemyDetail?.destroy();mechanisms?.destroy();railway?.destroy();snow?.destroy();magmaScenery?.destroy();stormScenery?.destroy();stormFog?.destroy();darkScenery?.destroy();sakuraScenery?.destroy();elementalScenery?.destroy();darkFog?.destroy();eclipseMarkers?.destroy();eclipseHint?.destroy();floorCombat?.destroy();floorPanels?.destroy();objectLights?.destroy();sideEventArt.destroy();surveyorSpeech?.destroy();}};
 }

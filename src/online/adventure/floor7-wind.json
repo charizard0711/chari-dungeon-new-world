@@ -1,0 +1,1482 @@
+{
+ "floor": 7,
+ "prefix": "wind",
+ "name": "翠嵐の空廊",
+ "element": "wind",
+ "width": 70,
+ "height": 98,
+ "spawn": {
+  "x": 31,
+  "y": 88
+ },
+ "arena": {
+  "x": 22,
+  "y": 3,
+  "w": 27,
+  "h": 15
+ },
+ "gate": {
+  "x": 34,
+  "y": 18,
+  "w": 3,
+  "h": 1
+ },
+ "bossPad": {
+  "x": 35,
+  "y": 16
+ },
+ "boss": {
+  "id": "wind_verga",
+  "key": "wind_verga",
+  "name": "翠嵐狼 ヴェルガ",
+  "x": 35,
+  "y": 8,
+  "hp": 1910,
+  "max": 1910,
+  "atk": 51,
+  "def": 18,
+  "dir": "down",
+  "moveIntervalMs": 238,
+  "attackIntervalMs": 1280,
+  "boss": true,
+  "element": "wind"
+ },
+ "rows": [
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####################",
+  "MMMMMMMMMMMMMMMMMMMMMM###########################M#HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA###HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHHHHHHHHHHHHHHT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA####HH##############T",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA########MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA##MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM############RRR############MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM############...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMM#########..............###MMMMMMMMMMMM#########MMMMMMMMT",
+  "MMMMMMMMMMMMM##.......#................##MMMMMMMMMM##.......##MMMMMMMT",
+  "MMMMMMMMMMMM##...........######.........##MMMMMMMM##.........##MMMMMMT",
+  "MMMMMMMMMMMM#............#MMM#...........#MMMMMMMM#...........#MMMMMMT",
+  "MMMMMMMMMMMM#............#MMM#...........#MM#######...........#MMMMMMT",
+  "MMMMMMMMMMMM#............#MMM#...........#MM#.................#MMMMMMT",
+  "MMMMMMMMMMMM#............#MMM#...........#MM#.................#MMMMMMT",
+  "MMMMMMMMMMMM#...........##MMM#...........#MM#..####...........#MMMMMMT",
+  "MMMMMMMMMMMM##.........##MMMM##.........##MM#..#MM##.........##MMMMMMT",
+  "MMMMMMMMMMMMM##.......##MMMMMM##.......##MMM#..#MMM##.......##MMMMMMMT",
+  "MMMMMMMMMMMMMM###..####MMMMMMMM###...###MMMM#..#MMMM###..####MMMMMMMMT",
+  "MMMMMMMMMMMMMMMM#..#MMMMMMMMMMMMM#...#MMMMMM#..#MMMMMM#..#MMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMM#..#MMMMMMMMMMMMM#...########..#MMMMMM#..#######MMMMMT",
+  "MMMMMMMMMMMMMMMM#..#MMMMMMMMMMMMM#.............#MMMMMM#........#MMMMMT",
+  "MMMMMMMM#########..#MMMMMMMMMMMMM#.............#MMMMMM#........#MMMMMT",
+  "MMMMMMMM#..........#MMMMMMMMMMMMM#YYY###########MMMMMM#######..#MMMMMT",
+  "MMMMMMMM#..........#MMMMMMMMMMMMM#YYY#MMMMMMMMMMMMMMMMMMMMMM#..#MMMMMT",
+  "MMMMMMMM#..#########MMMMMMMMMMMMM#YYY#MMMMMMMMMMMMMMMMMMMMMM#..#MMMMMT",
+  "MMMMMMMM#..#MMMMMMMMMMMMMMMMMMMMM#YYY#MMMMMMMMMMMMMMMMMMMMMM#..#MMMMMT",
+  "MMMMMMMM#..#MMMMMMMMMMMMMMMMMMMMM#YYY#MMMMMMMMMMMMMMMMMMMMMM#..#MMMMMT",
+  "MMMMMMMM#..#MMMMMMMMMMMMMMMMMM####...####MMMMMMMMMMMMMMMMMMM#..#MMMMMT",
+  "MMMMMMMM#..#MMMMMMMMMMMMMMMMM##.........##MMMMMMMMMMMMMMMMMM#..#MMMMMT",
+  "MMMMM####..###MMMMMMMMMMMMMM##...........##MMMMMMMMMMM#######..#MMMMMT",
+  "MMMM##.......##MMMMMMMMMMMM##.............##MMMMMMMMM##.......##MMMMMT",
+  "MMM##.........##MMMMMMMMMMM#...............#MMMMMMMM##.........##MMMMT",
+  "MMM#...........#############...............##########...........#MMMMT",
+  "MMM#..........................................XXXXXXX...........#MMMMT",
+  "MMM#..........................................XXXXXXX...........#MMMMT",
+  "MMM#...........#############...............##..######...........#MMMMT",
+  "MMM#...........#MMMMMMMMMMM#...............##..#MMMM#...........#MMMMT",
+  "MMM##.........##MMMMMMMMMMM#...............##..#MMMM##.........##MMMMT",
+  "MMMM##.......##MMMMMMMMMMMM##.............###..#MMMMM##.......##MMMMMT",
+  "MMMMM#########MMMMMMMMMMMMMM##.................#MMMMMM####..###MMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM##................#MMMMMMMMM#..#MMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####...###########MMMMMMMMM#..#MMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMM#..#MMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMM#..#MMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMM###############..#MMMMMMMMT",
+  "MMMMM########MMMMMMMMMMMMMMMMMMMM#...#MMMMM#................#MMMMMMMMT",
+  "MMMMM#......#MMMMMMM##############...#MMMMM#.####...........#MMMMMMMMT",
+  "MMMMM#......#MMMMMMM#................#MMMMM#.#MM#..##########MMMMMMMMT",
+  "MMMMM#####..#MMMMMMM#................#MMMMM#.#MM#..#MMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMM#..#MMMMMMM#..###########...#MMMMM#.#MM#..#MMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMM#..#MMMMMMM#..#MMMMMMMMM#...#MMMMM#.#MM#..#MMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMM#..#MMMMMMM#..#MMMMMMM###...###MMM#.#MM#..#MMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMM#..#MMMMMMM#..#MMMMMM##.......##MM###MM#..#MMMMMMMMMMMMMMMMMT",
+  "MMMMMM####..###MMMMM#..#MMMMM##.........##MMMMMM#..#MMMMMMMMMMMMMMMMMT",
+  "MMMMM##.......##MMMM#..#MMMMM#...........#MMMMMM#..#MMMMMMMMMMMMMMMMMT",
+  "MMMM##.........##MMM#..#MMMMM#...........########..#MMMMMMMMMMMMMMMMMT",
+  "MMMM#...........#MMM#..#MMMMM#.....................#MMMMMMMMMMMMMMMMMT",
+  "MMMM#...........#####..#MMMMM#.....................#MMMMMMMMMMMMMMMMMT",
+  "MMMM#..................#MMMMM#...........###########MMMMMMMMMMMMMMMMMT",
+  "MMMM#..................#MMMMM##.........##MMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMM#...........########MMMMMM##.......##MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMM##.........##MMMMMMMMMMMMMM#.....###MMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMM##.......##MMMMMMMMMMMMMMM#.....#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMM####.####MMMMMMMMMMMMMMMM#.....#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMM#.#########MMMMMMMMMMM#...###MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMM#.........#MMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMM###########MMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM########...######MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#########HH#########MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############MMMMMMMMMMMMMMMMMMMMMMMMMM"
+ ],
+ "areas": [
+  {
+   "id": "entry",
+   "name": "雲海の船着場",
+   "x": 25,
+   "y": 85,
+   "w": 15,
+   "h": 6,
+   "sign": {
+    "x": 32,
+    "y": 85
+   }
+  },
+  {
+   "id": "arena",
+   "name": "翠嵐の祭壇",
+   "x": 22,
+   "y": 3,
+   "w": 27,
+   "h": 15,
+   "sign": {
+    "x": 35,
+    "y": 4
+   }
+  },
+  {
+   "id": "hub",
+   "name": "風見塔の渡り橋",
+   "x": 28,
+   "y": 45,
+   "w": 15,
+   "h": 13,
+   "sign": {
+    "x": 35,
+    "y": 46
+   }
+  },
+  {
+   "id": "south",
+   "name": "風待ちの丘",
+   "x": 30,
+   "y": 69,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 35,
+    "y": 70
+   }
+  },
+  {
+   "id": "west",
+   "name": "西風の島",
+   "x": 4,
+   "y": 47,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 9,
+    "y": 48
+   }
+  },
+  {
+   "id": "east",
+   "name": "金羽の宝島",
+   "x": 53,
+   "y": 47,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 58,
+    "y": 48
+   }
+  },
+  {
+   "id": "sw",
+   "name": "そよ風の庭",
+   "x": 5,
+   "y": 71,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 10,
+    "y": 72
+   }
+  },
+  {
+   "id": "nw",
+   "name": "風車の見晴台",
+   "x": 13,
+   "y": 25,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 18,
+    "y": 26
+   }
+  },
+  {
+   "id": "ne",
+   "name": "追い風の岬",
+   "x": 51,
+   "y": 25,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 56,
+    "y": 26
+   }
+  },
+  {
+   "id": "north",
+   "name": "北風の回廊",
+   "x": 30,
+   "y": 25,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 35,
+    "y": 26
+   }
+  }
+ ],
+ "props": [
+  {
+   "id": "entry_crystal",
+   "kind": "portal",
+   "x": 30,
+   "y": 89,
+   "size": 80
+  },
+  {
+   "id": "wind_gate",
+   "kind": "gate",
+   "x": 35,
+   "y": 18
+  },
+  {
+   "id": "wind_start",
+   "kind": "start",
+   "x": 35,
+   "y": 16
+  },
+  {
+   "id": "wind_exit",
+   "kind": "stairs",
+   "x": 35,
+   "y": 4,
+   "size": 88
+  },
+  {
+   "id": "wind_rail_entry",
+   "kind": "rail",
+   "x": 33,
+   "y": 91,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "wind_board_entry",
+   "kind": "rail_board",
+   "x": 36,
+   "y": 93
+  },
+  {
+   "id": "wind_rail_boss",
+   "kind": "rail",
+   "x": 53,
+   "y": 6,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "wind_board_boss",
+   "kind": "rail_board",
+   "x": 58,
+   "y": 3
+  },
+  {
+   "id": "wind_crest_1",
+   "x": 10,
+   "y": 75,
+   "order": 1,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "wind_crest_2",
+   "x": 18,
+   "y": 29,
+   "order": 2,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "wind_crest_3",
+   "x": 56,
+   "y": 29,
+   "order": 3,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "wind_chest_60_50",
+   "kind": "chest",
+   "x": 60,
+   "y": 50,
+   "size": 43,
+   "chestType": "rare",
+   "event": true
+  },
+  {
+   "id": "wind_chest_18_82",
+   "kind": "chest",
+   "x": 18,
+   "y": 82,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "wind_chest_6_63",
+   "kind": "chest",
+   "x": 6,
+   "y": 63,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "wind_chest_61_45",
+   "kind": "chest",
+   "x": 61,
+   "y": 45,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "wind_chest_44_68",
+   "kind": "chest",
+   "x": 44,
+   "y": 68,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "wind_chest_11_49",
+   "kind": "chest",
+   "x": 11,
+   "y": 49,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  }
+ ],
+ "effectPanels": [
+  {
+   "x": 37,
+   "y": 88,
+   "kind": "speed_up",
+   "id": "wind_panel_0",
+   "bossPanel": false
+  },
+  {
+   "x": 26,
+   "y": 14,
+   "kind": "attack_up",
+   "id": "wind_panel_1",
+   "bossPanel": true
+  },
+  {
+   "x": 44,
+   "y": 14,
+   "kind": "defense_up",
+   "id": "wind_panel_2",
+   "bossPanel": true
+  },
+  {
+   "x": 40,
+   "y": 16,
+   "kind": "heal",
+   "id": "wind_panel_3",
+   "bossPanel": true
+  },
+  {
+   "x": 30,
+   "y": 16,
+   "kind": "speed_up",
+   "id": "wind_panel_4",
+   "bossPanel": true
+  },
+  {
+   "x": 33,
+   "y": 51,
+   "kind": "heal",
+   "id": "wind_panel_5",
+   "bossPanel": false
+  },
+  {
+   "x": 12,
+   "y": 52,
+   "kind": "attack_up",
+   "id": "wind_panel_6",
+   "bossPanel": false
+  },
+  {
+   "x": 53,
+   "y": 31,
+   "kind": "defense_up",
+   "id": "wind_panel_7",
+   "bossPanel": false
+  }
+ ],
+ "crests": [
+  {
+   "id": "wind_crest_1",
+   "x": 10,
+   "y": 75,
+   "order": 1
+  },
+  {
+   "id": "wind_crest_2",
+   "x": 18,
+   "y": 29,
+   "order": 2
+  },
+  {
+   "id": "wind_crest_3",
+   "x": 56,
+   "y": 29,
+   "order": 3
+  }
+ ],
+ "eventPads": [
+  {
+   "id": "wind_event_1",
+   "x": 56,
+   "y": 51,
+   "order": 1
+  }
+ ],
+ "shelters": [
+  {
+   "x": 30,
+   "y": 12
+  },
+  {
+   "x": 41,
+   "y": 9
+  }
+ ],
+ "enemies": [
+  {
+   "x": 62,
+   "y": 49,
+   "id": "wind_fox_1",
+   "key": "wind_fox",
+   "name": "羽狐",
+   "hp": 128,
+   "max": 128,
+   "atk": 27,
+   "def": 7,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "wind"
+  },
+  {
+   "x": 6,
+   "y": 47,
+   "id": "wind_guard_2",
+   "key": "wind_guard",
+   "name": "風見の衛兵",
+   "hp": 182,
+   "max": 182,
+   "atk": 33,
+   "def": 11,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "wind"
+  },
+  {
+   "x": 34,
+   "y": 58,
+   "id": "wind_fox_3",
+   "key": "wind_fox",
+   "name": "羽狐",
+   "hp": 128,
+   "max": 128,
+   "atk": 27,
+   "def": 7,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "wind"
+  },
+  {
+   "x": 5,
+   "y": 76,
+   "id": "wind_guard_4",
+   "key": "wind_guard",
+   "name": "風見の衛兵",
+   "hp": 182,
+   "max": 182,
+   "atk": 33,
+   "def": 11,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "wind"
+  },
+  {
+   "x": 54,
+   "y": 25,
+   "id": "wind_fox_5",
+   "key": "wind_fox",
+   "name": "羽狐",
+   "hp": 128,
+   "max": 128,
+   "atk": 27,
+   "def": 7,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "wind"
+  },
+  {
+   "x": 17,
+   "y": 25,
+   "id": "wind_guard_6",
+   "key": "wind_guard",
+   "name": "風見の衛兵",
+   "hp": 182,
+   "max": 182,
+   "atk": 33,
+   "def": 11,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "wind"
+  },
+  {
+   "x": 49,
+   "y": 73,
+   "id": "wind_fox_7",
+   "key": "wind_fox",
+   "name": "羽狐",
+   "hp": 128,
+   "max": 128,
+   "atk": 27,
+   "def": 7,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "wind"
+  },
+  {
+   "x": 36,
+   "y": 37,
+   "id": "wind_guard_8",
+   "key": "wind_guard",
+   "name": "風見の衛兵",
+   "hp": 182,
+   "max": 182,
+   "atk": 33,
+   "def": 11,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "wind"
+  },
+  {
+   "x": 21,
+   "y": 70,
+   "id": "wind_fox_9",
+   "key": "wind_fox",
+   "name": "羽狐",
+   "hp": 128,
+   "max": 128,
+   "atk": 27,
+   "def": 7,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "wind"
+  },
+  {
+   "x": 21,
+   "y": 50,
+   "id": "wind_guard_10",
+   "key": "wind_guard",
+   "name": "風見の衛兵",
+   "hp": 182,
+   "max": 182,
+   "atk": 33,
+   "def": 11,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "wind"
+  },
+  {
+   "x": 34,
+   "y": 23,
+   "id": "wind_fox_11",
+   "key": "wind_fox",
+   "name": "羽狐",
+   "hp": 128,
+   "max": 128,
+   "atk": 27,
+   "def": 7,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "wind"
+  },
+  {
+   "x": 35,
+   "y": 74,
+   "id": "wind_guard_12",
+   "key": "wind_guard",
+   "name": "風見の衛兵",
+   "hp": 182,
+   "max": 182,
+   "atk": 33,
+   "def": 11,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "wind"
+  },
+  {
+   "x": 9,
+   "y": 63,
+   "id": "wind_fox_13",
+   "key": "wind_fox",
+   "name": "羽狐",
+   "hp": 128,
+   "max": 128,
+   "atk": 27,
+   "def": 7,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "wind"
+  },
+  {
+   "x": 58,
+   "y": 62,
+   "id": "wind_guard_14",
+   "key": "wind_guard",
+   "name": "風見の衛兵",
+   "hp": 182,
+   "max": 182,
+   "atk": 33,
+   "def": 11,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "wind"
+  },
+  {
+   "x": 44,
+   "y": 50,
+   "id": "wind_fox_15",
+   "key": "wind_fox",
+   "name": "羽狐",
+   "hp": 128,
+   "max": 128,
+   "atk": 27,
+   "def": 7,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "wind"
+  },
+  {
+   "x": 17,
+   "y": 38,
+   "id": "wind_guard_16",
+   "key": "wind_guard",
+   "name": "風見の衛兵",
+   "hp": 182,
+   "max": 182,
+   "atk": 33,
+   "def": 11,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "wind"
+  },
+  {
+   "x": 58,
+   "y": 37,
+   "id": "wind_fox_17",
+   "key": "wind_fox",
+   "name": "羽狐",
+   "hp": 128,
+   "max": 128,
+   "atk": 27,
+   "def": 7,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "wind"
+  },
+  {
+   "x": 45,
+   "y": 31,
+   "id": "wind_guard_18",
+   "key": "wind_guard",
+   "name": "風見の衛兵",
+   "hp": 182,
+   "max": 182,
+   "atk": 33,
+   "def": 11,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "wind"
+  },
+  {
+   "x": 44,
+   "y": 62,
+   "id": "wind_fox_19",
+   "key": "wind_fox",
+   "name": "羽狐",
+   "hp": 128,
+   "max": 128,
+   "atk": 27,
+   "def": 7,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "wind"
+  },
+  {
+   "x": 32,
+   "y": 47,
+   "id": "wind_guard_20",
+   "key": "wind_guard",
+   "name": "風見の衛兵",
+   "hp": 182,
+   "max": 182,
+   "atk": 33,
+   "def": 11,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "wind"
+  },
+  {
+   "x": 12,
+   "y": 54,
+   "id": "wind_fox_21",
+   "key": "wind_fox",
+   "name": "羽狐",
+   "hp": 128,
+   "max": 128,
+   "atk": 27,
+   "def": 7,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "wind"
+  },
+  {
+   "x": 53,
+   "y": 52,
+   "id": "wind_guard_22",
+   "key": "wind_guard",
+   "name": "風見の衛兵",
+   "hp": 182,
+   "max": 182,
+   "atk": 33,
+   "def": 11,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "wind"
+  }
+ ],
+ "decor": [
+  {
+   "x": 31,
+   "y": 48,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 39,
+   "y": 49,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 8,
+   "y": 73,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 19,
+   "y": 27,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 57,
+   "y": 27,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 60,
+   "y": 53,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 38,
+   "y": 72,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 32,
+   "y": 27,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 7,
+   "y": 50,
+   "art": "column",
+   "size": 118
+  }
+ ],
+ "railway": {
+  "route": [
+   {
+    "x": 33,
+    "y": 94
+   },
+   {
+    "x": 34,
+    "y": 94
+   },
+   {
+    "x": 35,
+    "y": 94
+   },
+   {
+    "x": 36,
+    "y": 94
+   },
+   {
+    "x": 37,
+    "y": 94
+   },
+   {
+    "x": 38,
+    "y": 94
+   },
+   {
+    "x": 39,
+    "y": 94
+   },
+   {
+    "x": 40,
+    "y": 94
+   },
+   {
+    "x": 41,
+    "y": 94
+   },
+   {
+    "x": 42,
+    "y": 94
+   },
+   {
+    "x": 43,
+    "y": 94
+   },
+   {
+    "x": 44,
+    "y": 94
+   },
+   {
+    "x": 45,
+    "y": 94
+   },
+   {
+    "x": 46,
+    "y": 94
+   },
+   {
+    "x": 47,
+    "y": 94
+   },
+   {
+    "x": 48,
+    "y": 94
+   },
+   {
+    "x": 49,
+    "y": 94
+   },
+   {
+    "x": 50,
+    "y": 94
+   },
+   {
+    "x": 51,
+    "y": 94
+   },
+   {
+    "x": 52,
+    "y": 94
+   },
+   {
+    "x": 53,
+    "y": 94
+   },
+   {
+    "x": 54,
+    "y": 94
+   },
+   {
+    "x": 55,
+    "y": 94
+   },
+   {
+    "x": 56,
+    "y": 94
+   },
+   {
+    "x": 57,
+    "y": 94
+   },
+   {
+    "x": 58,
+    "y": 94
+   },
+   {
+    "x": 59,
+    "y": 94
+   },
+   {
+    "x": 60,
+    "y": 94
+   },
+   {
+    "x": 61,
+    "y": 94
+   },
+   {
+    "x": 62,
+    "y": 94
+   },
+   {
+    "x": 63,
+    "y": 94
+   },
+   {
+    "x": 64,
+    "y": 94
+   },
+   {
+    "x": 65,
+    "y": 94
+   },
+   {
+    "x": 66,
+    "y": 94
+   },
+   {
+    "x": 67,
+    "y": 94
+   },
+   {
+    "x": 68,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 93
+   },
+   {
+    "x": 69,
+    "y": 92
+   },
+   {
+    "x": 69,
+    "y": 91
+   },
+   {
+    "x": 69,
+    "y": 90
+   },
+   {
+    "x": 69,
+    "y": 89
+   },
+   {
+    "x": 69,
+    "y": 88
+   },
+   {
+    "x": 69,
+    "y": 87
+   },
+   {
+    "x": 69,
+    "y": 86
+   },
+   {
+    "x": 69,
+    "y": 85
+   },
+   {
+    "x": 69,
+    "y": 84
+   },
+   {
+    "x": 69,
+    "y": 83
+   },
+   {
+    "x": 69,
+    "y": 82
+   },
+   {
+    "x": 69,
+    "y": 81
+   },
+   {
+    "x": 69,
+    "y": 80
+   },
+   {
+    "x": 69,
+    "y": 79
+   },
+   {
+    "x": 69,
+    "y": 78
+   },
+   {
+    "x": 69,
+    "y": 77
+   },
+   {
+    "x": 69,
+    "y": 76
+   },
+   {
+    "x": 69,
+    "y": 75
+   },
+   {
+    "x": 69,
+    "y": 74
+   },
+   {
+    "x": 69,
+    "y": 73
+   },
+   {
+    "x": 69,
+    "y": 72
+   },
+   {
+    "x": 69,
+    "y": 71
+   },
+   {
+    "x": 69,
+    "y": 70
+   },
+   {
+    "x": 69,
+    "y": 69
+   },
+   {
+    "x": 69,
+    "y": 68
+   },
+   {
+    "x": 69,
+    "y": 67
+   },
+   {
+    "x": 69,
+    "y": 66
+   },
+   {
+    "x": 69,
+    "y": 65
+   },
+   {
+    "x": 69,
+    "y": 64
+   },
+   {
+    "x": 69,
+    "y": 63
+   },
+   {
+    "x": 69,
+    "y": 62
+   },
+   {
+    "x": 69,
+    "y": 61
+   },
+   {
+    "x": 69,
+    "y": 60
+   },
+   {
+    "x": 69,
+    "y": 59
+   },
+   {
+    "x": 69,
+    "y": 58
+   },
+   {
+    "x": 69,
+    "y": 57
+   },
+   {
+    "x": 69,
+    "y": 56
+   },
+   {
+    "x": 69,
+    "y": 55
+   },
+   {
+    "x": 69,
+    "y": 54
+   },
+   {
+    "x": 69,
+    "y": 53
+   },
+   {
+    "x": 69,
+    "y": 52
+   },
+   {
+    "x": 69,
+    "y": 51
+   },
+   {
+    "x": 69,
+    "y": 50
+   },
+   {
+    "x": 69,
+    "y": 49
+   },
+   {
+    "x": 69,
+    "y": 48
+   },
+   {
+    "x": 69,
+    "y": 47
+   },
+   {
+    "x": 69,
+    "y": 46
+   },
+   {
+    "x": 69,
+    "y": 45
+   },
+   {
+    "x": 69,
+    "y": 44
+   },
+   {
+    "x": 69,
+    "y": 43
+   },
+   {
+    "x": 69,
+    "y": 42
+   },
+   {
+    "x": 69,
+    "y": 41
+   },
+   {
+    "x": 69,
+    "y": 40
+   },
+   {
+    "x": 69,
+    "y": 39
+   },
+   {
+    "x": 69,
+    "y": 38
+   },
+   {
+    "x": 69,
+    "y": 37
+   },
+   {
+    "x": 69,
+    "y": 36
+   },
+   {
+    "x": 69,
+    "y": 35
+   },
+   {
+    "x": 69,
+    "y": 34
+   },
+   {
+    "x": 69,
+    "y": 33
+   },
+   {
+    "x": 69,
+    "y": 32
+   },
+   {
+    "x": 69,
+    "y": 31
+   },
+   {
+    "x": 69,
+    "y": 30
+   },
+   {
+    "x": 69,
+    "y": 29
+   },
+   {
+    "x": 69,
+    "y": 28
+   },
+   {
+    "x": 69,
+    "y": 27
+   },
+   {
+    "x": 69,
+    "y": 26
+   },
+   {
+    "x": 69,
+    "y": 25
+   },
+   {
+    "x": 69,
+    "y": 24
+   },
+   {
+    "x": 69,
+    "y": 23
+   },
+   {
+    "x": 69,
+    "y": 22
+   },
+   {
+    "x": 69,
+    "y": 21
+   },
+   {
+    "x": 69,
+    "y": 20
+   },
+   {
+    "x": 69,
+    "y": 19
+   },
+   {
+    "x": 69,
+    "y": 18
+   },
+   {
+    "x": 69,
+    "y": 17
+   },
+   {
+    "x": 69,
+    "y": 16
+   },
+   {
+    "x": 69,
+    "y": 15
+   },
+   {
+    "x": 69,
+    "y": 14
+   },
+   {
+    "x": 69,
+    "y": 13
+   },
+   {
+    "x": 69,
+    "y": 12
+   },
+   {
+    "x": 69,
+    "y": 11
+   },
+   {
+    "x": 69,
+    "y": 10
+   },
+   {
+    "x": 69,
+    "y": 9
+   },
+   {
+    "x": 69,
+    "y": 8
+   },
+   {
+    "x": 69,
+    "y": 7
+   },
+   {
+    "x": 69,
+    "y": 6
+   },
+   {
+    "x": 69,
+    "y": 5
+   },
+   {
+    "x": 69,
+    "y": 4
+   },
+   {
+    "x": 68,
+    "y": 4
+   },
+   {
+    "x": 67,
+    "y": 4
+   },
+   {
+    "x": 66,
+    "y": 4
+   },
+   {
+    "x": 65,
+    "y": 4
+   },
+   {
+    "x": 64,
+    "y": 4
+   },
+   {
+    "x": 63,
+    "y": 4
+   },
+   {
+    "x": 62,
+    "y": 4
+   },
+   {
+    "x": 61,
+    "y": 4
+   },
+   {
+    "x": 60,
+    "y": 4
+   },
+   {
+    "x": 59,
+    "y": 4
+   },
+   {
+    "x": 58,
+    "y": 4
+   },
+   {
+    "x": 57,
+    "y": 4
+   },
+   {
+    "x": 56,
+    "y": 4
+   }
+  ],
+  "stations": [
+   {
+    "id": "entry",
+    "name": "入口駅",
+    "x": 30,
+    "y": 92,
+    "w": 13,
+    "h": 5,
+    "gateX": 33,
+    "gateY": 91,
+    "padX": 36,
+    "padY": 93
+   },
+   {
+    "id": "boss",
+    "name": "ボス部屋・裏口駅",
+    "x": 51,
+    "y": 2,
+    "w": 19,
+    "h": 7,
+    "gateX": 53,
+    "gateY": 6,
+    "padX": 58,
+    "padY": 3
+   }
+  ],
+  "fare": 500,
+  "duration": 8300,
+  "rear": {
+   "x": 49,
+   "y": 7,
+   "w": 1,
+   "h": 2
+  }
+ }
+}

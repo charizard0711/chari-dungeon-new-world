@@ -1,0 +1,1449 @@
+{
+ "floor": 9,
+ "prefix": "water",
+ "name": "潮鳴りの水都",
+ "element": "water",
+ "width": 70,
+ "height": 98,
+ "spawn": {
+  "x": 31,
+  "y": 88
+ },
+ "arena": {
+  "x": 22,
+  "y": 3,
+  "w": 27,
+  "h": 15
+ },
+ "gate": {
+  "x": 34,
+  "y": 18,
+  "w": 3,
+  "h": 1
+ },
+ "bossPad": {
+  "x": 35,
+  "y": 16
+ },
+ "boss": {
+  "id": "water_nereus",
+  "key": "water_nereus",
+  "name": "潮喰いの海皇 ネレウス",
+  "x": 35,
+  "y": 8,
+  "hp": 2470,
+  "max": 2470,
+  "atk": 59,
+  "def": 22,
+  "dir": "down",
+  "moveIntervalMs": 300,
+  "attackIntervalMs": 1490,
+  "boss": true,
+  "element": "water"
+ },
+ "rows": [
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####################",
+  "MMMMMMMMMMMMMMMMMMMMMM###########################M#HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA###HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHHHHHHHHHHHHHHT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA####HH##############T",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA########MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA##MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM############RRR############MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####...##MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM##.......##MMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMM##.........##MMMMMMMMMMMM##########MMMMMMT",
+  "MMMMMMMM###########MMMMMM####...........####MMMMMMMMM#........#MMMMMMT",
+  "MMMMMMMM#.........#MMM####.................####MMMMMM########.#MMMMMMT",
+  "MMMMMMMM#.#########M###.......................###MMMMMMMMMMM#.#MMMMMMT",
+  "MMMMMMMM#.#MMMMMMM###...........................###MMMMMMMMM#.#MMMMMMT",
+  "MMMMMMMM#.#MMMMM###.........#...........#.........###MMMMMMM#.#MMMMMMT",
+  "MMMMMMMM#.#MMMM##........#####.........#####........##MMMMMM#.#MMMMMMT",
+  "MMMMMMMM#.#MMM##.......###MMM##.......##MMM###.......##MMMMM#.#MMMMMMT",
+  "MMMMMMMM#.#MM##......###MMMMMM###YYY###MMMMMM###......##MMMM#.#MMMMMMT",
+  "MMMMMMMM#.####.....###MMMMMMMMMM#YYY#MMMMMMMMMM###.....######.#MMMMMMT",
+  "MMMMMMMM#.........##MMMMMMMMMMMM#YYY#MMMMMMMMMMMM##...........#MMMMMMT",
+  "MMMMMMMM####.....##MMMMMMMMMMMMM#...#MMMMMMMMMMMMM##.....######MMMMMMT",
+  "MMMMMMMMMM#.....##MMMMMMMMMM#####...#####MMMMMMMMMM##.....#MMMMMMMMMMT",
+  "MMMMMMMMM##....##MMMMMMMMM###...........###MMMMMMMMM##....##MMMMMMMMMT",
+  "MMMMMMMMM#....##MMMMMMMM###...............###MMMMMMMM##....#MMMMMMMMMT",
+  "MMMMMMMM##....#MMMMMMMM##...................##MMMMMMMM#....##MMMMMMMMT",
+  "MMMMMMMM#....##MMMMMMM##.......##...##.......##MMMMMMM##....#MMMMMMMMT",
+  "MMMMMMM##....#MMMMMMM##......####...####......##MMMMMMM#....##MMMMMMMT",
+  "MMMMMMM#....##MMMMMM##.....###MM#...#MM###.....##MMMMMM##....#MMMMMMMT",
+  "MMMMMM##....#MMMMMMM#.....##MMMM#YYY#MMMM##.....#MMMMMMM#....##MMMMMMT",
+  "MMMMMM#....##MMMMMM##....##MMMMM#YYY#MMMMM##....##MMMMMM##....#MMMMMMT",
+  "MMMMMM#....#MMMMMMM#....##MMMMMM#YYY#MMMMMM##....#MMMMMMM#....#MMMMMMT",
+  "MMMMMM#...##MMMMMM##....#MMMM####...####MMMM#....##MMMMMM##...#MMMMMMT",
+  "MMM####...##MMMMM##....##MMM##.........##MMM##....##MMMMM##...####MMMT",
+  "MM##.......##MMM##.....##MM##...........##MM##.....##MMM##.......##MMT",
+  "M##.........##M##.......##M#.............#M##.......##M##.........##MT",
+  "M#...........###.........###.............###.........###...........#MT",
+  "M#...........XXX.........XXX.............XXX.........XXX...........#MT",
+  "M#...........XXX.........XXX.............XXX.........XXX...........#MT",
+  "M#...........###.........###.............###.........###...........#MT",
+  "M#...........#M#.........#M#.............#M#.........#M#...........#MT",
+  "M##.........##M##.......##M#.............#M##.......##M##.........##MT",
+  "MM##.......##MMM##.....##MM##...........##MM##.....##MMM##.......##MMT",
+  "MMM####...##MMMMM##....##MMM##.........##MMM##....##MMMMM##...####MMMT",
+  "MMMMMM#...##MMMMMM##....#MMMM####...####MMMM#....##MMMMMM##...#MMMMMMT",
+  "MMMMMM#....#MMMMMMM#....##MMMMMM#YYY#MMMMMM##....#MMMMMMM#....#MMMMMMT",
+  "MMMMMM#....##MMMMMM##....##MMMMM#YYY#MMMMM##....##MMMMMM##....#MMMMMMT",
+  "MMMMMM##....#MMMMMMM#.....##MMMM#YYY#MMMM##.....#MMMMMMM#....##MMMMMMT",
+  "MMMM####....##MMMMMM##.....###MM#...#MM###.....##MMMMMM##....#MMMMMMMT",
+  "MMMM#........#MMMMMMM##......####...####......##MMMMMMM#....####MMMMMT",
+  "MMMM#.###....##MMMMMMM##.......##...##.......##MMMMMMM##.......#MMMMMT",
+  "MMMM#.#M##....#MMMMMMMM##...................##MMMMMMMM#....###.#MMMMMT",
+  "MMMM#.#MM#....##MMMMMMMM###...............###MMMMMMMM##....#M#.#MMMMMT",
+  "MMMM#.#MM##....##MMMMMMMMM###...........###MMMMMMMMM##....##M#.#MMMMMT",
+  "MMMM#.#MMM#.....##MMMMMMMMMM#####...#####MMMMMMMMMM##.....#MM#.#MMMMMT",
+  "MMMM#.#MMM##.....##MMMMMMMMMMMMM#...#MMMMMMMMMMMMM##.....##MM#.#MMMMMT",
+  "MMMM#.#MMMM##.....##MMMMMMMMMMMM#YYY#MMMMMMMMMMMM##.....##MMM#.#MMMMMT",
+  "MMMM#.#MMMMM##.....###MMMMMMMMMM#YYY#MMMMMMMMMM###.....##MMMM#.#MMMMMT",
+  "MMMM#.#MMMMMM##......###MMMMMM###YYY###MMMMMM###......##MMMMM#.#MMMMMT",
+  "MMMM#.#MMMMMMM##.......###MMM##.......##MMM###.......##MMMMMM#.#MMMMMT",
+  "MMMM#.#MMMMMMMM##........#####.........#####........##MMMMMMM#.#MMMMMT",
+  "MMMM#.#MMMMMMMMM###.........#...........#.........###MMMMMMMM#.#MMMMMT",
+  "MMMM#.##########MM###...........................###MM#########.#MMMMMT",
+  "MMMM#..........#MMMM###.......................###MMMM#.........#MMMMMT",
+  "MMMM############MMMMMM####.................####MMMMMM###########MMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMM####...........####MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMM##.........##MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM##.......##MMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM##...####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM########...######MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#########HH#########MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############MMMMMMMMMMMMMMMMMMMMMMMMMM"
+ ],
+ "areas": [
+  {
+   "id": "entry",
+   "name": "珊瑚の水門",
+   "x": 25,
+   "y": 85,
+   "w": 15,
+   "h": 6,
+   "sign": {
+    "x": 32,
+    "y": 85
+   }
+  },
+  {
+   "id": "arena",
+   "name": "海皇の玉座",
+   "x": 22,
+   "y": 3,
+   "w": 27,
+   "h": 15,
+   "sign": {
+    "x": 35,
+    "y": 4
+   }
+  },
+  {
+   "id": "basin",
+   "name": "真珠の祭壇",
+   "x": 28,
+   "y": 46,
+   "w": 13,
+   "h": 11,
+   "sign": {
+    "x": 34,
+    "y": 47
+   }
+  },
+  {
+   "id": "s",
+   "name": "浮き桟橋",
+   "x": 29,
+   "y": 72,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 34,
+    "y": 73
+   }
+  },
+  {
+   "id": "n",
+   "name": "海底の水門",
+   "x": 29,
+   "y": 22,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 34,
+    "y": 23
+   }
+  },
+  {
+   "id": "w",
+   "name": "西の潮だまり",
+   "x": 2,
+   "y": 47,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 7,
+    "y": 48
+   }
+  },
+  {
+   "id": "e",
+   "name": "東の潮だまり",
+   "x": 56,
+   "y": 47,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 61,
+    "y": 48
+   }
+  },
+  {
+   "id": "lagoon",
+   "name": "ウミガメの浜",
+   "x": 16,
+   "y": 47,
+   "w": 9,
+   "h": 9,
+   "sign": {
+    "x": 20,
+    "y": 48
+   }
+  },
+  {
+   "id": "reef",
+   "name": "夜光珊瑚の礁",
+   "x": 44,
+   "y": 47,
+   "w": 9,
+   "h": 9,
+   "sign": {
+    "x": 48,
+    "y": 48
+   }
+  }
+ ],
+ "props": [
+  {
+   "id": "entry_crystal",
+   "kind": "portal",
+   "x": 30,
+   "y": 89,
+   "size": 80
+  },
+  {
+   "id": "water_gate",
+   "kind": "gate",
+   "x": 35,
+   "y": 18
+  },
+  {
+   "id": "water_start",
+   "kind": "start",
+   "x": 35,
+   "y": 16
+  },
+  {
+   "id": "water_exit",
+   "kind": "stairs",
+   "x": 35,
+   "y": 4,
+   "size": 88
+  },
+  {
+   "id": "water_rail_entry",
+   "kind": "rail",
+   "x": 33,
+   "y": 91,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "water_board_entry",
+   "kind": "rail_board",
+   "x": 36,
+   "y": 93
+  },
+  {
+   "id": "water_rail_boss",
+   "kind": "rail",
+   "x": 53,
+   "y": 6,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "water_board_boss",
+   "kind": "rail_board",
+   "x": 58,
+   "y": 3
+  },
+  {
+   "id": "water_crest_1",
+   "x": 7,
+   "y": 51,
+   "order": 1,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "water_crest_2",
+   "x": 34,
+   "y": 51,
+   "order": 2,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "water_crest_3",
+   "x": 61,
+   "y": 51,
+   "order": 3,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "water_chest_49_52",
+   "kind": "chest",
+   "x": 49,
+   "y": 52,
+   "size": 43,
+   "chestType": "rare",
+   "event": true
+  },
+  {
+   "id": "water_chest_17_25",
+   "kind": "chest",
+   "x": 17,
+   "y": 25,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "water_chest_54_24",
+   "kind": "chest",
+   "x": 54,
+   "y": 24,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "water_chest_14_76",
+   "kind": "chest",
+   "x": 14,
+   "y": 76,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "water_chest_54_76",
+   "kind": "chest",
+   "x": 54,
+   "y": 76,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  }
+ ],
+ "effectPanels": [
+  {
+   "x": 37,
+   "y": 88,
+   "kind": "speed_up",
+   "id": "water_panel_0",
+   "bossPanel": false
+  },
+  {
+   "x": 26,
+   "y": 14,
+   "kind": "attack_up",
+   "id": "water_panel_1",
+   "bossPanel": true
+  },
+  {
+   "x": 44,
+   "y": 14,
+   "kind": "defense_up",
+   "id": "water_panel_2",
+   "bossPanel": true
+  },
+  {
+   "x": 40,
+   "y": 16,
+   "kind": "heal",
+   "id": "water_panel_3",
+   "bossPanel": true
+  },
+  {
+   "x": 30,
+   "y": 16,
+   "kind": "speed_up",
+   "id": "water_panel_4",
+   "bossPanel": true
+  },
+  {
+   "x": 37,
+   "y": 53,
+   "kind": "heal",
+   "id": "water_panel_5",
+   "bossPanel": false
+  },
+  {
+   "x": 17,
+   "y": 52,
+   "kind": "attack_up",
+   "id": "water_panel_6",
+   "bossPanel": false
+  },
+  {
+   "x": 50,
+   "y": 50,
+   "kind": "defense_up",
+   "id": "water_panel_7",
+   "bossPanel": false
+  }
+ ],
+ "crests": [
+  {
+   "id": "water_crest_1",
+   "x": 7,
+   "y": 51,
+   "order": 1
+  },
+  {
+   "id": "water_crest_2",
+   "x": 34,
+   "y": 51,
+   "order": 2
+  },
+  {
+   "id": "water_crest_3",
+   "x": 61,
+   "y": 51,
+   "order": 3
+  }
+ ],
+ "eventPads": [
+  {
+   "id": "water_event_1",
+   "x": 20,
+   "y": 51,
+   "order": 1
+  }
+ ],
+ "shelters": [
+  {
+   "x": 30,
+   "y": 14
+  },
+  {
+   "x": 40,
+   "y": 13
+  }
+ ],
+ "enemies": [
+  {
+   "x": 65,
+   "y": 50,
+   "id": "water_crab_1",
+   "key": "water_crab",
+   "name": "珊瑚ヤドカリ",
+   "hp": 174,
+   "max": 174,
+   "atk": 35,
+   "def": 9,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "water"
+  },
+  {
+   "x": 4,
+   "y": 47,
+   "id": "water_jelly_2",
+   "key": "water_jelly",
+   "name": "月灯クラゲ",
+   "hp": 228,
+   "max": 228,
+   "atk": 41,
+   "def": 13,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "water"
+  },
+  {
+   "x": 34,
+   "y": 56,
+   "id": "water_crab_3",
+   "key": "water_crab",
+   "name": "珊瑚ヤドカリ",
+   "hp": 174,
+   "max": 174,
+   "atk": 35,
+   "def": 9,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "water"
+  },
+  {
+   "x": 50,
+   "y": 29,
+   "id": "water_jelly_4",
+   "key": "water_jelly",
+   "name": "月灯クラゲ",
+   "hp": 228,
+   "max": 228,
+   "atk": 41,
+   "def": 13,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "water"
+  },
+  {
+   "x": 5,
+   "y": 76,
+   "id": "water_crab_5",
+   "key": "water_crab",
+   "name": "珊瑚ヤドカリ",
+   "hp": 174,
+   "max": 174,
+   "atk": 35,
+   "def": 9,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "water"
+  },
+  {
+   "x": 20,
+   "y": 28,
+   "id": "water_jelly_6",
+   "key": "water_jelly",
+   "name": "月灯クラゲ",
+   "hp": 228,
+   "max": 228,
+   "atk": 41,
+   "def": 13,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "water"
+  },
+  {
+   "x": 56,
+   "y": 76,
+   "id": "water_crab_7",
+   "key": "water_crab",
+   "name": "珊瑚ヤドカリ",
+   "hp": 174,
+   "max": 174,
+   "atk": 35,
+   "def": 9,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "water"
+  },
+  {
+   "x": 35,
+   "y": 38,
+   "id": "water_jelly_8",
+   "key": "water_jelly",
+   "name": "月灯クラゲ",
+   "hp": 228,
+   "max": 228,
+   "atk": 41,
+   "def": 13,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "water"
+  },
+  {
+   "x": 22,
+   "y": 73,
+   "id": "water_crab_9",
+   "key": "water_crab",
+   "name": "珊瑚ヤドカリ",
+   "hp": 174,
+   "max": 174,
+   "atk": 35,
+   "def": 9,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "water"
+  },
+  {
+   "x": 49,
+   "y": 47,
+   "id": "water_jelly_10",
+   "key": "water_jelly",
+   "name": "月灯クラゲ",
+   "hp": 228,
+   "max": 228,
+   "atk": 41,
+   "def": 13,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "water"
+  },
+  {
+   "x": 21,
+   "y": 46,
+   "id": "water_crab_11",
+   "key": "water_crab",
+   "name": "珊瑚ヤドカリ",
+   "hp": 174,
+   "max": 174,
+   "atk": 35,
+   "def": 9,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "water"
+  },
+  {
+   "x": 40,
+   "y": 75,
+   "id": "water_jelly_12",
+   "key": "water_jelly",
+   "name": "月灯クラゲ",
+   "hp": 228,
+   "max": 228,
+   "atk": 41,
+   "def": 13,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "water"
+  },
+  {
+   "x": 11,
+   "y": 62,
+   "id": "water_crab_13",
+   "key": "water_crab",
+   "name": "珊瑚ヤドカリ",
+   "hp": 174,
+   "max": 174,
+   "atk": 35,
+   "def": 9,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "water"
+  },
+  {
+   "x": 36,
+   "y": 23,
+   "id": "water_jelly_14",
+   "key": "water_jelly",
+   "name": "月灯クラゲ",
+   "hp": 228,
+   "max": 228,
+   "atk": 41,
+   "def": 13,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "water"
+  },
+  {
+   "x": 57,
+   "y": 62,
+   "id": "water_crab_15",
+   "key": "water_crab",
+   "name": "珊瑚ヤドカリ",
+   "hp": 174,
+   "max": 174,
+   "atk": 35,
+   "def": 9,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "water"
+  },
+  {
+   "x": 11,
+   "y": 37,
+   "id": "water_jelly_16",
+   "key": "water_jelly",
+   "name": "月灯クラゲ",
+   "hp": 228,
+   "max": 228,
+   "atk": 41,
+   "def": 13,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "water"
+  },
+  {
+   "x": 45,
+   "y": 61,
+   "id": "water_crab_17",
+   "key": "water_crab",
+   "name": "珊瑚ヤドカリ",
+   "hp": 174,
+   "max": 174,
+   "atk": 35,
+   "def": 9,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "water"
+  },
+  {
+   "x": 23,
+   "y": 61,
+   "id": "water_jelly_18",
+   "key": "water_jelly",
+   "name": "月灯クラゲ",
+   "hp": 228,
+   "max": 228,
+   "atk": 41,
+   "def": 13,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "water"
+  },
+  {
+   "x": 58,
+   "y": 39,
+   "id": "water_crab_19",
+   "key": "water_crab",
+   "name": "珊瑚ヤドカリ",
+   "hp": 174,
+   "max": 174,
+   "atk": 35,
+   "def": 9,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "water"
+  },
+  {
+   "x": 9,
+   "y": 25,
+   "id": "water_jelly_20",
+   "key": "water_jelly",
+   "name": "月灯クラゲ",
+   "hp": 228,
+   "max": 228,
+   "atk": 41,
+   "def": 13,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "water"
+  },
+  {
+   "x": 33,
+   "y": 67,
+   "id": "water_crab_21",
+   "key": "water_crab",
+   "name": "珊瑚ヤドカリ",
+   "hp": 174,
+   "max": 174,
+   "atk": 35,
+   "def": 9,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "water"
+  },
+  {
+   "x": 61,
+   "y": 24,
+   "id": "water_jelly_22",
+   "key": "water_jelly",
+   "name": "月灯クラゲ",
+   "hp": 228,
+   "max": 228,
+   "atk": 41,
+   "def": 13,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "water"
+  }
+ ],
+ "decor": [
+  {
+   "x": 6,
+   "y": 49,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 20,
+   "y": 49,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 32,
+   "y": 49,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 48,
+   "y": 49,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 62,
+   "y": 49,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 37,
+   "y": 75,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 32,
+   "y": 25,
+   "art": "column",
+   "size": 118
+  }
+ ],
+ "railway": {
+  "route": [
+   {
+    "x": 33,
+    "y": 94
+   },
+   {
+    "x": 34,
+    "y": 94
+   },
+   {
+    "x": 35,
+    "y": 94
+   },
+   {
+    "x": 36,
+    "y": 94
+   },
+   {
+    "x": 37,
+    "y": 94
+   },
+   {
+    "x": 38,
+    "y": 94
+   },
+   {
+    "x": 39,
+    "y": 94
+   },
+   {
+    "x": 40,
+    "y": 94
+   },
+   {
+    "x": 41,
+    "y": 94
+   },
+   {
+    "x": 42,
+    "y": 94
+   },
+   {
+    "x": 43,
+    "y": 94
+   },
+   {
+    "x": 44,
+    "y": 94
+   },
+   {
+    "x": 45,
+    "y": 94
+   },
+   {
+    "x": 46,
+    "y": 94
+   },
+   {
+    "x": 47,
+    "y": 94
+   },
+   {
+    "x": 48,
+    "y": 94
+   },
+   {
+    "x": 49,
+    "y": 94
+   },
+   {
+    "x": 50,
+    "y": 94
+   },
+   {
+    "x": 51,
+    "y": 94
+   },
+   {
+    "x": 52,
+    "y": 94
+   },
+   {
+    "x": 53,
+    "y": 94
+   },
+   {
+    "x": 54,
+    "y": 94
+   },
+   {
+    "x": 55,
+    "y": 94
+   },
+   {
+    "x": 56,
+    "y": 94
+   },
+   {
+    "x": 57,
+    "y": 94
+   },
+   {
+    "x": 58,
+    "y": 94
+   },
+   {
+    "x": 59,
+    "y": 94
+   },
+   {
+    "x": 60,
+    "y": 94
+   },
+   {
+    "x": 61,
+    "y": 94
+   },
+   {
+    "x": 62,
+    "y": 94
+   },
+   {
+    "x": 63,
+    "y": 94
+   },
+   {
+    "x": 64,
+    "y": 94
+   },
+   {
+    "x": 65,
+    "y": 94
+   },
+   {
+    "x": 66,
+    "y": 94
+   },
+   {
+    "x": 67,
+    "y": 94
+   },
+   {
+    "x": 68,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 93
+   },
+   {
+    "x": 69,
+    "y": 92
+   },
+   {
+    "x": 69,
+    "y": 91
+   },
+   {
+    "x": 69,
+    "y": 90
+   },
+   {
+    "x": 69,
+    "y": 89
+   },
+   {
+    "x": 69,
+    "y": 88
+   },
+   {
+    "x": 69,
+    "y": 87
+   },
+   {
+    "x": 69,
+    "y": 86
+   },
+   {
+    "x": 69,
+    "y": 85
+   },
+   {
+    "x": 69,
+    "y": 84
+   },
+   {
+    "x": 69,
+    "y": 83
+   },
+   {
+    "x": 69,
+    "y": 82
+   },
+   {
+    "x": 69,
+    "y": 81
+   },
+   {
+    "x": 69,
+    "y": 80
+   },
+   {
+    "x": 69,
+    "y": 79
+   },
+   {
+    "x": 69,
+    "y": 78
+   },
+   {
+    "x": 69,
+    "y": 77
+   },
+   {
+    "x": 69,
+    "y": 76
+   },
+   {
+    "x": 69,
+    "y": 75
+   },
+   {
+    "x": 69,
+    "y": 74
+   },
+   {
+    "x": 69,
+    "y": 73
+   },
+   {
+    "x": 69,
+    "y": 72
+   },
+   {
+    "x": 69,
+    "y": 71
+   },
+   {
+    "x": 69,
+    "y": 70
+   },
+   {
+    "x": 69,
+    "y": 69
+   },
+   {
+    "x": 69,
+    "y": 68
+   },
+   {
+    "x": 69,
+    "y": 67
+   },
+   {
+    "x": 69,
+    "y": 66
+   },
+   {
+    "x": 69,
+    "y": 65
+   },
+   {
+    "x": 69,
+    "y": 64
+   },
+   {
+    "x": 69,
+    "y": 63
+   },
+   {
+    "x": 69,
+    "y": 62
+   },
+   {
+    "x": 69,
+    "y": 61
+   },
+   {
+    "x": 69,
+    "y": 60
+   },
+   {
+    "x": 69,
+    "y": 59
+   },
+   {
+    "x": 69,
+    "y": 58
+   },
+   {
+    "x": 69,
+    "y": 57
+   },
+   {
+    "x": 69,
+    "y": 56
+   },
+   {
+    "x": 69,
+    "y": 55
+   },
+   {
+    "x": 69,
+    "y": 54
+   },
+   {
+    "x": 69,
+    "y": 53
+   },
+   {
+    "x": 69,
+    "y": 52
+   },
+   {
+    "x": 69,
+    "y": 51
+   },
+   {
+    "x": 69,
+    "y": 50
+   },
+   {
+    "x": 69,
+    "y": 49
+   },
+   {
+    "x": 69,
+    "y": 48
+   },
+   {
+    "x": 69,
+    "y": 47
+   },
+   {
+    "x": 69,
+    "y": 46
+   },
+   {
+    "x": 69,
+    "y": 45
+   },
+   {
+    "x": 69,
+    "y": 44
+   },
+   {
+    "x": 69,
+    "y": 43
+   },
+   {
+    "x": 69,
+    "y": 42
+   },
+   {
+    "x": 69,
+    "y": 41
+   },
+   {
+    "x": 69,
+    "y": 40
+   },
+   {
+    "x": 69,
+    "y": 39
+   },
+   {
+    "x": 69,
+    "y": 38
+   },
+   {
+    "x": 69,
+    "y": 37
+   },
+   {
+    "x": 69,
+    "y": 36
+   },
+   {
+    "x": 69,
+    "y": 35
+   },
+   {
+    "x": 69,
+    "y": 34
+   },
+   {
+    "x": 69,
+    "y": 33
+   },
+   {
+    "x": 69,
+    "y": 32
+   },
+   {
+    "x": 69,
+    "y": 31
+   },
+   {
+    "x": 69,
+    "y": 30
+   },
+   {
+    "x": 69,
+    "y": 29
+   },
+   {
+    "x": 69,
+    "y": 28
+   },
+   {
+    "x": 69,
+    "y": 27
+   },
+   {
+    "x": 69,
+    "y": 26
+   },
+   {
+    "x": 69,
+    "y": 25
+   },
+   {
+    "x": 69,
+    "y": 24
+   },
+   {
+    "x": 69,
+    "y": 23
+   },
+   {
+    "x": 69,
+    "y": 22
+   },
+   {
+    "x": 69,
+    "y": 21
+   },
+   {
+    "x": 69,
+    "y": 20
+   },
+   {
+    "x": 69,
+    "y": 19
+   },
+   {
+    "x": 69,
+    "y": 18
+   },
+   {
+    "x": 69,
+    "y": 17
+   },
+   {
+    "x": 69,
+    "y": 16
+   },
+   {
+    "x": 69,
+    "y": 15
+   },
+   {
+    "x": 69,
+    "y": 14
+   },
+   {
+    "x": 69,
+    "y": 13
+   },
+   {
+    "x": 69,
+    "y": 12
+   },
+   {
+    "x": 69,
+    "y": 11
+   },
+   {
+    "x": 69,
+    "y": 10
+   },
+   {
+    "x": 69,
+    "y": 9
+   },
+   {
+    "x": 69,
+    "y": 8
+   },
+   {
+    "x": 69,
+    "y": 7
+   },
+   {
+    "x": 69,
+    "y": 6
+   },
+   {
+    "x": 69,
+    "y": 5
+   },
+   {
+    "x": 69,
+    "y": 4
+   },
+   {
+    "x": 68,
+    "y": 4
+   },
+   {
+    "x": 67,
+    "y": 4
+   },
+   {
+    "x": 66,
+    "y": 4
+   },
+   {
+    "x": 65,
+    "y": 4
+   },
+   {
+    "x": 64,
+    "y": 4
+   },
+   {
+    "x": 63,
+    "y": 4
+   },
+   {
+    "x": 62,
+    "y": 4
+   },
+   {
+    "x": 61,
+    "y": 4
+   },
+   {
+    "x": 60,
+    "y": 4
+   },
+   {
+    "x": 59,
+    "y": 4
+   },
+   {
+    "x": 58,
+    "y": 4
+   },
+   {
+    "x": 57,
+    "y": 4
+   },
+   {
+    "x": 56,
+    "y": 4
+   }
+  ],
+  "stations": [
+   {
+    "id": "entry",
+    "name": "入口駅",
+    "x": 30,
+    "y": 92,
+    "w": 13,
+    "h": 5,
+    "gateX": 33,
+    "gateY": 91,
+    "padX": 36,
+    "padY": 93
+   },
+   {
+    "id": "boss",
+    "name": "ボス部屋・裏口駅",
+    "x": 51,
+    "y": 2,
+    "w": 19,
+    "h": 7,
+    "gateX": 53,
+    "gateY": 6,
+    "padX": 58,
+    "padY": 3
+   }
+  ],
+  "fare": 500,
+  "duration": 8300,
+  "rear": {
+   "x": 49,
+   "y": 7,
+   "w": 1,
+   "h": 2
+  }
+ }
+}

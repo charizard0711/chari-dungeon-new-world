@@ -1,0 +1,1414 @@
+{
+ "floor": 10,
+ "prefix": "twin",
+ "name": "氷焔の双界",
+ "element": "fire",
+ "width": 70,
+ "height": 98,
+ "spawn": {
+  "x": 31,
+  "y": 88
+ },
+ "arena": {
+  "x": 22,
+  "y": 3,
+  "w": 27,
+  "h": 15
+ },
+ "gate": {
+  "x": 34,
+  "y": 18,
+  "w": 3,
+  "h": 1
+ },
+ "bossPad": {
+  "x": 35,
+  "y": 16
+ },
+ "boss": {
+  "id": "twin_ignivel",
+  "key": "twin_ignivel",
+  "name": "双極竜 イグニヴェル",
+  "x": 35,
+  "y": 8,
+  "hp": 3100,
+  "max": 3100,
+  "atk": 64,
+  "def": 24,
+  "dir": "down",
+  "moveIntervalMs": 258,
+  "attackIntervalMs": 1380,
+  "boss": true,
+  "element": "fire"
+ },
+ "rows": [
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####################",
+  "MMMMMMMMMMMMMMMMMMMMMM###########################M#HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA###HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHHHHHHHHHHHHHHT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA####HH##############T",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA########MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA##MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM############RRR############MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMM#######MMMMMMMMMM###...###MMMMMMMMMM#######MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMM##.....##MMMMMMMM##.......##MMMMMMMM##.....##MMMMMMMMMMMT",
+  "MMMMMMMMMMMM##.......##MMMMMM##.........##MMMMMM##.......##MMMMMMMMMMT",
+  "MMMMMMM######.........#MMMMMM#...........#MMMMMM#.........#######MMMMT",
+  "MMMMMMM#..............#MMMM###...........####MMM#...............#MMMMT",
+  "MMMMMMM#..............#MMMM#................#MMM#...............#MMMMT",
+  "MMMMMMM#..###.........#MMMM#................#MMM#.........####..#MMMMT",
+  "MMMMMMM#..#M#.........#MMMM#.............#..#MMM#.........#MM#..#MMMMT",
+  "MMMMMMM#..#M##.......##MMMM#..#.........##..#MMM##.......##MM#..#MMMMT",
+  "MMMMMMM#..#MM##.....########..##.......###..#######.....##MMM#..#MMMMT",
+  "MMMMMMM#..#MMM###.............##########M#.............##MMMM#..#MMMMT",
+  "MMMMMMM#..#MMMMM#.............#MMMMMMMMMM#.............#MMMMM#..#MMMMT",
+  "MMMMMMM#..#MMMMM############..#MMMMMMMMMM#..############MMMMM#..#MMMMT",
+  "MMMMMMM#..#MMMMMMMMMMMMMMMM#..#MMMMMMMMMM#..#MMMMMMMMMMMMMMMM#..#MMMMT",
+  "MMMMMMM#..#MMMMMMMMMMMMMMMM#..#MMMMMMMMMM#..#MMMMMMMMMMMMMMMM#..#MMMMT",
+  "MMMMMMM#..#MMMMMMMMMMMMMMMM#..#MMMMMMMMMM#..#MMMMMMMMMMMMMMMM#..#MMMMT",
+  "MMMMMMM#..#####M#######MMMM#..#MMMMMMMMMM#..#MMM#######M######..#MMMMT",
+  "MMMMMMM#......###.....##MMM#..#MMMMMMMMMM#..#MM##.....###.......#MMMMT",
+  "MMMMMMM#..###.##.......##MM#..#MMMMMMMMMM#..#M##.......##.####..#MMMMT",
+  "MMMMMMM#..#M#.#.........#MM#..#MMMMMMMMMM#..#M#.........#.#MM#..#MMMMT",
+  "MMMMMMM#..#M#.#.........####..#MMMMMMMMMM#..###.........#.#MM#..#MMMMT",
+  "MMMMMMM#..#M#.#...............#MMMMMMMMMM#..............#.#MM#..#MMMMT",
+  "MMMMMMM#..#M#.#...............#MMMMMMMMMM#..............#.#MM#..#MMMMT",
+  "MMMMMMM#..#M#.#.........################M######.........#.#MM#..#MMMMT",
+  "MMMMMMM#..#M####.......##MMMMM##.......##MMMMM##.......####MM#..#MMMMT",
+  "MMMMMMM#..#MMMM##.....##MMMMM##.........##MMMMM##.....##MMMMM#..#MMMMT",
+  "MMMMMMM#..#MMMMM###..##MMMMMM#...........#MMMMMM###..##MMMMMM#..#MMMMT",
+  "MMMMMMM#..#MMMMMMM#..#MMMMMMM#...........#MMMMMMMM#..#MMMMMMM#..#MMMMT",
+  "MMMMMMM#..#MMMMMMM#..#########...........##########..#MMMMMMM#..#MMMMT",
+  "MMMMMMM#..#MMMMMMM#......YYYY.............XXXX.......#MMMMMMM#..#MMMMT",
+  "MMMMMMM#..#########......YYYY.............XXXX.......#########..#MMMMT",
+  "MMMMMMM#.............#########...........##########.............#MMMMT",
+  "MMMMMMM#.............#MMMMMMM#...........#MMMMMMMM#.............#MMMMT",
+  "MMMMMMM####..#########MMMMMMM##.........##MMMMMMMM#########..####MMMMT",
+  "MMMMMMMMMM#..#MMMMMMMMMMMMMMMM##.......##MMMMMMMMMMMMMMMMM#..#MMMMMMMT",
+  "MMMMMMMMMM#..#MMMMMMMMMMMMMMMMM####..###MMMMMMMMMMMMMMMMMM#..#MMMMMMMT",
+  "MMMMMMMMMM#..#MMMMMMMMMMMMMMM######..######MMMMMMMMMMMMMMM#..#MMMMMMMT",
+  "MMMMMMMMMM#..#MMMMMMMMMMMMMMM#............#MMMMMMMMMMMMMMM#..#MMMMMMMT",
+  "MMMMMMMMMM#..#MMMMMMMMMMMMMMM#............#MMMMMMMMMMMMMMM#..#MMMMMMMT",
+  "MMMMMMMMMM#..#MMMMMMMMMMMMMMM#..########..#MMMMMMMMMMMMMMM#..#MMMMMMMT",
+  "MMMMMMMMMM#..#MMMMMMMMMMMMMMM#..#MMMMMM#..#MMMMMMMMMMMMMMM#..#MMMMMMMT",
+  "MMMMMMMM###..##MMMMMMMMMMMMMM#..#MMMMMM#..#MMMMMMMMMMMMM###..##MMMMMMT",
+  "MMMMMMM##.....##MMMMMMMMMMMMM#..#MMMMMM#..#MMMMMMMMMMMM##.....##MMMMMT",
+  "MMMMMM##.......##MMMMMMMMMMMM#..#MMMMMM#..#MMMMMMMMMMM##.......##MMMMT",
+  "MMMMMM#.........#MMMMMMMMMMMM#..#MMMMMM#..#MMMMMMMMMMM#.........#MMMMT",
+  "MMMMMM#.........##############..#MMMMMM#..#############.........#MMMMT",
+  "MMMMMM#.........................#MMMMMM#........................#MMMMT",
+  "MMMMMM#.........................########........................#MMMMT",
+  "MMMMMM#.........########..######.......#######..#######.........#MMMMT",
+  "MMMMMM##.......##MMMMMM#..#MM##.........##MMM#..#MMMMM##.......##MMMMT",
+  "MMMMMMM##.....##MMMMMMM#..#MM#...........#MMM#..#MMMMMM##.....##MMMMMT",
+  "MMMMMMMM###.###MMMMMMMM#..####...........#####..#MMMMMMM###.###MMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMMMMM#........................#MMMMMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMMMMM#........................#MMMMMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMMMMM#######...........########MMMMMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMMMMMMMMMMM##.........##MMMMMMMMMMMMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#######MMMMMMMMMMM##.......##MMMMMMMMMMM#######.#MMMMMMMMT",
+  "MMMMMMMMMM#.......#MMMMMMMMMMMM#.....###MMMMMMMMMMMM#.......#MMMMMMMMT",
+  "MMMMMMMMMM#########MMMMMMMMMMMM#.....#MMMMMMMMMMMMMM#########MMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...###MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM########...######MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#########HH#########MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############MMMMMMMMMMMMMMMMMMMMMMMMMM"
+ ],
+ "areas": [
+  {
+   "id": "entry",
+   "name": "双子の炉口",
+   "x": 25,
+   "y": 85,
+   "w": 15,
+   "h": 6,
+   "sign": {
+    "x": 32,
+    "y": 85
+   }
+  },
+  {
+   "id": "arena",
+   "name": "双極の竜殿",
+   "x": 22,
+   "y": 3,
+   "w": 27,
+   "h": 15,
+   "sign": {
+    "x": 35,
+    "y": 4
+   }
+  },
+  {
+   "id": "forge",
+   "name": "蒸気の合流点",
+   "x": 30,
+   "y": 46,
+   "w": 11,
+   "h": 11,
+   "sign": {
+    "x": 35,
+    "y": 47
+   }
+  },
+  {
+   "id": "south",
+   "name": "双晶の分岐点",
+   "x": 30,
+   "y": 70,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 35,
+    "y": 71
+   }
+  },
+  {
+   "id": "north",
+   "name": "極点の封印",
+   "x": 30,
+   "y": 23,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 35,
+    "y": 24
+   }
+  },
+  {
+   "id": "fire",
+   "name": "紅蓮の炉",
+   "x": 7,
+   "y": 64,
+   "w": 9,
+   "h": 9,
+   "sign": {
+    "x": 11,
+    "y": 65
+   }
+  },
+  {
+   "id": "ice",
+   "name": "氷晶の泉",
+   "x": 55,
+   "y": 64,
+   "w": 9,
+   "h": 9,
+   "sign": {
+    "x": 59,
+    "y": 65
+   }
+  }
+ ],
+ "props": [
+  {
+   "id": "entry_crystal",
+   "kind": "portal",
+   "x": 30,
+   "y": 89,
+   "size": 80
+  },
+  {
+   "id": "twin_gate",
+   "kind": "gate",
+   "x": 35,
+   "y": 18
+  },
+  {
+   "id": "twin_start",
+   "kind": "start",
+   "x": 35,
+   "y": 16
+  },
+  {
+   "id": "twin_exit",
+   "kind": "stairs",
+   "x": 35,
+   "y": 4,
+   "size": 88
+  },
+  {
+   "id": "twin_rail_entry",
+   "kind": "rail",
+   "x": 33,
+   "y": 91,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "twin_board_entry",
+   "kind": "rail_board",
+   "x": 36,
+   "y": 93
+  },
+  {
+   "id": "twin_rail_boss",
+   "kind": "rail",
+   "x": 53,
+   "y": 6,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "twin_board_boss",
+   "kind": "rail_board",
+   "x": 58,
+   "y": 3
+  },
+  {
+   "id": "twin_crest_1",
+   "x": 17,
+   "y": 27,
+   "order": 1,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "twin_chest_17_79",
+   "kind": "chest",
+   "x": 17,
+   "y": 79,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "twin_chest_13_45",
+   "kind": "chest",
+   "x": 13,
+   "y": 45,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "twin_crest_2",
+   "x": 53,
+   "y": 27,
+   "order": 2,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "twin_chest_53_79",
+   "kind": "chest",
+   "x": 53,
+   "y": 79,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "twin_chest_57_45",
+   "kind": "chest",
+   "x": 57,
+   "y": 45,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "twin_chest_35_49",
+   "kind": "chest",
+   "x": 35,
+   "y": 49,
+   "size": 43,
+   "chestType": "rare",
+   "event": true
+  }
+ ],
+ "effectPanels": [
+  {
+   "x": 37,
+   "y": 88,
+   "kind": "speed_up",
+   "id": "twin_panel_0",
+   "bossPanel": false
+  },
+  {
+   "x": 26,
+   "y": 14,
+   "kind": "attack_up",
+   "id": "twin_panel_1",
+   "bossPanel": true
+  },
+  {
+   "x": 44,
+   "y": 14,
+   "kind": "defense_up",
+   "id": "twin_panel_2",
+   "bossPanel": true
+  },
+  {
+   "x": 40,
+   "y": 16,
+   "kind": "heal",
+   "id": "twin_panel_3",
+   "bossPanel": true
+  },
+  {
+   "x": 30,
+   "y": 16,
+   "kind": "speed_up",
+   "id": "twin_panel_4",
+   "bossPanel": true
+  },
+  {
+   "x": 19,
+   "y": 43,
+   "kind": "attack_up",
+   "id": "twin_panel_5",
+   "bossPanel": false
+  },
+  {
+   "x": 51,
+   "y": 43,
+   "kind": "defense_up",
+   "id": "twin_panel_6",
+   "bossPanel": false
+  },
+  {
+   "x": 35,
+   "y": 53,
+   "kind": "heal",
+   "id": "twin_panel_7",
+   "bossPanel": false
+  }
+ ],
+ "crests": [
+  {
+   "id": "twin_crest_1",
+   "x": 17,
+   "y": 27,
+   "order": 1
+  },
+  {
+   "id": "twin_crest_2",
+   "x": 53,
+   "y": 27,
+   "order": 2
+  }
+ ],
+ "eventPads": [
+  {
+   "id": "twin_event_1",
+   "x": 11,
+   "y": 68,
+   "order": 1
+  },
+  {
+   "id": "twin_event_2",
+   "x": 59,
+   "y": 68,
+   "order": 2
+  }
+ ],
+ "shelters": [],
+ "enemies": [
+  {
+   "x": 62,
+   "y": 49,
+   "id": "twin_lizard_1",
+   "key": "twin_lizard",
+   "name": "熔岩トカゲ",
+   "hp": 197,
+   "max": 197,
+   "atk": 39,
+   "def": 10,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "fire"
+  },
+  {
+   "x": 8,
+   "y": 47,
+   "id": "twin_ram_2",
+   "key": "twin_ram",
+   "name": "氷角の大羊",
+   "hp": 251,
+   "max": 251,
+   "atk": 45,
+   "def": 14,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "ice"
+  },
+  {
+   "x": 35,
+   "y": 59,
+   "id": "twin_lizard_3",
+   "key": "twin_lizard",
+   "name": "熔岩トカゲ",
+   "hp": 197,
+   "max": 197,
+   "atk": 39,
+   "def": 10,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "fire"
+  },
+  {
+   "x": 59,
+   "y": 79,
+   "id": "twin_ram_4",
+   "key": "twin_ram",
+   "name": "氷角の大羊",
+   "hp": 251,
+   "max": 251,
+   "atk": 45,
+   "def": 14,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "ice"
+  },
+  {
+   "x": 42,
+   "y": 33,
+   "id": "twin_lizard_5",
+   "key": "twin_lizard",
+   "name": "熔岩トカゲ",
+   "hp": 197,
+   "max": 197,
+   "atk": 39,
+   "def": 10,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "fire"
+  },
+  {
+   "x": 11,
+   "y": 72,
+   "id": "twin_ram_6",
+   "key": "twin_ram",
+   "name": "氷角の大羊",
+   "hp": 251,
+   "max": 251,
+   "atk": 45,
+   "def": 14,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "ice"
+  },
+  {
+   "x": 15,
+   "y": 23,
+   "id": "twin_lizard_7",
+   "key": "twin_lizard",
+   "name": "熔岩トカゲ",
+   "hp": 197,
+   "max": 197,
+   "atk": 39,
+   "def": 10,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "fire"
+  },
+  {
+   "x": 62,
+   "y": 26,
+   "id": "twin_ram_8",
+   "key": "twin_ram",
+   "name": "氷角の大羊",
+   "hp": 251,
+   "max": 251,
+   "atk": 45,
+   "def": 14,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "ice"
+  },
+  {
+   "x": 26,
+   "y": 43,
+   "id": "twin_lizard_9",
+   "key": "twin_lizard",
+   "name": "熔岩トカゲ",
+   "hp": 197,
+   "max": 197,
+   "atk": 39,
+   "def": 10,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "fire"
+  },
+  {
+   "x": 43,
+   "y": 74,
+   "id": "twin_ram_10",
+   "key": "twin_ram",
+   "name": "氷角の大羊",
+   "hp": 251,
+   "max": 251,
+   "atk": 45,
+   "def": 14,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "ice"
+  },
+  {
+   "x": 57,
+   "y": 64,
+   "id": "twin_lizard_11",
+   "key": "twin_lizard",
+   "name": "熔岩トカゲ",
+   "hp": 197,
+   "max": 197,
+   "atk": 39,
+   "def": 10,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "fire"
+  },
+  {
+   "x": 26,
+   "y": 74,
+   "id": "twin_ram_12",
+   "key": "twin_ram",
+   "name": "氷角の大羊",
+   "hp": 251,
+   "max": 251,
+   "atk": 45,
+   "def": 14,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "ice"
+  },
+  {
+   "x": 47,
+   "y": 51,
+   "id": "twin_lizard_13",
+   "key": "twin_lizard",
+   "name": "熔岩トカゲ",
+   "hp": 197,
+   "max": 197,
+   "atk": 39,
+   "def": 10,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "fire"
+  },
+  {
+   "x": 30,
+   "y": 25,
+   "id": "twin_ram_14",
+   "key": "twin_ram",
+   "name": "氷角の大羊",
+   "hp": 251,
+   "max": 251,
+   "atk": 45,
+   "def": 14,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "ice"
+  },
+  {
+   "x": 8,
+   "y": 34,
+   "id": "twin_lizard_15",
+   "key": "twin_lizard",
+   "name": "熔岩トカゲ",
+   "hp": 197,
+   "max": 197,
+   "atk": 39,
+   "def": 10,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "fire"
+  },
+  {
+   "x": 53,
+   "y": 40,
+   "id": "twin_ram_16",
+   "key": "twin_ram",
+   "name": "氷角の大羊",
+   "hp": 251,
+   "max": 251,
+   "atk": 45,
+   "def": 14,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "ice"
+  },
+  {
+   "x": 11,
+   "y": 59,
+   "id": "twin_lizard_17",
+   "key": "twin_lizard",
+   "name": "熔岩トカゲ",
+   "hp": 197,
+   "max": 197,
+   "atk": 39,
+   "def": 10,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "fire"
+  },
+  {
+   "x": 50,
+   "y": 24,
+   "id": "twin_ram_18",
+   "key": "twin_ram",
+   "name": "氷角の大羊",
+   "hp": 251,
+   "max": 251,
+   "atk": 45,
+   "def": 14,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "ice"
+  },
+  {
+   "x": 37,
+   "y": 46,
+   "id": "twin_lizard_19",
+   "key": "twin_lizard",
+   "name": "熔岩トカゲ",
+   "hp": 197,
+   "max": 197,
+   "atk": 39,
+   "def": 10,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "fire"
+  },
+  {
+   "x": 20,
+   "y": 52,
+   "id": "twin_ram_20",
+   "key": "twin_ram",
+   "name": "氷角の大羊",
+   "hp": 251,
+   "max": 251,
+   "atk": 45,
+   "def": 14,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "ice"
+  },
+  {
+   "x": 21,
+   "y": 32,
+   "id": "twin_lizard_21",
+   "key": "twin_lizard",
+   "name": "熔岩トカゲ",
+   "hp": 197,
+   "max": 197,
+   "atk": 39,
+   "def": 10,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "fire"
+  },
+  {
+   "x": 16,
+   "y": 41,
+   "id": "twin_ram_22",
+   "key": "twin_ram",
+   "name": "氷角の大羊",
+   "hp": 251,
+   "max": 251,
+   "atk": 45,
+   "def": 14,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "ice"
+  }
+ ],
+ "decor": [
+  {
+   "x": 11,
+   "y": 65,
+   "art": "column",
+   "size": 126
+  },
+  {
+   "x": 19,
+   "y": 41,
+   "art": "column",
+   "size": 126
+  },
+  {
+   "x": 17,
+   "y": 25,
+   "art": "column",
+   "size": 126
+  },
+  {
+   "x": 31,
+   "y": 49,
+   "art": "column",
+   "size": 126
+  },
+  {
+   "x": 59,
+   "y": 65,
+   "art": "prop",
+   "size": 126
+  },
+  {
+   "x": 51,
+   "y": 41,
+   "art": "prop",
+   "size": 126
+  },
+  {
+   "x": 53,
+   "y": 25,
+   "art": "prop",
+   "size": 126
+  },
+  {
+   "x": 39,
+   "y": 49,
+   "art": "prop",
+   "size": 126
+  }
+ ],
+ "railway": {
+  "route": [
+   {
+    "x": 33,
+    "y": 94
+   },
+   {
+    "x": 34,
+    "y": 94
+   },
+   {
+    "x": 35,
+    "y": 94
+   },
+   {
+    "x": 36,
+    "y": 94
+   },
+   {
+    "x": 37,
+    "y": 94
+   },
+   {
+    "x": 38,
+    "y": 94
+   },
+   {
+    "x": 39,
+    "y": 94
+   },
+   {
+    "x": 40,
+    "y": 94
+   },
+   {
+    "x": 41,
+    "y": 94
+   },
+   {
+    "x": 42,
+    "y": 94
+   },
+   {
+    "x": 43,
+    "y": 94
+   },
+   {
+    "x": 44,
+    "y": 94
+   },
+   {
+    "x": 45,
+    "y": 94
+   },
+   {
+    "x": 46,
+    "y": 94
+   },
+   {
+    "x": 47,
+    "y": 94
+   },
+   {
+    "x": 48,
+    "y": 94
+   },
+   {
+    "x": 49,
+    "y": 94
+   },
+   {
+    "x": 50,
+    "y": 94
+   },
+   {
+    "x": 51,
+    "y": 94
+   },
+   {
+    "x": 52,
+    "y": 94
+   },
+   {
+    "x": 53,
+    "y": 94
+   },
+   {
+    "x": 54,
+    "y": 94
+   },
+   {
+    "x": 55,
+    "y": 94
+   },
+   {
+    "x": 56,
+    "y": 94
+   },
+   {
+    "x": 57,
+    "y": 94
+   },
+   {
+    "x": 58,
+    "y": 94
+   },
+   {
+    "x": 59,
+    "y": 94
+   },
+   {
+    "x": 60,
+    "y": 94
+   },
+   {
+    "x": 61,
+    "y": 94
+   },
+   {
+    "x": 62,
+    "y": 94
+   },
+   {
+    "x": 63,
+    "y": 94
+   },
+   {
+    "x": 64,
+    "y": 94
+   },
+   {
+    "x": 65,
+    "y": 94
+   },
+   {
+    "x": 66,
+    "y": 94
+   },
+   {
+    "x": 67,
+    "y": 94
+   },
+   {
+    "x": 68,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 93
+   },
+   {
+    "x": 69,
+    "y": 92
+   },
+   {
+    "x": 69,
+    "y": 91
+   },
+   {
+    "x": 69,
+    "y": 90
+   },
+   {
+    "x": 69,
+    "y": 89
+   },
+   {
+    "x": 69,
+    "y": 88
+   },
+   {
+    "x": 69,
+    "y": 87
+   },
+   {
+    "x": 69,
+    "y": 86
+   },
+   {
+    "x": 69,
+    "y": 85
+   },
+   {
+    "x": 69,
+    "y": 84
+   },
+   {
+    "x": 69,
+    "y": 83
+   },
+   {
+    "x": 69,
+    "y": 82
+   },
+   {
+    "x": 69,
+    "y": 81
+   },
+   {
+    "x": 69,
+    "y": 80
+   },
+   {
+    "x": 69,
+    "y": 79
+   },
+   {
+    "x": 69,
+    "y": 78
+   },
+   {
+    "x": 69,
+    "y": 77
+   },
+   {
+    "x": 69,
+    "y": 76
+   },
+   {
+    "x": 69,
+    "y": 75
+   },
+   {
+    "x": 69,
+    "y": 74
+   },
+   {
+    "x": 69,
+    "y": 73
+   },
+   {
+    "x": 69,
+    "y": 72
+   },
+   {
+    "x": 69,
+    "y": 71
+   },
+   {
+    "x": 69,
+    "y": 70
+   },
+   {
+    "x": 69,
+    "y": 69
+   },
+   {
+    "x": 69,
+    "y": 68
+   },
+   {
+    "x": 69,
+    "y": 67
+   },
+   {
+    "x": 69,
+    "y": 66
+   },
+   {
+    "x": 69,
+    "y": 65
+   },
+   {
+    "x": 69,
+    "y": 64
+   },
+   {
+    "x": 69,
+    "y": 63
+   },
+   {
+    "x": 69,
+    "y": 62
+   },
+   {
+    "x": 69,
+    "y": 61
+   },
+   {
+    "x": 69,
+    "y": 60
+   },
+   {
+    "x": 69,
+    "y": 59
+   },
+   {
+    "x": 69,
+    "y": 58
+   },
+   {
+    "x": 69,
+    "y": 57
+   },
+   {
+    "x": 69,
+    "y": 56
+   },
+   {
+    "x": 69,
+    "y": 55
+   },
+   {
+    "x": 69,
+    "y": 54
+   },
+   {
+    "x": 69,
+    "y": 53
+   },
+   {
+    "x": 69,
+    "y": 52
+   },
+   {
+    "x": 69,
+    "y": 51
+   },
+   {
+    "x": 69,
+    "y": 50
+   },
+   {
+    "x": 69,
+    "y": 49
+   },
+   {
+    "x": 69,
+    "y": 48
+   },
+   {
+    "x": 69,
+    "y": 47
+   },
+   {
+    "x": 69,
+    "y": 46
+   },
+   {
+    "x": 69,
+    "y": 45
+   },
+   {
+    "x": 69,
+    "y": 44
+   },
+   {
+    "x": 69,
+    "y": 43
+   },
+   {
+    "x": 69,
+    "y": 42
+   },
+   {
+    "x": 69,
+    "y": 41
+   },
+   {
+    "x": 69,
+    "y": 40
+   },
+   {
+    "x": 69,
+    "y": 39
+   },
+   {
+    "x": 69,
+    "y": 38
+   },
+   {
+    "x": 69,
+    "y": 37
+   },
+   {
+    "x": 69,
+    "y": 36
+   },
+   {
+    "x": 69,
+    "y": 35
+   },
+   {
+    "x": 69,
+    "y": 34
+   },
+   {
+    "x": 69,
+    "y": 33
+   },
+   {
+    "x": 69,
+    "y": 32
+   },
+   {
+    "x": 69,
+    "y": 31
+   },
+   {
+    "x": 69,
+    "y": 30
+   },
+   {
+    "x": 69,
+    "y": 29
+   },
+   {
+    "x": 69,
+    "y": 28
+   },
+   {
+    "x": 69,
+    "y": 27
+   },
+   {
+    "x": 69,
+    "y": 26
+   },
+   {
+    "x": 69,
+    "y": 25
+   },
+   {
+    "x": 69,
+    "y": 24
+   },
+   {
+    "x": 69,
+    "y": 23
+   },
+   {
+    "x": 69,
+    "y": 22
+   },
+   {
+    "x": 69,
+    "y": 21
+   },
+   {
+    "x": 69,
+    "y": 20
+   },
+   {
+    "x": 69,
+    "y": 19
+   },
+   {
+    "x": 69,
+    "y": 18
+   },
+   {
+    "x": 69,
+    "y": 17
+   },
+   {
+    "x": 69,
+    "y": 16
+   },
+   {
+    "x": 69,
+    "y": 15
+   },
+   {
+    "x": 69,
+    "y": 14
+   },
+   {
+    "x": 69,
+    "y": 13
+   },
+   {
+    "x": 69,
+    "y": 12
+   },
+   {
+    "x": 69,
+    "y": 11
+   },
+   {
+    "x": 69,
+    "y": 10
+   },
+   {
+    "x": 69,
+    "y": 9
+   },
+   {
+    "x": 69,
+    "y": 8
+   },
+   {
+    "x": 69,
+    "y": 7
+   },
+   {
+    "x": 69,
+    "y": 6
+   },
+   {
+    "x": 69,
+    "y": 5
+   },
+   {
+    "x": 69,
+    "y": 4
+   },
+   {
+    "x": 68,
+    "y": 4
+   },
+   {
+    "x": 67,
+    "y": 4
+   },
+   {
+    "x": 66,
+    "y": 4
+   },
+   {
+    "x": 65,
+    "y": 4
+   },
+   {
+    "x": 64,
+    "y": 4
+   },
+   {
+    "x": 63,
+    "y": 4
+   },
+   {
+    "x": 62,
+    "y": 4
+   },
+   {
+    "x": 61,
+    "y": 4
+   },
+   {
+    "x": 60,
+    "y": 4
+   },
+   {
+    "x": 59,
+    "y": 4
+   },
+   {
+    "x": 58,
+    "y": 4
+   },
+   {
+    "x": 57,
+    "y": 4
+   },
+   {
+    "x": 56,
+    "y": 4
+   }
+  ],
+  "stations": [
+   {
+    "id": "entry",
+    "name": "入口駅",
+    "x": 30,
+    "y": 92,
+    "w": 13,
+    "h": 5,
+    "gateX": 33,
+    "gateY": 91,
+    "padX": 36,
+    "padY": 93
+   },
+   {
+    "id": "boss",
+    "name": "ボス部屋・裏口駅",
+    "x": 51,
+    "y": 2,
+    "w": 19,
+    "h": 7,
+    "gateX": 53,
+    "gateY": 6,
+    "padX": 58,
+    "padY": 3
+   }
+  ],
+  "fare": 500,
+  "duration": 8300,
+  "rear": {
+   "x": 49,
+   "y": 7,
+   "w": 1,
+   "h": 2
+  }
+ }
+}

@@ -1,0 +1,1429 @@
+{
+ "floor": 8,
+ "prefix": "light",
+ "name": "光冠の大聖堂",
+ "element": "light",
+ "width": 70,
+ "height": 98,
+ "spawn": {
+  "x": 31,
+  "y": 88
+ },
+ "arena": {
+  "x": 22,
+  "y": 3,
+  "w": 27,
+  "h": 15
+ },
+ "gate": {
+  "x": 34,
+  "y": 18,
+  "w": 3,
+  "h": 1
+ },
+ "bossPad": {
+  "x": 35,
+  "y": 16
+ },
+ "boss": {
+  "id": "light_luxia",
+  "key": "light_luxia",
+  "name": "聖裁天使 ルクシア",
+  "x": 35,
+  "y": 8,
+  "hp": 2190,
+  "max": 2190,
+  "atk": 55,
+  "def": 20,
+  "dir": "down",
+  "moveIntervalMs": 275,
+  "attackIntervalMs": 1450,
+  "boss": true,
+  "element": "light"
+ },
+ "rows": [
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####################",
+  "MMMMMMMMMMMMMMMMMMMMMM###########################M#HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA###HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHHHHHHHHHHHHHHT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA####HH##############T",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA########MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA##MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM############RRR############MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#####...#####MMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMM##...........##MMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMM##.............##MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMM#...............#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMM#...............#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMM#...............#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMM#...............#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM######...............#######MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMM##########M#..........................#M##########MMMMMMMMT",
+  "MMMMMMMMMMM#........#M#..........................#M#........#MMMMMMMMT",
+  "MMMMMMMMMMM#........#M#..####.............#####..#M#........#MMMMMMMMT",
+  "MMMMMMMMMMM#..####..###..#####...........##M###..###..####..#MMMMMMMMT",
+  "MMMMMMMMMMM#..#MM#..#......#######...#####M##......#..#MM#..#MMMMMMMMT",
+  "MMMMMMMMMMM#..#MM#..........#MMMM#...#MMMMM#..........#MM#..#MMMMMMMMT",
+  "MMMMMMMMMMM#..#MM#..........#MMMM#...#MMMMM#..........#MM#..#MMMMMMMMT",
+  "MMMMMMMMMMM#..#MM#..........#MMMM#...#MMMMM#..........#MM#..#MMMMMMMMT",
+  "MMMMMMMMMMM#..#MM#..........#MMMM#...#MMMMM#..........#MM#..#MMMMMMMMT",
+  "MMMMMMMMMMM#..#MM#..........#MMMM#...#MMMMM#..........#MM#..#MMMMMMMMT",
+  "MMMM########..#MM####......##M####...####MM##......#######..#####MMMMT",
+  "MMM##.........##MMMM###..###M##.........##MM###..###M##.........##MMMT",
+  "MM##...........##MMMMM#..#MM##...........##MMM#..#MM##...........##MMT",
+  "MM#.............#MMMMM#..#M##.............##MM#..#MM#.............#MMT",
+  "MM#.............#MMMMM#..#M#...............#MM#..#MM#.............#MMT",
+  "MM#.............#######..###...............####..####.............#MMT",
+  "MM#...............................................................#MMT",
+  "MM#...............................................................#MMT",
+  "MM#...............................................................#MMT",
+  "MM#...............................................................#MMT",
+  "MM#.............#######..###...............####..####.............#MMT",
+  "MM#.............#MMMMM#..#M#...............#MM#..#MM#.............#MMT",
+  "MM#.............#MMMMM#YY#M#...............#MM#XX#MM#.............#MMT",
+  "MM#.............#MMMMM#YY#M##.............##MM#XX#MM#.............#MMT",
+  "MM##...........##MMMMM#YY#MM##...........##MMM#XX#MM##...........##MMT",
+  "MMM##.........##MMMMMM#YY#MMM##.........##MMMM#XX#MMM##.........##MMMT",
+  "MMMM########..#MMMMM###..###MM####...####MMM###..###MM####..#####MMMMT",
+  "MMMMMMMMMMM#..#MMMM##......##MMMM#...#MMMMM##......##MMMM#..#MMMMMMMMT",
+  "MMMMMMMMMMM#..#MMMM#........#MMMM#...#MMMMM#........#MMMM#..#MMMMMMMMT",
+  "MMMMMMMMMMM#..######........######...#######........######..#MMMMMMMMT",
+  "MMMMMMMMMMM#................................................#MMMMMMMMT",
+  "MMMMMMMMMMM#................................................#MMMMMMMMT",
+  "MMMMMMMMMMM#.#######........######...#######........######.##MMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMM##......##MMMM#...#MMMMM##......##MMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMMM###..###MMMMM#...#MMMMMM###..###MMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMMMMM#..#MMMMMMM#...#MMMMMMMM#..#MMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMMMMM#..#MMM#####...#####MMMM#..#MMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMMMMM#..#MM##...........##MMM#..#MMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMMMMM#..#M##.............##MM#..#MMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMMMMM#..#M#...............#MM#..#MMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMMMMM#..###...............####..#MMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMMMMM#..........................#MMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMMMMM#..........................#MMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMMMMM######...............#######MMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMMMMMMMMMM##.............##MMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#######MMMMMMMM##...........##MMMMMMMM#######.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.......#MMMMMMMMM###.....#####MMMMMMMMM#.......#MMMMMMMMMT",
+  "MMMMMMMMMMM#######.#MMMMMMMMMMM#.....#MMMMMMMMMMMMM#.#######MMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMM#.#MMMMMMMMMMM#.....#MMMMMMMMMMMMM#.#MMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMM#.#MMMMMMMMMMM#...###MMMMMMMMMMMMM#.#MMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMM#.#MMMMMMMMMMM#...#MMMMMMMMMMMMMMM#.#MMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMM###MMMMMMMMMMM#...#MMMMMMMMMMMMMMM###MMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM########...######MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH...HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#########HH#########MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############MMMMMMMMMMMMMMMMMMMMMMMMMM"
+ ],
+ "areas": [
+  {
+   "id": "entry",
+   "name": "巡礼者の門",
+   "x": 25,
+   "y": 85,
+   "w": 15,
+   "h": 6,
+   "sign": {
+    "x": 32,
+    "y": 85
+   }
+  },
+  {
+   "id": "arena",
+   "name": "天光の祭壇",
+   "x": 22,
+   "y": 3,
+   "w": 27,
+   "h": 15,
+   "sign": {
+    "x": 35,
+    "y": 4
+   }
+  },
+  {
+   "id": "nave",
+   "name": "星鏡の回廊",
+   "x": 28,
+   "y": 43,
+   "w": 15,
+   "h": 15,
+   "sign": {
+    "x": 35,
+    "y": 44
+   }
+  },
+  {
+   "id": "west",
+   "name": "朝日の礼拝堂",
+   "x": 3,
+   "y": 43,
+   "w": 13,
+   "h": 15,
+   "sign": {
+    "x": 9,
+    "y": 44
+   }
+  },
+  {
+   "id": "east",
+   "name": "夕日の礼拝堂",
+   "x": 53,
+   "y": 43,
+   "w": 13,
+   "h": 15,
+   "sign": {
+    "x": 59,
+    "y": 44
+   }
+  },
+  {
+   "id": "choir",
+   "name": "星の聖歌室",
+   "x": 28,
+   "y": 25,
+   "w": 15,
+   "h": 11,
+   "sign": {
+    "x": 35,
+    "y": 26
+   }
+  },
+  {
+   "id": "south",
+   "name": "祈りの前庭",
+   "x": 28,
+   "y": 69,
+   "w": 15,
+   "h": 9,
+   "sign": {
+    "x": 35,
+    "y": 70
+   }
+  }
+ ],
+ "props": [
+  {
+   "id": "entry_crystal",
+   "kind": "portal",
+   "x": 30,
+   "y": 89,
+   "size": 80
+  },
+  {
+   "id": "light_gate",
+   "kind": "gate",
+   "x": 35,
+   "y": 18
+  },
+  {
+   "id": "light_start",
+   "kind": "start",
+   "x": 35,
+   "y": 16
+  },
+  {
+   "id": "light_exit",
+   "kind": "stairs",
+   "x": 35,
+   "y": 4,
+   "size": 88
+  },
+  {
+   "id": "light_rail_entry",
+   "kind": "rail",
+   "x": 33,
+   "y": 91,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "light_board_entry",
+   "kind": "rail_board",
+   "x": 36,
+   "y": 93
+  },
+  {
+   "id": "light_rail_boss",
+   "kind": "rail",
+   "x": 53,
+   "y": 6,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "light_board_boss",
+   "kind": "rail_board",
+   "x": 58,
+   "y": 3
+  },
+  {
+   "id": "light_chest_18_82",
+   "kind": "chest",
+   "x": 18,
+   "y": 82,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "light_chest_12_33",
+   "kind": "chest",
+   "x": 12,
+   "y": 33,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "light_chest_52_82",
+   "kind": "chest",
+   "x": 52,
+   "y": 82,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "light_chest_58_33",
+   "kind": "chest",
+   "x": 58,
+   "y": 33,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "light_crest_1",
+   "x": 9,
+   "y": 50,
+   "order": 1,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "light_crest_2",
+   "x": 59,
+   "y": 50,
+   "order": 2,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "light_chest_35_27",
+   "kind": "chest",
+   "x": 35,
+   "y": 27,
+   "size": 43,
+   "chestType": "rare",
+   "event": true
+  }
+ ],
+ "effectPanels": [
+  {
+   "x": 37,
+   "y": 88,
+   "kind": "speed_up",
+   "id": "light_panel_0",
+   "bossPanel": false
+  },
+  {
+   "x": 26,
+   "y": 14,
+   "kind": "attack_up",
+   "id": "light_panel_1",
+   "bossPanel": true
+  },
+  {
+   "x": 44,
+   "y": 14,
+   "kind": "defense_up",
+   "id": "light_panel_2",
+   "bossPanel": true
+  },
+  {
+   "x": 40,
+   "y": 16,
+   "kind": "heal",
+   "id": "light_panel_3",
+   "bossPanel": true
+  },
+  {
+   "x": 30,
+   "y": 16,
+   "kind": "speed_up",
+   "id": "light_panel_4",
+   "bossPanel": true
+  },
+  {
+   "x": 35,
+   "y": 52,
+   "kind": "heal",
+   "id": "light_panel_5",
+   "bossPanel": false
+  },
+  {
+   "x": 24,
+   "y": 63,
+   "kind": "attack_up",
+   "id": "light_panel_6",
+   "bossPanel": false
+  },
+  {
+   "x": 47,
+   "y": 63,
+   "kind": "defense_up",
+   "id": "light_panel_7",
+   "bossPanel": false
+  }
+ ],
+ "crests": [
+  {
+   "id": "light_crest_1",
+   "x": 9,
+   "y": 50,
+   "order": 1
+  },
+  {
+   "id": "light_crest_2",
+   "x": 59,
+   "y": 50,
+   "order": 2
+  }
+ ],
+ "eventPads": [
+  {
+   "id": "light_event_1",
+   "x": 32,
+   "y": 31,
+   "order": 1
+  },
+  {
+   "id": "light_event_2",
+   "x": 38,
+   "y": 31,
+   "order": 2
+  },
+  {
+   "id": "light_event_3",
+   "x": 35,
+   "y": 31,
+   "order": 3
+  }
+ ],
+ "shelters": [
+  {
+   "x": 32,
+   "y": 12
+  },
+  {
+   "x": 38,
+   "y": 12
+  }
+ ],
+ "enemies": [
+  {
+   "x": 64,
+   "y": 50,
+   "id": "light_eye_1",
+   "key": "light_eye",
+   "name": "天環の瞳",
+   "hp": 151,
+   "max": 151,
+   "atk": 31,
+   "def": 8,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "light"
+  },
+  {
+   "x": 3,
+   "y": 46,
+   "id": "light_knight_2",
+   "key": "light_knight",
+   "name": "聖堂騎士",
+   "hp": 205,
+   "max": 205,
+   "atk": 37,
+   "def": 12,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "light"
+  },
+  {
+   "x": 33,
+   "y": 56,
+   "id": "light_eye_3",
+   "key": "light_eye",
+   "name": "天環の瞳",
+   "hp": 151,
+   "max": 151,
+   "atk": 31,
+   "def": 8,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "light"
+  },
+  {
+   "x": 45,
+   "y": 32,
+   "id": "light_knight_4",
+   "key": "light_knight",
+   "name": "聖堂騎士",
+   "hp": 205,
+   "max": 205,
+   "atk": 37,
+   "def": 12,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "light"
+  },
+  {
+   "x": 58,
+   "y": 78,
+   "id": "light_eye_5",
+   "key": "light_eye",
+   "name": "天環の瞳",
+   "hp": 151,
+   "max": 151,
+   "atk": 31,
+   "def": 8,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "light"
+  },
+  {
+   "x": 12,
+   "y": 71,
+   "id": "light_knight_6",
+   "key": "light_knight",
+   "name": "聖堂騎士",
+   "hp": 205,
+   "max": 205,
+   "atk": 37,
+   "def": 12,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "light"
+  },
+  {
+   "x": 23,
+   "y": 36,
+   "id": "light_eye_7",
+   "key": "light_eye",
+   "name": "天環の瞳",
+   "hp": 151,
+   "max": 151,
+   "atk": 31,
+   "def": 8,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "light"
+  },
+  {
+   "x": 41,
+   "y": 72,
+   "id": "light_knight_8",
+   "key": "light_knight",
+   "name": "聖堂騎士",
+   "hp": 205,
+   "max": 205,
+   "atk": 37,
+   "def": 12,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "light"
+  },
+  {
+   "x": 48,
+   "y": 48,
+   "id": "light_eye_9",
+   "key": "light_eye",
+   "name": "天環の瞳",
+   "hp": 151,
+   "max": 151,
+   "atk": 31,
+   "def": 8,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "light"
+  },
+  {
+   "x": 54,
+   "y": 62,
+   "id": "light_knight_10",
+   "key": "light_knight",
+   "name": "聖堂騎士",
+   "hp": 205,
+   "max": 205,
+   "atk": 37,
+   "def": 12,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "light"
+  },
+  {
+   "x": 18,
+   "y": 50,
+   "id": "light_eye_11",
+   "key": "light_eye",
+   "name": "天環の瞳",
+   "hp": 151,
+   "max": 151,
+   "atk": 31,
+   "def": 8,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "light"
+  },
+  {
+   "x": 32,
+   "y": 25,
+   "id": "light_knight_12",
+   "key": "light_knight",
+   "name": "聖堂騎士",
+   "hp": 205,
+   "max": 205,
+   "atk": 37,
+   "def": 12,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "light"
+  },
+  {
+   "x": 26,
+   "y": 73,
+   "id": "light_eye_13",
+   "key": "light_eye",
+   "name": "天環の瞳",
+   "hp": 151,
+   "max": 151,
+   "atk": 31,
+   "def": 8,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "light"
+  },
+  {
+   "x": 58,
+   "y": 37,
+   "id": "light_knight_14",
+   "key": "light_knight",
+   "name": "聖堂騎士",
+   "hp": 205,
+   "max": 205,
+   "atk": 37,
+   "def": 12,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "light"
+  },
+  {
+   "x": 35,
+   "y": 42,
+   "id": "light_eye_15",
+   "key": "light_eye",
+   "name": "天環の瞳",
+   "hp": 151,
+   "max": 151,
+   "atk": 31,
+   "def": 8,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "light"
+  },
+  {
+   "x": 21,
+   "y": 62,
+   "id": "light_knight_16",
+   "key": "light_knight",
+   "name": "聖堂騎士",
+   "hp": 205,
+   "max": 205,
+   "atk": 37,
+   "def": 12,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "light"
+  },
+  {
+   "x": 12,
+   "y": 39,
+   "id": "light_eye_17",
+   "key": "light_eye",
+   "name": "天環の瞳",
+   "hp": 151,
+   "max": 151,
+   "atk": 31,
+   "def": 8,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "light"
+  },
+  {
+   "x": 8,
+   "y": 56,
+   "id": "light_knight_18",
+   "key": "light_knight",
+   "name": "聖堂騎士",
+   "hp": 205,
+   "max": 205,
+   "atk": 37,
+   "def": 12,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "light"
+  },
+  {
+   "x": 43,
+   "y": 62,
+   "id": "light_eye_19",
+   "key": "light_eye",
+   "name": "天環の瞳",
+   "hp": 151,
+   "max": 151,
+   "atk": 31,
+   "def": 8,
+   "dir": "up",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "light"
+  },
+  {
+   "x": 34,
+   "y": 79,
+   "id": "light_knight_20",
+   "key": "light_knight",
+   "name": "聖堂騎士",
+   "hp": 205,
+   "max": 205,
+   "atk": 37,
+   "def": 12,
+   "dir": "left",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "light"
+  },
+  {
+   "x": 18,
+   "y": 80,
+   "id": "light_eye_21",
+   "key": "light_eye",
+   "name": "天環の瞳",
+   "hp": 151,
+   "max": 151,
+   "atk": 31,
+   "def": 8,
+   "dir": "down",
+   "moveIntervalMs": 175,
+   "attackIntervalMs": 910,
+   "element": "light"
+  },
+  {
+   "x": 34,
+   "y": 66,
+   "id": "light_knight_22",
+   "key": "light_knight",
+   "name": "聖堂騎士",
+   "hp": 205,
+   "max": 205,
+   "atk": 37,
+   "def": 12,
+   "dir": "right",
+   "moveIntervalMs": 212,
+   "attackIntervalMs": 1240,
+   "element": "light"
+  }
+ ],
+ "decor": [
+  {
+   "x": 12,
+   "y": 46,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 31,
+   "y": 71,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 29,
+   "y": 48,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 23,
+   "y": 37,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 58,
+   "y": 46,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 39,
+   "y": 71,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 41,
+   "y": 48,
+   "art": "column",
+   "size": 118
+  },
+  {
+   "x": 47,
+   "y": 37,
+   "art": "column",
+   "size": 118
+  }
+ ],
+ "railway": {
+  "route": [
+   {
+    "x": 33,
+    "y": 94
+   },
+   {
+    "x": 34,
+    "y": 94
+   },
+   {
+    "x": 35,
+    "y": 94
+   },
+   {
+    "x": 36,
+    "y": 94
+   },
+   {
+    "x": 37,
+    "y": 94
+   },
+   {
+    "x": 38,
+    "y": 94
+   },
+   {
+    "x": 39,
+    "y": 94
+   },
+   {
+    "x": 40,
+    "y": 94
+   },
+   {
+    "x": 41,
+    "y": 94
+   },
+   {
+    "x": 42,
+    "y": 94
+   },
+   {
+    "x": 43,
+    "y": 94
+   },
+   {
+    "x": 44,
+    "y": 94
+   },
+   {
+    "x": 45,
+    "y": 94
+   },
+   {
+    "x": 46,
+    "y": 94
+   },
+   {
+    "x": 47,
+    "y": 94
+   },
+   {
+    "x": 48,
+    "y": 94
+   },
+   {
+    "x": 49,
+    "y": 94
+   },
+   {
+    "x": 50,
+    "y": 94
+   },
+   {
+    "x": 51,
+    "y": 94
+   },
+   {
+    "x": 52,
+    "y": 94
+   },
+   {
+    "x": 53,
+    "y": 94
+   },
+   {
+    "x": 54,
+    "y": 94
+   },
+   {
+    "x": 55,
+    "y": 94
+   },
+   {
+    "x": 56,
+    "y": 94
+   },
+   {
+    "x": 57,
+    "y": 94
+   },
+   {
+    "x": 58,
+    "y": 94
+   },
+   {
+    "x": 59,
+    "y": 94
+   },
+   {
+    "x": 60,
+    "y": 94
+   },
+   {
+    "x": 61,
+    "y": 94
+   },
+   {
+    "x": 62,
+    "y": 94
+   },
+   {
+    "x": 63,
+    "y": 94
+   },
+   {
+    "x": 64,
+    "y": 94
+   },
+   {
+    "x": 65,
+    "y": 94
+   },
+   {
+    "x": 66,
+    "y": 94
+   },
+   {
+    "x": 67,
+    "y": 94
+   },
+   {
+    "x": 68,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 93
+   },
+   {
+    "x": 69,
+    "y": 92
+   },
+   {
+    "x": 69,
+    "y": 91
+   },
+   {
+    "x": 69,
+    "y": 90
+   },
+   {
+    "x": 69,
+    "y": 89
+   },
+   {
+    "x": 69,
+    "y": 88
+   },
+   {
+    "x": 69,
+    "y": 87
+   },
+   {
+    "x": 69,
+    "y": 86
+   },
+   {
+    "x": 69,
+    "y": 85
+   },
+   {
+    "x": 69,
+    "y": 84
+   },
+   {
+    "x": 69,
+    "y": 83
+   },
+   {
+    "x": 69,
+    "y": 82
+   },
+   {
+    "x": 69,
+    "y": 81
+   },
+   {
+    "x": 69,
+    "y": 80
+   },
+   {
+    "x": 69,
+    "y": 79
+   },
+   {
+    "x": 69,
+    "y": 78
+   },
+   {
+    "x": 69,
+    "y": 77
+   },
+   {
+    "x": 69,
+    "y": 76
+   },
+   {
+    "x": 69,
+    "y": 75
+   },
+   {
+    "x": 69,
+    "y": 74
+   },
+   {
+    "x": 69,
+    "y": 73
+   },
+   {
+    "x": 69,
+    "y": 72
+   },
+   {
+    "x": 69,
+    "y": 71
+   },
+   {
+    "x": 69,
+    "y": 70
+   },
+   {
+    "x": 69,
+    "y": 69
+   },
+   {
+    "x": 69,
+    "y": 68
+   },
+   {
+    "x": 69,
+    "y": 67
+   },
+   {
+    "x": 69,
+    "y": 66
+   },
+   {
+    "x": 69,
+    "y": 65
+   },
+   {
+    "x": 69,
+    "y": 64
+   },
+   {
+    "x": 69,
+    "y": 63
+   },
+   {
+    "x": 69,
+    "y": 62
+   },
+   {
+    "x": 69,
+    "y": 61
+   },
+   {
+    "x": 69,
+    "y": 60
+   },
+   {
+    "x": 69,
+    "y": 59
+   },
+   {
+    "x": 69,
+    "y": 58
+   },
+   {
+    "x": 69,
+    "y": 57
+   },
+   {
+    "x": 69,
+    "y": 56
+   },
+   {
+    "x": 69,
+    "y": 55
+   },
+   {
+    "x": 69,
+    "y": 54
+   },
+   {
+    "x": 69,
+    "y": 53
+   },
+   {
+    "x": 69,
+    "y": 52
+   },
+   {
+    "x": 69,
+    "y": 51
+   },
+   {
+    "x": 69,
+    "y": 50
+   },
+   {
+    "x": 69,
+    "y": 49
+   },
+   {
+    "x": 69,
+    "y": 48
+   },
+   {
+    "x": 69,
+    "y": 47
+   },
+   {
+    "x": 69,
+    "y": 46
+   },
+   {
+    "x": 69,
+    "y": 45
+   },
+   {
+    "x": 69,
+    "y": 44
+   },
+   {
+    "x": 69,
+    "y": 43
+   },
+   {
+    "x": 69,
+    "y": 42
+   },
+   {
+    "x": 69,
+    "y": 41
+   },
+   {
+    "x": 69,
+    "y": 40
+   },
+   {
+    "x": 69,
+    "y": 39
+   },
+   {
+    "x": 69,
+    "y": 38
+   },
+   {
+    "x": 69,
+    "y": 37
+   },
+   {
+    "x": 69,
+    "y": 36
+   },
+   {
+    "x": 69,
+    "y": 35
+   },
+   {
+    "x": 69,
+    "y": 34
+   },
+   {
+    "x": 69,
+    "y": 33
+   },
+   {
+    "x": 69,
+    "y": 32
+   },
+   {
+    "x": 69,
+    "y": 31
+   },
+   {
+    "x": 69,
+    "y": 30
+   },
+   {
+    "x": 69,
+    "y": 29
+   },
+   {
+    "x": 69,
+    "y": 28
+   },
+   {
+    "x": 69,
+    "y": 27
+   },
+   {
+    "x": 69,
+    "y": 26
+   },
+   {
+    "x": 69,
+    "y": 25
+   },
+   {
+    "x": 69,
+    "y": 24
+   },
+   {
+    "x": 69,
+    "y": 23
+   },
+   {
+    "x": 69,
+    "y": 22
+   },
+   {
+    "x": 69,
+    "y": 21
+   },
+   {
+    "x": 69,
+    "y": 20
+   },
+   {
+    "x": 69,
+    "y": 19
+   },
+   {
+    "x": 69,
+    "y": 18
+   },
+   {
+    "x": 69,
+    "y": 17
+   },
+   {
+    "x": 69,
+    "y": 16
+   },
+   {
+    "x": 69,
+    "y": 15
+   },
+   {
+    "x": 69,
+    "y": 14
+   },
+   {
+    "x": 69,
+    "y": 13
+   },
+   {
+    "x": 69,
+    "y": 12
+   },
+   {
+    "x": 69,
+    "y": 11
+   },
+   {
+    "x": 69,
+    "y": 10
+   },
+   {
+    "x": 69,
+    "y": 9
+   },
+   {
+    "x": 69,
+    "y": 8
+   },
+   {
+    "x": 69,
+    "y": 7
+   },
+   {
+    "x": 69,
+    "y": 6
+   },
+   {
+    "x": 69,
+    "y": 5
+   },
+   {
+    "x": 69,
+    "y": 4
+   },
+   {
+    "x": 68,
+    "y": 4
+   },
+   {
+    "x": 67,
+    "y": 4
+   },
+   {
+    "x": 66,
+    "y": 4
+   },
+   {
+    "x": 65,
+    "y": 4
+   },
+   {
+    "x": 64,
+    "y": 4
+   },
+   {
+    "x": 63,
+    "y": 4
+   },
+   {
+    "x": 62,
+    "y": 4
+   },
+   {
+    "x": 61,
+    "y": 4
+   },
+   {
+    "x": 60,
+    "y": 4
+   },
+   {
+    "x": 59,
+    "y": 4
+   },
+   {
+    "x": 58,
+    "y": 4
+   },
+   {
+    "x": 57,
+    "y": 4
+   },
+   {
+    "x": 56,
+    "y": 4
+   }
+  ],
+  "stations": [
+   {
+    "id": "entry",
+    "name": "入口駅",
+    "x": 30,
+    "y": 92,
+    "w": 13,
+    "h": 5,
+    "gateX": 33,
+    "gateY": 91,
+    "padX": 36,
+    "padY": 93
+   },
+   {
+    "id": "boss",
+    "name": "ボス部屋・裏口駅",
+    "x": 51,
+    "y": 2,
+    "w": 19,
+    "h": 7,
+    "gateX": 53,
+    "gateY": 6,
+    "padX": 58,
+    "padY": 3
+   }
+  ],
+  "fare": 500,
+  "duration": 8300,
+  "rear": {
+   "x": 49,
+   "y": 7,
+   "w": 1,
+   "h": 2
+  }
+ }
+}

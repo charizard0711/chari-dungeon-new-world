@@ -104,7 +104,7 @@ export function mountRedesignedModals(h:any){
   const box=shell('専用操作'),body=el('div','','redesign-super-actions'),status=el('p','','redesign-status');
   status.role='status';
   const back=button('設定へ戻る',()=>{mode='settings';settings();});
-  const warpFloor=()=>{const adventure=h.gs.packet.adventure;return adventure?.inside&&adventure.floor>=1&&adventure.floor<=6?adventure.floor:undefined;};
+  const warpFloor=()=>{const adventure=h.gs.packet.adventure;return adventure?.inside&&adventure.floor>=1&&adventure.floor<=10?adventure.floor:undefined;};
   const floor=warpFloor();
   const warp=button(floor?`全員で第${floor}層のボス部屋へ`:'全員でボス部屋へ',()=>void run(true));
   const hint=el('p',floor?`同じ部屋でダンジョンにいる全員を、第${floor}層のボス部屋へ転送します。討伐済みなら、開始パネルを踏む前の状態から再戦できます。`:
