@@ -584,6 +584,9 @@ language plpgsql as $$
 declare source text:=replace(pg_get_functiondef(fn),chr(13),'');i int;
 begin
  for i in 1..cardinality(pieces) by 2 loop
+  -- The dashboard may send CRLF even when the stored function uses LF.
+  pieces[i]:=replace(pieces[i],chr(13),'');
+  pieces[i+1]:=replace(pieces[i+1],chr(13),'');
   if strpos(source,pieces[i])=0 then raise exception 'Missing elemental floors hook in %: %',fn,pieces[i];end if;
   source:=replace(source,pieces[i],pieces[i+1]);
  end loop;
