@@ -102,7 +102,17 @@ for(const [floor,explore,boss,fieldTrack,bossTrack] of [
   [17,'roseExplore','roseBoss','rose','valeris'],
   [18,'mirrorExplore','mirrorBoss','mirror','rifrea'],
   [19,'riftExplore','riftBoss','rift','void'],
-  [20,'scalesExplore','scalesBoss','scales','justia']
+  [20,'scalesExplore','scalesBoss','scales','justia'],
+  [21,'steamExplore','steamBoss','steam','salamandra'],
+  [22,'auroraExplore','auroraBoss','aurora','skoll'],
+  [23,'torrentExplore','torrentBoss','torrent','raiju'],
+  [24,'cinderExplore','cinderBoss','cinder','garuda'],
+  [25,'chimeExplore','chimeBoss','chime','seraph'],
+  [26,'abyssExplore','abyssBoss','abyss','kraken'],
+  [27,'solarExplore','solarBoss','solar','sol'],
+  [28,'blizzardExplore','blizzardBoss','blizzard','hresvelgr'],
+  [29,'umbraExplore','umbraBoss','umbra','vlad'],
+  [30,'prismExplore','prismBoss','prism','iris']
 ] as const){
  const plan=floor===6?SAKURA_FLOOR:elementalFloor(floor);
  const encounter={phase:'waiting',at:0};
@@ -131,9 +141,9 @@ for(const [floor,explore,boss,fieldTrack,bossTrack] of [
  }
 }
 const tracks=['boss','floor01',...FLOOR_BGM_NAMES] as const;
-assert.equal(new Set(tracks.map(name=>BGM_DEFS[name].key)).size,40,'40 distinct floor cache entries');
-assert.equal(new Set(tracks.map(name=>BGM_DEFS[name].path)).size,40,'40 distinct floor tracks');
-assert.equal(tracks.length,40,'floor tracks are registered only once');
+assert.equal(new Set(tracks.map(name=>BGM_DEFS[name].key)).size,60,'60 distinct floor cache entries');
+assert.equal(new Set(tracks.map(name=>BGM_DEFS[name].path)).size,60,'60 distinct floor tracks');
+assert.equal(tracks.length,60,'floor tracks are registered only once');
 const recordings=new Set<string>();
 for(const name of tracks){
  const asset=fs.readFileSync('public/'+BGM_DEFS[name].path);
@@ -143,4 +153,4 @@ for(const name of tracks){
  assert.ok(asset.length>1_000_000,`${name} selected audio is packaged`);
  assert.ok(asset.subarray(0,3).toString()==='ID3'||asset[0]===0xff,`${name} MP3 header`);
 }
-console.log('PASS: town and floors 1–20 music routing, local boss phases, clear and return music; packaged MP3. No audio played.');
+console.log('PASS: town and floors 1–30 music routing, local boss phases, clear and return music; packaged MP3. No audio played.');

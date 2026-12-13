@@ -1,0 +1,1461 @@
+{
+ "floor": 25,
+ "prefix": "chime",
+ "name": "白銀の鐘楼",
+ "element": "light",
+ "secondary": "ice",
+ "event": "echo",
+ "order": false,
+ "minions": [],
+ "width": 70,
+ "height": 98,
+ "spawn": {
+  "x": 31,
+  "y": 88
+ },
+ "arena": {
+  "x": 22,
+  "y": 3,
+  "w": 27,
+  "h": 15
+ },
+ "gate": {
+  "x": 34,
+  "y": 18,
+  "w": 3,
+  "h": 1
+ },
+ "bossPad": {
+  "x": 35,
+  "y": 16
+ },
+ "boss": {
+  "id": "chime_seraph",
+  "key": "chime_seraph",
+  "name": "銀鐘の大天使 セラフィア",
+  "x": 35,
+  "y": 8,
+  "hp": 8140,
+  "max": 8140,
+  "atk": 99,
+  "def": 36,
+  "dir": "down",
+  "moveIntervalMs": 225,
+  "attackIntervalMs": 1220,
+  "boss": true,
+  "element": "light"
+ },
+ "rows": [
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####################",
+  "MMMMMMMMMMMMMMMMMMMMMM###########################M#HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA###HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHHHHHHHHHHHHHHT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA####HH##############T",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA########MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA##MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM############RRR############MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#####...#####MMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMM##...........##MMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMM##.............##MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMM###...............###MMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMM#############MMMMM###...................###MMMMMM#############MMT",
+  "MMMMM#...........#MMMM##.......................##MMMMM#...........#MMT",
+  "MMMMM#...........#MM###.........................###MMM#...........#MMT",
+  "MMMMM#..#######..####.............................###M#..#######..#MMT",
+  "MMMMM#..#MMMMM#..##.......###.............###.......###..#MMMMM#..#MMT",
+  "MMMMM#..#M###M#..#.......##M##...........##M##.......##..####MM#..#MMT",
+  "MMMMM#..#M#.#M#..........#MMM#####...#####MMM##.......#..##.#MM#..#MMT",
+  "MMMMM#..#M#.#M#......##..#MMMMMMM#...#MMMMMMMM#..#....#..##.#MM#..#MMT",
+  "MMMMM#..#M#.#M#.....###..#MMMMMMM#...#MMMMMMMM#..##......##.#MM#..#MMT",
+  "MMMMM#..#M#.###.....#M#..#MMMMMMM#...#MMMMMMMM#..##......##.#MM#..#MMT",
+  "MMMMM#..#M#.##.....##M#..#MMMMMMM#...#MMMMMMMM#..###.....##.#MM#..#MMT",
+  "MMMMM#..###.##....##MM#..#########...##########..#M##....##.####..#MMT",
+  "MMMMM#......#....##MMM#..........................#MM##....#.......#MMT",
+  "MMMMM#..#####....#MMMM#..........................#MMM#....######..#MMT",
+  "MMMMM#..#MMM#...##MMMM#..#########...##########..#MMM##...#MMMM#..#MMT",
+  "MMMMM#..#MMM#...#MMMMM#..#MMMMMMM#...#MMMMMMMM#..#MMMM#...#MMMM#..#MMT",
+  "MMMMM#..#MMM#...#MMMMM#..#MMMMMMM#...#MMMMMMMM#..#MMMM#...#MMMM#..#MMT",
+  "MMMMM#..#M###...###MMM#..#MMMMMMM#...#MMMMMMMM#..#MM###...###MM#..#MMT",
+  "MMMMM#..###.......##MM#..#MMMMMMM#...#MMMMMMMM#..#M##.......##M#..#MMT",
+  "MMMMM#..##.........##M#..#MMMMMMM#...#MMMMMMMM#..###.........###..#MMT",
+  "MMMMM#..#...........#M#..#MMMMMMM#...#MMMMMMMM#..##...........##..#MMT",
+  "MMMMM#..#...........###..#MMMMMMM#...#MMMMMMMM#..##...........##..#MMT",
+  "MMMMM#...................#MMMMMM##...##MMMMMMM#...................#MMT",
+  "MMMMM#...................#MMMMM##.....##MMMMMM#...................#MMT",
+  "MMMMM####...........###..#MMMM##.......##MMMMM#..##...........#####MMT",
+  "MMMMMMMM##.........##M#XX#MMM##.........##MMMM#YY###.........##MMMMMMT",
+  "MMMMMMMMM##.......##MM#XX#MM##...........##MMM#YY#M##.......##MMMMMMMT",
+  "MMMMMMMMMM###...###MMM#XX#M##.............##MM#YY#MM###...###MMMMMMMMT",
+  "MMMMMMMMMMMM#...#MMMMM#XX#M#...............#MM#YY#MMMM#...#MMMMMMMMMMT",
+  "MMMMMMMMMMMM#...#MMMMM#XX#M#...............#MM#YY#MMMM#...#MMMMMMMMMMT",
+  "MMMMMMMMMMMM#...#MMMMM#..#M#...............#MM#..#MMMM#...#MMMMMMMMMMT",
+  "MMMMMMMMMMM##...#######..#M##.............##MM#..######...##MMMMMMMMMT",
+  "MMMMMMMMMMM#.............#MM##...........##MMM#............#MMMMMMMMMT",
+  "MMMMMMMMMM##.............#MMM##.........##MMMM#............##MMMMMMMMT",
+  "MMMMMMMMMM#....###########MMMM##.......##MMMMM##########....##MMMMMMMT",
+  "MMMMMMMMM##....#MMMMMMMMMMMMMMM##.....##MMMMMMMMMMMMMMM#.....#MMMMMMMT",
+  "MMMMMMMM##....##MMMMMMMMMMMMMMMM##...##MMMMMMMMMMMMMMMM##....##MMMMMMT",
+  "MMMMMMMM#.....#MMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMM##....#MMMMMMT",
+  "MMMMMMM##....#####################...#####################....###MMMMT",
+  "MMMMMMM#........................................................#MMMMT",
+  "MMMMMMM#........................................................#MMMMT",
+  "MMMMMMM#........................................................#MMMMT",
+  "MMMMMMM#........................................................#MMMMT",
+  "MMMMMMM#####.##################.........##################.######MMMMT",
+  "MMMMMMMMMMM#.#MMMMMMMMMMMMMM##...........##MMMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMM###MMMMM##.............##MMMMM###MMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMM#.#MMMMM#...............#MMMMM#.#MMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMM#.#MMMMM#...............#MMMMM#.#MMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMM#.#MMMMM#...............#MMMMM#.#MMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#MMMMM#.#MMMMM##.............##MMMMM#.#MMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.#######.#MMMMMM##...........##MMMMMM#.#######.#MMMMMMMMMT",
+  "MMMMMMMMMMM#.........#MMMMMMM##.........##MMMMMMM#.........#MMMMMMMMMT",
+  "MMMMMMMMMMM###########MMMMMMMM#......####MMMMMMMM###########MMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#......#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...####MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#######...#######MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHH...#HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHH...#HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH###HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#########HH#########MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############MMMMMMMMMMMMMMMMMMMMMMMMMM"
+ ],
+ "areas": [
+  {
+   "id": "entry",
+   "name": "入口・白銀の鐘楼",
+   "x": 25,
+   "y": 85,
+   "w": 15,
+   "h": 6,
+   "sign": {
+    "x": 32,
+    "y": 85
+   }
+  },
+  {
+   "id": "arena",
+   "name": "銀鐘の大天使の間",
+   "x": 22,
+   "y": 3,
+   "w": 27,
+   "h": 15,
+   "sign": {
+    "x": 35,
+    "y": 4
+   }
+  },
+  {
+   "id": "south",
+   "name": "鐘楼の扉",
+   "x": 28,
+   "y": 70,
+   "w": 15,
+   "h": 9,
+   "sign": {
+    "x": 35,
+    "y": 71
+   }
+  },
+  {
+   "id": "tongue",
+   "name": "反響の振り子",
+   "x": 28,
+   "y": 50,
+   "w": 15,
+   "h": 13,
+   "sign": {
+    "x": 35,
+    "y": 51
+   }
+  },
+  {
+   "id": "crown",
+   "name": "鐘の冠",
+   "x": 28,
+   "y": 24,
+   "w": 15,
+   "h": 9,
+   "sign": {
+    "x": 35,
+    "y": 25
+   }
+  },
+  {
+   "id": "west",
+   "name": "白金の翼廊",
+   "x": 9,
+   "y": 45,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 14,
+    "y": 46
+   }
+  },
+  {
+   "id": "east",
+   "name": "氷晶の翼廊",
+   "x": 51,
+   "y": 45,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 56,
+    "y": 46
+   }
+  }
+ ],
+ "props": [
+  {
+   "id": "entry_crystal",
+   "kind": "portal",
+   "x": 30,
+   "y": 89,
+   "size": 80
+  },
+  {
+   "id": "chime_gate",
+   "kind": "gate",
+   "x": 35,
+   "y": 18
+  },
+  {
+   "id": "chime_start",
+   "kind": "start",
+   "x": 35,
+   "y": 16
+  },
+  {
+   "id": "chime_exit",
+   "kind": "stairs",
+   "x": 35,
+   "y": 4,
+   "size": 88
+  },
+  {
+   "id": "chime_rail_entry",
+   "kind": "rail",
+   "x": 33,
+   "y": 91,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "chime_board_entry",
+   "kind": "rail_board",
+   "x": 36,
+   "y": 93
+  },
+  {
+   "id": "chime_rail_boss",
+   "kind": "rail",
+   "x": 53,
+   "y": 6,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "chime_board_boss",
+   "kind": "rail_board",
+   "x": 58,
+   "y": 3
+  },
+  {
+   "id": "chime_crest_1",
+   "x": 14,
+   "y": 49,
+   "order": 1,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "chime_chest_20_73",
+   "kind": "chest",
+   "x": 20,
+   "y": 73,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "chime_chest_11_33",
+   "kind": "chest",
+   "x": 11,
+   "y": 33,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "chime_crest_2",
+   "x": 56,
+   "y": 49,
+   "order": 2,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "chime_chest_50_73",
+   "kind": "chest",
+   "x": 50,
+   "y": 73,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "chime_chest_59_33",
+   "kind": "chest",
+   "x": 59,
+   "y": 33,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "chime_chest_31_59",
+   "kind": "chest",
+   "x": 31,
+   "y": 59,
+   "size": 43,
+   "chestType": "rare",
+   "event": true
+  }
+ ],
+ "effectPanels": [
+  {
+   "x": 37,
+   "y": 88,
+   "kind": "speed_up",
+   "id": "chime_panel_0",
+   "bossPanel": false
+  },
+  {
+   "x": 26,
+   "y": 14,
+   "kind": "attack_up",
+   "id": "chime_panel_1",
+   "bossPanel": true
+  },
+  {
+   "x": 44,
+   "y": 14,
+   "kind": "defense_up",
+   "id": "chime_panel_2",
+   "bossPanel": true
+  },
+  {
+   "x": 40,
+   "y": 16,
+   "kind": "heal",
+   "id": "chime_panel_3",
+   "bossPanel": true
+  },
+  {
+   "x": 30,
+   "y": 16,
+   "kind": "speed_up",
+   "id": "chime_panel_4",
+   "bossPanel": true
+  },
+  {
+   "x": 35,
+   "y": 65,
+   "kind": "heal",
+   "id": "chime_panel_5",
+   "bossPanel": false
+  },
+  {
+   "x": 23,
+   "y": 41,
+   "kind": "attack_up",
+   "id": "chime_panel_6",
+   "bossPanel": false
+  },
+  {
+   "x": 47,
+   "y": 41,
+   "kind": "defense_up",
+   "id": "chime_panel_7",
+   "bossPanel": false
+  }
+ ],
+ "crests": [
+  {
+   "id": "chime_crest_1",
+   "x": 14,
+   "y": 49,
+   "order": 1
+  },
+  {
+   "id": "chime_crest_2",
+   "x": 56,
+   "y": 49,
+   "order": 2
+  }
+ ],
+ "eventPads": [
+  {
+   "id": "chime_event_1",
+   "x": 31,
+   "y": 56,
+   "order": 1
+  },
+  {
+   "id": "chime_event_2",
+   "x": 39,
+   "y": 56,
+   "order": 2
+  }
+ ],
+ "shelters": [
+  {
+   "x": 27,
+   "y": 9
+  },
+  {
+   "x": 35,
+   "y": 11
+  },
+  {
+   "x": 43,
+   "y": 9
+  }
+ ],
+ "enemies": [
+  {
+   "x": 64,
+   "y": 29,
+   "id": "chime_bell_1",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 7,
+   "y": 29,
+   "id": "chime_armor_2",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  },
+  {
+   "x": 62,
+   "y": 67,
+   "id": "chime_bell_3",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 30,
+   "y": 54,
+   "id": "chime_armor_4",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  },
+  {
+   "x": 35,
+   "y": 23,
+   "id": "chime_bell_5",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 9,
+   "y": 68,
+   "id": "chime_armor_6",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  },
+  {
+   "x": 52,
+   "y": 47,
+   "id": "chime_bell_7",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 11,
+   "y": 48,
+   "id": "chime_armor_8",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  },
+  {
+   "x": 43,
+   "y": 68,
+   "id": "chime_bell_9",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 36,
+   "y": 39,
+   "id": "chime_armor_10",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  },
+  {
+   "x": 22,
+   "y": 32,
+   "id": "chime_bell_11",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 49,
+   "y": 31,
+   "id": "chime_armor_12",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  },
+  {
+   "x": 24,
+   "y": 68,
+   "id": "chime_bell_13",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 53,
+   "y": 78,
+   "id": "chime_armor_14",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  },
+  {
+   "x": 64,
+   "y": 49,
+   "id": "chime_bell_15",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 33,
+   "y": 76,
+   "id": "chime_armor_16",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  },
+  {
+   "x": 41,
+   "y": 56,
+   "id": "chime_bell_17",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 56,
+   "y": 58,
+   "id": "chime_armor_18",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  },
+  {
+   "x": 15,
+   "y": 59,
+   "id": "chime_bell_19",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 16,
+   "y": 78,
+   "id": "chime_armor_20",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  },
+  {
+   "x": 23,
+   "y": 44,
+   "id": "chime_bell_21",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 64,
+   "y": 39,
+   "id": "chime_armor_22",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  },
+  {
+   "x": 7,
+   "y": 39,
+   "id": "chime_bell_23",
+   "key": "chime_bell",
+   "name": "鈴の天使",
+   "hp": 393,
+   "max": 393,
+   "atk": 64,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "light"
+  },
+  {
+   "x": 35,
+   "y": 63,
+   "id": "chime_armor_24",
+   "key": "chime_armor",
+   "name": "銀氷聖騎士",
+   "hp": 451,
+   "max": 451,
+   "atk": 69,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "ice"
+  }
+ ],
+ "decor": [
+  {
+   "x": 30,
+   "y": 72,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 40,
+   "y": 72,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 30,
+   "y": 26,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 40,
+   "y": 26,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 11,
+   "y": 47,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 17,
+   "y": 47,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 53,
+   "y": 47,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 59,
+   "y": 47,
+   "art": "prop",
+   "size": 106
+  }
+ ],
+ "railway": {
+  "route": [
+   {
+    "x": 33,
+    "y": 94
+   },
+   {
+    "x": 34,
+    "y": 94
+   },
+   {
+    "x": 35,
+    "y": 94
+   },
+   {
+    "x": 36,
+    "y": 94
+   },
+   {
+    "x": 37,
+    "y": 94
+   },
+   {
+    "x": 38,
+    "y": 94
+   },
+   {
+    "x": 39,
+    "y": 94
+   },
+   {
+    "x": 40,
+    "y": 94
+   },
+   {
+    "x": 41,
+    "y": 94
+   },
+   {
+    "x": 42,
+    "y": 94
+   },
+   {
+    "x": 43,
+    "y": 94
+   },
+   {
+    "x": 44,
+    "y": 94
+   },
+   {
+    "x": 45,
+    "y": 94
+   },
+   {
+    "x": 46,
+    "y": 94
+   },
+   {
+    "x": 47,
+    "y": 94
+   },
+   {
+    "x": 48,
+    "y": 94
+   },
+   {
+    "x": 49,
+    "y": 94
+   },
+   {
+    "x": 50,
+    "y": 94
+   },
+   {
+    "x": 51,
+    "y": 94
+   },
+   {
+    "x": 52,
+    "y": 94
+   },
+   {
+    "x": 53,
+    "y": 94
+   },
+   {
+    "x": 54,
+    "y": 94
+   },
+   {
+    "x": 55,
+    "y": 94
+   },
+   {
+    "x": 56,
+    "y": 94
+   },
+   {
+    "x": 57,
+    "y": 94
+   },
+   {
+    "x": 58,
+    "y": 94
+   },
+   {
+    "x": 59,
+    "y": 94
+   },
+   {
+    "x": 60,
+    "y": 94
+   },
+   {
+    "x": 61,
+    "y": 94
+   },
+   {
+    "x": 62,
+    "y": 94
+   },
+   {
+    "x": 63,
+    "y": 94
+   },
+   {
+    "x": 64,
+    "y": 94
+   },
+   {
+    "x": 65,
+    "y": 94
+   },
+   {
+    "x": 66,
+    "y": 94
+   },
+   {
+    "x": 67,
+    "y": 94
+   },
+   {
+    "x": 68,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 93
+   },
+   {
+    "x": 69,
+    "y": 92
+   },
+   {
+    "x": 69,
+    "y": 91
+   },
+   {
+    "x": 69,
+    "y": 90
+   },
+   {
+    "x": 69,
+    "y": 89
+   },
+   {
+    "x": 69,
+    "y": 88
+   },
+   {
+    "x": 69,
+    "y": 87
+   },
+   {
+    "x": 69,
+    "y": 86
+   },
+   {
+    "x": 69,
+    "y": 85
+   },
+   {
+    "x": 69,
+    "y": 84
+   },
+   {
+    "x": 69,
+    "y": 83
+   },
+   {
+    "x": 69,
+    "y": 82
+   },
+   {
+    "x": 69,
+    "y": 81
+   },
+   {
+    "x": 69,
+    "y": 80
+   },
+   {
+    "x": 69,
+    "y": 79
+   },
+   {
+    "x": 69,
+    "y": 78
+   },
+   {
+    "x": 69,
+    "y": 77
+   },
+   {
+    "x": 69,
+    "y": 76
+   },
+   {
+    "x": 69,
+    "y": 75
+   },
+   {
+    "x": 69,
+    "y": 74
+   },
+   {
+    "x": 69,
+    "y": 73
+   },
+   {
+    "x": 69,
+    "y": 72
+   },
+   {
+    "x": 69,
+    "y": 71
+   },
+   {
+    "x": 69,
+    "y": 70
+   },
+   {
+    "x": 69,
+    "y": 69
+   },
+   {
+    "x": 69,
+    "y": 68
+   },
+   {
+    "x": 69,
+    "y": 67
+   },
+   {
+    "x": 69,
+    "y": 66
+   },
+   {
+    "x": 69,
+    "y": 65
+   },
+   {
+    "x": 69,
+    "y": 64
+   },
+   {
+    "x": 69,
+    "y": 63
+   },
+   {
+    "x": 69,
+    "y": 62
+   },
+   {
+    "x": 69,
+    "y": 61
+   },
+   {
+    "x": 69,
+    "y": 60
+   },
+   {
+    "x": 69,
+    "y": 59
+   },
+   {
+    "x": 69,
+    "y": 58
+   },
+   {
+    "x": 69,
+    "y": 57
+   },
+   {
+    "x": 69,
+    "y": 56
+   },
+   {
+    "x": 69,
+    "y": 55
+   },
+   {
+    "x": 69,
+    "y": 54
+   },
+   {
+    "x": 69,
+    "y": 53
+   },
+   {
+    "x": 69,
+    "y": 52
+   },
+   {
+    "x": 69,
+    "y": 51
+   },
+   {
+    "x": 69,
+    "y": 50
+   },
+   {
+    "x": 69,
+    "y": 49
+   },
+   {
+    "x": 69,
+    "y": 48
+   },
+   {
+    "x": 69,
+    "y": 47
+   },
+   {
+    "x": 69,
+    "y": 46
+   },
+   {
+    "x": 69,
+    "y": 45
+   },
+   {
+    "x": 69,
+    "y": 44
+   },
+   {
+    "x": 69,
+    "y": 43
+   },
+   {
+    "x": 69,
+    "y": 42
+   },
+   {
+    "x": 69,
+    "y": 41
+   },
+   {
+    "x": 69,
+    "y": 40
+   },
+   {
+    "x": 69,
+    "y": 39
+   },
+   {
+    "x": 69,
+    "y": 38
+   },
+   {
+    "x": 69,
+    "y": 37
+   },
+   {
+    "x": 69,
+    "y": 36
+   },
+   {
+    "x": 69,
+    "y": 35
+   },
+   {
+    "x": 69,
+    "y": 34
+   },
+   {
+    "x": 69,
+    "y": 33
+   },
+   {
+    "x": 69,
+    "y": 32
+   },
+   {
+    "x": 69,
+    "y": 31
+   },
+   {
+    "x": 69,
+    "y": 30
+   },
+   {
+    "x": 69,
+    "y": 29
+   },
+   {
+    "x": 69,
+    "y": 28
+   },
+   {
+    "x": 69,
+    "y": 27
+   },
+   {
+    "x": 69,
+    "y": 26
+   },
+   {
+    "x": 69,
+    "y": 25
+   },
+   {
+    "x": 69,
+    "y": 24
+   },
+   {
+    "x": 69,
+    "y": 23
+   },
+   {
+    "x": 69,
+    "y": 22
+   },
+   {
+    "x": 69,
+    "y": 21
+   },
+   {
+    "x": 69,
+    "y": 20
+   },
+   {
+    "x": 69,
+    "y": 19
+   },
+   {
+    "x": 69,
+    "y": 18
+   },
+   {
+    "x": 69,
+    "y": 17
+   },
+   {
+    "x": 69,
+    "y": 16
+   },
+   {
+    "x": 69,
+    "y": 15
+   },
+   {
+    "x": 69,
+    "y": 14
+   },
+   {
+    "x": 69,
+    "y": 13
+   },
+   {
+    "x": 69,
+    "y": 12
+   },
+   {
+    "x": 69,
+    "y": 11
+   },
+   {
+    "x": 69,
+    "y": 10
+   },
+   {
+    "x": 69,
+    "y": 9
+   },
+   {
+    "x": 69,
+    "y": 8
+   },
+   {
+    "x": 69,
+    "y": 7
+   },
+   {
+    "x": 69,
+    "y": 6
+   },
+   {
+    "x": 69,
+    "y": 5
+   },
+   {
+    "x": 69,
+    "y": 4
+   },
+   {
+    "x": 68,
+    "y": 4
+   },
+   {
+    "x": 67,
+    "y": 4
+   },
+   {
+    "x": 66,
+    "y": 4
+   },
+   {
+    "x": 65,
+    "y": 4
+   },
+   {
+    "x": 64,
+    "y": 4
+   },
+   {
+    "x": 63,
+    "y": 4
+   },
+   {
+    "x": 62,
+    "y": 4
+   },
+   {
+    "x": 61,
+    "y": 4
+   },
+   {
+    "x": 60,
+    "y": 4
+   },
+   {
+    "x": 59,
+    "y": 4
+   },
+   {
+    "x": 58,
+    "y": 4
+   },
+   {
+    "x": 57,
+    "y": 4
+   },
+   {
+    "x": 56,
+    "y": 4
+   }
+  ],
+  "stations": [
+   {
+    "id": "entry",
+    "name": "入口駅",
+    "x": 30,
+    "y": 92,
+    "w": 13,
+    "h": 5,
+    "gateX": 33,
+    "gateY": 91,
+    "padX": 36,
+    "padY": 93
+   },
+   {
+    "id": "boss",
+    "name": "ボス部屋・裏口駅",
+    "x": 51,
+    "y": 2,
+    "w": 19,
+    "h": 7,
+    "gateX": 53,
+    "gateY": 6,
+    "padX": 58,
+    "padY": 3
+   }
+  ],
+  "fare": 500,
+  "duration": 8300,
+  "rear": {
+   "x": 49,
+   "y": 7,
+   "w": 1,
+   "h": 2
+  }
+ }
+}

@@ -1,3 +1,5 @@
+import catalog from './furnishings.json';
+import {fixedDecor} from './houseDecor';
 import type Phaser from 'phaser';
 import {preloadBossCinematic, preloadBossStairsArt, preloadFracturedFloor} from './adventure/bossCinematic';
 import {preloadBossDefeat,preloadBossDefeatSound} from './adventure/bossDefeat';
@@ -56,12 +58,15 @@ const town: AssetGroup = {
 
 const house: AssetGroup = {
   preload(scene) {
-    scene.load.spritesheet('housing_furniture', 'assets/online/housing-v1/furniture.webp', {frameWidth: 384, frameHeight: 384});
-    scene.load.spritesheet('housing_floor', 'assets/online/housing-v1/floors.webp', {frameWidth: 256, frameHeight: 256});
-    scene.load.image('adventure_wall', 'assets/terrain/ruins-low-v1/1/wall-a.png');
+    for (const key of [...fixedDecor,...catalog.map(f=>f.key)]) {
+      scene.load.image('home-'+key, 'assets/online/housing-v3/'+key+'.webp');
+    }
   },
 };
 
+const rooms: Record<number,AssetGroup> = Object.fromEntries([1,5,9].map(tier=>[tier,{
+  preload(scene: Phaser.Scene) { scene.load.image('room-'+tier, 'assets/online/housing-v3/room-'+tier+'.webp'); }
+}]));
 const dungeon: AssetGroup = {
   preload(scene) {
     // All five floors render boss stairs from the same texture.
@@ -188,7 +193,7 @@ const sakura: AssetGroup = {
 const inn: AssetGroup = {preload: preloadInn};
 
 function groupsFor(state: WorldState): readonly AssetGroup[] {
-  if (state.house) return state.house.id === 'adventurers-inn' ? [inn] : [house];
+  if (state.house) return state.house.id === 'adventurers-inn' ? [inn] : [house,rooms[state.house.tier]??rooms[1]];
   if (!state.adventure?.inside) return [town];
   if(isElementalFloor(state.adventure.floor))return [dungeon, railway, summerRail, elemental[state.adventure.floor-7]];
   switch (state.adventure.floor) {

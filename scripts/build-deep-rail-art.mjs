@@ -28,6 +28,16 @@ const palettes=[
  ['9ebfdd','4178b8','b9fff9','f4d7ff'], // facets
  ['652990','212054','f286ff','70eaff'], // fractured crystal
  ['c5b27c','532b70','ffe67b','df94ff'], // scales
+ ['b23b1d','1c7398','ff8b38','57ecff'], // steam
+ ['86b3ce','3a2560','91eafd','d38fff'], // aurora
+ ['2573b6','856127','62ebff','ffe358'], // torrent
+ ['248160','af331d','65ffad','ff7c34'], // cinder
+ ['c6a057','829cbc','fff4ab','88e3ff'], // chime
+ ['331a59','13596e','bb73f1','22ffd6'], // abyss
+ ['a7271d','d99114','ff6e33','fff061'], // solar
+ ['aac4d9','208474','a8eaff','40ffcc'], // blizzard
+ ['80571b','3a1752','ffdb52','bf7dfe'], // umbra
+ ['972659','3c2979','ffbd67','c59bff'], // prism
 ];
 
 async function paint({car,shed,palettes}){
@@ -51,12 +61,14 @@ async function paint({car,shed,palettes}){
  const mix=(a,b,x)=>a+(b-a)*x;
  const bound=v=>Math.max(0,Math.min(1,v));
  const tau=Math.PI*2;
+ const spectrum=['#ff4d39','#6cb8ff','#ffe754','#51f7a7','#26dcfb','#be62ff','#fff2b7'];
+ const rays=spectrum.map(c=>rgb(c.slice(1)));
  const results=[];
  for(const [idx,colors] of palettes.entries()){
    const floor=3+idx;
    const [base,dark,light,edge]=colors.map(rgb);
    const [ink,shade,lamp,glint]=colors.map(s=>'#'+s);
-   const dual=floor===10||floor===15||floor===20;
+   const dual=floor===10||floor===15||floor>=20;
    const canvas=make(736,652),out=canvas.getContext('2d');
    for(const [j,[sx,sy,w,h]] of frames.entries()){
     const layer=make(w,h),g=layer.getContext('2d',{willReadFrequently:true});
@@ -78,7 +90,12 @@ async function paint({car,shed,palettes}){
       const sunlitWindow=isDepot&&y>=168&&y<205?bound((v-85)*.024)*bound((r-b-105)/70):0;
       const tone=(r*.35+v*.45+b*.2)/61;
       for(let c=0;c<3;c++){
-        const enamel=mix(base[c],dark[c],amount);
+        let enamel=mix(base[c],dark[c],amount);
+        if(floor===30){
+          // Seven enamel bands run from front to rear, with the same gold edging as other floors.
+          const pos=bound(vertical?y/h:x/w)*6,start=Math.min(5,Math.floor(pos));
+          enamel=.58*mix(rays[start][c],rays[start+1][c],pos-start);
+        }
         const torch=mix(light[c],edge[c],amount);
         const enamelValue=(.91*enamel+9)*Math.pow(tone,1.25)+Math.max(0,tone-1)*23;
         let a=mix(pixels[i+c],enamelValue,metal);
@@ -208,6 +225,53 @@ async function paint({car,shed,palettes}){
        line('M0 -11V10M-11 -6H11M-5 10H5M-9 -6V1M9 -6V1',brass,2.3);
        fill('M-14 0H-4Q-9 11 -14 0',lamp);fill('M4 0H14Q9 11 4 0',glint);
        disk(0,-7,2.8,'#fff6b4');
+       break;
+      case 21:
+       line('M-12 3C-9 13 8 13 12 3M-7 0Q-11 -4 -7 -9M0 -1Q-4 -5 0 -12M7 0Q3 -3 7 -9',stone,2.8);
+       line('M-10 3H10',glint,2);
+       break;
+      case 22:
+       fill('M6 -14C-14 -10 -2 15 12 4C8 18 -11 14 -14 1Q-15 -12 6 -14Z',glint);
+       g.save();g.translate(5,-4);
+       radial(6,()=>line('M0 0V-8M-2 -6L0 -4L2 -6',lamp,1.6));
+       g.restore();
+       break;
+      case 23:
+       line('M-13 6Q-6 -1 0 6T13 6M-8 11Q-4 8 1 11T8 11',lamp,2.4);
+       fill('M-4 -12H7L1 -6H9L-5 5L-2 -3H-8Z',glint);
+       break;
+      case 24:
+       fill('M0 9C-13 9 -2 -8 -4 -12Q7 -7 8 0Q10 7 0 9Z',glint);
+       line('M-13 -3Q-7 6 8 1Q17 -3 9 -6M-11 4Q-5 11 10 9',lamp,2.4);
+       break;
+      case 25:
+       fill('M-11 6C-5 3 -11 -9 0 -10Q9 -9 8 0L11 6Z',stone);
+       line('M-8 2H8M0 -9V-13',brass,2.5);
+       disk(0,9,3,glint);
+       break;
+      case 26:
+       fill('M-15 -1Q0 -15 15 -1Q2 13 -15 -1Z',glint);
+       disk(0,-1,6,'#241332');disk(-2,-3,2,'#fffdee');
+       line('M-8 8Q-5 5 0 9T9 9',lamp,2.6);
+       break;
+      case 27:
+       disk(0,0,7,glint);ring(0,0,8,lamp,1.3);
+       radial(8,()=>fill('M-2 -9L0 -15L3 -9Z',stone));
+       break;
+      case 28:
+       radial(6,k=>line('M0 0V-13M-5 -11L0 -7L5 -11',k%2?lamp:glint,2.5));
+       disk(0,0,3,'#fffef7');
+       break;
+      case 29:
+       fill('M-14 -8L-7 -2L-5 -11H-3L2 0L6 -10L8 -3L14 -8L10 6H-10Z',glint);
+       line('M-8 10H8',brass,3);
+       fill('M-2 -13L-6 -1H-1L-3 6L6 -4H2L6 -13Z',lamp);
+       break;
+      case 30:
+       radial(7,k=>fill('M-3 -7L0 -16L4 -7L0 -5Z',spectrum[k]));
+       fill('M-5 -4L0 -10L0 -6L6 -9L5 -3L8 -1L6 5H0L-5 10L-7 3Z','#ffefc7');
+       fill('M-2 -3L4 -2L1 1Z','#292442');
+       break;
      }
      // Cast edge, enamel reflection and a small glint on the upper-left lip.
      const sheen=band(-17,12,['#fffcdb48','#ffecbe04','#100b1800','#08061245']);
@@ -238,6 +302,16 @@ async function paint({car,shed,palettes}){
        'M0 0L20 -5L40 0L20 5Z M9 0L20 -3L31 0L20 3Z M40 0H60',
        'M0 0L12 3L19 -5L27 4L39 -3L47 1L52 -6L60 0M27 4L23 8M47 1L51 6',
        direction===1?'M0 0H10Q38 15 59 -2Q35 7 22 -4L18 -1L16 -5Z':'M0 0H10Q38 -15 59 2Q35 -7 22 4L18 1L16 5Z',
+       'M0 0H12Q22 8 29 0T46 0H60M12 -5Q22 3 29 -5T46 -5',
+       'M0 0Q23 -10 34 -5Q28 -2 30 3Q41 -6 50 0H60M28 2L23 6',
+       'M0 0Q6 -6 12 0T24 0L30 -7L27 2L39 -4L36 4Q42 -3 48 0T60 0',
+       'M0 0H14Q21 0 27 -6Q29 0 22 2Q34 6 44 -5Q44 5 34 4Q46 6 60 0',
+       'M0 0H15L21 -5L27 0L21 5L15 0M27 0H32L39 -8L46 0L39 8L32 0M46 0H60',
+       'M0 0C20 0 22 -9 34 -4Q41 1 32 4Q26 5 28 0Q34 -3 30 2M39 2Q48 9 60 0',
+       'M0 0H18L20 -5L24 2L31 -7L30 3L43 -6L39 2L50 0H60',
+       'M0 0Q14 6 30 -5Q41 -9 43 -3Q44 0 38 0M27 3Q40 7 48 1H60',
+       'M0 0H11L18 -6L15 0L24 2L30 -5L35 2L43 -6L42 2L50 0H60',
+       'M0 0L12 -5L24 0L36 5L48 0L36 -5L24 0L12 5L0 0M48 0H60',
       ][idx];
       line(motif,'#181219aa',4.7);
       line(motif,band(-6,6,['#fff4ad','#e4ad52','#9a4d20']),2.7);
@@ -280,6 +354,7 @@ try{
  await p.goto('about:blank?mute=1');
  const files=await p.evaluate(paint,{...sources,palettes});
  for(const [index,item] of files.entries()){
+  if(process.argv.includes('--summit')&&index<18)continue;
   const data=Buffer.from(item,'base64');
   assert.equal(data.toString('ascii',8,12),'WEBP');
   writeFileSync(output+'floor-'+(index+3)+'.webp',data);

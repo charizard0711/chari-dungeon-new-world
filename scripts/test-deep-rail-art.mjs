@@ -5,7 +5,7 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 
 // 6F has no route. Validate its sakura art but never manufacture a 1F route there.
-const floors=Array.from({length:20},(_,n)=>n+1).filter(n=>n!==6);
+const floors=Array.from({length:30},(_,n)=>n+1).filter(n=>n!==6);
 const snowFrames=JSON.parse(readFileSync('src/online/adventure/snowFrames.json','utf8')).rail;
 const assets={
   rail_gate_v5:'gate-v5/gates.png',
@@ -16,7 +16,7 @@ const assets={
   rail_depot_snow:'railway-v5/depot-snow.webp',
   snow_rail:'snow-floor-v1/rail.webp',
 };
-for(let floor=3;floor<=20;floor++)assets['deep-rail-'+floor]='deep-rail-v1/floor-'+floor+'.webp';
+for(let floor=3;floor<=30;floor++)assets['deep-rail-'+floor]='deep-rail-v1/floor-'+floor+'.webp';
 const bundle=await build({
   stdin:{contents:`
     import Phaser from 'phaser';
@@ -100,5 +100,5 @@ try{
   }),{floors,assets,snowFrames});
   assert.deepEqual(errors,[]);
   assert.deepEqual(checked,floors);
-  console.log('1–20F rail passed: 19 routes, 38 covered sidings and gates, departures, both directions, parking, disembarkation.');
+  console.log('1–30F rail passed: 29 routes, 58 covered sidings and gates, departures, both directions, parking, disembarkation.');
 }finally{await browser.close();}

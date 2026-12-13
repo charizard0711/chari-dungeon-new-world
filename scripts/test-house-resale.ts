@@ -1,8 +1,9 @@
+import {HOUSING_STALL} from '../src/online/housingCatalog';
 import assert from 'node:assert/strict';
 import {makeHousingDb} from './housing-test-db.mjs';
 const{db,login,rpc}=await makeHousingDb();
 const users=['11111111-1111-4111-8111-111111111111','21111111-1111-4111-8111-111111111111'],ids:string[]=[];
-const stall=async(uid:string)=>db.query("update online_presence set location='town',x=16,y=3 where user_id=$1",[uid]);
+const stall=async(uid:string)=>db.query("update online_presence set location='town',x=$2,y=$3 where user_id=$1",[uid,HOUSING_STALL.approachX,HOUSING_STALL.approachY]);
 try{
  for(const uid of users){await db.query('insert into auth.users values($1)',[uid]);await login(uid);const s=await rpc('create_character',{name:'Resale '+ids.length,gender:'male'});ids.push(s.characters[0].id);await rpc('join',{character_id:ids.at(-1)});await db.query('update online_characters set gold=2000000 where id=$1',[ids.at(-1)]);}
  await login(users[0]);await stall(users[0]);let s=await rpc('house_buy',{house_id:'north-1'});assert.equal(s.active.gold,1500000);assert.equal(s.houses.find(h=>h.mine).resalePrice,350000);

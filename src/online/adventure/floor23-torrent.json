@@ -1,0 +1,1528 @@
+{
+ "floor": 23,
+ "prefix": "torrent",
+ "name": "雷鳴の瀑布",
+ "element": "water",
+ "secondary": "thunder",
+ "event": "timed",
+ "order": false,
+ "minions": [
+  {
+   "x": 35,
+   "y": 12,
+   "id": "torrent_eel_escort_1",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 529,
+   "max": 529,
+   "atk": 60,
+   "def": 17,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water",
+   "escort": true
+  }
+ ],
+ "width": 70,
+ "height": 98,
+ "spawn": {
+  "x": 31,
+  "y": 88
+ },
+ "arena": {
+  "x": 22,
+  "y": 3,
+  "w": 27,
+  "h": 15
+ },
+ "gate": {
+  "x": 34,
+  "y": 18,
+  "w": 3,
+  "h": 1
+ },
+ "bossPad": {
+  "x": 35,
+  "y": 16
+ },
+ "boss": {
+  "id": "torrent_raiju",
+  "key": "torrent_raiju",
+  "name": "雷瀑獣 ライジュウ",
+  "x": 35,
+  "y": 8,
+  "hp": 7050,
+  "max": 7050,
+  "atk": 93,
+  "def": 35,
+  "dir": "down",
+  "moveIntervalMs": 208,
+  "attackIntervalMs": 1290,
+  "boss": true,
+  "element": "water"
+ },
+ "rows": [
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####################",
+  "MMMMMMMMMMMMMMMMMMMMMM###########################M#HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA###HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHHHHHHHHHHHHHHT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA####HH##############T",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA########MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA##MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM############RRR############MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...###########MMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#.........##MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMM###################..............##MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMM#########.................................############MMMMMMMMT",
+  "MMMMMMM#....................................................#MMMMMMMMT",
+  "MMMMMMM#.#######............................................#MMMMMMMMT",
+  "MMMMMMM#.#MMMMM#...##################...........##########..#MMMMMMMMT",
+  "MMMMMMM#.#MMMMM#...#MMMMMMMMMMMMMMMM##.........##MMMMMMMM#..#MMMMMMMMT",
+  "MMMMMMM#.#MMMMM#...#MMMMMMMMMMMMMMMMM###########MMMMMMMMM#..#MMMMMMMMT",
+  "MMMMMMM#.#MMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#..#MMMMMMMMT",
+  "MMMMMMM#.#MMM###...###MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#..#MMMMMMMMT",
+  "MMMMMMM#.#MM##.......##MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#..#MMMMMMMMT",
+  "MMMMMMM#.#M##.........##MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#..#MMMMMMMMT",
+  "MMMMMMM#.#M#...........###################################..#MMMMMMMMT",
+  "MMMMMMM#.###................................................#######MMT",
+  "MMMMMMM#..........................................................#MMT",
+  "MMMMMMM#####................................................#####.#MMT",
+  "MMMMMMMMMMM#...........#####################..###########...#MMM#.#MMT",
+  "MMMMMMMMMMM##.........##MMMMMMMMMMMMMMMMMMM#..#MMMMMMMMM#...#MMM#.#MMT",
+  "MMMMMMMMMMMM##.......##MMMMMMMMMMMMMMMMMMMM#..#MMMMMMMMM#...#MMM#.#MMT",
+  "MMMMMMMMMMMMM###...###MMMMMMMMMMMMMMMMMMMMM#YY#MMMMMMMMM#...#MMM#.#MMT",
+  "MMMMMMMMMMMMMMM#...#MMMMM###################YY#MMMMMMMMM#...#MMM#.#MMT",
+  "MMMMMMMMMMMMMMM#...#MMMM##...................Y#MMMMMMMMM#...#MMM#.#MMT",
+  "MMMMMMMMM#######...#MMM##.....................##MMMMMMMM#...#MMM#.#MMT",
+  "MMMMMMMMM#.........#MMM#.......................#MMMMMMMM#...#####.#MMT",
+  "MMMMMMMMM#.........#MMM#.......................#MMMMMMMM#...##....#MMT",
+  "MMMMMMMMM#.........#MMM#.......................#MMMMMM###...#######MMT",
+  "MMMMMMMMM#...#######MMM##......................#MMMMM##.......##MMMMMT",
+  "MMMMMMMMM#...#MMMMMMMMMM#......................#MMMM##.........##MMMMT",
+  "MMMMMMMMM#...############..#################...######...........#MMMMT",
+  "MMMMMMMMM#......................................................#MMMMT",
+  "MMMMMMMMM#......................................................#MMMMT",
+  "MMMMMMMMM#......................................................#MMMMT",
+  "MMMMMMMMM#...#############..#########################...........#MMMMT",
+  "MMMMMMMMM#...#MMMMMMMMMMM#..#MMMMMMMMMMMMMMMMMMMMMMM##.........##MMMMT",
+  "MMMMMMMMM#...#MMMMMMMMMMM#..#MMMMMMMMMMMMMMMMMMMMMMMM##.......##MMMMMT",
+  "MMMMMMMMM#...#MMMMMMMMMMM#XX#MMMMMMMMMMMMMMMMMMMMMMMMM###...###MMMMMMT",
+  "MMMMMMMMM#...#MMMMMMMMMMM#XX#MMMMMMMMMMMMMMMMMMMMMMMMMMM#...#####MMMMT",
+  "MMMMMMMMM#...#MMMMMMMMMMM#XX#MMMMMMMMMMMMMMMMMMMMMMMMMMM#.......#MMMMT",
+  "MMMMMMMMM#...#MMMMMMMMMMM#XX#MMMMMMMMMMMMMMMMMMMMMMMMMMM#.......#MMMMT",
+  "MMMMMMM###...###MMMMMMMMM#XX#MMMMMMMMMMMMMMMMMMMMMMMMMMM#.......#MMMMT",
+  "MMMMMM##.......##MMMMMMMM#XX#MMMMMMMMMMMMMMMMMMMMMMMMMMM#####...#MMMMT",
+  "MMMMM##.........##MMMMMMM#..#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMT",
+  "MMMMM#...........#########..#################################...#MMMMT",
+  "MMMMM#..........................................................#MMMMT",
+  "MMMMM#..........................................................#MMMMT",
+  "MMMMM#..........................................................#MMMMT",
+  "MMMMM#...........#################...#####################.######MMMMT",
+  "MMMMM##.........##MMMMMMMMMMM##.........##MMMMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMM##.......##MMMMMMMMMMM##...........##MMMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMM####.####MMMMMMMMMMM##.............##MMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMM###MMMMM#...............#MMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMM#.#MMMMM#...............#MMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMM#.#MMMMM#...............#MMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMM#.#MMMMM##.............##MMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMM#.########.#MMMMMM##...........##MMMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMM#..........#MMMMMMM##.........##MMMMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMM############MMMMMMMM#......####MMMMMMM##########.#MMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#......#MMMMMMMMMM#..........#MMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...####MMMMMMMMMM############MMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#######...#######MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHH...#HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHH...#HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH###HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#########HH#########MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############MMMMMMMMMMMMMMMMMMMMMMMMMM"
+ ],
+ "areas": [
+  {
+   "id": "entry",
+   "name": "入口・雷鳴の瀑布",
+   "x": 25,
+   "y": 85,
+   "w": 15,
+   "h": 6,
+   "sign": {
+    "x": 32,
+    "y": 85
+   }
+  },
+  {
+   "id": "arena",
+   "name": "雷瀑獣の間",
+   "x": 22,
+   "y": 3,
+   "w": 27,
+   "h": 15,
+   "sign": {
+    "x": 35,
+    "y": 4
+   }
+  },
+  {
+   "id": "south",
+   "name": "泡立つ滝壺",
+   "x": 28,
+   "y": 70,
+   "w": 15,
+   "h": 9,
+   "sign": {
+    "x": 35,
+    "y": 71
+   }
+  },
+  {
+   "id": "west",
+   "name": "下段の堰",
+   "x": 6,
+   "y": 63,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 11,
+    "y": 64
+   }
+  },
+  {
+   "id": "east",
+   "name": "中段の水車",
+   "x": 53,
+   "y": 49,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 58,
+    "y": 50
+   }
+  },
+  {
+   "id": "bank",
+   "name": "上段の落雷跡",
+   "x": 12,
+   "y": 33,
+   "w": 11,
+   "h": 9,
+   "sign": {
+    "x": 17,
+    "y": 34
+   }
+  },
+  {
+   "id": "north",
+   "name": "水源の洞穴",
+   "x": 36,
+   "y": 23,
+   "w": 13,
+   "h": 7,
+   "sign": {
+    "x": 42,
+    "y": 24
+   }
+  },
+  {
+   "id": "run",
+   "name": "走雷の瀬",
+   "x": 24,
+   "y": 44,
+   "w": 23,
+   "h": 7,
+   "sign": {
+    "x": 35,
+    "y": 45
+   }
+  }
+ ],
+ "props": [
+  {
+   "id": "entry_crystal",
+   "kind": "portal",
+   "x": 30,
+   "y": 89,
+   "size": 80
+  },
+  {
+   "id": "torrent_gate",
+   "kind": "gate",
+   "x": 35,
+   "y": 18
+  },
+  {
+   "id": "torrent_start",
+   "kind": "start",
+   "x": 35,
+   "y": 16
+  },
+  {
+   "id": "torrent_exit",
+   "kind": "stairs",
+   "x": 35,
+   "y": 4,
+   "size": 88
+  },
+  {
+   "id": "torrent_rail_entry",
+   "kind": "rail",
+   "x": 33,
+   "y": 91,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "torrent_board_entry",
+   "kind": "rail_board",
+   "x": 36,
+   "y": 93
+  },
+  {
+   "id": "torrent_rail_boss",
+   "kind": "rail",
+   "x": 53,
+   "y": 6,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "torrent_board_boss",
+   "kind": "rail_board",
+   "x": 58,
+   "y": 3
+  },
+  {
+   "id": "torrent_crest_1",
+   "x": 11,
+   "y": 67,
+   "order": 1,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "torrent_crest_2",
+   "x": 58,
+   "y": 53,
+   "order": 2,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "torrent_crest_3",
+   "x": 17,
+   "y": 37,
+   "order": 3,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "torrent_chest_45_49",
+   "kind": "chest",
+   "x": 45,
+   "y": 49,
+   "size": 43,
+   "chestType": "rare",
+   "event": true
+  },
+  {
+   "id": "torrent_chest_20_74",
+   "kind": "chest",
+   "x": 20,
+   "y": 74,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "torrent_chest_49_80",
+   "kind": "chest",
+   "x": 49,
+   "y": 80,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "torrent_chest_62_47",
+   "kind": "chest",
+   "x": 62,
+   "y": 47,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "torrent_chest_12_37",
+   "kind": "chest",
+   "x": 12,
+   "y": 37,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  }
+ ],
+ "effectPanels": [
+  {
+   "x": 37,
+   "y": 88,
+   "kind": "speed_up",
+   "id": "torrent_panel_0",
+   "bossPanel": false
+  },
+  {
+   "x": 26,
+   "y": 14,
+   "kind": "attack_up",
+   "id": "torrent_panel_1",
+   "bossPanel": true
+  },
+  {
+   "x": 44,
+   "y": 14,
+   "kind": "defense_up",
+   "id": "torrent_panel_2",
+   "bossPanel": true
+  },
+  {
+   "x": 40,
+   "y": 16,
+   "kind": "heal",
+   "id": "torrent_panel_3",
+   "bossPanel": true
+  },
+  {
+   "x": 30,
+   "y": 16,
+   "kind": "speed_up",
+   "id": "torrent_panel_4",
+   "bossPanel": true
+  },
+  {
+   "x": 35,
+   "y": 53,
+   "kind": "heal",
+   "id": "torrent_panel_5",
+   "bossPanel": false
+  },
+  {
+   "x": 52,
+   "y": 67,
+   "kind": "attack_up",
+   "id": "torrent_panel_6",
+   "bossPanel": false
+  },
+  {
+   "x": 31,
+   "y": 37,
+   "kind": "defense_up",
+   "id": "torrent_panel_7",
+   "bossPanel": false
+  }
+ ],
+ "crests": [
+  {
+   "id": "torrent_crest_1",
+   "x": 11,
+   "y": 67,
+   "order": 1
+  },
+  {
+   "id": "torrent_crest_2",
+   "x": 58,
+   "y": 53,
+   "order": 2
+  },
+  {
+   "id": "torrent_crest_3",
+   "x": 17,
+   "y": 37,
+   "order": 3
+  }
+ ],
+ "eventPads": [
+  {
+   "id": "torrent_event_1",
+   "x": 27,
+   "y": 47,
+   "order": 1
+  },
+  {
+   "id": "torrent_event_2",
+   "x": 43,
+   "y": 47,
+   "order": 2
+  }
+ ],
+ "shelters": [
+  {
+   "x": 26,
+   "y": 10
+  },
+  {
+   "x": 35,
+   "y": 10
+  },
+  {
+   "x": 44,
+   "y": 10
+  }
+ ],
+ "enemies": [
+  {
+   "x": 58,
+   "y": 27,
+   "id": "torrent_eel_1",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 13,
+   "y": 39,
+   "id": "torrent_kappa_2",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  },
+  {
+   "x": 62,
+   "y": 65,
+   "id": "torrent_eel_3",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 7,
+   "y": 69,
+   "id": "torrent_kappa_4",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  },
+  {
+   "x": 39,
+   "y": 49,
+   "id": "torrent_eel_5",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 34,
+   "y": 25,
+   "id": "torrent_kappa_6",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  },
+  {
+   "x": 28,
+   "y": 67,
+   "id": "torrent_eel_7",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 58,
+   "y": 46,
+   "id": "torrent_kappa_8",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  },
+  {
+   "x": 45,
+   "y": 67,
+   "id": "torrent_eel_9",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 20,
+   "y": 53,
+   "id": "torrent_kappa_10",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  },
+  {
+   "x": 19,
+   "y": 26,
+   "id": "torrent_eel_11",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 47,
+   "y": 37,
+   "id": "torrent_kappa_12",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  },
+  {
+   "x": 27,
+   "y": 37,
+   "id": "torrent_eel_13",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 58,
+   "y": 79,
+   "id": "torrent_kappa_14",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  },
+  {
+   "x": 37,
+   "y": 77,
+   "id": "torrent_eel_15",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 18,
+   "y": 78,
+   "id": "torrent_kappa_16",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  },
+  {
+   "x": 46,
+   "y": 24,
+   "id": "torrent_eel_17",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 49,
+   "y": 53,
+   "id": "torrent_kappa_18",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  },
+  {
+   "x": 11,
+   "y": 59,
+   "id": "torrent_eel_19",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 29,
+   "y": 47,
+   "id": "torrent_kappa_20",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  },
+  {
+   "x": 37,
+   "y": 37,
+   "id": "torrent_eel_21",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 65,
+   "y": 37,
+   "id": "torrent_kappa_22",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  },
+  {
+   "x": 17,
+   "y": 67,
+   "id": "torrent_eel_23",
+   "key": "torrent_eel",
+   "name": "放電ウナギ",
+   "hp": 369,
+   "max": 369,
+   "atk": 60,
+   "def": 17,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "water"
+  },
+  {
+   "x": 11,
+   "y": 49,
+   "id": "torrent_kappa_24",
+   "key": "torrent_kappa",
+   "name": "激流河童",
+   "hp": 427,
+   "max": 427,
+   "atk": 65,
+   "def": 21,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "thunder"
+  }
+ ],
+ "decor": [
+  {
+   "x": 30,
+   "y": 72,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 40,
+   "y": 72,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 8,
+   "y": 65,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 14,
+   "y": 65,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 55,
+   "y": 51,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 61,
+   "y": 51,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 14,
+   "y": 35,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 20,
+   "y": 35,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 38,
+   "y": 25,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 46,
+   "y": 25,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 26,
+   "y": 46,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 44,
+   "y": 46,
+   "art": "prop",
+   "size": 106
+  }
+ ],
+ "railway": {
+  "route": [
+   {
+    "x": 33,
+    "y": 94
+   },
+   {
+    "x": 34,
+    "y": 94
+   },
+   {
+    "x": 35,
+    "y": 94
+   },
+   {
+    "x": 36,
+    "y": 94
+   },
+   {
+    "x": 37,
+    "y": 94
+   },
+   {
+    "x": 38,
+    "y": 94
+   },
+   {
+    "x": 39,
+    "y": 94
+   },
+   {
+    "x": 40,
+    "y": 94
+   },
+   {
+    "x": 41,
+    "y": 94
+   },
+   {
+    "x": 42,
+    "y": 94
+   },
+   {
+    "x": 43,
+    "y": 94
+   },
+   {
+    "x": 44,
+    "y": 94
+   },
+   {
+    "x": 45,
+    "y": 94
+   },
+   {
+    "x": 46,
+    "y": 94
+   },
+   {
+    "x": 47,
+    "y": 94
+   },
+   {
+    "x": 48,
+    "y": 94
+   },
+   {
+    "x": 49,
+    "y": 94
+   },
+   {
+    "x": 50,
+    "y": 94
+   },
+   {
+    "x": 51,
+    "y": 94
+   },
+   {
+    "x": 52,
+    "y": 94
+   },
+   {
+    "x": 53,
+    "y": 94
+   },
+   {
+    "x": 54,
+    "y": 94
+   },
+   {
+    "x": 55,
+    "y": 94
+   },
+   {
+    "x": 56,
+    "y": 94
+   },
+   {
+    "x": 57,
+    "y": 94
+   },
+   {
+    "x": 58,
+    "y": 94
+   },
+   {
+    "x": 59,
+    "y": 94
+   },
+   {
+    "x": 60,
+    "y": 94
+   },
+   {
+    "x": 61,
+    "y": 94
+   },
+   {
+    "x": 62,
+    "y": 94
+   },
+   {
+    "x": 63,
+    "y": 94
+   },
+   {
+    "x": 64,
+    "y": 94
+   },
+   {
+    "x": 65,
+    "y": 94
+   },
+   {
+    "x": 66,
+    "y": 94
+   },
+   {
+    "x": 67,
+    "y": 94
+   },
+   {
+    "x": 68,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 93
+   },
+   {
+    "x": 69,
+    "y": 92
+   },
+   {
+    "x": 69,
+    "y": 91
+   },
+   {
+    "x": 69,
+    "y": 90
+   },
+   {
+    "x": 69,
+    "y": 89
+   },
+   {
+    "x": 69,
+    "y": 88
+   },
+   {
+    "x": 69,
+    "y": 87
+   },
+   {
+    "x": 69,
+    "y": 86
+   },
+   {
+    "x": 69,
+    "y": 85
+   },
+   {
+    "x": 69,
+    "y": 84
+   },
+   {
+    "x": 69,
+    "y": 83
+   },
+   {
+    "x": 69,
+    "y": 82
+   },
+   {
+    "x": 69,
+    "y": 81
+   },
+   {
+    "x": 69,
+    "y": 80
+   },
+   {
+    "x": 69,
+    "y": 79
+   },
+   {
+    "x": 69,
+    "y": 78
+   },
+   {
+    "x": 69,
+    "y": 77
+   },
+   {
+    "x": 69,
+    "y": 76
+   },
+   {
+    "x": 69,
+    "y": 75
+   },
+   {
+    "x": 69,
+    "y": 74
+   },
+   {
+    "x": 69,
+    "y": 73
+   },
+   {
+    "x": 69,
+    "y": 72
+   },
+   {
+    "x": 69,
+    "y": 71
+   },
+   {
+    "x": 69,
+    "y": 70
+   },
+   {
+    "x": 69,
+    "y": 69
+   },
+   {
+    "x": 69,
+    "y": 68
+   },
+   {
+    "x": 69,
+    "y": 67
+   },
+   {
+    "x": 69,
+    "y": 66
+   },
+   {
+    "x": 69,
+    "y": 65
+   },
+   {
+    "x": 69,
+    "y": 64
+   },
+   {
+    "x": 69,
+    "y": 63
+   },
+   {
+    "x": 69,
+    "y": 62
+   },
+   {
+    "x": 69,
+    "y": 61
+   },
+   {
+    "x": 69,
+    "y": 60
+   },
+   {
+    "x": 69,
+    "y": 59
+   },
+   {
+    "x": 69,
+    "y": 58
+   },
+   {
+    "x": 69,
+    "y": 57
+   },
+   {
+    "x": 69,
+    "y": 56
+   },
+   {
+    "x": 69,
+    "y": 55
+   },
+   {
+    "x": 69,
+    "y": 54
+   },
+   {
+    "x": 69,
+    "y": 53
+   },
+   {
+    "x": 69,
+    "y": 52
+   },
+   {
+    "x": 69,
+    "y": 51
+   },
+   {
+    "x": 69,
+    "y": 50
+   },
+   {
+    "x": 69,
+    "y": 49
+   },
+   {
+    "x": 69,
+    "y": 48
+   },
+   {
+    "x": 69,
+    "y": 47
+   },
+   {
+    "x": 69,
+    "y": 46
+   },
+   {
+    "x": 69,
+    "y": 45
+   },
+   {
+    "x": 69,
+    "y": 44
+   },
+   {
+    "x": 69,
+    "y": 43
+   },
+   {
+    "x": 69,
+    "y": 42
+   },
+   {
+    "x": 69,
+    "y": 41
+   },
+   {
+    "x": 69,
+    "y": 40
+   },
+   {
+    "x": 69,
+    "y": 39
+   },
+   {
+    "x": 69,
+    "y": 38
+   },
+   {
+    "x": 69,
+    "y": 37
+   },
+   {
+    "x": 69,
+    "y": 36
+   },
+   {
+    "x": 69,
+    "y": 35
+   },
+   {
+    "x": 69,
+    "y": 34
+   },
+   {
+    "x": 69,
+    "y": 33
+   },
+   {
+    "x": 69,
+    "y": 32
+   },
+   {
+    "x": 69,
+    "y": 31
+   },
+   {
+    "x": 69,
+    "y": 30
+   },
+   {
+    "x": 69,
+    "y": 29
+   },
+   {
+    "x": 69,
+    "y": 28
+   },
+   {
+    "x": 69,
+    "y": 27
+   },
+   {
+    "x": 69,
+    "y": 26
+   },
+   {
+    "x": 69,
+    "y": 25
+   },
+   {
+    "x": 69,
+    "y": 24
+   },
+   {
+    "x": 69,
+    "y": 23
+   },
+   {
+    "x": 69,
+    "y": 22
+   },
+   {
+    "x": 69,
+    "y": 21
+   },
+   {
+    "x": 69,
+    "y": 20
+   },
+   {
+    "x": 69,
+    "y": 19
+   },
+   {
+    "x": 69,
+    "y": 18
+   },
+   {
+    "x": 69,
+    "y": 17
+   },
+   {
+    "x": 69,
+    "y": 16
+   },
+   {
+    "x": 69,
+    "y": 15
+   },
+   {
+    "x": 69,
+    "y": 14
+   },
+   {
+    "x": 69,
+    "y": 13
+   },
+   {
+    "x": 69,
+    "y": 12
+   },
+   {
+    "x": 69,
+    "y": 11
+   },
+   {
+    "x": 69,
+    "y": 10
+   },
+   {
+    "x": 69,
+    "y": 9
+   },
+   {
+    "x": 69,
+    "y": 8
+   },
+   {
+    "x": 69,
+    "y": 7
+   },
+   {
+    "x": 69,
+    "y": 6
+   },
+   {
+    "x": 69,
+    "y": 5
+   },
+   {
+    "x": 69,
+    "y": 4
+   },
+   {
+    "x": 68,
+    "y": 4
+   },
+   {
+    "x": 67,
+    "y": 4
+   },
+   {
+    "x": 66,
+    "y": 4
+   },
+   {
+    "x": 65,
+    "y": 4
+   },
+   {
+    "x": 64,
+    "y": 4
+   },
+   {
+    "x": 63,
+    "y": 4
+   },
+   {
+    "x": 62,
+    "y": 4
+   },
+   {
+    "x": 61,
+    "y": 4
+   },
+   {
+    "x": 60,
+    "y": 4
+   },
+   {
+    "x": 59,
+    "y": 4
+   },
+   {
+    "x": 58,
+    "y": 4
+   },
+   {
+    "x": 57,
+    "y": 4
+   },
+   {
+    "x": 56,
+    "y": 4
+   }
+  ],
+  "stations": [
+   {
+    "id": "entry",
+    "name": "入口駅",
+    "x": 30,
+    "y": 92,
+    "w": 13,
+    "h": 5,
+    "gateX": 33,
+    "gateY": 91,
+    "padX": 36,
+    "padY": 93
+   },
+   {
+    "id": "boss",
+    "name": "ボス部屋・裏口駅",
+    "x": 51,
+    "y": 2,
+    "w": 19,
+    "h": 7,
+    "gateX": 53,
+    "gateY": 6,
+    "padX": 58,
+    "padY": 3
+   }
+  ],
+  "fare": 500,
+  "duration": 8300,
+  "rear": {
+   "x": 49,
+   "y": 7,
+   "w": 1,
+   "h": 2
+  }
+ }
+}

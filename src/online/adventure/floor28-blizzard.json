@@ -1,0 +1,1493 @@
+{
+ "floor": 28,
+ "prefix": "blizzard",
+ "name": "吹雪の空中回廊",
+ "element": "ice",
+ "secondary": "wind",
+ "event": "pendulum",
+ "order": false,
+ "minions": [
+  {
+   "x": 30,
+   "y": 7,
+   "id": "blizzard_hare_escort_1",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 589,
+   "max": 589,
+   "atk": 70,
+   "def": 19,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice",
+   "escort": true
+  },
+  {
+   "x": 40,
+   "y": 7,
+   "id": "blizzard_yak_escort_2",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 647,
+   "max": 647,
+   "atk": 75,
+   "def": 23,
+   "dir": "down",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind",
+   "escort": true
+  },
+  {
+   "x": 32,
+   "y": 12,
+   "id": "blizzard_hare_escort_3",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 589,
+   "max": 589,
+   "atk": 70,
+   "def": 19,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice",
+   "escort": true
+  },
+  {
+   "x": 38,
+   "y": 12,
+   "id": "blizzard_yak_escort_4",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 647,
+   "max": 647,
+   "atk": 75,
+   "def": 23,
+   "dir": "down",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind",
+   "escort": true
+  }
+ ],
+ "width": 70,
+ "height": 98,
+ "spawn": {
+  "x": 31,
+  "y": 88
+ },
+ "arena": {
+  "x": 22,
+  "y": 3,
+  "w": 27,
+  "h": 15
+ },
+ "gate": {
+  "x": 34,
+  "y": 18,
+  "w": 3,
+  "h": 1
+ },
+ "bossPad": {
+  "x": 35,
+  "y": 16
+ },
+ "boss": {
+  "id": "blizzard_hresvelgr",
+  "key": "blizzard_hresvelgr",
+  "name": "白嵐の巨鷲 フレース",
+  "x": 35,
+  "y": 8,
+  "hp": 9030,
+  "max": 9030,
+  "atk": 105,
+  "def": 37,
+  "dir": "down",
+  "moveIntervalMs": 215,
+  "attackIntervalMs": 1470,
+  "boss": true,
+  "element": "ice"
+ },
+ "rows": [
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####################",
+  "MMMMMMMMMMMMMMMMMMMMMM###########################M#HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA###HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHHHHHHHHHHHHHHT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA####HH##############T",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA########MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA##MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM############RRR############MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMM###MMMMMMMMMMMMMM##...##MMMMMMMMMMMMMM###MMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMM#.#MMMMMMMMMMMMM##.....##MMMMMMMMMMMMM#.#MMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMM#.#MMMMMMMMMMMM##.......##MMMMMMMMMMMM#.#MMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMM#.#MMMMMMMMMMM##.........##MMMMMMMMMMM#.#MMMMMMMMMMMMMT",
+  "MMMMMMMMMM######.#MMMMMMMMMM##...........##MMMMMMMMMM#.######MMMMMMMMT",
+  "MMMMMMMMMM#......#MMMMMMMMMM#.............#MMMMMMMMMM#......#MMMMMMMMT",
+  "MMMMMMMMMM#.######MMMMMMMMMM##...........##MMMMMMMMMM######.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMMMM###MMMM##.........##MMMM###MMMMMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMMM##.##MM###..........###M##.##MMMMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMM##...####..............###...##MMMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMM##.....#.....##...###..........##MMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMM##..........########M###.........##MMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMM#.........###MMMMMMMMMM##.........#MMMMM#.#MMMMMMMMT",
+  "MMMMMMMMM##.##MMM###.......##MMMMMMMMMMMMM##........###MM##.##MMMMMMMT",
+  "MMMMMMMM##...#####........##MMMMMMMMMMMMMMM##.........####...##MMMMMMT",
+  "MMMMMMM##.....#......#...##MMMMMMMMMMMMMMMMM##...##...........##MMMMMT",
+  "MMMMMM##...........####..#MMMMMMMMMMMMMMMMMMM##..####..........##MMMMT",
+  "MMMMMM#.........####MM#..#MMMMMMMMMMMMMMMMMMMM#..#MM###.........#MMMMT",
+  "MMMMMM##.......##MMMMM#..#MMMMMMMMMMMMMMMMMMMM#..#MMMM##.......##MMMMT",
+  "MMMMMMM##.....##MMMMMM#..#MMMMMMMMMMMMMMMMMMMM#..#MMMMM##.....##MMMMMT",
+  "MMMMMMMM##...##MMMMMM##..#MMMMMMMMMMMMMMMMMMM##..#MMMMMM##...##MMMMMMT",
+  "MMMMMMMMM##..#MMMMMM##...##MMMMMMMMMMMMMMMMM##...##MMMMMM##..#MMMMMMMT",
+  "MMMMMMMMMM#..#MMMMM##.....##MMMMMM###MMMMMM##.....##MMMMMM#..#MMMMMMMT",
+  "MMMMMMMMMM#..#MMMMM#.......#MMMMM##.##MMMMM#.......#MMMMMM#..#MMMMMMMT",
+  "MMMMMMMMM##..#MMMM###......###MM##...##MMM###......###MMM##..#MMMMMMMT",
+  "MMMMMMMM##...##M###..........####.....#####..........#####...##MMMMMMT",
+  "MMMMMMM##.....###.....#..#.....#.......##.....#..#.....##.....##MMMMMT",
+  "MMMMMM##............###YY###................###XX###...........##MMMMT",
+  "MMMMM##...........###M#YY#M###............###M#XX#M###..........##MMMT",
+  "MMMMM#...........##MMM#YY#MM#.............#MMM#XX#MMM#...........#MMMT",
+  "MMMMM##.........##MMMM#YY#MM##...........##MMM#XX#MMM##.........##MMMT",
+  "MMMMMM##.........###MM#YY#MM###..........###MM#XX#MM###........##MMMMT",
+  "MMMMMMM##..........####YY####..............####XX####.........##MMMMMT",
+  "MMMMMMMM##...###.....#...##.....#.....##.....#...##.....##...##MMMMMMT",
+  "MMMMMMMMM##..#M###............####...#####............#####..#MMMMMMMT",
+  "MMMMMMMMMM#..#MMM###........###MM##.##MMM###........###MMM#..#MMMMMMMT",
+  "MMMMMMMMMM#..#MMMMM##.....###MMMMM###MMMMMM##.....###MMMMM#..#MMMMMMMT",
+  "MMMMMMMMM##..#MMMMMM##...##MMMMMMMMMMMMMMMMM##...##MMMMMM##..#MMMMMMMT",
+  "MMMMMMMM##...##MMMMMM##..#MMMMMMMMMMMMMMMMMMM##..#MMMMMM##...##MMMMMMT",
+  "MMMMMMM##.....##MMMMMM#..#MMMMMMMMMMMMMMMMMMMM#..#MMMMM##.....##MMMMMT",
+  "MMMMMM##.......##MMMMM#..#MMMMMMMMMMMMMMMMMMMM#..#MMMM##.......##MMMMT",
+  "MMMMMM#.........#MMMMM#..#MMMMMMMMMMMMMMMMMMMM#..#MMMM#.........#MMMMT",
+  "MMMMMM##........###MM##..#MMMMMMMMMMMMMMMMMMM##..#MMM###.......##MMMMT",
+  "MMMMMMM##.........####...##MMMMMMMMMMMMMMMMM##...#####........##MMMMMT",
+  "MMMMMMMM##...##...........##MMMMMMMMMMMMMMM##.....#......#...##MMMMMMT",
+  "MMMMMMMMM##.#####..........##MMMMM###MMMMM##...........####.##MMMMMMMT",
+  "MMMMMMMMMM#.#MMM###.........#MMMM##.##MMMM#.........####MM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMM##.......###MM##...##MMM##.......##MMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMM##........####.....#####.......##MMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMM##...#.....#.......##........##MMMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMMM##.####................###.##MMMMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMMMM###MM###............###M###MMMMMMMMM#.#MMMMMMMMT",
+  "MMMMMMMMMM#.######MMMMMMMMMM#.............#MMMMMMMMMM######.#MMMMMMMMT",
+  "MMMMMMMMMM#......#MMMMMMMMMM##...........##MMMMMMMMMM#......#MMMMMMMMT",
+  "MMMMMMMMMM######.#MMMMMMMMMMM##.........##MMMMMMMMMMM#.######MMMMMMMMT",
+  "MMMMMMMMMMMMMMM#.#MMMMMMMMMMMM##.......##MMMMMMMMMMMM#.#MMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMM#.#MMMMMMMMMMMM#.......##MMMMMMMMMMMMM#.#MMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMM#.#MMMMMMMMMMMM#......##MMMMMMMMMMMMMM#.#MMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMM#.#MMMMMMMMMMMM#......#MMMMMMMMMMMMMMM#.#MMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMM###MMMMMMMMMMMM#...####MMMMMMMMMMMMMMM###MMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#######...#######MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHH...#HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHH...#HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH###HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#########HH#########MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############MMMMMMMMMMMMMMMMMMMMMMMMMM"
+ ],
+ "areas": [
+  {
+   "id": "entry",
+   "name": "入口・吹雪の空中回廊",
+   "x": 25,
+   "y": 85,
+   "w": 15,
+   "h": 6,
+   "sign": {
+    "x": 32,
+    "y": 85
+   }
+  },
+  {
+   "id": "arena",
+   "name": "白嵐の巨鷲の間",
+   "x": 22,
+   "y": 3,
+   "w": 27,
+   "h": 15,
+   "sign": {
+    "x": 35,
+    "y": 4
+   }
+  },
+  {
+   "id": "south",
+   "name": "飛び石の庭",
+   "x": 29,
+   "y": 68,
+   "w": 13,
+   "h": 13,
+   "sign": {
+    "x": 35,
+    "y": 69
+   }
+  },
+  {
+   "id": "hub",
+   "name": "雪華の踊り場",
+   "x": 29,
+   "y": 45,
+   "w": 13,
+   "h": 13,
+   "sign": {
+    "x": 35,
+    "y": 46
+   }
+  },
+  {
+   "id": "north",
+   "name": "白嵐の峠",
+   "x": 29,
+   "y": 22,
+   "w": 13,
+   "h": 11,
+   "sign": {
+    "x": 35,
+    "y": 23
+   }
+  },
+  {
+   "id": "west",
+   "name": "西の浮氷",
+   "x": 6,
+   "y": 46,
+   "w": 11,
+   "h": 11,
+   "sign": {
+    "x": 11,
+    "y": 47
+   }
+  },
+  {
+   "id": "east",
+   "name": "東の浮氷",
+   "x": 54,
+   "y": 46,
+   "w": 11,
+   "h": 11,
+   "sign": {
+    "x": 59,
+    "y": 47
+   }
+  }
+ ],
+ "props": [
+  {
+   "id": "entry_crystal",
+   "kind": "portal",
+   "x": 30,
+   "y": 89,
+   "size": 80
+  },
+  {
+   "id": "blizzard_gate",
+   "kind": "gate",
+   "x": 35,
+   "y": 18
+  },
+  {
+   "id": "blizzard_start",
+   "kind": "start",
+   "x": 35,
+   "y": 16
+  },
+  {
+   "id": "blizzard_exit",
+   "kind": "stairs",
+   "x": 35,
+   "y": 4,
+   "size": 88
+  },
+  {
+   "id": "blizzard_rail_entry",
+   "kind": "rail",
+   "x": 33,
+   "y": 91,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "blizzard_board_entry",
+   "kind": "rail_board",
+   "x": 36,
+   "y": 93
+  },
+  {
+   "id": "blizzard_rail_boss",
+   "kind": "rail",
+   "x": 53,
+   "y": 6,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "blizzard_board_boss",
+   "kind": "rail_board",
+   "x": 58,
+   "y": 3
+  },
+  {
+   "id": "blizzard_chest_16_23",
+   "kind": "chest",
+   "x": 16,
+   "y": 23,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "blizzard_chest_16_80",
+   "kind": "chest",
+   "x": 16,
+   "y": 80,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "blizzard_crest_1",
+   "x": 11,
+   "y": 51,
+   "order": 1,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "blizzard_chest_54_23",
+   "kind": "chest",
+   "x": 54,
+   "y": 23,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "blizzard_chest_54_80",
+   "kind": "chest",
+   "x": 54,
+   "y": 80,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "blizzard_crest_2",
+   "x": 59,
+   "y": 51,
+   "order": 2,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "blizzard_crest_3",
+   "x": 35,
+   "y": 51,
+   "order": 3,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "blizzard_chest_47_47",
+   "kind": "chest",
+   "x": 47,
+   "y": 47,
+   "size": 43,
+   "chestType": "rare",
+   "event": true
+  }
+ ],
+ "effectPanels": [
+  {
+   "x": 37,
+   "y": 88,
+   "kind": "speed_up",
+   "id": "blizzard_panel_0",
+   "bossPanel": false
+  },
+  {
+   "x": 26,
+   "y": 14,
+   "kind": "attack_up",
+   "id": "blizzard_panel_1",
+   "bossPanel": true
+  },
+  {
+   "x": 44,
+   "y": 14,
+   "kind": "defense_up",
+   "id": "blizzard_panel_2",
+   "bossPanel": true
+  },
+  {
+   "x": 40,
+   "y": 16,
+   "kind": "heal",
+   "id": "blizzard_panel_3",
+   "bossPanel": true
+  },
+  {
+   "x": 30,
+   "y": 16,
+   "kind": "speed_up",
+   "id": "blizzard_panel_4",
+   "bossPanel": true
+  },
+  {
+   "x": 35,
+   "y": 48,
+   "kind": "heal",
+   "id": "blizzard_panel_5",
+   "bossPanel": false
+  },
+  {
+   "x": 23,
+   "y": 68,
+   "kind": "attack_up",
+   "id": "blizzard_panel_6",
+   "bossPanel": false
+  },
+  {
+   "x": 47,
+   "y": 34,
+   "kind": "defense_up",
+   "id": "blizzard_panel_7",
+   "bossPanel": false
+  }
+ ],
+ "crests": [
+  {
+   "id": "blizzard_crest_1",
+   "x": 11,
+   "y": 51,
+   "order": 1
+  },
+  {
+   "id": "blizzard_crest_2",
+   "x": 59,
+   "y": 51,
+   "order": 2
+  },
+  {
+   "id": "blizzard_crest_3",
+   "x": 35,
+   "y": 51,
+   "order": 3
+  }
+ ],
+ "eventPads": [
+  {
+   "id": "blizzard_event_1",
+   "x": 23,
+   "y": 45,
+   "order": 1
+  },
+  {
+   "id": "blizzard_event_2",
+   "x": 35,
+   "y": 55,
+   "order": 2
+  },
+  {
+   "id": "blizzard_event_3",
+   "x": 47,
+   "y": 45,
+   "order": 3
+  }
+ ],
+ "shelters": [
+  {
+   "x": 29,
+   "y": 9
+  },
+  {
+   "x": 41,
+   "y": 9
+  }
+ ],
+ "enemies": [
+  {
+   "x": 36,
+   "y": 23,
+   "id": "blizzard_hare_1",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 9,
+   "y": 53,
+   "id": "blizzard_yak_2",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  },
+  {
+   "x": 62,
+   "y": 63,
+   "id": "blizzard_hare_3",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 37,
+   "y": 51,
+   "id": "blizzard_yak_4",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  },
+  {
+   "x": 59,
+   "y": 36,
+   "id": "blizzard_hare_5",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 11,
+   "y": 27,
+   "id": "blizzard_yak_6",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  },
+  {
+   "x": 24,
+   "y": 68,
+   "id": "blizzard_hare_7",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 44,
+   "y": 70,
+   "id": "blizzard_yak_8",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  },
+  {
+   "x": 25,
+   "y": 35,
+   "id": "blizzard_hare_9",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 55,
+   "y": 50,
+   "id": "blizzard_yak_10",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  },
+  {
+   "x": 45,
+   "y": 34,
+   "id": "blizzard_hare_11",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 11,
+   "y": 66,
+   "id": "blizzard_yak_12",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  },
+  {
+   "x": 10,
+   "y": 40,
+   "id": "blizzard_hare_13",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 21,
+   "y": 47,
+   "id": "blizzard_yak_14",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  },
+  {
+   "x": 33,
+   "y": 76,
+   "id": "blizzard_hare_15",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 16,
+   "y": 79,
+   "id": "blizzard_yak_16",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  },
+  {
+   "x": 54,
+   "y": 79,
+   "id": "blizzard_hare_17",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 54,
+   "y": 24,
+   "id": "blizzard_yak_18",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  },
+  {
+   "x": 46,
+   "y": 58,
+   "id": "blizzard_hare_19",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 27,
+   "y": 56,
+   "id": "blizzard_yak_20",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  },
+  {
+   "x": 46,
+   "y": 45,
+   "id": "blizzard_hare_21",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 18,
+   "y": 55,
+   "id": "blizzard_yak_22",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  },
+  {
+   "x": 54,
+   "y": 66,
+   "id": "blizzard_hare_23",
+   "key": "blizzard_hare",
+   "name": "雪跳び兎",
+   "hp": 429,
+   "max": 429,
+   "atk": 70,
+   "def": 19,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "ice"
+  },
+  {
+   "x": 34,
+   "y": 31,
+   "id": "blizzard_yak_24",
+   "key": "blizzard_yak",
+   "name": "氷角のヤク",
+   "hp": 487,
+   "max": 487,
+   "atk": 75,
+   "def": 23,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "wind"
+  }
+ ],
+ "decor": [],
+ "railway": {
+  "route": [
+   {
+    "x": 33,
+    "y": 94
+   },
+   {
+    "x": 34,
+    "y": 94
+   },
+   {
+    "x": 35,
+    "y": 94
+   },
+   {
+    "x": 36,
+    "y": 94
+   },
+   {
+    "x": 37,
+    "y": 94
+   },
+   {
+    "x": 38,
+    "y": 94
+   },
+   {
+    "x": 39,
+    "y": 94
+   },
+   {
+    "x": 40,
+    "y": 94
+   },
+   {
+    "x": 41,
+    "y": 94
+   },
+   {
+    "x": 42,
+    "y": 94
+   },
+   {
+    "x": 43,
+    "y": 94
+   },
+   {
+    "x": 44,
+    "y": 94
+   },
+   {
+    "x": 45,
+    "y": 94
+   },
+   {
+    "x": 46,
+    "y": 94
+   },
+   {
+    "x": 47,
+    "y": 94
+   },
+   {
+    "x": 48,
+    "y": 94
+   },
+   {
+    "x": 49,
+    "y": 94
+   },
+   {
+    "x": 50,
+    "y": 94
+   },
+   {
+    "x": 51,
+    "y": 94
+   },
+   {
+    "x": 52,
+    "y": 94
+   },
+   {
+    "x": 53,
+    "y": 94
+   },
+   {
+    "x": 54,
+    "y": 94
+   },
+   {
+    "x": 55,
+    "y": 94
+   },
+   {
+    "x": 56,
+    "y": 94
+   },
+   {
+    "x": 57,
+    "y": 94
+   },
+   {
+    "x": 58,
+    "y": 94
+   },
+   {
+    "x": 59,
+    "y": 94
+   },
+   {
+    "x": 60,
+    "y": 94
+   },
+   {
+    "x": 61,
+    "y": 94
+   },
+   {
+    "x": 62,
+    "y": 94
+   },
+   {
+    "x": 63,
+    "y": 94
+   },
+   {
+    "x": 64,
+    "y": 94
+   },
+   {
+    "x": 65,
+    "y": 94
+   },
+   {
+    "x": 66,
+    "y": 94
+   },
+   {
+    "x": 67,
+    "y": 94
+   },
+   {
+    "x": 68,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 93
+   },
+   {
+    "x": 69,
+    "y": 92
+   },
+   {
+    "x": 69,
+    "y": 91
+   },
+   {
+    "x": 69,
+    "y": 90
+   },
+   {
+    "x": 69,
+    "y": 89
+   },
+   {
+    "x": 69,
+    "y": 88
+   },
+   {
+    "x": 69,
+    "y": 87
+   },
+   {
+    "x": 69,
+    "y": 86
+   },
+   {
+    "x": 69,
+    "y": 85
+   },
+   {
+    "x": 69,
+    "y": 84
+   },
+   {
+    "x": 69,
+    "y": 83
+   },
+   {
+    "x": 69,
+    "y": 82
+   },
+   {
+    "x": 69,
+    "y": 81
+   },
+   {
+    "x": 69,
+    "y": 80
+   },
+   {
+    "x": 69,
+    "y": 79
+   },
+   {
+    "x": 69,
+    "y": 78
+   },
+   {
+    "x": 69,
+    "y": 77
+   },
+   {
+    "x": 69,
+    "y": 76
+   },
+   {
+    "x": 69,
+    "y": 75
+   },
+   {
+    "x": 69,
+    "y": 74
+   },
+   {
+    "x": 69,
+    "y": 73
+   },
+   {
+    "x": 69,
+    "y": 72
+   },
+   {
+    "x": 69,
+    "y": 71
+   },
+   {
+    "x": 69,
+    "y": 70
+   },
+   {
+    "x": 69,
+    "y": 69
+   },
+   {
+    "x": 69,
+    "y": 68
+   },
+   {
+    "x": 69,
+    "y": 67
+   },
+   {
+    "x": 69,
+    "y": 66
+   },
+   {
+    "x": 69,
+    "y": 65
+   },
+   {
+    "x": 69,
+    "y": 64
+   },
+   {
+    "x": 69,
+    "y": 63
+   },
+   {
+    "x": 69,
+    "y": 62
+   },
+   {
+    "x": 69,
+    "y": 61
+   },
+   {
+    "x": 69,
+    "y": 60
+   },
+   {
+    "x": 69,
+    "y": 59
+   },
+   {
+    "x": 69,
+    "y": 58
+   },
+   {
+    "x": 69,
+    "y": 57
+   },
+   {
+    "x": 69,
+    "y": 56
+   },
+   {
+    "x": 69,
+    "y": 55
+   },
+   {
+    "x": 69,
+    "y": 54
+   },
+   {
+    "x": 69,
+    "y": 53
+   },
+   {
+    "x": 69,
+    "y": 52
+   },
+   {
+    "x": 69,
+    "y": 51
+   },
+   {
+    "x": 69,
+    "y": 50
+   },
+   {
+    "x": 69,
+    "y": 49
+   },
+   {
+    "x": 69,
+    "y": 48
+   },
+   {
+    "x": 69,
+    "y": 47
+   },
+   {
+    "x": 69,
+    "y": 46
+   },
+   {
+    "x": 69,
+    "y": 45
+   },
+   {
+    "x": 69,
+    "y": 44
+   },
+   {
+    "x": 69,
+    "y": 43
+   },
+   {
+    "x": 69,
+    "y": 42
+   },
+   {
+    "x": 69,
+    "y": 41
+   },
+   {
+    "x": 69,
+    "y": 40
+   },
+   {
+    "x": 69,
+    "y": 39
+   },
+   {
+    "x": 69,
+    "y": 38
+   },
+   {
+    "x": 69,
+    "y": 37
+   },
+   {
+    "x": 69,
+    "y": 36
+   },
+   {
+    "x": 69,
+    "y": 35
+   },
+   {
+    "x": 69,
+    "y": 34
+   },
+   {
+    "x": 69,
+    "y": 33
+   },
+   {
+    "x": 69,
+    "y": 32
+   },
+   {
+    "x": 69,
+    "y": 31
+   },
+   {
+    "x": 69,
+    "y": 30
+   },
+   {
+    "x": 69,
+    "y": 29
+   },
+   {
+    "x": 69,
+    "y": 28
+   },
+   {
+    "x": 69,
+    "y": 27
+   },
+   {
+    "x": 69,
+    "y": 26
+   },
+   {
+    "x": 69,
+    "y": 25
+   },
+   {
+    "x": 69,
+    "y": 24
+   },
+   {
+    "x": 69,
+    "y": 23
+   },
+   {
+    "x": 69,
+    "y": 22
+   },
+   {
+    "x": 69,
+    "y": 21
+   },
+   {
+    "x": 69,
+    "y": 20
+   },
+   {
+    "x": 69,
+    "y": 19
+   },
+   {
+    "x": 69,
+    "y": 18
+   },
+   {
+    "x": 69,
+    "y": 17
+   },
+   {
+    "x": 69,
+    "y": 16
+   },
+   {
+    "x": 69,
+    "y": 15
+   },
+   {
+    "x": 69,
+    "y": 14
+   },
+   {
+    "x": 69,
+    "y": 13
+   },
+   {
+    "x": 69,
+    "y": 12
+   },
+   {
+    "x": 69,
+    "y": 11
+   },
+   {
+    "x": 69,
+    "y": 10
+   },
+   {
+    "x": 69,
+    "y": 9
+   },
+   {
+    "x": 69,
+    "y": 8
+   },
+   {
+    "x": 69,
+    "y": 7
+   },
+   {
+    "x": 69,
+    "y": 6
+   },
+   {
+    "x": 69,
+    "y": 5
+   },
+   {
+    "x": 69,
+    "y": 4
+   },
+   {
+    "x": 68,
+    "y": 4
+   },
+   {
+    "x": 67,
+    "y": 4
+   },
+   {
+    "x": 66,
+    "y": 4
+   },
+   {
+    "x": 65,
+    "y": 4
+   },
+   {
+    "x": 64,
+    "y": 4
+   },
+   {
+    "x": 63,
+    "y": 4
+   },
+   {
+    "x": 62,
+    "y": 4
+   },
+   {
+    "x": 61,
+    "y": 4
+   },
+   {
+    "x": 60,
+    "y": 4
+   },
+   {
+    "x": 59,
+    "y": 4
+   },
+   {
+    "x": 58,
+    "y": 4
+   },
+   {
+    "x": 57,
+    "y": 4
+   },
+   {
+    "x": 56,
+    "y": 4
+   }
+  ],
+  "stations": [
+   {
+    "id": "entry",
+    "name": "入口駅",
+    "x": 30,
+    "y": 92,
+    "w": 13,
+    "h": 5,
+    "gateX": 33,
+    "gateY": 91,
+    "padX": 36,
+    "padY": 93
+   },
+   {
+    "id": "boss",
+    "name": "ボス部屋・裏口駅",
+    "x": 51,
+    "y": 2,
+    "w": 19,
+    "h": 7,
+    "gateX": 53,
+    "gateY": 6,
+    "padX": 58,
+    "padY": 3
+   }
+  ],
+  "fare": 500,
+  "duration": 8300,
+  "rear": {
+   "x": 49,
+   "y": 7,
+   "w": 1,
+   "h": 2
+  }
+ }
+}

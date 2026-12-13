@@ -1,0 +1,320 @@
+.housing-modal.furniture-shop {
+  --trim: #79684b;
+  --line: #34515a;
+  --gold: #ffdc91;
+  --mint: #90f2d0;
+  --gap: clamp(10px, 1.4vw, 22px);
+  /* The normal housing dialog uses a translated, scaled center anchor. */
+  transform: none;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(1220px, 96vw);
+  height: min(840px, 94dvh);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid #d6b57d;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 6% 0%, #203840, transparent 70%), #0a1923;
+  color: #f5eedb;
+  font: 500 14px/1.45 "Yu Gothic UI", Meiryo, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: contain;
+  outline: none;
+}
+/* The shared skin forces dialog shadows and action colours. Keep the stage
+   dimmed and the primary action distinct without changing other windows. */
+body .housing-modal.furniture-shop[role=dialog] {
+  box-shadow: 0 20px 60px #000a, 0 0 0 100vmax #02091299, inset 0 0 0 4px #19262b !important;
+}
+.housing-modal.furniture-shop, .housing-modal.furniture-shop * { box-sizing: border-box; }
+.housing-modal.furniture-shop button {
+  font: inherit;
+  font-weight: 700;
+  color: #e6f0ed;
+  min-height: 36px;
+  padding: .5em .85em;
+  background: linear-gradient(#233d46, #152a34);
+  border: 1px solid #47616a;
+  border-radius: 7px;
+  touch-action: manipulation;
+}
+.housing-modal.furniture-shop button:enabled:hover { border-color: var(--gold); color: var(--gold); }
+.housing-modal.furniture-shop button:focus-visible, .housing-modal.furniture-shop .fs-map:focus-visible {
+  outline: 2px solid #a0ffeb; outline-offset: -3px;
+}
+.housing-modal.furniture-shop button:disabled { opacity: .58; }
+.housing-modal.furniture-shop .fs-bar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px var(--gap);
+  min-height: 64px;
+  border-bottom: 1px solid #988361;
+  background: linear-gradient(180deg, #2a4249, #152933 46%, #10202a);
+  box-shadow: inset 0 -3px #06151d, inset 0 2px #ccd9c52b;
+}
+.housing-modal.furniture-shop .fs-bar .fs-image { width: 38px; height: 42px; object-fit: contain; filter: drop-shadow(0 0 8px #76fced66); }
+.housing-modal.furniture-shop .fs-title {
+  font: bold clamp(18px, 2.2vw, 26px)/1.2 "Yu Mincho", "Hiragino Mincho ProN", serif;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  color: #ffefd0;
+}
+.housing-modal.furniture-shop .fs-wallet { margin-left: auto; font-weight: 700; font-size: 17px; color: var(--gold); white-space: nowrap; }
+.housing-modal.furniture-shop .fs-wallet::before {
+  content: "";
+  display: inline-block;
+  width: .78em;
+  height: .78em;
+  margin-right: .42em;
+  border: 2px solid #ffe096;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #a2591c, 0 1px 4px #12090088;
+  background: linear-gradient(130deg, #fff0ac 15%, #cb7123 70%);
+  vertical-align: -.1em;
+}
+.housing-modal.furniture-shop .fs-close { padding: 0; width: 38px; font: 400 25px/1 sans-serif; }
+.housing-modal.furniture-shop .fs-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(360px, 1fr);
+  padding: var(--gap);
+  gap: var(--gap);
+  min-height: 0;
+  flex: 1;
+}
+.housing-modal.furniture-shop .fs-room, .housing-modal.furniture-shop .fs-right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.housing-modal.furniture-shop .fs-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 2px;
+}
+.housing-modal.furniture-shop .fs-home { font-size: 16px; }
+.housing-modal.furniture-shop .fs-stats, .housing-modal.furniture-shop .fs-size { color: #afc7c8; font-size: 13px; white-space: nowrap; }
+.housing-modal.furniture-shop .fs-frame {
+  flex: 1;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, #50352280, transparent 35%, transparent 75%, #67463050),
+    repeating-linear-gradient(8deg, #7b543608, #7b543608 2px, transparent 3px, transparent 7px),
+    #100f10;
+  border: 1px solid var(--trim);
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 4px #291e1a, inset 0 0 0 5px #6b4831;
+}
+.housing-modal.furniture-shop .fs-map {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--room-ratio));
+  aspect-ratio: var(--room-ratio);
+  background-size: 100% 100%;
+  background-color: #463328;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: manipulation;
+  isolation: isolate;
+}
+.housing-modal.furniture-shop .fs-contents, .housing-modal.furniture-shop .fs-people, .housing-modal.furniture-shop .fs-grid {
+  position: absolute; inset: 0; pointer-events: none;
+}
+.housing-modal.furniture-shop .fs-contents { z-index: 0; }
+.housing-modal.furniture-shop .fs-grid {
+  z-index: 1;
+  background-image:
+    linear-gradient(to right, #ffe7bc4f 1px, transparent 1px),
+    linear-gradient(to bottom, #ffe7bc4f 1px, transparent 1px);
+  background-size: var(--tile-w) var(--tile-h);
+}
+.housing-modal.furniture-shop .fs-object, .housing-modal.furniture-shop .fs-ghost, .housing-modal.furniture-shop .fs-person {
+  position: absolute; pointer-events: none;
+}
+.housing-modal.furniture-shop .fs-people { z-index: 40; }
+.housing-modal.furniture-shop .fs-person { display: grid; place-items: center; }
+.housing-modal.furniture-shop .fs-person::after {
+  content: "";
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #52e9df;
+  border: 1px solid white;
+  box-shadow: 0 0 0 2px #10252e, 0 0 8px #44dcff;
+}
+.housing-modal.furniture-shop .fs-person.fs-self::after { background: #ffc245; box-shadow: 0 0 0 2px #563209, 0 0 10px #ffb326; }
+.housing-modal.furniture-shop .fs-object .fs-image, .housing-modal.furniture-shop .fs-ghost .fs-image {
+  position: absolute;
+  width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 2px 2px #150904c9);
+}
+.housing-modal.furniture-shop .fs-moving { outline: 2px solid #ffdc91; background: #ffca6f26; }
+.housing-modal.furniture-shop .fs-ghost {
+  outline: 2px solid #70ffd9;
+  outline-offset: -1px;
+  background: #1bdea559;
+  box-shadow: 0 0 12px #2cffcc77;
+}
+.housing-modal.furniture-shop .fs-ghost .fs-image { opacity: .8; }
+.housing-modal.furniture-shop .fs-blocked {
+  outline-color: #ff9e8a;
+  box-shadow: inset 0 0 0 2px #ff8a72;
+  background: repeating-linear-gradient(-45deg, #bd373498, #bd373498 6px, #ff876690 6px, #ff876690 10px);
+}
+.housing-modal.furniture-shop .fs-blocked .fs-image { opacity: .35; }
+.housing-modal.furniture-shop .fs-hint, .housing-modal.furniture-shop .fs-notice {
+  display: flex;
+  align-items: center;
+  color: var(--mint);
+  min-height: 38px;
+  font-size: 13px;
+}
+.housing-modal.furniture-shop .fs-error { color: #ffab93; }
+.housing-modal.furniture-shop .fs-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; flex-shrink: 0; }
+.housing-modal.furniture-shop .fs-tab { min-height: 40px; }
+.housing-modal.furniture-shop .fs-tab[aria-pressed="true"] {
+  color: #effff7;
+  background: linear-gradient(#23635d, #163f41);
+  border-color: #65b9a6;
+  box-shadow: inset 0 -2px var(--mint);
+}
+.housing-modal.furniture-shop .fs-list {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  touch-action: pan-y;
+  align-content: start;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 6px 2px 1px;
+  margin: 10px 0;
+  scrollbar-color: #5e8986 #0b1a21;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.housing-modal.furniture-shop .fs-tile {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 5px;
+  background: radial-gradient(ellipse at 50% 28%, #344042, transparent 76%), #10202a;
+  border-color: var(--line);
+}
+body .housing-modal.furniture-shop .fs-list button.fs-tile[aria-pressed="true"] {
+  border-color: var(--gold) !important;
+  background: radial-gradient(ellipse at 50% 10%, #826536, transparent 80%), #2f2b23 !important;
+  box-shadow: inset 0 0 0 1px #ffc2526b;
+}
+.housing-modal.furniture-shop .fs-tile .fs-image {
+  width: 84%;
+  height: clamp(48px, 8dvh, 88px);
+  object-fit: contain;
+  filter: drop-shadow(0 4px 2px #0007);
+}
+.housing-modal.furniture-shop .fs-name {
+  display: block;
+  font-size: clamp(11px, .99vw, 13px);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+.housing-modal.furniture-shop .fs-price { color: var(--gold); font-size: 13px; }
+.housing-modal.furniture-shop .fs-empty { grid-column: 1 / -1; color: #bdd1d1; padding: 24px 0; text-align: center; }
+.housing-modal.furniture-shop .fs-controls {
+  padding: 14px;
+  border-radius: 9px;
+  background: #07151b;
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.housing-modal.furniture-shop .fs-selection, .housing-modal.furniture-shop .fs-actions {
+  display: flex; align-items: center; gap: 10px;
+}
+.housing-modal.furniture-shop .fs-selection { justify-content: space-between; margin-bottom: 10px; font-size: 16px; }
+.housing-modal.furniture-shop .fs-primary { flex: 1; min-height: 42px; font-size: 15px; }
+body .housing-modal.furniture-shop[role=dialog] button.fs-primary:enabled {
+  color: #382109 !important;
+  background: linear-gradient(#ffe4a5, #edb556) !important;
+  border-color: #ffda8d !important;
+  box-shadow: inset 0 1px #fff2c3, 0 2px 5px #0004;
+}
+body .housing-modal.furniture-shop[role=dialog] button.fs-primary:enabled:hover { color: #301802 !important; background: #ffdf8d !important; }
+.housing-modal.furniture-shop .fs-confirm {
+  position: absolute; inset: 0; display: grid; place-items: center; background: #020a12cc;
+  z-index: 3;
+}
+.housing-modal.furniture-shop .fs-dialog {
+  width: min(390px, 95%);
+  max-height: 96%;
+  overflow: auto;
+  padding: 22px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  color: #fcf7ed;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 10%, #274949, transparent 70%), #0f2430;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  box-shadow: 0 10px 60px #0009, inset 0 0 0 4px #16222b;
+}
+.housing-modal.furniture-shop .fs-dialog > :not(button) { grid-column: 1 / -1; margin: 0; }
+.housing-modal.furniture-shop .fs-dialog .fs-image { width: 100%; height: min(16dvh, 125px); object-fit: contain; }
+.housing-modal.furniture-shop .fs-dialog .fs-remaining { font-size: 13px; color: #b9d7d2; margin-bottom: 8px; }
+.housing-modal.furniture-shop .fs-dialog .fs-sum { color: var(--gold); }
+@media (max-width: 850px), (max-height: 590px) {
+  .housing-modal.furniture-shop { --gap: 9px; height: 97dvh; width: 98vw; font-size: 13px; }
+  .housing-modal.furniture-shop .fs-main { grid-template-columns: minmax(0, 1.1fr) minmax(315px, 1fr); }
+  .housing-modal.furniture-shop .fs-bar { min-height: 42px; padding: 5px var(--gap); gap: 6px; }
+  .housing-modal.furniture-shop .fs-bar .fs-image { width: 28px; height: 32px; }
+  .housing-modal.furniture-shop .fs-wallet { font-size: 14px; }
+  .housing-modal.furniture-shop .fs-caption, .housing-modal.furniture-shop .fs-tab { min-height: 32px; }
+  .housing-modal.furniture-shop .fs-home, .housing-modal.furniture-shop .fs-selection { font-size: 14px; }
+  .housing-modal.furniture-shop .fs-hint, .housing-modal.furniture-shop .fs-notice { min-height: 25px; font-size: 12px; }
+  .housing-modal.furniture-shop .fs-frame { padding: 6px; }
+  .housing-modal.furniture-shop .fs-controls { padding: 8px; }
+  .housing-modal.furniture-shop .fs-selection { margin-bottom: 6px; }
+  .housing-modal.furniture-shop .fs-list { margin: 5px 0; gap: 5px; }
+  .housing-modal.furniture-shop .fs-tile { padding: 4px 2px; }
+  .housing-modal.furniture-shop .fs-primary { min-height: 36px; padding: 6px; font-size: 14px; }
+  .housing-modal.furniture-shop .fs-price, .housing-modal.furniture-shop .fs-size { font-size: 12px; }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .housing-modal.furniture-shop .fs-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 47% minmax(0, 1fr); }
+  .housing-modal.furniture-shop .fs-caption { min-height: 24px; }
+  .housing-modal.furniture-shop .fs-bar .fs-image, .housing-modal.furniture-shop .fs-wallet::before { display: none; }
+  .housing-modal.furniture-shop .fs-bar .fs-title { letter-spacing: 0; font-size: clamp(14px, 4vw, 18px); }
+  .housing-modal.furniture-shop .fs-bar .fs-wallet { font-size: 12px; }
+  .housing-modal.furniture-shop .fs-back { padding: 4px; font-size: 12px; white-space: nowrap; }
+  .housing-modal.furniture-shop .fs-close { width: 30px; }
+  .housing-modal.furniture-shop .fs-notice:empty { display: none; }
+  .housing-modal.furniture-shop .fs-hint { font-size: 11px; }
+}
+@media (max-height: 470px) {
+  .housing-modal.furniture-shop .fs-caption { display: none; }
+  .housing-modal.furniture-shop .fs-main { grid-template-columns: minmax(0, 1fr) minmax(272px, 1fr); }
+  .housing-modal.furniture-shop .fs-tab { font-size: 12px; padding: 4px; }
+  .housing-modal.furniture-shop .fs-notice:empty { display: none; }
+  .housing-modal.furniture-shop .fs-selection { font-size: 12px; }
+  .housing-modal.furniture-shop .fs-dialog { gap: 5px; padding: 10px; }
+}

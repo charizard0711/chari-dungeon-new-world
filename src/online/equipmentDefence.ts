@@ -17,6 +17,8 @@ export function equipmentDefence(category:string,grade?:EquipmentGrade){
 }
 
 export function onlineEquipmentDescription(entry:{category:string;grade?:EquipmentGrade;description:string}){
+ // The shared catalog includes legacy flat bonuses. ZERO calculates critical chance per equipped weapon.
+ if(entry.category==='weapon')return entry.description.replace(/^[^\n：]+：会心率\+\d+%(?:\n|$)/gm,'').replace(/・会心率\+\d+%/g,'').trimEnd();
  const bonus=equipmentDefence(entry.category,entry.grade);
  if(!bonus)return entry.description;
  const defenceLine=`防御力 +${bonus}`;

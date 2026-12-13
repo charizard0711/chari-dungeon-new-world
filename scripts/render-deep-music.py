@@ -1,4 +1,4 @@
-"""Chari Dungeon ZERO, original field and boss suites, floors 9–20.
+"""Chari Dungeon ZERO, original field and boss suites, floors 9–30.
 
 Offline only. Python 3.11+ with numpy, soundfile and imageio-ffmpeg.
 Run from repo root: python scripts/render-deep-music.py [9 10 ...].
@@ -80,6 +80,56 @@ SUITES = {
           "15 684 68a 952 57a 947 86 52+ | 375 58c a86 49b 864 358 642 +9"),
          ("Eclipse of Verdicts", 141, 8, "144V367V 6173432V",
           "1538 4864 68b8 95+2 357a 8a68 7497 +95 | 6818 58c8 b974 a75a b864 3753 4296 5+95")),
+    21: ("steam","salamandra",62,"flute","reed","marimba",
+         ("Lanterns in the Mist",92,6,"1476154V 3764172V",
+          "35 64 797 681 53 645 421 _5 | 581 79a 864 642 35 974 46 5+"),
+         ("A River Boiling",136,6,"1416732V 6174351V",
+          "1535 646 1585 6816 7935 53a 4246 9+5 | 681a 589 7a97 4a86 535 865 159 ++5")),
+    22: ("aurora","skoll",58,"keys","bow","bell",
+         ("North without Morning",71,6,"1647312V 6471534V",
+          "1_5 68 4b 97 3a5 81 24 _+ | 68a b46 79a 81 5_ 3a 642 9+"),
+         ("Howl at the Vanished Moon",142,7,"1614176V 4327162V",
+          "858 6a68 535 464b 151 797 686 9+95 | b864 a538 429 9794 531 681 4246 5+5")),
+    23: ("torrent","raiju",64,"steel","pulse","harp",
+         ("Stairs of Thunder",111,8,"1716437V 3647162V",
+          "1853 797 351 6816 4b8 5a7 79 95+ | a85 6818 b864 797 38 618 249 +5"),
+         ("Roar of the Rapids",167,8,"1176442V 3671417V",
+          "815 838 7975 6a86 4b46 b68 425 9+5 | 853a 689 9797 8515 46b 535 797 5+9")),
+    24: ("cinder","garuda",60,"reed","horn","steel",
+         ("Thermals over Copper",122,10,"1346761V 7415362V",
+          "5315 753 468 681a 974 681 358 59+ | 975 4864 53 572 a53 686 49 +95"),
+         ("Molten Plumes",159,8,"1164374V 7613421V",
+          "1158 5315 681 64b 35a 797 46b4 95+ | 9797 8a68 835 3575 4b8 249 531 59+")),
+    25: ("chime","seraph",65,"bell","organ","keys",
+         ("Little Hours of Glass",78,8,"3614714V 6731642V",
+          "3_8 6a 15 4b6 79 853 64 9+ | 686 97 3a 851 6a 4b 294 5+"),
+         ("Gloria in Silver",146,8,"3641517V 6174362V",
+          "358a 681 4b8 1585 579 831 797 9+5 | 68aa 8353 7a9 4b6 a75 868 429 95+")),
+    26: ("abyss","kraken",57,"duduk","bow","harp",
+         ("Vault of Forgotten Dreams",66,6,"1761462V 6437165V",
+          "51 7_4 68 35 4_6 81 42 +5 | 6a 4b 853 79 51 8_ 57 9+"),
+         ("The Uncoiling",121,6,"1647461V 3714612V",
+          "518 6864 4b6 797 468 681 535 95+ | a53 9794 851 46b 6a86 815 429 +5+")),
+    27: ("solar","sol",63,"horn","steel","marimba",
+         ("The Gilded Meridian",109,7,"1364172V 3645174V",
+          "151 358 6a8 464 535 797 492 95+ | 3a7 681 4b6 57 851 79a 64 +9"),
+         ("Furnace of the Sun",154,7,"1416372V 6714641V",
+          "185 4646 535 686 3aa5 979 429 9+5 | 686a 794 8515 4b6 681 46b 531 955+")),
+    28: ("blizzard","hresvelgr",59,"flute","bow","keys",
+         ("A Stair Beyond the Sky",88,6,"1634712V 7364516V",
+          "58 68 3a8 46 797 81 42 _9 | 975 35 68a 4b 579 831 68 +5"),
+         ("Blades of Rime",169,8,"1734164V 3647312V",
+          "5358 9794 3a5 4b6 853 8686 464 9+5 | 38a 68a8 b864 9794 535 151 424 95+")),
+    29: ("umbra","vlad",58,"organ","horn","pulse",
+         ("Fissures in the Throne",99,8,"1614267V 7346162V",
+          "1_1 618 531 46 249 68 797 +5 | 7_4 357 b86 6a 831 61 49 5+"),
+         ("Thronebreaker",175,8,"1116647V 3714612V",
+          "1515 838 5315 6816 a686 464b 979 95+ | 353a 7979 1518 64b 8a68 5353 492 9+95")),
+    30: ("prism","iris",62,"bell","horn","harp",
+         ("Seven Lights Return",83,8,"1234567V 6437162V",
+          "13 24 35 46 57 68 79 +5 | 8a6 b84 3a 975 831 681 492 5+"),
+         ("Iris, First and Last",158,10,"1234567V 6741312V",
+          "1358 2469 357a 468b 579c 68a8 79b9 +95 | 681a 9794 4b64 1585 3a75 8531 2496 +595")),
 }
 
 # Keep the last tonic near middle C. Put the bass in a playable register.
@@ -250,7 +300,7 @@ def render(floor, boss):
             idx = j if verse else j+8
             chord = CHORDS[harmony[idx]]
             root = key+chord[0]
-            pad = "organ" if floor in (17,20) and not quiet else "cloud"
+            pad = "organ" if floor in (17,20,25,29,30) and not quiet else "cloud"
             for i,interval in enumerate(chord):
                 pitch = key+interval
                 note(pad,pitch-(12 if i>0 and pitch>68 else 0),start,meter*.96,
@@ -268,7 +318,7 @@ def render(floor, boss):
             if section!=4 or j>=4:
                 line = ((0,2,1,2,3,2,1,2),(0,1,2,1,3,2,1,0),(3,2,1,0,2,1,0,1))[floor%3]
                 for k in range(meter):
-                    if (quiet or floor in (9,13,20) and not boss) and k%2 and k not in accents:
+                    if (quiet or floor in (9,13,20,22,26,30) and not boss) and k%2 and k not in accents:
                         continue
                     index = line[(k+section%2*2)%8]
                     pitch = key+(chord[index] if index<3 else chord[0]+12)
@@ -283,7 +333,7 @@ def render(floor, boss):
                 hits = accents if boss else (0,)
                 for k in hits:
                     place(percussion("kick",0),start+k,.4 if boss else .2,0,.07)
-                if boss or climax or floor in (12,14,19):
+                if boss or climax or floor in (12,14,19,23,24,27):
                     for k in ((2,6) if meter==8 else (3,)):
                         place(percussion("snare" if boss else "rim",j%4),start+k,
                               .245 if boss else .097,-.19,.29)

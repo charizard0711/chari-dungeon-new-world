@@ -1,3 +1,13 @@
+import steam from './floor21-steam.json';
+import aurora from './floor22-aurora.json';
+import torrent from './floor23-torrent.json';
+import cinder from './floor24-cinder.json';
+import chime from './floor25-chime.json';
+import abyss from './floor26-abyss.json';
+import solar from './floor27-solar.json';
+import blizzard from './floor28-blizzard.json';
+import umbra from './floor29-umbra.json';
+import prism from './floor30-prism.json';
 import wind from './floor7-wind.json';
 import light from './floor8-light.json';
 import water from './floor9-water.json';
@@ -15,8 +25,8 @@ import scales from './floor20-scales.json';
 import {buildAbyssWallCorners} from './abyssWallCorners';
 import {fixedChestBlocks} from './chests';
 
-export const ELEMENTAL_FLOORS=[wind,light,water,twin,spore,sand,wreck,gear,tempest,root,rose,mirror,rift,scales] as const;
-export const isElementalFloor=(n?:number):n is 7|8|9|10|11|12|13|14|15|16|17|18|19|20=>
+export const ELEMENTAL_FLOORS=[wind,light,water,twin,spore,sand,wreck,gear,tempest,root,rose,mirror,rift,scales,steam,aurora,torrent,cinder,chime,abyss,solar,blizzard,umbra,prism] as const;
+export const isElementalFloor=(n?:number):n is 7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30=>
  n!==undefined&&Number.isInteger(n)&&n>=7&&n<7+ELEMENTAL_FLOORS.length;
 export function elementalFloor(n:number){
  const plan=ELEMENTAL_FLOORS[n-7];
@@ -26,7 +36,7 @@ export function elementalFloor(n:number){
 type State={elementGateOpen?:boolean;elementAlt?:boolean;bossEncounter?:{phase:string};stairs?:boolean};
 const props=ELEMENTAL_FLOORS.map(plan=>new Map(plan.props.map(p=>[p.y*plan.width+p.x,p])));
 export const elementalTile=(n:number,x:number,y:number)=>elementalFloor(n).rows[y]?.[x]??'#';
-// Build only the active map's masks when first drawn; boot and town should not scan all 14 floors.
+// Build only the active map's masks when first drawn; boot and town should not scan inactive floors.
 const cornerMasks: Array<ReturnType<typeof buildAbyssWallCorners>>=[];
 export function elementalWallCorners(n:number,x:number,y:number){
  if(!cornerMasks[n-7]){

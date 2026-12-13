@@ -7,7 +7,7 @@ import {quickSlots,shortcutDrop} from './quickSlots';
 import {emoteById,emoteArt} from './emotes';
 import {attackTiming} from './adventure/combatProfiles';
 import {weaponSkill} from '../weaponSkills';
-import {weaponPassiveDetails} from './weaponPassives';
+import {weaponCriticalStats,weaponPassiveDetails} from './weaponPassives';
 import {onlineEquipmentDescription} from './equipmentDefence';
 import {railNow} from './adventure/railway';
 import {SKILL_ICON_ART,skillIconKey} from '../skillArt';
@@ -263,7 +263,11 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   if(n){const img=node('img');img.alt=n.name;const url=iconURL(c?.gear.necklace_key??n.key);if(url)img.src=url;neck.append(img);neck.title=`${n.name} [${n.grade}] スキル威力 ×${NECKLACE_SKILL[n.grade]}`;}else neck.title='ネックレス 未装備';neck.append(node('span','ネックレス'));
   const b=c?.gear.boots?BOOTS_DEFS.find(b=>b.key===baseKey(c.gear.boots_key??'')):undefined;boots.replaceChildren();if(b){const img=node('img');img.alt=b.name;const url=iconURL(c?.gear.boots_key??b.key);if(url)img.src=url;boots.append(img);}boots.title=b?`${b.name} [${b.grade}] 移動速度 +${Math.round(EQUIPMENT_HASTE[b.grade]*100)}%`:'靴 未装備';boots.append(node('span','靴'));const glove=c?.gear.gloves?GLOVES_DEFS.find(g=>g.key===baseKey(c.gear.gloves_key??'')):undefined;gloves.replaceChildren();if(glove){const img=node('img');img.alt=glove.name;const url=iconURL(c?.gear.gloves_key??glove.key);if(url)img.src=url;gloves.append(img);}gloves.title=glove?`${glove.name} 攻撃速度 +${Math.round(EQUIPMENT_HASTE[glove.grade]*100)}%`:'手袋 未装備';gloves.append(node('span','手袋'));for(const [element,key]of [[neck,c?.gear.necklace_key],[boots,c?.gear.boots_key],[gloves,c?.gear.gloves_key]] as const){const variant=isEquipmentVariant(key)&&!!element.querySelector('img');element.classList.toggle('town-slot-variant',variant);if(variant)element.title+=' ★ 最大HP +50';}shine.hidden=!gs.player.weapon?.starred;
  }
- function shopEntries():Entry[]{return (gs.packet.shopCatalog??[]).flatMap((s:{key:string;price:number})=>{const def=catalogByKey.get(s.key);return def?[{key:s.key,category:def.category,index:0,count:1,definition:def,equipped:false,price:s.price}]:[];});}
+ function shopEntries():Entry[]{return (gs.packet.shopCatalog??[]).flatMap((s:{key:string;price:number})=>{
+  const item=catalogByKey.get(s.key);
+  const def=item?.category==='weapon'?definition('weapon',s.key):item;
+  return def?[{key:s.key,category:def.category,index:0,count:1,definition:def,equipped:false,price:s.price}]:[];
+ });}
  function visibleEntries(){
   let list=mode==='shop'&&shopTab==='buy'?shopEntries():entries();
   if(mode==='shop'&&shopTab==='sell')list=list.filter(e=>e.category!=='item');
@@ -322,7 +326,14 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const w=WEAPON_DEFS.find(w=>w.key===baseKey(e.key));
   const stats=w?`攻撃力 ${w.atkMin}–${w.atkMax}\n攻撃速度 ${(1000/attackTiming(w.weaponType).cooldown).toFixed(2)}回/秒（間隔 ${attackTiming(w.weaponType).cooldown}ms）`:e.definition.description.split('\n')[0];
   if(isEquipmentVariant(e.key))detail.append(node('p','装備中の最大HP +50'));
-  detail.append(node('p',floorItemEffects[e.key]??stats));
+  const statsLine=node('p',floorItemEffects[e.key]??stats);
+  if(w){
+   const {chance,multiplier}=weaponCriticalStats(w.weaponType,e.instance?.passive);
+   const critical=node('span',`会心率 ${chance}%（${multiplier}倍）`);
+   critical.title='通常攻撃の初撃のみ。追加効果を含む会心率です。';
+   statsLine.append('\n',critical);
+  }
+  detail.append(statsLine);
   const passive=weaponPassiveDetails(e.instance?.passive);
   if(passive){
    const block=node('div'),title=node('strong',`${passive.rank} · ${passive.name} Lv.${passive.level}`);

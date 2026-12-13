@@ -76,6 +76,36 @@ const deep = [
   motion('scales_eye',20,72,364,5,2,8,199),
   motion('scales_guard',20,76,397,10,2),
   motion('scales_justia',20,229,573,6,2,8,324,true),
+  motion('steam_newt',21,67,347,7,4),
+  motion('steam_crab',21,76,395,9,2),
+  motion('steam_salamandra',21,213,531,12,4,0,0,true),
+  motion('aurora_owl',22,72,317,8,2,10,181),
+  motion('aurora_bear',22,81,436,12,3),
+  motion('aurora_skoll',22,205,480,18,8,0,0,true),
+  motion('torrent_eel',23,69,322,9,1,7,218),
+  motion('torrent_kappa',23,76,382,10,3),
+  motion('torrent_raiju',23,210,469,14,5,0,0,true),
+  motion('cinder_hawk',24,74,328,10,1,8,166),
+  motion('cinder_lion',24,79,388,13,4),
+  motion('cinder_garuda',24,221,490,16,2,11,246,true),
+  motion('chime_bell',25,64,331,6,1,9,182),
+  motion('chime_armor',25,78,415,11,2),
+  motion('chime_seraph',25,205,536,8,1,7,334,true),
+  motion('abyss_angler',26,68,336,9,1,5,217),
+  motion('abyss_siren',26,75,388,10,1,4,344),
+  motion('abyss_kraken',26,218,576,13,1,6,361,true),
+  motion('solar_scarab',27,64,315,9,3),
+  motion('solar_priest',27,76,423,7,2),
+  motion('solar_sol',27,214,526,15,4,0,0,true),
+  motion('blizzard_hare',28,68,306,10,7),
+  motion('blizzard_yak',28,81,425,14,2),
+  motion('blizzard_hresvelgr',28,224,489,17,1,12,283,true),
+  motion('umbra_imp',29,67,320,8,2,7,164),
+  motion('umbra_knight',29,84,405,15,5),
+  motion('umbra_vlad',29,203,540,15,3,0,0,true),
+  motion('prism_whelp',30,76,362,7,1,9,179),
+  motion('prism_sentinel',30,81,417,12,3),
+  motion('prism_iris',30,247,610,12,2,10,346,true),
 ];
 
 const units = [
@@ -164,7 +194,7 @@ export function drawElementalEnemy(unit: Unit, key: string, time: number, server
   const age = cue?.poseImpactAt !== undefined && Number.isFinite(cue.poseImpactAt) ? time - cue.poseImpactAt :
     finish !== undefined && !casting ? serverTime - finish : time - unit.swingAt;
   // Multi-frame attacks such as the twin breath stay anchored until their effect ends.
-  const sustained = art.boss && cue?.resolved && cue.pattern === 0;
+  const sustained = art.boss && cue?.resolved && (cue.pattern === 0 || art.floor === 30);
   const striking = !casting && (sustained || age >= 0 && age < art.attackMs);
   const phase = sustained ? .45 : striking ? age / art.attackMs : 0;
   const moving = unit.moving && !casting && !striking;

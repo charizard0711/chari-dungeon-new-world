@@ -1,0 +1,1541 @@
+{
+ "floor": 26,
+ "prefix": "abyss",
+ "name": "深海の夢牢",
+ "element": "dark",
+ "secondary": "water",
+ "event": "still",
+ "order": false,
+ "minions": [
+  {
+   "x": 30,
+   "y": 9,
+   "id": "abyss_angler_escort_1",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 565,
+   "max": 565,
+   "atk": 66,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark",
+   "escort": true
+  },
+  {
+   "x": 40,
+   "y": 9,
+   "id": "abyss_siren_escort_2",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 623,
+   "max": 623,
+   "atk": 71,
+   "def": 22,
+   "dir": "down",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water",
+   "escort": true
+  },
+  {
+   "x": 35,
+   "y": 12,
+   "id": "abyss_angler_escort_3",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 565,
+   "max": 565,
+   "atk": 66,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark",
+   "escort": true
+  }
+ ],
+ "width": 70,
+ "height": 98,
+ "spawn": {
+  "x": 31,
+  "y": 88
+ },
+ "arena": {
+  "x": 22,
+  "y": 3,
+  "w": 27,
+  "h": 15
+ },
+ "gate": {
+  "x": 34,
+  "y": 18,
+  "w": 3,
+  "h": 1
+ },
+ "bossPad": {
+  "x": 35,
+  "y": 16
+ },
+ "boss": {
+  "id": "abyss_kraken",
+  "key": "abyss_kraken",
+  "name": "夢喰い クラーケン",
+  "x": 35,
+  "y": 8,
+  "hp": 8290,
+  "max": 8290,
+  "atk": 100,
+  "def": 36,
+  "dir": "down",
+  "moveIntervalMs": 247,
+  "attackIntervalMs": 1410,
+  "boss": true,
+  "element": "dark"
+ },
+ "rows": [
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####################",
+  "MMMMMMMMMMMMMMMMMMMMMM###########################M#HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA###HHHHHHHHHHHHHHHHHH#",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA##HHHHHHHHHHHHHHHHHHT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA####HH##############T",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAARPPPPPP#MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA########MMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM#AAAAAAAAAAAAAAAAAAAAAAAAAAA#MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMM##AAAAAAAAAAAAAAAAAAAAAAAAA##MMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMM############RRR############MMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM####...####MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMM##########MMMMMMMMMMMMMMM##.........##MMMMMMMMMMMMMMM##########MMT",
+  "MMMM#........#MMMM############...........############MMMM#........#MMT",
+  "MMMM#.########MMM##.................................##MMM########.#MMT",
+  "MMMM#.#MMMMMMMMM##...................................##MMMMMMMMM#.#MMT",
+  "MMMM#.#MMMMMMMM##.....................................##MMMMMMMM#.#MMT",
+  "MMMM#.#MMMMMMM##.....#########...........#########.....##MMMMMMM#.#MMT",
+  "MMMM#.#MMMMMM##.....##MMMMMMM##....XX...##MMMMMMM##.....##MMMMMM#.#MMT",
+  "MMMM#.#MMMMM##.....##MMMMMMMMM#####XX####MMMMMMMMM##.....##MMMMM#.#MMT",
+  "MMMM#.#MMMM##.....##MMMMMMMMMMMMMM#XX#MMMMMMMMMMMMM##.....##MMMM#.#MMT",
+  "MMMM#.#MMM##.....##MMMMMMMMMMMMMMM#XX#MMMMMMMMMMMMMM##.....##MMM#.#MMT",
+  "MMMM#.#MM##.....##MMMMMMMMMMMMMMMM#XX#MMMMMMMMMMMMMMM##.....##MM#.#MMT",
+  "MMMM#.#M##.....##MMMMMMMMMMMMMMMMM#..#MMMMMMMMMMMMMMMM##.....##M#.#MMT",
+  "MMMM#.###.....##MMMMMMMMM##########..########MMMMMMMMMM##.....###.#MMT",
+  "MMMM#........##MMMMMMMMM##..................##MMMMMMMMMM##........#MMT",
+  "MMMM#####...##MMMMMMMMM##....................##MMMMMMMMMM##...#####MMT",
+  "MMMMMMMM#...#MMMMMMMMM##......................##MMMMMMMMMM#...#MMMMMMT",
+  "MMMMMMMM#...#MMMMMMMM##.....##############.....##MMMMMMMMM#...#MMMMMMT",
+  "MMMMMMMM#...#MMMMMMM##.....##MMMMMMMMMMMM##.....##MMMMMMMM#...#MMMMMMT",
+  "MMMMMMMM#...#MMMMMM##.....##MMMMMMMMMMMMMM##.....##MMMMMMM#...#MMMMMMT",
+  "MMMMMMM##...##MMMM##.....##MMMMMMMMMMMMMMMM##.....##MMMMMM#...#MMMMMMT",
+  "MMMMMM##.....##MMM#.....##MMMMMMMMMMMMMMMMMM##.....##MMMMM#...#MMMMMMT",
+  "MMMMM##.......##MM#....##MMMMMMMMMMMMMMMMMMMM##.....#MMMMM#...#MMMMMMT",
+  "MMMMM#.........#MM#...##################MMMMMM##....#MMMMM#...#MMMMMMT",
+  "MMMMM#.........#MM#...#M#......#.......##MMMMMM##...#MMMMM#...#MMMMMMT",
+  "MMMMM#.........####...#M#.#####.........##MMMMMM#...#MMMMM#...#MMMMMMT",
+  "MMMMM#................#M#.#M##...........##MMMMM#...#MMMMM#...#MMMMMMT",
+  "MMMMM#................#M#.###.............###MMM#...#MMMMM#...#MMMMMMT",
+  "MMMMM#.........####...#M#.##................#MMM#...#MMMM##...##MMMMMT",
+  "MMMMM#.........#MM#...#M#.##................#MMM#...#MMM##.....##MMMMT",
+  "MMMMM##.......##MM#...#M#.##................#MMM#...#MM##.......##MMMT",
+  "MMMMMM##.....##MMM#...#M#.###...............#MMM#...#MM#.........#MMMT",
+  "MMMMMMM##...##MMMM#...###.#M##..............#MMM#...#MM#.........#MMMT",
+  "MMMMMMMM#...#MMMMM#.......#MM##.........#...#MMM#...####.........#MMMT",
+  "MMMMMMMM#...#MMMMM#...#####MMM##.......##...#MMM#................#MMMT",
+  "MMMMMMMM#...#MMMMM#....##MMMMMM##########...#MMM#................#MMMT",
+  "MMMMMMMM#...#MMMMM#.....##MMMMMMMMMMMMM##...#MMM#...####.........#MMMT",
+  "MMMMMMMM#...#MMMMM##.....##MMMMMMMMMMM##....#MMM#...#MM#.........#MMMT",
+  "MMMMMMMM#...#MMMMMM##.....##MMMMMMMMM##.....#MMM#...#MM##.......##MMMT",
+  "MMMMMMMM#...#MMMMMMM##.....##MMMMMMM##.....##MMM#...#MMM##.....##MMMMT",
+  "MMMMMMMM#...#MMMMMMMM##.....#########.....##MMMM#...#MMMM##...##MMMMMT",
+  "MMMM#####...##MMMMMMMM##.................##MMMMM#...#MMMM##...#####MMT",
+  "MMMM#........##MMMMMMMM##...............##MMMMMM#...#MMM##........#MMT",
+  "MMMM#.###.....##MMMMMMMM##.............##MMMMMMM#...#MM##.....###.#MMT",
+  "MMMM#.#M##.....##MMMMMMMM##########YY###MMMMMMMM#...#M##.....##M#.#MMT",
+  "MMMM#.#MM##.....##MMMMMMMMMMMMMMMM#YY#MMMMMMMMMM#...###.....##MM#.#MMT",
+  "MMMM#.#MMM##.....##MMMMMMMMMMMM####YY###MMMMMMMM#...##.....##MMM#.#MMT",
+  "MMMM#.#MMMM##.....##MMMMMMMMMM##...YY..##MMMMMMM#...#.....##MMMM#.#MMT",
+  "MMMM#.#MMMMM##.....##MMMMMMMM##.........##MMMMMM#........##MMMMM#.#MMT",
+  "MMMM#.#MMMMMM##.....##MMMMMM##...........##MMMMM#.......##MMMMMM#.#MMT",
+  "MMMM#.#MMMMMMM##.....########.............#######......##MMMMMMM#.#MMT",
+  "MMMM#.#MMMMMMMM##.....................................##MMMMMMMM#.#MMT",
+  "MMMM#.#MMMMMMMMM##...................................##MMMMMMMMM#.#MMT",
+  "MMMM#.#######MMMM##.................................##MMM########.#MMT",
+  "MMMM#.......#MMMMM###########.............###########MMMM#........#MMT",
+  "MMMM#######.#MMMMMMMMMMMMMMM##...........##MMMMMMMMMMMMMM#.########MMT",
+  "MMMMMMMMMM#.#MMMMMMMMMMMMMMMM##.........##MMMMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMMMMMMMMMMMM#........##MMMMMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMMMMMMMMMMMM#......###MMMMMMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMM#.#MMMMMMMMMMMMMMMMM#...####MMMMMMMMMMMMMMMMMMM#.#MMMMMMMMMT",
+  "MMMMMMMMMM###MMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMM###MMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM#...#MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#######...#######MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHH...#HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHH...#HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHH###HHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMM#########HH#########MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM#HHHHHHHHHHHHH#MMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM###############MMMMMMMMMMMMMMMMMMMMMMMMMM"
+ ],
+ "areas": [
+  {
+   "id": "entry",
+   "name": "入口・深海の夢牢",
+   "x": 25,
+   "y": 85,
+   "w": 15,
+   "h": 6,
+   "sign": {
+    "x": 32,
+    "y": 85
+   }
+  },
+  {
+   "id": "arena",
+   "name": "夢喰いの間",
+   "x": 22,
+   "y": 3,
+   "w": 27,
+   "h": 15,
+   "sign": {
+    "x": 35,
+    "y": 4
+   }
+  },
+  {
+   "id": "south",
+   "name": "沈没牢の階段",
+   "x": 29,
+   "y": 69,
+   "w": 13,
+   "h": 11,
+   "sign": {
+    "x": 35,
+    "y": 70
+   }
+  },
+  {
+   "id": "hub",
+   "name": "夢の中心",
+   "x": 28,
+   "y": 46,
+   "w": 15,
+   "h": 11,
+   "sign": {
+    "x": 35,
+    "y": 47
+   }
+  },
+  {
+   "id": "west",
+   "name": "西の鎖",
+   "x": 6,
+   "y": 43,
+   "w": 9,
+   "h": 11,
+   "sign": {
+    "x": 10,
+    "y": 44
+   }
+  },
+  {
+   "id": "east",
+   "name": "東の鎖",
+   "x": 56,
+   "y": 51,
+   "w": 9,
+   "h": 11,
+   "sign": {
+    "x": 60,
+    "y": 52
+   }
+  },
+  {
+   "id": "north",
+   "name": "夢明けの港",
+   "x": 29,
+   "y": 23,
+   "w": 13,
+   "h": 7,
+   "sign": {
+    "x": 35,
+    "y": 24
+   }
+  }
+ ],
+ "props": [
+  {
+   "id": "entry_crystal",
+   "kind": "portal",
+   "x": 30,
+   "y": 89,
+   "size": 80
+  },
+  {
+   "id": "abyss_gate",
+   "kind": "gate",
+   "x": 35,
+   "y": 18
+  },
+  {
+   "id": "abyss_start",
+   "kind": "start",
+   "x": 35,
+   "y": 16
+  },
+  {
+   "id": "abyss_exit",
+   "kind": "stairs",
+   "x": 35,
+   "y": 4,
+   "size": 88
+  },
+  {
+   "id": "abyss_rail_entry",
+   "kind": "rail",
+   "x": 33,
+   "y": 91,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "abyss_board_entry",
+   "kind": "rail_board",
+   "x": 36,
+   "y": 93
+  },
+  {
+   "id": "abyss_rail_boss",
+   "kind": "rail",
+   "x": 53,
+   "y": 6,
+   "w": 1.6,
+   "h": 1.45
+  },
+  {
+   "id": "abyss_board_boss",
+   "kind": "rail_board",
+   "x": 58,
+   "y": 3
+  },
+  {
+   "id": "abyss_crest_1",
+   "x": 10,
+   "y": 48,
+   "order": 1,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "abyss_crest_2",
+   "x": 60,
+   "y": 56,
+   "order": 2,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "abyss_crest_3",
+   "x": 35,
+   "y": 51,
+   "order": 3,
+   "kind": "crest",
+   "size": 48
+  },
+  {
+   "id": "abyss_chest_35_54",
+   "kind": "chest",
+   "x": 35,
+   "y": 54,
+   "size": 43,
+   "chestType": "rare",
+   "event": true
+  },
+  {
+   "id": "abyss_chest_11_81",
+   "kind": "chest",
+   "x": 11,
+   "y": 81,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "abyss_chest_58_81",
+   "kind": "chest",
+   "x": 58,
+   "y": 81,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "abyss_chest_12_24",
+   "kind": "chest",
+   "x": 12,
+   "y": 24,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "abyss_chest_58_24",
+   "kind": "chest",
+   "x": 58,
+   "y": 24,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  },
+  {
+   "id": "abyss_chest_30_46",
+   "kind": "chest",
+   "x": 30,
+   "y": 46,
+   "size": 43,
+   "chestType": "common",
+   "event": false
+  }
+ ],
+ "effectPanels": [
+  {
+   "x": 37,
+   "y": 88,
+   "kind": "speed_up",
+   "id": "abyss_panel_0",
+   "bossPanel": false
+  },
+  {
+   "x": 26,
+   "y": 14,
+   "kind": "attack_up",
+   "id": "abyss_panel_1",
+   "bossPanel": true
+  },
+  {
+   "x": 44,
+   "y": 14,
+   "kind": "defense_up",
+   "id": "abyss_panel_2",
+   "bossPanel": true
+  },
+  {
+   "x": 40,
+   "y": 16,
+   "kind": "heal",
+   "id": "abyss_panel_3",
+   "bossPanel": true
+  },
+  {
+   "x": 30,
+   "y": 16,
+   "kind": "speed_up",
+   "id": "abyss_panel_4",
+   "bossPanel": true
+  },
+  {
+   "x": 35,
+   "y": 37,
+   "kind": "defense_up",
+   "id": "abyss_panel_5",
+   "bossPanel": false
+  },
+  {
+   "x": 30,
+   "y": 64,
+   "kind": "heal",
+   "id": "abyss_panel_6",
+   "bossPanel": false
+  },
+  {
+   "x": 50,
+   "y": 49,
+   "kind": "attack_up",
+   "id": "abyss_panel_7",
+   "bossPanel": false
+  }
+ ],
+ "crests": [
+  {
+   "id": "abyss_crest_1",
+   "x": 10,
+   "y": 48,
+   "order": 1
+  },
+  {
+   "id": "abyss_crest_2",
+   "x": 60,
+   "y": 56,
+   "order": 2
+  },
+  {
+   "id": "abyss_crest_3",
+   "x": 35,
+   "y": 51,
+   "order": 3
+  }
+ ],
+ "eventPads": [
+  {
+   "id": "abyss_event_1",
+   "x": 30,
+   "y": 51,
+   "order": 1
+  },
+  {
+   "id": "abyss_event_2",
+   "x": 40,
+   "y": 51,
+   "order": 2
+  }
+ ],
+ "shelters": [
+  {
+   "x": 28,
+   "y": 12
+  },
+  {
+   "x": 42,
+   "y": 12
+  }
+ ],
+ "enemies": [
+  {
+   "x": 36,
+   "y": 23,
+   "id": "abyss_angler_1",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 63,
+   "y": 58,
+   "id": "abyss_siren_2",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  },
+  {
+   "x": 9,
+   "y": 53,
+   "id": "abyss_angler_3",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 36,
+   "y": 51,
+   "id": "abyss_siren_4",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  },
+  {
+   "x": 65,
+   "y": 28,
+   "id": "abyss_angler_5",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 5,
+   "y": 24,
+   "id": "abyss_siren_6",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  },
+  {
+   "x": 48,
+   "y": 74,
+   "id": "abyss_angler_7",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 17,
+   "y": 72,
+   "id": "abyss_siren_8",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  },
+  {
+   "x": 26,
+   "y": 37,
+   "id": "abyss_angler_9",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 43,
+   "y": 37,
+   "id": "abyss_siren_10",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  },
+  {
+   "x": 33,
+   "y": 70,
+   "id": "abyss_angler_11",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 60,
+   "y": 43,
+   "id": "abyss_siren_12",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  },
+  {
+   "x": 65,
+   "y": 76,
+   "id": "abyss_angler_13",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 10,
+   "y": 38,
+   "id": "abyss_siren_14",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  },
+  {
+   "x": 23,
+   "y": 59,
+   "id": "abyss_angler_15",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 50,
+   "y": 53,
+   "id": "abyss_siren_16",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  },
+  {
+   "x": 51,
+   "y": 26,
+   "id": "abyss_angler_17",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 19,
+   "y": 26,
+   "id": "abyss_siren_18",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  },
+  {
+   "x": 5,
+   "y": 66,
+   "id": "abyss_angler_19",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 20,
+   "y": 47,
+   "id": "abyss_siren_20",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  },
+  {
+   "x": 41,
+   "y": 61,
+   "id": "abyss_angler_21",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "down",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 57,
+   "y": 67,
+   "id": "abyss_siren_22",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "right",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  },
+  {
+   "x": 57,
+   "y": 34,
+   "id": "abyss_angler_23",
+   "key": "abyss_angler",
+   "name": "深淵アンコウ",
+   "hp": 405,
+   "max": 405,
+   "atk": 66,
+   "def": 18,
+   "dir": "up",
+   "moveIntervalMs": 185,
+   "attackIntervalMs": 1070,
+   "element": "dark"
+  },
+  {
+   "x": 36,
+   "y": 79,
+   "id": "abyss_siren_24",
+   "key": "abyss_siren",
+   "name": "深海の歌姫",
+   "hp": 463,
+   "max": 463,
+   "atk": 71,
+   "def": 22,
+   "dir": "left",
+   "moveIntervalMs": 232,
+   "attackIntervalMs": 1320,
+   "element": "water"
+  }
+ ],
+ "decor": [
+  {
+   "x": 31,
+   "y": 71,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 39,
+   "y": 71,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 30,
+   "y": 48,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 40,
+   "y": 48,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 8,
+   "y": 45,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 12,
+   "y": 45,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 58,
+   "y": 53,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 62,
+   "y": 53,
+   "art": "prop",
+   "size": 106
+  },
+  {
+   "x": 31,
+   "y": 25,
+   "art": "column",
+   "size": 106
+  },
+  {
+   "x": 39,
+   "y": 25,
+   "art": "prop",
+   "size": 106
+  }
+ ],
+ "railway": {
+  "route": [
+   {
+    "x": 33,
+    "y": 94
+   },
+   {
+    "x": 34,
+    "y": 94
+   },
+   {
+    "x": 35,
+    "y": 94
+   },
+   {
+    "x": 36,
+    "y": 94
+   },
+   {
+    "x": 37,
+    "y": 94
+   },
+   {
+    "x": 38,
+    "y": 94
+   },
+   {
+    "x": 39,
+    "y": 94
+   },
+   {
+    "x": 40,
+    "y": 94
+   },
+   {
+    "x": 41,
+    "y": 94
+   },
+   {
+    "x": 42,
+    "y": 94
+   },
+   {
+    "x": 43,
+    "y": 94
+   },
+   {
+    "x": 44,
+    "y": 94
+   },
+   {
+    "x": 45,
+    "y": 94
+   },
+   {
+    "x": 46,
+    "y": 94
+   },
+   {
+    "x": 47,
+    "y": 94
+   },
+   {
+    "x": 48,
+    "y": 94
+   },
+   {
+    "x": 49,
+    "y": 94
+   },
+   {
+    "x": 50,
+    "y": 94
+   },
+   {
+    "x": 51,
+    "y": 94
+   },
+   {
+    "x": 52,
+    "y": 94
+   },
+   {
+    "x": 53,
+    "y": 94
+   },
+   {
+    "x": 54,
+    "y": 94
+   },
+   {
+    "x": 55,
+    "y": 94
+   },
+   {
+    "x": 56,
+    "y": 94
+   },
+   {
+    "x": 57,
+    "y": 94
+   },
+   {
+    "x": 58,
+    "y": 94
+   },
+   {
+    "x": 59,
+    "y": 94
+   },
+   {
+    "x": 60,
+    "y": 94
+   },
+   {
+    "x": 61,
+    "y": 94
+   },
+   {
+    "x": 62,
+    "y": 94
+   },
+   {
+    "x": 63,
+    "y": 94
+   },
+   {
+    "x": 64,
+    "y": 94
+   },
+   {
+    "x": 65,
+    "y": 94
+   },
+   {
+    "x": 66,
+    "y": 94
+   },
+   {
+    "x": 67,
+    "y": 94
+   },
+   {
+    "x": 68,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 94
+   },
+   {
+    "x": 69,
+    "y": 93
+   },
+   {
+    "x": 69,
+    "y": 92
+   },
+   {
+    "x": 69,
+    "y": 91
+   },
+   {
+    "x": 69,
+    "y": 90
+   },
+   {
+    "x": 69,
+    "y": 89
+   },
+   {
+    "x": 69,
+    "y": 88
+   },
+   {
+    "x": 69,
+    "y": 87
+   },
+   {
+    "x": 69,
+    "y": 86
+   },
+   {
+    "x": 69,
+    "y": 85
+   },
+   {
+    "x": 69,
+    "y": 84
+   },
+   {
+    "x": 69,
+    "y": 83
+   },
+   {
+    "x": 69,
+    "y": 82
+   },
+   {
+    "x": 69,
+    "y": 81
+   },
+   {
+    "x": 69,
+    "y": 80
+   },
+   {
+    "x": 69,
+    "y": 79
+   },
+   {
+    "x": 69,
+    "y": 78
+   },
+   {
+    "x": 69,
+    "y": 77
+   },
+   {
+    "x": 69,
+    "y": 76
+   },
+   {
+    "x": 69,
+    "y": 75
+   },
+   {
+    "x": 69,
+    "y": 74
+   },
+   {
+    "x": 69,
+    "y": 73
+   },
+   {
+    "x": 69,
+    "y": 72
+   },
+   {
+    "x": 69,
+    "y": 71
+   },
+   {
+    "x": 69,
+    "y": 70
+   },
+   {
+    "x": 69,
+    "y": 69
+   },
+   {
+    "x": 69,
+    "y": 68
+   },
+   {
+    "x": 69,
+    "y": 67
+   },
+   {
+    "x": 69,
+    "y": 66
+   },
+   {
+    "x": 69,
+    "y": 65
+   },
+   {
+    "x": 69,
+    "y": 64
+   },
+   {
+    "x": 69,
+    "y": 63
+   },
+   {
+    "x": 69,
+    "y": 62
+   },
+   {
+    "x": 69,
+    "y": 61
+   },
+   {
+    "x": 69,
+    "y": 60
+   },
+   {
+    "x": 69,
+    "y": 59
+   },
+   {
+    "x": 69,
+    "y": 58
+   },
+   {
+    "x": 69,
+    "y": 57
+   },
+   {
+    "x": 69,
+    "y": 56
+   },
+   {
+    "x": 69,
+    "y": 55
+   },
+   {
+    "x": 69,
+    "y": 54
+   },
+   {
+    "x": 69,
+    "y": 53
+   },
+   {
+    "x": 69,
+    "y": 52
+   },
+   {
+    "x": 69,
+    "y": 51
+   },
+   {
+    "x": 69,
+    "y": 50
+   },
+   {
+    "x": 69,
+    "y": 49
+   },
+   {
+    "x": 69,
+    "y": 48
+   },
+   {
+    "x": 69,
+    "y": 47
+   },
+   {
+    "x": 69,
+    "y": 46
+   },
+   {
+    "x": 69,
+    "y": 45
+   },
+   {
+    "x": 69,
+    "y": 44
+   },
+   {
+    "x": 69,
+    "y": 43
+   },
+   {
+    "x": 69,
+    "y": 42
+   },
+   {
+    "x": 69,
+    "y": 41
+   },
+   {
+    "x": 69,
+    "y": 40
+   },
+   {
+    "x": 69,
+    "y": 39
+   },
+   {
+    "x": 69,
+    "y": 38
+   },
+   {
+    "x": 69,
+    "y": 37
+   },
+   {
+    "x": 69,
+    "y": 36
+   },
+   {
+    "x": 69,
+    "y": 35
+   },
+   {
+    "x": 69,
+    "y": 34
+   },
+   {
+    "x": 69,
+    "y": 33
+   },
+   {
+    "x": 69,
+    "y": 32
+   },
+   {
+    "x": 69,
+    "y": 31
+   },
+   {
+    "x": 69,
+    "y": 30
+   },
+   {
+    "x": 69,
+    "y": 29
+   },
+   {
+    "x": 69,
+    "y": 28
+   },
+   {
+    "x": 69,
+    "y": 27
+   },
+   {
+    "x": 69,
+    "y": 26
+   },
+   {
+    "x": 69,
+    "y": 25
+   },
+   {
+    "x": 69,
+    "y": 24
+   },
+   {
+    "x": 69,
+    "y": 23
+   },
+   {
+    "x": 69,
+    "y": 22
+   },
+   {
+    "x": 69,
+    "y": 21
+   },
+   {
+    "x": 69,
+    "y": 20
+   },
+   {
+    "x": 69,
+    "y": 19
+   },
+   {
+    "x": 69,
+    "y": 18
+   },
+   {
+    "x": 69,
+    "y": 17
+   },
+   {
+    "x": 69,
+    "y": 16
+   },
+   {
+    "x": 69,
+    "y": 15
+   },
+   {
+    "x": 69,
+    "y": 14
+   },
+   {
+    "x": 69,
+    "y": 13
+   },
+   {
+    "x": 69,
+    "y": 12
+   },
+   {
+    "x": 69,
+    "y": 11
+   },
+   {
+    "x": 69,
+    "y": 10
+   },
+   {
+    "x": 69,
+    "y": 9
+   },
+   {
+    "x": 69,
+    "y": 8
+   },
+   {
+    "x": 69,
+    "y": 7
+   },
+   {
+    "x": 69,
+    "y": 6
+   },
+   {
+    "x": 69,
+    "y": 5
+   },
+   {
+    "x": 69,
+    "y": 4
+   },
+   {
+    "x": 68,
+    "y": 4
+   },
+   {
+    "x": 67,
+    "y": 4
+   },
+   {
+    "x": 66,
+    "y": 4
+   },
+   {
+    "x": 65,
+    "y": 4
+   },
+   {
+    "x": 64,
+    "y": 4
+   },
+   {
+    "x": 63,
+    "y": 4
+   },
+   {
+    "x": 62,
+    "y": 4
+   },
+   {
+    "x": 61,
+    "y": 4
+   },
+   {
+    "x": 60,
+    "y": 4
+   },
+   {
+    "x": 59,
+    "y": 4
+   },
+   {
+    "x": 58,
+    "y": 4
+   },
+   {
+    "x": 57,
+    "y": 4
+   },
+   {
+    "x": 56,
+    "y": 4
+   }
+  ],
+  "stations": [
+   {
+    "id": "entry",
+    "name": "入口駅",
+    "x": 30,
+    "y": 92,
+    "w": 13,
+    "h": 5,
+    "gateX": 33,
+    "gateY": 91,
+    "padX": 36,
+    "padY": 93
+   },
+   {
+    "id": "boss",
+    "name": "ボス部屋・裏口駅",
+    "x": 51,
+    "y": 2,
+    "w": 19,
+    "h": 7,
+    "gateX": 53,
+    "gateY": 6,
+    "padX": 58,
+    "padY": 3
+   }
+  ],
+  "fare": 500,
+  "duration": 8300,
+  "rear": {
+   "x": 49,
+   "y": 7,
+   "w": 1,
+   "h": 2
+  }
+ }
+}

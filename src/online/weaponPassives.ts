@@ -1,9 +1,11 @@
+import type {WeaponType} from '../types';
+
 export type WeaponPassive = {code: string; level: number};
 
 const definitions = [
  ['研磨',4000,1,3,'通常攻撃ダメージ +%V%'],
  ['早業',1200,1,4,'攻撃速度 +%V%'],
- ['会心',900,3,8,'%V% の確率で通常攻撃が1.5倍'],
+ ['会心',900,3,8,'通常攻撃の会心率 +%V%（初撃のみ）'],
  ['先手',700,6,16,'敵ごとに自分の最初の一撃 +%V%'],
  ['追い討ち',600,4,10,'HP30%以下の敵へのダメージ +%V%'],
  ['万全',500,4,10,'自分のHP80%以上の間、ダメージ +%V%'],
@@ -48,8 +50,15 @@ export function weaponPassiveDetails(passive: WeaponPassive|undefined){
  if(!passive||!definition)return undefined;
  const level=Math.min(10,Math.max(1,passive.level));
  const scale=(a:number,b:number)=>Math.round(a+(b-a)*(level-1)/9);
+ const value=scale(definition.min,definition.max);
  return {
-  ...definition,level,
-  description:definition.effect.replace('%V',String(scale(definition.min,definition.max))).replace('%W',String(scale(25,50))),
+  ...definition,level,value,
+  description:definition.effect.replace('%V',String(value)).replace('%W',String(scale(25,50))),
  };
+}
+
+/** Display only. The server rolls once on the first damaging hit of a normal attack. */
+export function weaponCriticalStats(type:WeaponType,passive?:WeaponPassive){
+ const bonus=passive?.code==='C' ? weaponPassiveDetails(passive)?.value??0 : 0;
+ return {chance:(type==='dagger'?10:5)+bonus,multiplier:type==='greatsword'?2:1.5};
 }

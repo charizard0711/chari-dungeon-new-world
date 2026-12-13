@@ -10,23 +10,44 @@ const maps = await Promise.all(names.map(async (name, index) => {
   return JSON.parse(await readFile(file, 'utf8'));
 }));
 const dungeon = (floor, position, area = `floor-${floor}`) => ({ area, floor, position });
+const summit = await Promise.all(['21-steam', '30-prism'].map(async id => {
+  const file = new URL('../src/online/adventure/floor' + id + '.json', import.meta.url);
+  const {floor, spawn} = JSON.parse(await readFile(file, 'utf8'));
+  return dungeon(floor, spawn);
+}));
 const town = { area: 'town' };
 const firstFloor = dungeon(1, maps[0].spawn);
 const boss = dungeon(1, maps[0].boss.pads[0], 'vesper');
 const inn = { area: 'inn', position: { x: 7, y: 8 }, house: 'adventurers-inn', width: 15, height: 10 };
-const house = { area: 'house', position: { x: 6, y: 7 }, house: 'qa-house', width: 13, height: 9 };
+const catalog = JSON.parse(await readFile(new URL('../src/online/furnishings.json', import.meta.url), 'utf8'));
+const houses = [[1, 10, 9], [5, 14, 12], [9, 24, 18]].map(([tier, width, height]) => ({
+  area: 'house-' + tier, tier, width, height, house: 'qa-house-' + tier,
+  position: { x: Math.floor(width / 2), y: height - 3 },
+}));
+const interiors = houses.map(h => h.area);
+const furniture = [
+  'bed', 'bed-luxe', 'desk', 'desk-luxe', 'desk-chair', 'bookcase', 'crystal', 'plant', 'sofa', 'piano', 'rug', 'exit',
+  ...catalog.map(item => item.key),
+];
 const itinerary = [
   firstFloor, boss, firstFloor,
   ...maps.slice(1).map((map, index) => dungeon(index + 2, map.spawn)),
-  town, inn, town, house, town,
+  ...summit, town, inn, town, ...houses.flatMap(h => [h, town]),
 ];
 const resident = {
-  house0: ['town'],
+  ...Object.fromEntries(Array.from({length: 12}, (_, i) => ['house' + i, ['town']])),
+  'estate-gardens': ['town'],
   online_training_barrel: ['town'],
   inn_interior: ['inn'],
   inn_patron: ['inn'],
-  housing_floor: ['house'],
-  housing_furniture: ['house'],
+  ...Object.fromEntries(houses.map(h => ['room-' + h.tier, [h.area]])),
+  ...Object.fromEntries(furniture.map(key => ['home-' + key, interiors])),
+  ...Object.fromEntries(summit.flatMap(({floor, area}) => [
+    ['deep-rail-' + floor, [area]],
+    ...['tiles', 'arena', 'sky', 'prop', 'event', 'column'].map(name => ['elemental' + floor + '_' + name, [area]]),
+  ])),
+  housing_floor: [],
+  housing_furniture: [],
   maze_floor: ['floor-1', 'vesper'],
   'vesper-arena-emblem': ['vesper'],
   snow_ice_rock: ['floor-2'],
@@ -91,19 +112,24 @@ try {
         textures: textures.length,
         rgbaMiB: Math.round(pixels * 4 / (1024 * 1024)),
         updateListeners: scene.events.listenerCount('postupdate'),
+        furnitureListeners: scene.events.listeners('update').filter(listener => listener.name === 'refresh').length,
       };
     };
     const results = [report('town')];
-    for (const { area, floor, position, house, width, height } of itinerary) {
+    for (const { area, floor, position, house, width, height, tier } of itinerary) {
       const state = structuredClone(initial);
       const now = Date.now();
       state.serverTime = now;
       state.clockReceivedAt = performance.now();
-      state.active.location = floor ? 'dungeon' : house ? area : 'town';
+      state.active.location = floor ? 'dungeon' : tier ? 'house' : house ? area : 'town';
       if (position) Object.assign(state.players[0], position);
       if (house) {
         state.house = {
-          id: house, name: 'Fixture interior', width, height, tier: 1,
+          id: house, name: 'Fixture interior', width, height, tier: tier ?? 1,
+          furnishings: tier ? [
+            {id: 'placed', key: 'dragon', x: 4, y: 5},
+            {id: 'stored', key: 'harp', x: null, y: null},
+          ] : [],
           ownerId: state.active.id, ownerName: state.active.name, mine: true,
           allowFriends: false, allowGuild: false, ...position,
         };
@@ -126,6 +152,32 @@ try {
         Boolean(scene.adventureView) === Boolean(floor), `Transition to ${area} did not finish`);
       await nextFrame();
       await nextFrame();
+      if (tier) {
+        const live = key => scene.children.list.filter(o => o.texture?.key === key);
+        if (live('room-' + tier).length !== 1 || live('home-crystal').length !== 1 ||
+            live('home-dragon').length !== 1 || live('home-harp').length !== 0) {
+          throw new Error(area + ' did not display its own interior and placed items');
+        }
+        // Mirror a remote poll: relocate, store, then restore. No stale sprite or shadow should remain.
+        const count = scene.children.length;
+        const placed = live('home-dragon')[0];
+        const x = placed.x;
+        const items = scene.packet.house.furnishings;
+        const refresh = async (x, y) => {
+          scene.packet.house.furnishings = [{ ...items[0], x, y }, items[1]];
+          await nextFrame();
+          await nextFrame();
+        };
+        await refresh(5, 5);
+        if (live('home-dragon').length !== 1 || live('home-dragon')[0].x === x || scene.children.length !== count)
+          throw new Error(area + ' did not replace the moved item');
+        await refresh(null, null);
+        if (live('home-dragon').length !== 0 || scene.children.length !== count - 2)
+          throw new Error(area + ' retained the stored sprite or its shadow');
+        await refresh(4, 5);
+        if (live('home-dragon').length !== 1 || scene.children.length !== count)
+          throw new Error(area + ' did not restore the displayed furniture');
+      }
       results.push(report(area));
     }
 
@@ -152,12 +204,13 @@ try {
     const previous = firstVisit.get(report.area);
     if (previous) {
       assert.equal(report.updateListeners, previous.updateListeners, `${report.area} does not accumulate listeners`);
+      assert.equal(report.furnitureListeners, previous.furnitureListeners, `${report.area} does not accumulate furniture listeners`);
       assert.equal(report.objects, previous.objects, `${report.area} does not accumulate game objects`);
     } else firstVisit.set(report.area, report);
   }
   assert.equal(reports.at(-1).textures, reports.at(-1 - itinerary.length).textures,
     'returning to town after another round does not accumulate textures');
-  console.log('PASS: repeated town, housing, inn, dungeon floors and Vesper transitions plus title reentry');
+  console.log('PASS: repeated town, all three house tiers, furniture updates, inn, dungeon floors including 21 and 30 and Vesper transitions plus title reentry');
 } finally {
   await browser.close();
 }

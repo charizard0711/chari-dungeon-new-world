@@ -79,4 +79,4 @@ for (const name of FLOOR_BGM_NAMES) {
 Audio.stopBgm();
 assert.equal(cache.size, 0);
 assert.ok(played.every(t => t.destroyed));
-console.log('PASS: floors 2–20 lazy music requests, volume, mute, stale requests and buffer eviction. Mock playback only.');
+console.log('PASS: floors 2–30 lazy music requests, volume, mute, stale requests and buffer eviction. Mock playback only.');

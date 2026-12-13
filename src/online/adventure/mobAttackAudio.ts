@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import summitSpecs from './summitSpecs.json';
+import {prismElements,prismElement} from './deepSpecial';
 import {actionSoundVolume} from '../actionAudio';
 
 type Cue='gel'|'brush'|'skitter'|'bat'|'raven'|'fang'|'beast'|'stone'|'blade'|'frost'|'flame'|'thunder'|'shade'|'pulse'|'hit'|'split';
@@ -35,6 +37,16 @@ const profiles:readonly Record<string,Profile>[]=[
  {mirror_jelly:['gel',1.17],mirror_sentinel:['blade',1.14],mirror_rifrea:['frost',.85]},
  {rift_spark:['thunder',1.12],rift_knight:['blade',.89],rift_void:['split',.84]},
  {scales_eye:['pulse',1.29],scales_guard:['shade',.97],scales_justia:['pulse',.68]},
+ {steam_newt:['flame',1.22],steam_crab:['skitter',.78],steam_salamandra:['flame',.68]},
+ {aurora_owl:['raven',1.06],aurora_bear:['beast',.92],aurora_skoll:['frost',.81]},
+ {torrent_eel:['thunder',1.23],torrent_kappa:['brush',.91],torrent_raiju:['thunder',.73]},
+ {cinder_hawk:['raven',1.2],cinder_lion:['flame',.91],cinder_garuda:['brush',.72]},
+ {chime_bell:['pulse',1.34],chime_armor:['frost',.95],chime_seraph:['pulse',.76]},
+ {abyss_angler:['fang',.94],abyss_siren:['gel',1.11],abyss_kraken:['shade',.67]},
+ {solar_scarab:['skitter',1.04],solar_priest:['flame',1.05],solar_sol:['beast',.74]},
+ {blizzard_hare:['skitter',1.33],blizzard_yak:['beast',.96],blizzard_hresvelgr:['frost',.74]},
+ {umbra_imp:['thunder',1.15],umbra_knight:['blade',.86],umbra_vlad:['split',.71]},
+ {prism_whelp:['pulse',1.11],prism_sentinel:['blade',.93],prism_iris:['beast',.67]},
 ];
 const byEnemy=new Map(profiles.flatMap(list=>Object.entries(list)));
 export const mobAttackProfile=(enemyKey:string):Profile=>byEnemy.get(enemyKey)??['blade'];
@@ -43,6 +55,12 @@ export function preloadMobAttackAudio(scene:Phaser.Scene,floor:number){
  const list=profiles[floor-1];
  if(!list||scene.game.config.audio.noAudio)return;
  const cues=new Set<Cue>(['hit','blade',...Object.values(list).map(([cue])=>cue)]);
+ const summit=summitSpecs[floor-21];
+ if(summit){
+  // Only the final encounter can channel every element on the same floor.
+  if(floor===30)for(const e of prismElements)cues.add(e.cue);
+  else {cues.add(prismElement(summit.element).cue);cues.add(prismElement(summit.secondary).cue);}
+ }
  if(floor===5)cues.add('split');
  if(floor>=7)cues.add('pulse');
  if(floor===6){cues.add('stone');cues.add('pulse');}

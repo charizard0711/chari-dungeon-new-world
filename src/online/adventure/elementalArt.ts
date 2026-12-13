@@ -1,4 +1,5 @@
-import {DEEP_THEMES, hasShrine, accent, pathLabel} from './deepThemes';
+import {prismColors,summitHint} from './summitEvents';
+import {DEEP_THEMES, hasShrine, accent, pathLabel, summitFloor} from './deepThemes';
 import {mountDeepShrine} from './deepShrine';
 import {railNow} from './railway';
 import type Phaser from 'phaser';
@@ -70,7 +71,7 @@ export function drawElementalGround(scene: Phaser.Scene, id: number) {
   for (let y=cy;y<Math.min(floor.height,cy+TERRAIN_CHUNK);y++) {
    for (let x=cx;x<Math.min(floor.width,cx+TERRAIN_CHUNK);x++) {
     const tile = cell(x,y), px=(x-cx)*T, py=(y-cy)*T, variation=seed(x,y)%8;
-    const icy = (id===10||hasShrine(id)) && x>floor.boss.x;
+    const icy = (id===10||hasShrine(id)||id>=21) && x>floor.boss.x;
     const ax=x-arena.x+1, ay=y-arena.y+1;
     if (tile==='X'||tile==='Y'||tile==='T') continue;
     if (tile!=='R' && tile!=='M' && ax>=0 && ax<arena.w+2 && ay>=0 && ay<arena.h+2) {
@@ -105,12 +106,12 @@ function mountBackdrop(scene: Phaser.Scene, id: number, fog: Graphics) {
  function update(){
   const view=scene.cameras.main.worldView;
   const width=Math.max(view.width+80,(view.height+80)*2),height=width*.5;
-  const offsetX=id===10||hasShrine(id)?Math.max(-width*.48,Math.min(width*.48,center(plan.boss.x)-view.centerX)):
+  const offsetX=id===10||hasShrine(id)||id>=21?Math.max(-width*.48,Math.min(width*.48,center(plan.boss.x)-view.centerX)):
    (view.centerX/(plan.width*T)-.5)*56;
   const x=view.centerX+offsetX,y=view.centerY+(view.centerY/(plan.height*T)-.5)*58;
   for(const image of [backdrop,covered]){
    // A fixed split in the twin world travels with the seam in the floor.
-   image.setDisplaySize(id===10||hasShrine(id)?width+Math.abs(offsetX)*2:width,height).setPosition(x,y).setTint(0xcedbe1);
+   image.setDisplaySize(id===10||hasShrine(id)||id>=21?width+Math.abs(offsetX)*2:width,height).setPosition(x,y).setTint(0xcedbe1);
   }
  }
  update();
@@ -125,7 +126,7 @@ function mountCauseways(scene: Phaser.Scene, id: number) {
    const v=row[x]; if(v!=='X'&&v!=='Y') continue;
    let mask=0;
    for(let i=0;i<4;i++) if(edge(floor.rows[y+dirs[i][1]]?.[x+dirs[i][0]]??'#'))mask|=1<<i;
-   const material=id===9&&v==='Y'?10:(seed(x,y)%8)+((id===10||hasShrine(id))&&x>floor.boss.x?12:0);
+   const material=id===9&&v==='Y'?10:(seed(x,y)%8)+((id===10||hasShrine(id)||id>=21)&&x>floor.boss.x?12:0);
    const image=scene.add.image(center(x),center(y),keyOf(id,'tiles'),material*16+mask)
     .setDepth(-4.85).setVisible(false).setName('elemental-bridge-'+v);
    image.setTint(id>10?accent(id,x>floor.boss.x):id===7?0xc5ffdd:id===8?0xffe39a:id===9?0xb5faff:x>floor.boss.x?0xcdf3ff:0xffc381);
@@ -208,17 +209,24 @@ function mountAmbient(scene:Phaser.Scene,id:number) {
    const count=Math.min(44,Math.max(15,Math.round(w*h/15800)));
    for(let i=0;i<count;i++){
     const speed=.65+(i%7)*.08,t=now*speed;
-    const x=view.left+((i*293+t*(id===7||id===15?.13:id===12?.072:.009))%w)+Math.sin(i+t*.002)*7;
+    const x=view.left+((i*293+t*(id===7||id===15||id===24||id===28?.13:id===12?.072:.009))%w)+Math.sin(i+t*.002)*7;
     const ice=id===10&&x>center(floor.boss.x);
-    const y=view.top+((i*179+t*(ice||id===7||id===16||id===17?.046:-.042))%h+h)%h;
+    const y=view.top+((i*179+t*(ice||id===7||id===16||id===17||id===22||id===23||id===25||id===28?.046:-.042))%h+h)%h;
     if(!see(Math.floor(x/T),Math.floor(y/T)))continue;
     const alpha=.45+.25*Math.sin(i+now*.003);
     if(id>10){
-     const c=accent(id,x>center(floor.boss.x));
-     if(id===16||id===17){
+     const c=id===30?prismColors[i%7]:accent(id,x>center(floor.boss.x));
+     if(id===21||id===26){
+      const r=1+i%4;
+      particles.lineStyle(1,c,alpha*.64).strokeCircle(x,y,r).fillStyle(0xffffff,.55).fillCircle(x-1,y-r*.55,.82);
+     }else if(id===23||id===29){
+      particles.lineStyle(1.3,c,alpha).lineBetween(x-3,y-5,x,y).lineBetween(x,y,x-2,y+2).lineBetween(x-2,y+2,x+1,y+5);
+     }else if(id===24||id===27){
+      particles.fillStyle(c,alpha*.4).fillEllipse(x,y,4,9).fillStyle(0xfff0ac,alpha).fillCircle(x,y,1.55);
+     }else if(id===16||id===17){
       const r=Math.sin(i+t*.004)*4;
       particles.fillStyle(c,alpha+.14).fillTriangle(x-4,y+r,x,y-2,x+5,y-r).fillStyle(id===16?0xd7fb98:0xffbcba,alpha).fillTriangle(x-4,y+r,x,y+2,x+5,y-r);
-     }else if(id===15||id===12){
+     }else if(id===15||id===12||id===28){
       particles.lineStyle(1,c,.75*alpha).lineBetween(x,y,x-4-i%15,y-2);
      }else if(id===11||id===13){
       particles.fillStyle(c,alpha*.19).fillCircle(x,y,4).fillStyle(c,alpha).fillCircle(x,y,1.55);
@@ -253,11 +261,11 @@ function mountDevices(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
   const height=p.event||plate?47:100;
   body.setDisplaySize(height*body.width/body.height,height);
   const name=p.event&&floor.eventPads.length===1?eventName[i]:p.event?'':id===10?(ice?'氷の結晶':'火の結晶'):deviceName[i];
-  const badge=scene.add.text(x+(plate?(p.order===1?16:-16):0),y+(p.event?-32:38),'',{
+  const badge=scene.add.text(x+(plate?(p.order===1?16:-16):0),y+(p.event?(id>=21?-59:-32):38),'',{
    fontFamily:'"Yu Gothic", Meiryo, sans-serif',fontSize:'12px',fontStyle:'bold',color:'#ffefce',
    backgroundColor:'#0d1727ed',padding:{x:6,y:3},
   }).setOrigin(.5).setDepth(95).setVisible(false);
-  return {p,body,badge,name,x,y,plate,color:plate?accent(id,p.order===2):ice?0x71dcff:primary[i]};
+  return {p,body,badge,name,x,y,plate,color:id===30?prismColors[p.order-1]:id>=21?accent(id,p.x>floor.boss.x):plate?accent(id,p.order===2):ice?0x71dcff:primary[i]};
  });
  const bridgeHint=id>10?[pathLabel(id,false),pathLabel(id,true)]:[
   ['北へ開通','東へ開通'],['西側へ開通','東側へ開通'],['満潮','干潮'],['溶岩が固まった','氷壁が融けた'],
@@ -269,16 +277,22 @@ function mountDevices(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
    const alt=!!s.elementAlt,done=s.elementCrests??[],steps=s.eventSteps??[];
    const redraw=t-last>=42;
    if(redraw){last=t;glow.clear();energy.clear();}
-   const mirrorTime=id===18&&steps.length===1&&s.eventAt?Math.max(0,Math.min(12,Math.ceil((s.eventAt+12000-railNow(scene))/1000))):0;
+   const timeLeft=(id===18||id===23)&&steps.length===1&&s.eventAt?Math.max(0,Math.min(12,Math.ceil((s.eventAt+12000-railNow(scene))/1000))):0;
    for(const {body,badge,name,p,x,y,color,plate} of pads){
-    const visible=see(p.x,p.y),active=p.event?!!s.eventDone||((id!==18||mirrorTime>0)&&steps.includes(p.id)):done.includes(p.id);
-    const eligible=id>10?(p.event?
-     (id===18?!mirrorTime?p.order===1:p.order===2:
-      p.order===steps.length+1&&(id!==17||alt===(p.order===1))):
-      (id!==11&&id!==15)||p.order<=done.length+1):!p.event||((id===7||id===9)?alt:p.order===steps.length+1);
-    const shown=visible&&(!p.event||id!==9||!s.eventDone);
+    const shown=see(p.x,p.y)&&(!p.event||id!==9||!s.eventDone);
     body.setVisible(shown);badge.setVisible(shown);
     if(!shown)continue;
+    const hint=id>=21&&p.event&&!s.eventDone?summitHint(id,p.order,steps.length,alt,timeLeft):null;
+    const active=p.event
+     ? !!s.eventDone||(hint?.active??((id!==18||timeLeft>0)&&steps.includes(p.id)))
+     : done.includes(p.id);
+    let eligible=true;
+    if(!p.event){
+     if(id===11||id===15||summitFloor(id)?.order)eligible=p.order<=done.length+1;
+    }else if(hint)eligible=hint.eligible;
+    else if(id===18)eligible=p.order===(timeLeft?2:1);
+    else if(id===7||id===9)eligible=alt;
+    else eligible=p.order===steps.length+1&&(id!==17||alt===(p.order===1));
     body.setAlpha(p.event?(active?.43:eligible?1:.58):1);
     if(!p.event&&!plate)reveal(body);
     if(!redraw)continue;
@@ -286,7 +300,8 @@ function mountDevices(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
     let label='';
     if(p.event){
      if(s.eventDone)label='宝箱解放';
-     else if(id===18)label=mirrorTime?'双鏡 '+p.order+'・残り'+mirrorTime+'秒':'双鏡 '+p.order+'・12秒以内';
+     else if(hint)label=(active?'✓ ':'')+hint.text+(hint.eligible?'\n'+eventName[i]:'');
+     else if(id===18)label=timeLeft?'双鏡 '+p.order+'・残り'+timeLeft+'秒':'双鏡 '+p.order+'・12秒以内';
      else if(id===17)label=(active?'✓ ':'')+'薔薇 '+p.order+'・'+pathLabel(id,p.order===1);
      else if(id>10)label=(active?'✓ ':'')+eventName[i]+' '+p.order;
      else if(id===9&&active)label='満潮に戻そう';
@@ -306,6 +321,14 @@ function mountDevices(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
     }
     if(p.event){
      if(id!==8)body.setY(y+2*Math.sin(t*.004));
+     if(id>=21&&active){
+      const n=id===30?7:4;
+      for(let j=0;j<n;j++){
+       const a=j*Math.PI*2/n-t*.00064;
+       const c=id===30?prismColors[j]:accent(id,j%2===0);
+       sparkle(energy,x+Math.cos(a)*20,y+Math.sin(a)*15,1.8+pulse,c,.85);
+      }
+     }
      if(!active&&eligible) {
       glow.lineStyle(1.5,highlight,.7*pulse).strokeCircle(x,y,28+pulse*5);
       sparkle(energy,x+15,y-15,4+pulse*3,0xffecac,.91);
@@ -402,7 +425,7 @@ export function mountElementalScenery(scene:Phaser.Scene,id:number,reveal:(image
  const start=mountTriggerPanel(scene,bossPad.x,bossPad.y,'boss');
  const signs=floor.areas.map(area=>({area,sign:mountDungeonSign(scene,center(area.sign.x),center(area.sign.y)-18,area.name)}));
  const staticProps=[...floor.decor,...[gate.x-1,gate.x+gate.w].map((x,n)=>({
-  x,y:gate.y,size:127,art:n===1&&(id===10||hasShrine(id))?'prop':'column',
+  x,y:gate.y,size:127,art:n===1&&(id===10||hasShrine(id)||id>=21)?'prop':'column',
  }))];
  const decor=staticProps.map(prop=>{
   const x=center(prop.x),y=(prop.y+.97)*T;

@@ -15,7 +15,7 @@ export function preloadDeepRailArt(scene: Phaser.Scene, floor: number) {
 }
 
 export function prepareDeepRailArt(scene: Phaser.Scene, floor: number): string | undefined {
-  if (floor < 3 || floor > 20) return;
+  if (floor < 3 || floor > 30) return;
   const key = 'deep-rail-' + floor;
   if (!scene.textures.exists(key)) return;
   const sheet = scene.textures.get(key);

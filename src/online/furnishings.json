@@ -1,0 +1,18 @@
+[
+  {"key":"tea","name":"午後のティーテーブル","price":1800,"w":2,"h":1},
+  {"key":"stool","name":"クルミの丸椅子","price":550,"w":1,"h":1},
+  {"key":"couch","name":"深緑の長椅子","price":4200,"w":3,"h":1},
+  {"key":"chair","name":"読書のひとり椅子","price":1600,"w":1,"h":1},
+  {"key":"hearth","name":"煉瓦の暖炉","price":6500,"w":2,"h":1},
+  {"key":"library","name":"星詠みの本棚","price":3600,"w":2,"h":1},
+  {"key":"telescope","name":"真鍮の望遠鏡","price":4800,"w":1,"h":1},
+  {"key":"globe","name":"天球儀","price":2800,"w":1,"h":1},
+  {"key":"fish","name":"蒼い水槽","price":7200,"w":2,"h":1},
+  {"key":"bonsai","name":"桜の盆栽","price":2200,"w":1,"h":1},
+  {"key":"fern","name":"窓辺のシダ","price":650,"w":1,"h":1},
+  {"key":"fountain","name":"月の泉","price":8200,"w":2,"h":2},
+  {"key":"lamp","name":"琥珀のランプ","price":1100,"w":1,"h":1},
+  {"key":"harp","name":"妖精のハープ","price":5100,"w":1,"h":1},
+  {"key":"cake","name":"ケーキワゴン","price":1900,"w":1,"h":1},
+  {"key":"dragon","name":"眠る仔竜のクッション","price":3400,"w":1,"h":1}
+]

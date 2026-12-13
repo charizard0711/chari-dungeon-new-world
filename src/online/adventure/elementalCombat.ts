@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import {deepCombatTheme,deepShade,drawDeepSpecial} from './deepSpecial';
+import {deepCombatTheme,deepShade,drawDeepSpecial,prismElements,prismElement} from './deepSpecial';
 import {actionSoundVolume} from '../actionAudio';
 import {elementalFloor, inElementalArena} from './elementalLayout';
 import {drawElementalDefeat, drawElementalEnemy, drawElementalIntroduction, elementalEnemyArt} from './elementalMotion';
@@ -50,6 +50,29 @@ function beam(g:Graphics,x:number,y:number,tx:number,ty:number,color:number,opac
   .lineStyle(5*width,color,.92*opacity).lineBetween(x,y,tx,ty)
   .lineStyle(2.5*width,0xfffbe8,.98*opacity).lineBetween(x,y,tx,ty);
 }
+// A seven-gem arc lives on the existing ceremony layer. Its active stone
+// gathers the other colors, leaving the dragon's face and warning tiles clear.
+function prismCrown(g:Graphics,x:number,y:number,size:number,time:number,opacity:number,element?:string,charge=0){
+ const focus=(element?prismElements.findIndex(e=>e.id===element):-1);
+ const midX=x+Math.sin((focus-3)*.44)*size*.64;
+ const midY=y-size*(.42+.61*Math.cos((focus-3)*.44));
+ let lastX=0,lastY=0;
+ for(let i=0;i<7;i++){
+  const angle=(i-3)*.44,k=charge*charge;
+  const cx=x+Math.sin(angle)*size*.64,cy=y-size*(.42+.61*Math.cos(angle))+Math.sin(time*.006+i)*4;
+  const tx=cx+(midX-cx)*k,ty=cy+(midY-cy)*k;
+  const color=prismElements[i].color,active=focus===i;
+  const r=(active?12+8*k:7+Math.sin(time*.008+i)*1.5)*(active?1:1-.88*k);
+  const a=opacity*(active?1:1-.94*k);
+  if(i)g.lineStyle(1,color,a*.68).lineBetween(lastX,lastY,tx,ty);
+  lastX=tx;lastY=ty;
+  g.fillStyle(color,a*.29).fillCircle(tx,ty,1.6*r)
+   .fillStyle(color,a).fillTriangle(tx,ty-r*1.65,tx-r,ty,tx,ty+r*1.65)
+   .fillStyle(0xfffffa,a*.91).fillTriangle(tx,ty-r*1.65,tx+r,ty,tx,ty+r*1.65)
+   .fillStyle(color,.88*a).fillTriangle(tx+r,ty,tx,ty+r*1.65,tx,ty);
+  if(active)star(g,tx,ty,r*(1.7+k),0xffffff,a*.85);
+ }
+}
 function sweep(g:Graphics,x:number,y:number,angle:number,p:number,color:number,alpha:number,reach:number){
  const a=angle-1.2+p*1.34,b=a+1.26;
  for(let i=0;i<3;i++){
@@ -92,11 +115,28 @@ export function mountElementalCombat(scene:Scene,id:number){
   const now=scene.time.now;
   if(!isBoss&&Math.max(Math.abs(target.x-scene.player.x),Math.abs(target.y-scene.player.y))>13)return;
   if(isBoss&&!inElementalArena(id,scene.player.x,scene.player.y))return;
-  const duration=!isBoss?300:warning.pattern===0?(theme?.duration??[940,810,1200,1060][idx]):610;
+  const duration=!isBoss?300:id===30||warning.pattern===0?(theme?.duration??[940,810,1200,1060][idx]):610;
   strikes.push({warning,origin,target,at:now,duration,boss:isBoss});
   if(strikes.length>10)strikes.splice(Math.max(0,strikes.findIndex(s=>!s.boss)),1);
   if(isBoss&&now-lastStrikeSound>200){
    lastStrikeSound=now;
+   if(id>=21&&theme){
+    if(id===30){
+     sound('online-mob-attack-'+prismElement(warning.element).cue,.76,warning.pattern===0?.72:.94);
+     if(warning.pattern===0)sound('online-mob-attack-beast',.4,.68);
+    }else{
+     let primary=false,secondary=false;
+     for(const tile of warning.tiles){
+      if(deepShade(id,tile.x,origin.x,warning)===theme.primary)primary=true;
+      else secondary=true;
+      if(primary&&secondary)break;
+     }
+     const volume=primary&&secondary ? .47 : .72;
+     if(primary)sound('online-mob-attack-'+theme.cue,volume,warning.pattern===0?.78:1.02);
+     if(secondary)sound('online-mob-attack-'+theme.secondaryCue,volume,warning.pattern===0?.91:1.11);
+    }
+    return;
+   }
    const cue=warning.pattern===1?'blade':id===10&&warning.pattern===2?'frost':theme?.cue??cues[idx];
    sound('online-mob-attack-'+cue,.7,warning.pattern===0?.73:.93);
    if(id===15&&warning.pattern===0)sound('online-mob-attack-brush',.46,.74);
@@ -200,14 +240,83 @@ export function mountElementalCombat(scene:Scene,id:number){
    const ice=s.warning.kind==='twin_breath'?(lateral>0)!==!!s.warning.reversed:s.warning.element==='ice';
    const shade=theme?deepShade(id,tile.x,s.origin.x,s.warning):ice?frost:color;
    const x=pixel(tile.x),y=pixel(tile.y);
-   floorFX.fillStyle(shade,.28*alpha).fillRoundedRect(x-22,y-22,44,44,4);
-   if(s.warning.pattern===2||n%6===0){
+   floorFX.fillStyle(shade,.28*alpha);
+   if(id>=21)floorFX.fillRect(x-22,y-22,44,44);
+   else floorFX.fillRoundedRect(x-22,y-22,44,44,4);
+   if((id<21&&s.warning.pattern===2)||n%6===0){
     const phase=(n*.13+p)%1;
     floorFX.fillStyle(shade,alpha*.4).fillCircle(x,y,21*phase+3);
     star(impact,x,y-30*phase,9*(1-phase)+2,0xfffbef,alpha);
    }
-   if(++n>=110)break;
+   if(++n>=110&&id<21)break;
   }
+ }
+ // Iris's shape is chosen by the element, independent of the usual three
+ // patterns. Follow marked cells so attacks never shoot through a safe zone.
+ function prismImpact(s:Strike,p:number,alpha:number,see:Visible){
+  const w=s.warning,[dx,dy]=dir[w.dir??'down'];
+  const wave=Math.sin(pi*p),hue=prismElement(w.element).color;
+  const tx=pixel(s.target.x),ty=pixel(s.target.y);
+  if(w.element==='fire'||w.element==='wind'||w.element==='thunder'){
+   const flame=w.element==='fire',bolt=w.element==='thunder';
+   let shown=0;
+   for(const tile of w.tiles){
+    const forward=(tile.x-s.origin.x)*dx+(tile.y-s.origin.y)*dy;
+    const front=bolt?Math.abs(tile.y-s.target.y)/7:Math.max(0,forward)/11;
+    const strength=clamp(1-Math.abs(p*1.43-front)*2.8);
+    if(!strength||!see(tile.x,tile.y))continue;
+    const x=pixel(tile.x),y=pixel(tile.y),power=strength*alpha;
+    if(flame){
+     const jitter=13*Math.sin(29*p+tile.x*9+tile.y*4);
+     const dx0=x-dx*21+dy*jitter,dy0=y-dy*21-dx*jitter;
+     impact.fillStyle(hue,power*.57).fillCircle(x,y-9,28*strength);
+     beam(impact,dx0,dy0-23,x+dx*23,y+dy*23-4,0xff9633,power,1.23);
+    }else if(bolt){
+     const side=(tile.x%2?1:-1)*24;
+     beam(impact,x+side,y-210,x-side*.4,y-102,hue,power,.75);
+     beam(impact,x-side*.4,y-102,x,y,hue,power,.91);
+     star(impact,x,y,20*strength,0xffffff,power);
+    }else{
+     const angle=Math.atan2(dy,dx);
+     impact.lineStyle(5,hue,power).beginPath().arc(x-dx*13,y-dy*13-15,28,angle-1.35,angle+1.35).strokePath()
+      .lineStyle(2,0xe9fffb,power).beginPath().arc(x-dx*13,y-dy*13-15,31,angle-1.28,angle+1.28).strokePath();
+    }
+    if(++shown===12)break;
+   }
+   return;
+  }
+  if(!see(s.target.x,s.target.y)||!w.tiles.some(tile=>tile.x===s.target.x&&tile.y===s.target.y))return;
+  if(w.element==='ice'){
+   for(let j=0;j<8;j++){
+    const a=j*pi/4,c=Math.cos(a),d=Math.sin(a),r=wave*64;
+    impact.fillStyle(hue,.82*alpha).fillTriangle(tx+c*r,ty+d*r,tx+8*d,ty-8*c,tx,ty)
+     .fillStyle(0xedfeff,.93*alpha).fillTriangle(tx+c*r,ty+d*r,tx-8*d,ty+8*c,tx,ty);
+   }
+  }else if(w.element==='water'){
+   for(let j=0;j<5;j++){
+    const a=p*4+j*pi*.4;
+    floorFX.lineStyle(16-2*j,j%2?0xcbffff:hue,alpha*.7).beginPath()
+     .arc(tx,ty,190+j*15,a,a+1.27).strokePath();
+    star(impact,tx+Math.cos(a)*(190+j*15),ty+Math.sin(a)*(190+j*15)-15,13*wave,0xe9ffff,alpha);
+   }
+  }else if(w.element==='dark'){
+   const cy=ty-51*wave;
+   impact.fillStyle(0x100524,alpha).fillEllipse(tx,cy,171*wave,78*wave)
+    .lineStyle(5,hue,alpha).strokeEllipse(tx,cy,171*wave,78*wave)
+    .fillStyle(0xfe86ef,alpha).fillCircle(tx,cy,32*wave)
+    .fillStyle(0x1d0534,alpha).fillEllipse(tx,cy,14*wave,68*wave);
+   star(impact,tx+13*wave,cy-12*wave,11*wave,0xffffff,alpha);
+  }else{
+   // The final cross refracts the six previous colors into a white lance.
+   for(let j=0;j<7;j++){
+    const offset=(j-3)*(15+26*p);
+    beam(impact,tx+offset,ty-219-46*wave,tx,ty,prismElements[j].color,wave*alpha*.62,.66);
+   }
+   beam(impact,tx,ty-288,tx,ty,hue,wave*alpha,2.81);
+   beam(impact,tx-154*wave,ty-32,tx+154*wave,ty-32,hue,wave*alpha,1.64);
+   star(impact,tx,ty-32,34*wave,0xffffff,alpha);
+  }
+  sparks(impact,tx,ty,p,155,hue,alpha,21);
  }
  function render(s:Strike,p:number,see:Visible,stun:boolean){
   const w=s.warning;
@@ -224,6 +333,37 @@ export function mountElementalCombat(scene:Scene,id:number){
    star(impact,tx,ty-15,13*(1-p),0xfffded,alpha);return;
   }
   tileFlash(s,p,alpha,see);
+  // Keep the stroke and blast aligned with the same axes and element as the
+  // danger overlay. The world-X boundary does not turn with the attacker.
+  if(id>=21){
+   if(!w.tiles.length)return;
+   const hue=deepShade(id,s.target.x,s.origin.x,w);
+   drawDeepSpecial(id,floorFX,impact,s,p,alpha,see);
+   if(id===30){prismImpact(s,p,alpha,see);return;}
+   if(w.pattern===1){
+    const a=Math.atan2(dy,dx)-1.18+p*1.32,r=87+97*p;
+    let ox=x+Math.cos(a)*r,oy=y-29+Math.sin(a)*r*.81;
+    for(let j=1;j<=10;j++){
+     const angle=a+j*.131;
+     const ex=x+Math.cos(angle)*r,ey=y-29+Math.sin(angle)*r*.81;
+     const tint=deepShade(id,(ex+ox)/2,x,w);
+     impact.lineStyle(4+j*1.43,tint,.58*alpha).lineBetween(ox,oy,ex,ey)
+      .lineStyle(1+j*.32,0xffffff,alpha).lineBetween(ox,oy,ex,ey);
+     ox=ex;oy=ey;
+    }
+    star(impact,ox,oy,17*(1-p),0xffffff,alpha);
+   }else if(w.pattern===2){
+    const r=26+133*p;
+    for(let j=0;j<24;j++){
+     const angle=pi*j/12,c=Math.cos(angle),sine=Math.sin(angle);
+     const tint=deepShade(id,tx+c*r,x,w);
+     floorFX.lineStyle(j%3?3:5,tint,.9*alpha).lineBetween(
+       tx+c*r,ty+sine*r*.75,tx+c*(r+17+9*(j%3)),ty+sine*(r+17+9*(j%3))*.75);
+    }
+    sparks(impact,tx,ty,p+.15,113,hue,alpha,15);
+   }
+   return;
+  }
   if(w.pattern===1){
    sweep(impact,x,y-26,Math.atan2(dy,dx),p,color,alpha,156);
   }else if(w.pattern===2){
@@ -271,6 +411,7 @@ export function mountElementalCombat(scene:Scene,id:number){
    const size=art.size*(.66+rise*.34);
    figure.setDisplaySize(size,size).setVisible(true).setAlpha(.19+.81*rise).setPosition(x,y-lift*(1-rise)).setDepth(boss.y+.84);
    const alpha=Math.sin(p*pi),angle=t*.002;
+   if(id===30)prismCrown(crown,x,y-lift*(1-rise),size,t,alpha);
    halo.setPosition(x,y-size*.46).setDisplaySize(size*1.85,size*1.7).setAlpha(alpha*.65).setVisible(true);
    for(let k=0;k<3;k++){
     const r=72+rise*156+k*18;
@@ -279,7 +420,7 @@ export function mountElementalCombat(scene:Scene,id:number){
    for(let j=0;j<12;j++){
     const a=angle+pi*j/6;
     const tx=x+Math.cos(a)*(size*.6),ty=y+Math.sin(a)*size*.19;
-    const shade=theme?(tx>x?theme.secondary:color):id===10&&tx>x?frost:color;
+    const shade=id===30?prismElements[j%7].color:theme?(tx>x?theme.secondary:color):id===10&&tx>x?frost:color;
     if(theme||id===8||id===10)beam(floorFX,tx,ty,tx,ty-(40+j%3*39)*rise,shade,alpha*.54,.48);
     star(crown,tx,ty-112*p,5+j%4,shade,alpha*.94);
    }
@@ -290,16 +431,20 @@ export function mountElementalCombat(scene:Scene,id:number){
    const x=pixel(enemy.x),y=pixel(enemy.y)+19;
    const pulse=.5+.5*Math.sin(t*.005);
    const cast=s.telegraphs.find(w=>w.source===boss.id&&(w.resolvesAt??0)>now);
+   const chargeColor=cast&&id>=21?deepShade(id,cast.targetX??enemy.x,cast.originX??enemy.x,cast):color;
    if(cast||s.elementRage){
+    if(id>=21)halo.setTint(chargeColor);
     halo.setPosition(x,y-art.size*.46).setDisplaySize(art.size*1.55,art.size*1.41).setAlpha(.24+pulse*.25).setVisible(true);
-    floorFX.lineStyle(2,color,.5+pulse*.4).strokeEllipse(x,y,97+pulse*18,32+pulse*6);
+    floorFX.lineStyle(2,chargeColor,.5+pulse*.4).strokeEllipse(x,y,97+pulse*18,32+pulse*6);
    }
    if(cast){
     const duration=cast.durationMs??1200,ratio=clamp(1-((cast.resolvesAt??now)-now)/duration);
+    if(id===30)prismCrown(crown,x,y,art.size,t,1,cast.element,ratio);
     for(let i=0;i<16;i++){
      const a=t*.003+i*2.399,r=34+(1-ratio)*132+i%4*9;
      const px=x+Math.cos(a)*r,py=y-79+Math.sin(a)*r*.8;
-     const shade=theme?(((px>x)!==!!s.elementRage)?theme.secondary:color):id===10&&((px>x)!==!!s.elementRage)?frost:color;
+     const shade=id>=21?deepShade(id,px,x,cast):
+       theme?(((px>x)!==!!s.elementRage)?theme.secondary:color):id===10&&((px>x)!==!!s.elementRage)?frost:color;
      star(crown,px,py,4+i%5,shade,.7);
     }
    }
@@ -315,7 +460,8 @@ export function mountElementalCombat(scene:Scene,id:number){
     if(p<1){
      if(p===0)sound('online-mob-attack-pulse',.66,.65);
      floorFX.lineStyle(4,color,.8*(1-p)).strokeEllipse(x,y,75+339*p,31+150*p);
-     sparks(crown,x,y,.15+p,195,color,1-p,33);
+     if(id===30)prismCrown(crown,x,y,art.size*(1+.25*p),t,1-p);
+     sparks(crown,x,y,.15+p,195,chargeColor,1-p,33);
     }
    }
   }
@@ -332,9 +478,12 @@ export function mountElementalCombat(scene:Scene,id:number){
    figure.setPosition(x,height).setDepth(enemy.y+.78).setAlpha(1-rise).setVisible(true);
    halo.setVisible(true).setPosition(x,height-art.size*.35).setDisplaySize(340,350).setAlpha(flare*.91);
    sparks(crown,x,height,.08+rise,211,color,flare,43);
-   for(let i=-2;i<=2;i++){
+   if(id>=21)halo.setTint(color);
+   const facets=id===30?3:2;
+   for(let i=-facets;i<=facets;i++){
     const cx=x+i*25;
-    beam(crown,cx,y,cx,y-(1-Math.abs(i)*.15)*(93+251*rise),i%2?color:0xffffff,flare*.42,.74);
+    const ray=id===30?prismElements[i+3].color:i%2?color:0xffffff;
+    beam(crown,cx,y,cx,y-(1-Math.abs(i)*.15)*(93+251*rise),ray,flare*.42,.74);
    }
    floorFX.lineStyle(3,color,flare).strokeEllipse(x,y,108+rise*163,47+rise*56);
   }
@@ -342,7 +491,7 @@ export function mountElementalCombat(scene:Scene,id:number){
  }
  return {
   introPose:figure,area,update,
-  activeCast:()=>strikes.find(s=>s.boss&&scene.time.now-s.at<(s.warning.pattern===0?s.duration:365))?.warning,
+  activeCast:()=>strikes.find(s=>s.boss&&scene.time.now-s.at<(id===30||s.warning.pattern===0?s.duration:365))?.warning,
   destroy(){
    strikes.length=0;figure.destroy();halo.destroy();floorFX.destroy();impact.destroy();crown.destroy();
    for(const g of gusts)g.destroy();
