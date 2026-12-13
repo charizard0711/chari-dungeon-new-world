@@ -85,6 +85,11 @@ export class EquipmentRenderer {
       }
     }
     this.sparkles.setVisible(sparklesVisible);
+    // Once the full painting is ready, do not rebuild the legacy held layers.
+    if(this.characterRig.update(body,weapon,shield,dir,frame,gender,elapsed,enabled,attackPhase)){
+      this.swordAura.enabled=this.shieldAura.enabled=this.scabbardAura.enabled=this.fittingAura.enabled=false;
+      return;
+    }
     const katana = show && weapon?.weaponType === 'katana';
     const action = playerAction(frame);
     const unit = Math.abs(body.scaleY) * (body.frame.realWidth || PLAYER_FRAME_SIZE) / 40;
@@ -193,6 +198,5 @@ export class EquipmentRenderer {
         .setAlpha(body.alpha).clearTint();
       if(sprite.depth!==body.depth+pose.depth)sprite.setDepth(body.depth+pose.depth);
     }
-    this.characterRig.update(body,weapon,shield,dir,frame,gender,elapsed,enabled,attackPhase);
   }
 }

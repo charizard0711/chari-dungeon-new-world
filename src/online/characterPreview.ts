@@ -1,3 +1,4 @@
+import {paintPortrait} from './moonlit/paint';
 import type Phaser from 'phaser';
 import {loadCharacterRig, loadRigImage} from './characterRig';
 import {loadWeaponVisual,weaponDefinition} from '../motionLab/weaponVisuals';
@@ -70,24 +71,35 @@ export function mountCharacterPreview(scene:Phaser.Scene,character:OnlineCharact
   const armor = gear.armor && isEquipmentVariant(gear.armor_key) ? gear.armor_key! : look.armor;
   const def = weaponDefinition(baseEquipmentKey(look.weapon));
   const shieldKey = isTwoHanded(def && {weaponType:def.weaponType as WeaponType,dual:def.dual}) ? null : look.shield;
-  const [rig,visual,shield] = await Promise.all([
-   loadCharacterRig(character.gender,armor,character.hair_color??'brown'),
-   def ? loadWeaponVisual(def,isEquipmentVariant(look.weapon),loadRigImage).catch(()=>undefined) : undefined,
-   shieldKey ? loadShield(scene,shieldKey).catch(()=>undefined) : undefined,
-  ]);
-  if (!root.isConnected) return;
-  const source=document.createElement('canvas');
-  source.width=source.height=SIZE;
-  const g=source.getContext('2d',{willReadFrequently:true})!;
-  g.translate(CENTER,SOURCE_FEET);
-  const art=visual?.image??document.createElement('canvas') as unknown as HTMLImageElement;
-  drawOriginalRig(g,rig.body,rig.arms,art,def?.weaponType??'dagger',visual?.directional??false,
-   'down',0,false,false,MAGNIFY,false,{
-    ...visual?.options,portrait:true,externalWeapon:!visual,shield,
-    gloves:gear.gloves?gear.gloves_key:undefined,boots:gear.boots?gear.boots_key:undefined,
-    variantNecklace:gear.necklace?gear.necklace_key:undefined,
-   });
-  root.replaceChildren(framePortrait(source,SOURCE_FEET+portraitGround(rig.body)*MAGNIFY));
+  const portrait = await paintPortrait({
+    gender:character.gender,hair:character.hair_color??'brown',armor,weapon:look.weapon,shield:shieldKey,
+    gloves:gear.gloves?gear.gloves_key:null,boots:gear.boots?gear.boots_key:null,
+    necklace:gear.necklace?gear.necklace_key:null,
+  }).catch(()=>undefined);
+  if(!root.isConnected)return;
+  if(portrait){
+    root.replaceChildren(portrait);
+  }else{
+    // Keep the legacy portrait as an offline fallback if new art is unavailable.
+    const [rig,visual,shield] = await Promise.all([
+     loadCharacterRig(character.gender,armor,character.hair_color??'brown'),
+     def ? loadWeaponVisual(def,isEquipmentVariant(look.weapon),loadRigImage).catch(()=>undefined) : undefined,
+     shieldKey ? loadShield(scene,shieldKey).catch(()=>undefined) : undefined,
+    ]);
+    if (!root.isConnected) return;
+    const source=document.createElement('canvas');
+    source.width=source.height=SIZE;
+    const g=source.getContext('2d',{willReadFrequently:true})!;
+    g.translate(CENTER,SOURCE_FEET);
+    const art=visual?.image??document.createElement('canvas') as unknown as HTMLImageElement;
+    drawOriginalRig(g,rig.body,rig.arms,art,def?.weaponType??'dagger',visual?.directional??false,
+     'down',0,false,false,MAGNIFY,false,{
+      ...visual?.options,portrait:true,externalWeapon:!visual,shield,
+      gloves:gear.gloves?gear.gloves_key:undefined,boots:gear.boots?gear.boots_key:undefined,
+      variantNecklace:gear.necklace?gear.necklace_key:undefined,
+     });
+    root.replaceChildren(framePortrait(source,SOURCE_FEET+portraitGround(rig.body)*MAGNIFY));
+  }
   root.dataset.previewState='ready';
   root.dataset.armor=look.armor;
   root.dataset.weapon=look.weapon??'';

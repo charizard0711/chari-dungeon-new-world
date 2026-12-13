@@ -1,0 +1,175 @@
+import {maleBoots} from './bootsM.js';
+import {femaleBoots} from './bootsF.js';
+import {coatBoots} from './bootsC.js';
+import {mistBoots} from './bootsH.js';
+const legs={...maleBoots,...femaleBoots,...coatBoots,...mistBoots};
+function line(x,y,u,v,r,q){
+ const a=u-x,b=v-y,k=1/Math.max(1,a*a+b*b);
+ return (i,j)=>{
+    const f=clamp(((i-x)*a+(j-y)*b)*k);
+    const h=i-x-a*f,t=j-y-b*f,d=r+(q-r)*f;
+    return h*h+t*t<d*d;
+ };
+}
+function paths(a){
+ const bands=[];
+ for(let j=0;j<a.length;j+=6){
+   const [x,y,u,v,f,g]=a.slice(j,j+6);
+   bands.push(line(x,y,u,v,19,13),line(u,v,f,g,14,13));
+ }
+ return (x,y)=>{for(let i=0;i<bands.length;i++)if(bands[i](x,y))return true;return false;};
+}
+// One complete painting per beat. Store the fabric, steel, glove, hair and gem
+// indices separately, so style changes never have to move a single body part.
+const clamp=x=>Math.max(0,Math.min(1,x));
+const swatches={red:'#b55543',silver:'#d5e3ee',black:'#303148',gold:'#f4c66b',blue:'#467fd0',brown:'#935937'};
+const jewel={n_amber:'#ffb026',n_jade:'#45ffb2',n_sapphire:'#428cff',n_ruby:'#ff254b',n_celestial:'#ffe182',n_opal:'#8dfff8'};
+const ramps=new Map(),registered=new Map(),finished=new Map();
+// A synchronized crowd uses several painted poses per player. Bound by
+// actual pixels instead of evicting the first swing during the next one.
+let usedPixels=0;
+const maxPixels=8*1024*1024;
+export function clearPaint(){
+ registered.clear();finished.clear();usedPixels=0;
+}
+function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))}
+function lru(map,key,val,n){
+ if(map.size>=n)map.delete(map.keys().next().value);
+ map.set(key,val);return val;
+}
+function ramp(hex){
+ if(!hex)return null;
+ if(ramps.has(hex))return ramps.get(hex);
+ const mid=rgb(hex),lut=new Uint8ClampedArray(768);
+ const lum=mid[0]*.3+mid[1]*.56+mid[2]*.14;
+ const brightness=lum>210?103:96+lum*.18;
+ for(let i=0;i<256;i++){
+   const k=clamp(i/brightness),f=clamp((i-brightness)/(248-brightness));
+   for(let j=0;j<3;j++){
+     const m=(mid[j]*.89+lum*.11)*.94;
+     const a=(j===2?12:j===1?5:9)*(1-k);
+     lut[i*3+j]=a+m*Math.pow(k,1.11)+(255-m)*Math.pow(f,.82);
+   }
+ }
+ ramps.set(hex,lut);return lut;
+}
+function choose(item,star){return star?item.starColors:item.colors}
+export function thread(look){
+ const {armor,hair,gloves,boots,necklace,star}=look;
+ const code=armor.key.slice(6);
+ const dark=code==='shade'||code==='eclipse';
+ const dyed=(slot,item)=>!item?null:star[slot]||item.key!==slot+'_arcane'?choose(item,star[slot])[0]:null;
+ const colors=dark?(star.armor?[armor.starColors[0],code==='shade'?'#396178':'#8bb7ce','#7bffdf']:[]):choose(armor,star.armor);
+ const [cloth,metal,trim]=colors;
+ const gem=star.necklace?necklace.starColors[0]:jewel[necklace?.key];
+ const pal=[null,cloth,metal,trim,swatches[hair]&&hair!=='red'?swatches[hair]:null,dyed('gloves',gloves),dyed('boots',boots),gem,
+     code==='shade'&&!star.armor?null:metal,star.gloves?gloves.starColors[2]:!gloves||gloves.cell===3?null:gloves.colors[2],
+     star.boots?boots.starColors[2]:!boots||boots.cell===3?null:boots.colors[2]];
+ return {tag:[code,...pal].join(':'),pal:pal.map(ramp),plain:pal.every(p=>!p)};
+}
+function registration(sheet,id,im,rect,m){
+ const tag=sheet+id;
+ if(registered.has(tag))return registered.get(tag);
+ const [x,y,w,h]=rect,[ax,ay,bx,by,hx,hy,cx,cy,center,ground]=m;
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const ctx=c.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(im,x,y,w,h,0,0,w,h);
+ const {data:d}=ctx.getImageData(0,0,w,h);
+ const label=new Uint8Array(w*h),shade=new Uint8Array(w*h);
+ const cloak=/^(coat|mist)/.test(sheet),girl=/^(lady|f|mist)/.test(sheet);
+ const rest=sheet.endsWith('rest'),back=sheet.endsWith('north'),profile=sheet.endsWith('east');
+ const prone=rest&&(id>=9&&id<=11||id>=13);
+ const boot=paths(legs[sheet][id]);
+ for(let a=0;a<label.length;a++){
+   const j=a<<2;if(!d[j+3])continue;
+   const u=x+a%w,v=y+(a/w|0),r=d[j],g=d[j+1],b=d[j+2];
+   let l=(r*72+g*125+b*59)>>8;
+   const dx=u-hx,dy=v-hy;
+   const gold=r>g*1.09&&g>b*1.07&&r>74;
+   const hair=dy<39&&dy>-(girl?73:43)&&Math.abs(dx)<(girl?120:44);
+   const gauntlet=(u-ax)**2+(v-ay)**2<420||(u-bx)**2+(v-by)**2<420;
+   const silk=cloak?r>g*1.37&&b>g*1.05:b>g*1.42+6&&b>r*1.045;
+   let p=0;
+   const locks=r>g*1.27&&r>b*1.13+1;
+   const hairZone=!cloak||Math.abs(dx)<25&&Math.abs(dy)<24||girl&&Math.abs(dx)>35&&dy<47&&r>g*1.61&&b>g*.71;
+   const inFace=(!back||rest)&&Math.abs(dx-(profile?7:0))<(profile?18:17)&&dy>=(cloak?-7:-3)&&dy<(cloak?19:32);
+   if(inFace&&(r>g*1.02&&r>b*1.05||g>125&&b<r*1.14))p=0;
+   else if(hair&&locks&&hairZone){
+     const skin=(!back||rest)&&Math.abs(dx-(profile?10:0))<(profile?14:16)&&dy>=-3&&dy<39&&g>b*.97&&r>75;
+     const trim=cloak&&gold&&(r-g<56||g>b*1.5);
+     p=skin||trim?0:4;
+   }else if(!back&&(u-cx)**2+(v-cy)**2<95&&(b>g*1.13||cloak))p=7;
+   else if(gauntlet&&!silk){p=gold||l>178?9:5;l*=1.12;}
+   else if(!silk&&boot(u,v)){
+     p=gold||l>172?10:6;l*=1.06;
+   }
+   else if(cloak){
+     const border=gold&&(r-g>19||g-b>22);
+     const core=Math.abs(u-cx)<42&&v>cy-16&&v<cy+50;
+     p=border?3:core||silk?8:1;
+     if(!border)l*=1.14;
+   }else{
+     p=gold||l>167&&r>g*.95&&b<r*1.09?3:silk?1:2;
+     if(p===1)l*=1.14;
+   }
+   label[a]=p;shade[a]=Math.min(255,l);
+ }
+ // Smooth the dye mask, never the illustration. Chroma noise in the shadows
+ // otherwise switches neighboring threads between silk and steel each frame.
+ const mix=new Uint8Array(w*h),edge=cloak?8:2;
+ const near=[-w-1,-w,-w+1,-1,1,w-1,w,w+1];
+ for(let a=w+1;a<label.length-w-1;a++){
+   const p=label[a];if(p!==1&&p!==edge&&p!==3)continue;
+   let count=0,other=0;
+   for(let j=0;j<8;j++){
+      const q=label[a+near[j]];
+      if(q===1||q===edge){count++;if(q!==p)other++;}
+   }
+   if(p===3){
+     if(count===8&&shade[a]<121)label[a]=label[a-1];
+   }else if(other>=2){
+     mix[a]=Math.min(255,Math.round(255*other/(count+1.5)));
+   }
+ }
+ return lru(registered,tag,{label,shade,d,mix,edge},32);
+}
+export function fabric(suit,sheet,id,rect,m){
+ const {tag,plain,pal}=suit.dye;
+ if(plain)return null;
+ const key=tag+'_'+sheet+id;
+ const hit=finished.get(key);
+ if(hit){finished.delete(key);finished.set(key,hit);return hit;}
+ const {label,shade,d,mix,edge}=registration(sheet,id,suit.atlas[sheet],rect,m);
+ const [,,w,h]=rect;
+ const cel=document.createElement('canvas');cel.width=w;cel.height=h;
+ const g=cel.getContext('2d');
+ const data=g.createImageData(w,h),out=data.data;out.set(d);
+ for(let i=0;i<label.length;i++){
+   const p=label[i],map=pal[p];if(!map)continue;
+   const j=i*4,k=shade[i]*3,retain=p===2?.22:p===7?.03:.09;
+   if(mix[i]){
+     const alt=pal[p===1?edge:1];
+     if(alt){
+       const b=mix[i]/255;
+       for(let n=0;n<3;n++){
+         const tone=map[k+n]*(1-b)+alt[k+n]*b;
+         out[j+n]=tone+retain*(d[j+n]-tone);
+       }
+       continue;
+     }
+   }
+   out[j]=map[k]+retain*(d[j]-map[k]);
+   out[j+1]=map[k+1]+retain*(d[j+1]-map[k+1]);
+   out[j+2]=map[k+2]+retain*(d[j+2]-map[k+2]);
+ }
+ g.putImageData(data,0,0);
+ usedPixels+=w*h;
+ while(usedPixels>maxPixels&&finished.size){
+   const oldest=finished.keys().next().value;
+   const entry=finished.get(oldest);
+   usedPixels-=entry.width*entry.height;
+   finished.delete(oldest);
+ }
+ finished.set(key,cel);
+ return cel;
+}

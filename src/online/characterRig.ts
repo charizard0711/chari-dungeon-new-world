@@ -1,22 +1,21 @@
-import {windEquipmentKey} from '../windEquipment';
 import type Phaser from 'phaser';
 import assets from '../motionLab/wardrobe-assets.json';
-import {loadWeaponVisual,weaponDefinition,type WeaponVisual} from '../motionLab/weaponVisuals';
 import {wardrobeAtlas,type CostumeAsset,COSTUMES} from '../motionLab/wardrobe';
-import {drawOriginalRig,parseLimbParts,type LimbParts} from '../motionLab/originalWeaponRig';
+import {parseLimbParts,type LimbParts} from '../motionLab/originalWeaponRig';
 import {DAWN_PROFILE_ARM_PATH,dawnProfileArmArt} from '../motionLab/dawnProfileArm';
-import {registerVerticalRanged} from '../motionLab/verticalRanged';
 import type {Atlas} from '../motionLab/motion';
 import {playerAction} from '../playerAnimation';
-import {isPlayerArmor,PLAYER_WALK_FRAMES,type PlayerVisualFrame,type PlayerGender} from '../playerAppearance';
+import {isPlayerArmor,type PlayerVisualFrame,type PlayerGender} from '../playerAppearance';
 import type {Dir,Weapon,Shield} from '../types';
-import {baseEquipmentKey,ensureEquipmentVariantTexture,isEquipmentVariant} from '../equipmentVariants';
+import {baseEquipmentKey,isEquipmentVariant} from '../equipmentVariants';
 import {recoloredGear} from '../motionLab/wornGear';
-import {isTwoHanded} from '../equipmentRules';
+import {prepareOutfit,queueStrikePaint} from './moonlit/paint';
+import {renderActor,frame as attackDrawing,type Motion,type Outfit} from './moonlit/renderer.js';
+import type {MoonInput} from './moonlit/look';
+import type {ActorFall} from './actorFall';
 
 const images=new Map<string,Promise<HTMLImageElement>>(),looks=new Map<string,Promise<{body:Atlas;arms:LimbParts}>>();
 const catalog=assets as Record<string,CostumeAsset>;
-let blankWeapon:HTMLCanvasElement|undefined;
 export function loadRigImage(path:string){let promise=images.get(path);if(!promise){promise=new Promise<HTMLImageElement>((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>{images.delete(path);reject(Error('Character asset failed: '+path));};i.src=path;});images.set(path,promise);}return promise;}
 export function loadCharacterRig(gender:PlayerGender,armor:string,hair='brown'){
  const base=baseEquipmentKey(armor).replace(/^armor_/,'');
@@ -48,71 +47,128 @@ export function loadCharacterRig(gender:PlayerGender,armor:string,hair='brown'){
  }
  return promise;
 }
-let serial=0,angles:Promise<void>|undefined;
-export async function prepareCharacterAppearance(gender:PlayerGender,armor:string,hair:string,weaponKey?:string|null){const starred=isEquipmentVariant(weaponKey),sheet=weaponDefinition(baseEquipmentKey(weaponKey));await Promise.all([loadCharacterRig(gender,armor,hair),sheet?loadWeaponVisual(sheet,starred,loadRigImage):Promise.resolve()]);}
-type Args=[Phaser.GameObjects.Image,Weapon|null,Shield|null,Dir,PlayerVisualFrame,PlayerGender,number,boolean,number?];
-/** A small isolated texture per actor, uploaded only when its pose changes.
- * The original image remains the interaction/position anchor, with an empty crop.
- * No updates to physics, combat timing, player state, or saved equipment. */
+const SIZE=320,FEET=204,HEIGHT=104;
+let serial=0;
+const itemKey=(item:Weapon|Shield|null)=>item?(item.starred?'star_':'')+item.key:null;
+
+/** World coordinates always live on the same clickable body. Its painted
+ * child is anchored at the soles and only uploaded when its pose changes. */
 export class CharacterRig {
  readonly image:Phaser.GameObjects.Image;
  private texture:Phaser.Textures.CanvasTexture;
- private args?:Args;private bound?:Phaser.GameObjects.Image;
- private look?:{body:Atlas;arms:LimbParts};private visual?:WeaponVisual;private art?:HTMLImageElement;private lookKey='';private artKey='';private signature='';private nextDraw=0;private disposed=false;
+ private bound?:Phaser.GameObjects.Image;
+ private look?:MoonInput;
+ private suit?:Outfit;
+ private revision=0;
+ private lastMotion?:Motion;
+ private lastDir?:Dir;
+ private lastStep=-1;
+ private disposed=false;
+ private retryAt=0;
+ crowded=false;
+ private readonly offset=(serial*13)%40;
+ private lastSlice=-1;
+ get painted(){return !!this.suit;}
  constructor(private scene:Phaser.Scene,private onReady:(weaponComposed:boolean,shieldComposed:boolean)=>void=()=>{}){
-  const key='character-rig-v6-'+(++serial);this.texture=scene.textures.createCanvas(key,256,256)!;this.image=scene.add.image(0,0,key).setVisible(false);
-  scene.events.on('postupdate',this.syncAlpha,this);scene.events.once('shutdown',this.destroy,this);
-  angles??=Promise.all([['handgun','gun'],['bow','bow']].map(async([type,file])=>registerVerticalRanged(type,await loadRigImage('/assets/characters/wardrobe-v5/'+file+'-vertical.png')))).then(()=>{}).catch(()=>{angles=undefined;});
+   const key='character-rig-moon-'+(++serial);
+   this.texture=scene.textures.createCanvas(key,SIZE,SIZE)!;
+   this.image=scene.add.image(0,0,key).setOrigin(.5,FEET/SIZE).setVisible(false);
+   scene.events.on('postupdate',this.syncAlpha,this);
+   scene.events.once('shutdown',this.destroy,this);
  }
- update(...args:Args){this.args=args;if(this.bound!==args[0]){this.bound=args[0];this.bound.once('destroy',this.destroy,this);}return this.refresh();}
- private refresh(){
-  if(this.disposed||!this.args)return false;
-  const [body,weapon,shield,dir,frame,gender,rawElapsed,enabled,attackPhase]=this.args;let elapsed=rawElapsed;
-  if(!body.active){this.destroy();return false;}
-  const variantArmor=body.getData('variantArmor') as string|undefined;
-  const variantNecklace=body.getData('variantNecklace') as string|undefined;
-  const armor=variantArmor??body.texture.key.replace(/^player_(male|female)_/,'');
-  const hasHoodFringe=armor==='aqua'||armor==='crimson';
-  const hair=String(body.getData('hairColor')??'brown'),lookKey=gender+':'+armor+':'+hair;
-  if(lookKey!==this.lookKey){this.lookKey=lookKey;this.look=undefined;loadCharacterRig(gender,armor,hair).then(look=>{if(!this.disposed&&this.lookKey===lookKey){this.look=look;this.signature='';}}).catch(()=>{});}
-  const sheet=weapon?weaponDefinition(weapon.key):undefined,artKey=weapon?(weapon.starred?sheet?.star:sheet?.held)??'':'';
-  if(artKey!==this.artKey){this.artKey=artKey;this.art=undefined;this.visual=undefined;if(artKey&&sheet)loadWeaponVisual(sheet,!!weapon?.starred,loadRigImage).then(visual=>{if(!this.disposed&&this.artKey===artKey){this.visual=visual;this.art=visual.image;this.signature='';}}).catch(()=>{});}
-  const gloves=body.getData('wornGloves'),boots=body.getData('wornBoots'),seated=!!body.getData('seated');
-  const externalWeapon=!!weapon&&!this.art;
-  let shieldArt:HTMLImageElement|HTMLCanvasElement|undefined;
-  let shieldKey=shield?.key;
-  if(shield?.starred){
-   const variant='star_'+shield.key;ensureEquipmentVariantTexture(this.scene,variant);
-   if(this.scene.textures.exists(variant))shieldKey=variant;
-  }
-  if(shieldKey&&!isTwoHanded(weapon)&&this.scene.textures.exists(shieldKey)){
-   const source=this.scene.textures.get(shieldKey).getSourceImage();
-   if(source instanceof HTMLCanvasElement||source instanceof HTMLImageElement&&!source.src.startsWith('data:'))shieldArt=source;
-  }
-  // Compose the north-facing shield even while the weapon uses its older layer.
-  const integratedShield=(shield&&windEquipmentKey(shield.key))||(externalWeapon&&dir!=='up')?undefined:shieldArt;
-  if(!this.look||externalWeapon&&!gloves&&!boots&&!integratedShield&&!variantArmor&&!variantNecklace&&!hasHoodFringe){body.setCrop();this.image.setVisible(false);return false;}
-  const action=playerAction(frame),attack=action==='attack'||action==='windup',walk=action==='walk',heavy=weapon?.weaponType==='greatsword',windup=heavy?200:58,duration=heavy?460:268;
-  const attackRate=Number(body.getData('attackRate')??1);elapsed/=attackRate;
-  const legacyAttackPhase=Math.min(1,(elapsed+(action==='attack'?windup:0))/duration);
-  const t=attack?(!externalWeapon?attackPhase??legacyAttackPhase:legacyAttackPhase):walk?Number(body.getData('walkPhase')??Math.max(0,PLAYER_WALK_FRAMES.indexOf(frame as typeof PLAYER_WALK_FRAMES[number]))/PLAYER_WALK_FRAMES.length):0;
-  const phase=attack?Math.round(t*24):walk?Math.floor(t*8):0;
-  const signature=[gloves,boots,seated,variantArmor,variantNecklace,externalWeapon,lookKey,artKey,integratedShield&&shieldKey,dir,action,phase].join('|');
-  if(signature!==this.signature&&(this.scene.time.now>=this.nextDraw||!this.signature)){
-   this.nextDraw=this.scene.time.now+1000/30;this.signature=signature;
-   const g=this.texture.context;g.clearRect(0,0,256,256);g.save();g.translate(128,176);
-   const type=weapon?.weaponType??'dagger';
-   if(!blankWeapon){blankWeapon=document.createElement('canvas');blankWeapon.width=blankWeapon.height=1;}
-   drawOriginalRig(g,this.look.body,this.look.arms,this.art??blankWeapon as unknown as HTMLImageElement,type,this.visual?.directional??false,dir,t,attack,walk,2,false,{...this.visual?.options,shield:integratedShield,seated,gloves,boots,variantNecklace,externalWeapon});
-   g.restore();this.texture.refresh();
-  }
-  body.setCrop(0,0,0,0);this.onReady(!externalWeapon,!!integratedShield);
-  const scale=body.displayWidth/43.52/2;
-  const offset=body.displayHeight*.41;
-  this.image.setPosition(body.x-Math.sin(body.rotation)*offset,body.y+Math.cos(body.rotation)*offset).setOrigin(.5,176/256).setScale(scale).setRotation(body.rotation).setAlpha(body.alpha).setVisible(enabled&&body.visible&&frame!=='down');
-  if(this.image.depth!==body.depth+.01)this.image.setDepth(body.depth+.01);
-  return !externalWeapon;
+ private select(look:MoonInput,dir:Dir){
+   this.look=look;
+   const revision=++this.revision;
+   prepareOutfit(look).then(suit=>{
+    if(this.disposed||revision!==this.revision)return;
+    this.suit=suit;
+    queueStrikePaint(suit,dir,()=>this.suit===suit&&revision===this.revision&&!!this.bound?.visible);
+    this.lastMotion=undefined;
+    this.retryAt=0;
+   },()=>{
+    if(this.disposed||revision!==this.revision)return;
+    this.suit=undefined;
+    this.retryAt=this.scene.time.now+8000;
+   });
+ }
+ private draw(dir:Dir,motion:Motion,t:number,x:number,y:number,depth:number,width:number){
+   const suit=this.suit!;
+   const combat=motion==='attack'||motion==='skill';
+   const frameCount=combat?30:motion==='walk'?(suit.original&&dir==='down'?8:6):motion==='idle'?1:24;
+   const step=Math.min(frameCount-1,Math.floor(t*frameCount));
+   // Stagger only other players' continuous effects in crowded scenes.
+   // Movement, facing, state changes and the local attack clock stay immediate.
+   const slice=Math.floor((this.scene.time.now+this.offset)/40);
+   if(this.lastMotion!==motion||this.lastDir!==dir||
+      this.lastStep!==step&&(!this.crowded||!combat||slice!==this.lastSlice)){
+     this.lastSlice=slice;
+     const g=this.texture.context;
+     g.clearRect(0,0,SIZE,SIZE);
+     renderActor(g,SIZE/2,FEET,HEIGHT,suit,dir,motion,t,this.scene.time.now,combat);
+     this.texture.refresh();
+     this.lastMotion=motion;this.lastStep=step;this.lastDir=dir;
+   }
+   this.image.setPosition(x,y).setScale(width*.9/HEIGHT).setVisible(true);
+   if(this.image.depth!==depth+.01)this.image.setDepth(depth+.01);
+ }
+ update(body:Phaser.GameObjects.Image,weapon:Weapon|null,shield:Shield|null,dir:Dir,frame:PlayerVisualFrame,gender:PlayerGender,elapsed:number,enabled:boolean,attackPhase?:number){
+   if(this.disposed||!body.active)return false;
+   if(this.bound!==body){
+     this.bound?.off('destroy',this.destroy,this);this.bound=body;
+     body.once('destroy',this.destroy,this);
+   }
+   const armor=body.getData('wornArmor')??body.getData('variantArmor')??body.texture.key.replace(/^player_(male|female)_/,'');
+   const hair=body.getData('hairColor')??'brown';
+   const necklace=body.getData('wornNecklace')??body.getData('variantNecklace');
+   const gloves=body.getData('wornGloves'),boots=body.getData('wornBoots');
+   const w=itemKey(weapon),s=itemKey(shield),last=this.look;
+   if(!last||last.gender!==gender||last.hair!==hair||last.armor!==armor||last.weapon!==w||last.shield!==s||
+      last.gloves!==gloves||last.boots!==boots||last.necklace!==necklace||this.retryAt&&this.scene.time.now>=this.retryAt){
+      this.retryAt=0;
+      this.select({gender,hair,armor,weapon:w,shield:s,gloves,boots,necklace},dir);
+   }
+   if(!this.suit){body.setCrop();this.image.setVisible(false);return false;}
+   body.setCrop(0,0,0,0);
+   if(!this.image.visible)this.onReady(true,true);
+   if(!enabled||!body.visible){this.image.setVisible(false);return true;}
+   const action=playerAction(frame);
+   const fight=action==='attack'||action==='windup';
+   const seat=body.getData('seated');
+   const motion:Motion=seat?'sit':fight?(body.getData('weaponSkill')?'skill':'attack'):
+     action==='walk'?'walk':action==='down'?'fall':'idle';
+   const t=seat?Number(body.getData('sitPhase')??1):fight?attackPhase??elapsed/268:motion==='walk'?Number(body.getData('walkPhase')??0):motion==='fall'?1:0;
+   this.draw(seat?'down':dir,motion,Math.max(0,Math.min(1,t)),body.x,body.y+body.displayHeight*.41,body.depth,body.displayWidth);
+   this.image.setAlpha(body.alpha);
+   return true;
+ }
+ fall(fall:ActorFall,age:number,dir:Dir,x:number,y:number,depth:number){
+   if(this.disposed||!this.suit||!this.bound)return false;
+   const hit=fall.kind==='knockback';
+   // Recoil into the sitting pose, hold, then rise. Death plays to the floor.
+   const t=hit?.56*Math.min(1,age/185,Math.max(0,(760-age)/260)):Math.min(1,age/695);
+   const facing=hit?(fall.side===1?'left':'right'):dir;
+   this.bound.setVisible(false);
+   this.draw(facing,'fall',Math.max(0,t),x,y,depth,this.bound.displayWidth);
+   return true;
+ }
+ projectilePoint(dir:Dir){
+   if(!this.suit||!this.image.visible)return;
+   const pose=attackDrawing(this.suit,dir==='left'?'right':dir,'attack',.51);
+   const heldBow=this.suit.weapon.type==='bow'&&!this.suit.weapon.crossbow;
+   const offset=heldBow?5:pose.length;
+   const originalBow=heldBow&&this.suit.original&&dir==='down';
+   const dx=originalBow?(this.suit.hood?-102:105):pose.hand[0]+Math.cos(pose.angle)*offset;
+   const dy=originalBow?(this.suit.hood?-222:-210):pose.hand[1]+Math.sin(pose.angle)*offset;
+   const factor=this.image.scaleX*HEIGHT/300;
+   return {x:this.image.x+(dir==='left'?-dx:dx)*factor,y:this.image.y+dy*factor};
  }
  private syncAlpha(){if(this.bound&&this.image.visible)this.image.setAlpha(this.bound.alpha);}
- destroy(){if(this.disposed)return;this.disposed=true;this.scene.events.off('postupdate',this.syncAlpha,this);this.scene.events.off('shutdown',this.destroy,this);this.bound?.off('destroy',this.destroy,this);this.image.destroy();this.scene.textures.remove(this.texture.key);}
+ destroy(){
+   if(this.disposed)return;
+   this.disposed=true;this.suit=undefined;
+   this.scene.events.off('postupdate',this.syncAlpha,this);
+   this.scene.events.off('shutdown',this.destroy,this);
+   this.bound?.off('destroy',this.destroy,this);
+   this.image.destroy();this.scene.textures.remove(this.texture.key);
+ }
 }

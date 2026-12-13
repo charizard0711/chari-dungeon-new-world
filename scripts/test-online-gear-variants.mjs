@@ -27,7 +27,7 @@ try{
  }
  assert.equal(state.active.hpMax,355);
  const result=(await db.query('select online_move_step_ms($1) move,online_character_attack_ms($1) attack,online_necklace_skill($1) skill,online_adventure_defence($1) defence',[cid])).rows[0];
- assert.deepEqual([result.move,result.attack,+result.skill,result.defence],[146,248,1.2,5]);
+ assert.deepEqual([result.move,result.attack,+result.skill,result.defence],[146,248,1.2,3+1+2+4*3]);
  await rpc('redeem_code',{code:'11111111'});
  state=await rpc('poll');
  assert.equal(state.active.hp,355);
