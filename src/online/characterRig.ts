@@ -47,7 +47,7 @@ export function loadCharacterRig(gender:PlayerGender,armor:string,hair='brown'){
  }
  return promise;
 }
-const SIZE=320,FEET=204,HEIGHT=104;
+const SIZE=320,WIDE=384,FEET=204,HEIGHT=104;
 let serial=0;
 const itemKey=(item:Weapon|Shield|null)=>item?(item.starred?'star_':'')+item.key:null;
 
@@ -69,6 +69,7 @@ export class CharacterRig {
  private readonly offset=(serial*13)%40;
  private lastSlice=-1;
  get painted(){return !!this.suit;}
+ get auraColor(){return this.suit?.auraColor;}
  constructor(private scene:Phaser.Scene,private onReady:(weaponComposed:boolean,shieldComposed:boolean)=>void=()=>{}){
    const key='character-rig-moon-'+(++serial);
    this.texture=scene.textures.createCanvas(key,SIZE,SIZE)!;
@@ -94,7 +95,7 @@ export class CharacterRig {
  private draw(dir:Dir,motion:Motion,t:number,x:number,y:number,depth:number,width:number){
    const suit=this.suit!;
    const combat=motion==='attack'||motion==='skill';
-   const frameCount=combat?30:motion==='walk'?(suit.original&&dir==='down'?8:6):motion==='idle'?1:24;
+   const frameCount=combat?30:motion==='walk'?6:motion==='idle'?1:24;
    const step=Math.min(frameCount-1,Math.floor(t*frameCount));
    // Stagger only other players' continuous effects in crowded scenes.
    // Movement, facing, state changes and the local attack clock stay immediate.
@@ -102,9 +103,18 @@ export class CharacterRig {
    if(this.lastMotion!==motion||this.lastDir!==dir||
       this.lastStep!==step&&(!this.crowded||!combat||slice!==this.lastSlice)){
      this.lastSlice=slice;
+     // Only the larger blade and lance trails need extra room. Resize once
+     // on a loadout change, keeping the same foot position and pixel scale.
+     if(this.lastMotion===undefined){
+       const width=suit.weapon.type==='greatsword'||suit.weapon.type==='lance'?WIDE:SIZE;
+       if(this.texture.width!==width){
+         this.texture.setSize(width,SIZE);
+         this.image.setSizeToFrame().updateDisplayOrigin();
+       }
+     }
      const g=this.texture.context;
-     g.clearRect(0,0,SIZE,SIZE);
-     renderActor(g,SIZE/2,FEET,HEIGHT,suit,dir,motion,t,this.scene.time.now,combat);
+     g.clearRect(0,0,this.texture.width,SIZE);
+     renderActor(g,this.texture.width/2,FEET,HEIGHT,suit,dir,motion,t,this.scene.time.now,combat);
      this.texture.refresh();
      this.lastMotion=motion;this.lastStep=step;this.lastDir=dir;
    }
@@ -156,9 +166,8 @@ export class CharacterRig {
    const pose=attackDrawing(this.suit,dir==='left'?'right':dir,'attack',.51);
    const heldBow=this.suit.weapon.type==='bow'&&!this.suit.weapon.crossbow;
    const offset=heldBow?5:pose.length;
-   const originalBow=heldBow&&this.suit.original&&dir==='down';
-   const dx=originalBow?(this.suit.hood?-102:105):pose.hand[0]+Math.cos(pose.angle)*offset;
-   const dy=originalBow?(this.suit.hood?-222:-210):pose.hand[1]+Math.sin(pose.angle)*offset;
+   const dx=pose.hand[0]+Math.cos(pose.angle)*offset;
+   const dy=pose.hand[1]+Math.sin(pose.angle)*offset;
    const factor=this.image.scaleX*HEIGHT/300;
    return {x:this.image.x+(dir==='left'?-dx:dx)*factor,y:this.image.y+dy*factor};
  }

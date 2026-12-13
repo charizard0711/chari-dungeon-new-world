@@ -80,7 +80,7 @@ import { ELEMENT_INFO, makeItem } from '../data';
 import { ITEM_CATALOG, ITEM_CATALOG_CODE } from '../itemCatalog';
 import {defensiveSlots,equipmentDefence} from './equipmentDefence';
 import type {Item,ItemKind,Weapon,Shield} from '../types';
-import {celestialAuraColor,createCelestialAura,type CelestialAuraColor} from './celestialAura';
+import {createCelestialAura} from './celestialAura';
 import {EquipmentRenderer} from '../equipmentRenderer';
 import {groundDropAvailable,walkoverDrop} from './groundLoot';
 import {mountGroundLootView} from './groundLootView';
@@ -286,7 +286,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   busy=false;gameEnded=false;reviving=false;inBossRoom=false;floorBossDefeated=true;bossRewardClaimed=false;pendingEquipment=null;
   secretDualUnlocked=false;transformation=null;timeStopTurns=0;lanceSkillTurns=0;skillStepsRemaining=0;skillChargeRequired=100;skillArmed=false;skillPreview:any;
   holdBoostTier=0;holdStartedAt=0;heldDir=null;touchDir:string|null=null;shopRemaining={};weaponWonThisFloor=false;
-  actors=new Map<string,{aura?:ReturnType<typeof createCelestialAura>;auraColor?:CelestialAuraColor;guildFlag?:any;body:any;anchor:any;shadow:any;leftFoot:any;rightFoot:any;label:any;x:number;y:number;dir:WorldPlayer['dir'];movingUntil:number;animation:PlayerAnimation;lastSnapshotAt:number;distance:number;weight:number;lastPoseTime:number;previousX:number;previousY:number;attackUntil:number;attackStarted:number;attackWindup:number;projectileLaunched:boolean;attackPoint?:{x:number;y:number};culled?:boolean;appearance?:WorldPlayer;weaponKey?:string|null;shieldKey?:string|null;renderer:EquipmentRenderer;weapon:Weapon|null;shield:Shield|null;stepMs?:number;queue:TownTile[];stepTarget?:TownTile;stepping:boolean;lastFacing:WorldPlayer['dir'];fall?:ActorFall;fallArt?:ReturnType<typeof mountActorFallArt>;knockbackAt?:number}>();
+  actors=new Map<string,{aura?:ReturnType<typeof createCelestialAura>;guildFlag?:any;body:any;anchor:any;shadow:any;leftFoot:any;rightFoot:any;label:any;x:number;y:number;dir:WorldPlayer['dir'];movingUntil:number;animation:PlayerAnimation;lastSnapshotAt:number;distance:number;weight:number;lastPoseTime:number;previousX:number;previousY:number;attackUntil:number;attackStarted:number;attackWindup:number;projectileLaunched:boolean;attackPoint?:{x:number;y:number};culled?:boolean;appearance?:WorldPlayer;weaponKey?:string|null;shieldKey?:string|null;renderer:EquipmentRenderer;weapon:Weapon|null;shield:Shield|null;stepMs?:number;queue:TownTile[];stepTarget?:TownTile;stepping:boolean;lastFacing:WorldPlayer['dir'];fall?:ActorFall;fallArt?:ReturnType<typeof mountActorFallArt>;knockbackAt?:number}>();
   combatFeedback?:ReturnType<typeof mountCombatFeedback>;
   criticalImpact?:ReturnType<typeof mountCriticalImpact>;
   combatImpactUntil=0;attackVisualUntil=0;bubbles=new Map<string,{root:any;until:number}>();lastBubbleId:number|undefined;lastHitId:number|undefined;trainingBarrel:any;attackTarget=false;lastAttackAttempt=-1000;spaceKey:any;
@@ -700,7 +700,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       a.shield=p.shield?{...makeShield(baseEquipmentKey(p.shield)),starred:isEquipmentVariant(p.shield)}:null;
      }
     }
-    const armor=p.character_id===this.packet.active?.id?this.playerArmor:baseEquipmentKey(p.armor);a.auraColor=celestialAuraColor(armor);if(a.auraColor){a.aura??=createCelestialAura(this);}else if(a.aura){a.aura.destroy();a.aura=undefined;}const texture=playerSheetKey(p.gender,isPlayerArmor(armor)?armor:'leather');requestEquipmentArt(texture);if(a.body.texture.key!==texture)a.body.setTexture(texture,playerFrameIndex(p.dir,a.animation.sample(this.time.now))).setDisplaySize(64,64);a.body.setDepth(p.y+.8);if(!a.stepping)a.dir=p.dir;a.lastFacing=p.dir;a.x=p.x;a.y=p.y;a.lastSnapshotAt=this.time.now;
+    const armor=p.character_id===this.packet.active?.id?this.playerArmor:baseEquipmentKey(p.armor);const texture=playerSheetKey(p.gender,isPlayerArmor(armor)?armor:'leather');requestEquipmentArt(texture);if(a.body.texture.key!==texture)a.body.setTexture(texture,playerFrameIndex(p.dir,a.animation.sample(this.time.now))).setDisplaySize(64,64);a.body.setDepth(p.y+.8);if(!a.stepping)a.dir=p.dir;a.lastFacing=p.dir;a.x=p.x;a.y=p.y;a.lastSnapshotAt=this.time.now;
     if(p.character_id===this.packet.active?.id){this.player.x=p.x;this.player.y=p.y;this.player.dir=p.dir;this.cameraFollow?.follow(a.anchor);}
    }
    this.chat?.updateChannels(this.packet);
@@ -1235,7 +1235,18 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      }
     }
     const gender=local?.gender??appearance?.gender??'male';
-    a.renderer.update(a.body,a.weapon,a.shield,a.dir,frame,gender,attacking?Math.max(0,time-a.animation.since):0,true,attackPhase);const hidden=(appearance?.invisibleUntil??(actorId===this.packet.active?.id?this.packet.active?.invisibleUntil:0)??0)>railNow(this),alpha=hidden?.3:1;for(const layer of [a.body,a.renderer.weapon,a.renderer.offhand,a.renderer.scabbard,a.renderer.waistFitting,a.renderer.sparkles])layer?.setAlpha(alpha);a.aura?.update(a.auraColor,a.anchor.x,a.anchor.y+27,depth,time,a.body.visible&&!hidden&&!a.body.getData('seated'));
+    a.renderer.update(a.body,a.weapon,a.shield,a.dir,frame,gender,attacking?Math.max(0,time-a.animation.since):0,true,attackPhase);const hidden=(appearance?.invisibleUntil??(actorId===this.packet.active?.id?this.packet.active?.invisibleUntil:0)??0)>railNow(this),alpha=hidden?.3:1;for(const layer of [a.body,a.renderer.weapon,a.renderer.offhand,a.renderer.scabbard,a.renderer.waistFitting,a.renderer.sparkles])layer?.setAlpha(alpha);
+    // Use the resolved costume so even rapid swaps and remote updates change
+    // the hood and the mist on the same frame, after the new art has loaded.
+    const tint=a.renderer.characterRig.auraColor;
+    if(tint){
+     a.aura??=createCelestialAura(this);
+     const pulse=attackPhase===undefined?0:Math.max(0,1-Math.abs(attackPhase-.51)*4);
+     a.aura.update(tint,a.body.x,a.body.y+27,depth,time,a.body.visible&&!hidden&&!a.body.getData('seated'),pulse);
+    }else if(a.aura){
+     a.aura.destroy();
+     a.aura=undefined;
+    }
     if(attacking&&!a.projectileLaunched&&time-a.attackStarted>=a.attackWindup&&ranged&&a.weapon){
      a.projectileLaunched=true;
      const arrow=a.weapon.weaponType==='bow',key=arrow?`arrow_${a.weapon.key}`:'online_bullet';

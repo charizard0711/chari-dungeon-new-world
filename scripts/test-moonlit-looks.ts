@@ -4,6 +4,25 @@ import {BOOTS_DEFS as boots, GLOVES_DEFS as gloves, NECKLACE_DEFS as necklace} f
 import {PLAYER_ARMORS} from '../src/playerAppearance';
 import {isTwoHanded} from '../src/equipmentRules';
 import {moonLook} from '../src/online/moonlit/look';
+import {celestialAuraColor} from '../src/online/celestialAura';
+import {gear} from '../src/online/moonlit/gear.js';
+import {existsSync} from 'node:fs';
+
+const finishes = {armor_crimson:['crimson','jade'],armor_aqua:['aqua','ember']} as const;
+for (const item of gear.armor) {
+  const pair=finishes[item.key as keyof typeof finishes];
+  assert.equal(!!pair,item.grade==='SSS',item.key);
+  for (const star of [false,true]) {
+    const expected=pair?.[Number(star)];
+    for (const name of [item.key,item.key.slice('armor_'.length)]) {
+      assert.equal(celestialAuraColor((star?'star_':'')+name),expected);
+      assert.equal(celestialAuraColor(name,star),expected);
+    }
+    if(expected) assert(existsSync(new URL('../public/online/moonlit/mist-v1/'+expected+'.webp',import.meta.url)));
+  }
+}
+assert.equal(celestialAuraColor(null),undefined);
+assert.equal(celestialAuraColor('star_pumpkin_female'),undefined);
 const slots={weapon,shield,gloves,boots,necklace,armor:PLAYER_ARMORS.map(key=>({key}))};
 let cases=0;
 for(const gender of ['male','female'])for(const hair of ['black','brown','gold','blue','silver','red']){

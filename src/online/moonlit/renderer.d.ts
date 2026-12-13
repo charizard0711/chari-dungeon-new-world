@@ -1,7 +1,7 @@
 import type {MoonLook} from './look';
 import type {Dir} from '../../types';
 export type Motion = 'idle'|'walk'|'attack'|'skill'|'fall'|'rise'|'sit';
-export interface Outfit {original:object|null;hood:boolean;weapon:MoonLook['weapon']}
+export interface Outfit {auraColor?:import('../celestialAura').CelestialAuraColor;hood:boolean;weapon:MoonLook['weapon']}
 export interface Pose {angle:number;hand:[number,number];length:number;cel:number}
 export function outfit(look:MoonLook,portraitOnly?:boolean):Promise<Outfit>;
 export function renderActor(c:CanvasRenderingContext2D,x:number,y:number,size:number,suit:Outfit,dir:Dir,action:Motion,phase:number,ms:number,fx?:boolean):Pose;

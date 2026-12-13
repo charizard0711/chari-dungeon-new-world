@@ -2,7 +2,9 @@ export {clearPaint} from './brocade.js';
 import {decodeSheet} from './assets';
 import {sheets} from './index-art.js';
 import {loadItem,paintStar} from './gear.js';
-import {classic} from './classic.js';
+import {clipFemale} from './simpleFemale.js';
+import {clipMale} from './simpleMale.js';
+import {celestialAuraColor} from '../celestialAura';
 import {legendFX} from './legendFX.js';
 import {thread,fabric} from './brocade.js';
 import {bounds} from './bounds.js';
@@ -15,7 +17,7 @@ const marks={...maleMarks,...femaleMarks,...coatMarks,...mistMarks};
 
 
 const costume={eclipse:0,shade:1,crimson:2,aqua:3,leather:4,chain:5,plate:6,arcane:7,dragon:8,dawn:9,pumpkin:10};
-const sizes={greatsword:194,lance:275,katana:169,longsword:151,dagger:96,dual_sword:117,handgun:90,bow:206};
+const sizes={greatsword:194*1.2,lance:275*1.15,katana:169,longsword:151,dagger:96,dual_sword:117,handgun:90,bow:206};
 async function pumpkinHeads(look){
  const {armor,star}=look;
  const parts=await atlas('parts');
@@ -61,13 +63,14 @@ function atlas(name){
 }
 export async function outfit(look,portraitOnly=false){
  const {armor,weapon,shield,necklace,star,gender}=look,def=costume[armor.key.slice(6)];
- const female=gender==='female',hood=[1,2,3,4,7].includes(def);
+ const female=gender==='female',hood=armor.grade==='SSS';
  const prefix=hood?(female?'mist':'coat'):(female?'f':'');
  const names={up:prefix+'north',down:!hood&&female?'lady':prefix+'south',right:prefix+'east',rest:prefix+'rest'};
  const all=portraitOnly?[names.down]:Object.values(names);
- const [held,guard,pendant,original,...images]=await Promise.all([look.unarmed?null:loadItem(weapon,star.weapon),loadItem(weapon.twoHanded?null:shield,star.shield),loadItem(necklace,star.necklace),classic(look,portraitOnly),...all.map(atlas)]);
+ const [held,guard,pendant,...images]=await Promise.all([look.unarmed?null:loadItem(weapon,star.weapon),loadItem(weapon.twoHanded?null:shield,star.shield),loadItem(necklace,star.necklace),...all.map(atlas)]);
  const pumpkin=def===10?await pumpkinHeads(look):null;
- return {names,atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread(look),held,guard,pendant,original,weapon,
+ return {names,atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread(look),held,guard,pendant,weapon,
+   auraColor:hood?celestialAuraColor(armor.key,star.armor):undefined,
    ends:weapon.type==='bow'&&!weapon.crossbow?bowEnds(held):null,star:!!star.weapon,def,hood,female,pumpkin};
 }
 
@@ -147,8 +150,15 @@ function fullCel(c,suit,dir,q,info){
  // Hands are painted into the character. Redraw just the glove over the handle
  // using the very same pixels. No separate limb ever rotates across the face.
  function body(){
+   // The outline clips only the painted costume. Held gear, attack trails,
+   // pumpkin heads and the off hand stay on their own layers.
+   if(!coat){
+     c.save();
+     (suit.female?clipFemale:clipMale)(c,sheet,cel);
+   }
    if(rgba)c.drawImage(rgba,x,y,w*scale,h*scale);
    else c.drawImage(suit.atlas[sheet],sx,sy,w,h,x,y,w*scale,h*scale);
+   if(!coat)c.restore();
  }
  function hook(point,a){
     c.save();c.beginPath();c.ellipse(...point,10.3,12.6,a,0,Math.PI*2);c.clip();body();c.restore();
@@ -181,8 +191,7 @@ export function renderActor(c,x,y,size,suit,direction,action,t,ms,fx=true){
  const fight=action==='attack'||action==='skill';
  fx=fx&&!!suit.held;
  const q=frame(suit,dir,action,t);
- const original=suit.original&&dir==='down'&&(action==='idle'||action==='walk'||fight);
- const info={...q,dir,type:suit.weapon.type,action,t,ms,item:suit.weapon,star:suit.star,def:suit.def,original:!!original};
+ const info={...q,dir,type:suit.weapon.type,action,t,ms,item:suit.weapon,star:suit.star,def:suit.def,original:false};
  if(fx&&fight){
     const target=frame(suit,dir,action,.51);
     info.hitHand=target.hand;info.hitAngle=target.angle;
@@ -196,8 +205,7 @@ export function renderActor(c,x,y,size,suit,direction,action,t,ms,fx=true){
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
 
  if(fx&&fight)legendFX(c,info,'back');
- if(original)suit.original.draw(c,action,t,ms);
- else fullCel(c,suit,dir,q,info);
+ fullCel(c,suit,dir,q,info);
  if(fx&&fight)legendFX(c,info,'front');
  c.restore();
  return q;

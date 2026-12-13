@@ -69,6 +69,9 @@ export async function paintPortrait(look:MoonInput){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=384;
   const g=canvas.getContext('2d')!;
-  renderActor(g,192,334,269,clothes,'down','idle',0,0,false);
+  // The raised lance sits over the head. Frame its full tip in the card,
+  // independently of the actor's scale in town and in the dungeon.
+  const lance=clothes.weapon.type==='lance';
+  renderActor(g,192,lance?347:334,lance?255:269,clothes,'down','idle',0,0,false);
   return canvas;
 }

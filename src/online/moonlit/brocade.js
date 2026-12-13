@@ -59,11 +59,16 @@ export function thread(look){
  const code=armor.key.slice(6);
  const dark=code==='shade'||code==='eclipse';
  const dyed=(slot,item)=>!item?null:star[slot]||item.key!==slot+'_arcane'?choose(item,star[slot])[0]:null;
- const colors=dark?(star.armor?[armor.starColors[0],code==='shade'?'#396178':'#8bb7ce','#7bffdf']:[]):choose(armor,star.armor);
+ // Both dark sets now use the fitted silhouette. Preserve the leather and
+ // brass finish of Shade so that it stays distinct from the violet plate.
+ const colors=dark
+   ? star.armor ? [armor.starColors[0],code==='shade'?'#396178':'#8bb7ce','#7bffdf']
+     : code==='shade' ? ['#48295c','#593e38','#d9a758'] : []
+   : choose(armor,star.armor);
  const [cloth,metal,trim]=colors;
  const gem=star.necklace?necklace.starColors[0]:jewel[necklace?.key];
  const pal=[null,cloth,metal,trim,swatches[hair]&&hair!=='red'?swatches[hair]:null,dyed('gloves',gloves),dyed('boots',boots),gem,
-     code==='shade'&&!star.armor?null:metal,star.gloves?gloves.starColors[2]:!gloves||gloves.cell===3?null:gloves.colors[2],
+     metal,star.gloves?gloves.starColors[2]:!gloves||gloves.cell===3?null:gloves.colors[2],
      star.boots?boots.starColors[2]:!boots||boots.cell===3?null:boots.colors[2]];
  return {tag:[code,...pal].join(':'),pal:pal.map(ramp),plain:pal.every(p=>!p)};
 }
