@@ -384,7 +384,7 @@ function painter(element,[ink,energy,rim,trim,hot]){
     const ranged=bow||type==='handgun';
     const dual=p.item?.dual||type==='dual_sword'||type==='twin_daggers';
     const heading=dir==='up'?-PI/2:dir==='down'?PI/2:0;
-    const len=bow&&!p.item?.crossbow?2:Math.max(0,(p.length??144)/3);
+    const len=bow&&!p.item?.crossbow?5/3:Math.max(0,(p.length??144)/3);
     for(let j=0;j<=(dual?1:0);j++){
       const when=j?.668:.51;
       const hand=(j?p.offHand:p.hand)||[j?43:-43,-140];

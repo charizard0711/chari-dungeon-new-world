@@ -48,6 +48,9 @@ export function loadCharacterRig(gender:PlayerGender,armor:string,hair='brown'){
  return promise;
 }
 const SIZE=320,WIDE=384,FEET=204,HEIGHT=104;
+// The overhead burst reaches farther above the actor than below it.
+// Borrow the spare rows under the soles without enlarging the texture.
+const NORTH_FEET=FEET+52;
 let serial=0;
 const itemKey=(item:Weapon|Shield|null)=>item?(item.starred?'star_':'')+item.key:null;
 
@@ -112,9 +115,11 @@ export class CharacterRig {
          this.image.setSizeToFrame().updateDisplayOrigin();
        }
      }
+     const feet=dir==='up'?NORTH_FEET:FEET;
+     if(this.image.displayOriginY!==feet)this.image.setOrigin(.5,feet/SIZE);
      const g=this.texture.context;
      g.clearRect(0,0,this.texture.width,SIZE);
-     renderActor(g,this.texture.width/2,FEET,HEIGHT,suit,dir,motion,t,this.scene.time.now,combat);
+     renderActor(g,this.texture.width/2,feet,HEIGHT,suit,dir,motion,t,this.scene.time.now,combat);
      this.texture.refresh();
      this.lastMotion=motion;this.lastStep=step;this.lastDir=dir;
    }

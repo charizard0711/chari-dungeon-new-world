@@ -4,7 +4,19 @@ import type { Dir, Vec2, WeaponType } from './types';
 const TILE=32;
 import { directionVector } from './weaponSkills';
 
-export const skillImpactTime = (type: WeaponType) => type === 'katana' ? 640 : type === 'bow' ? 450 : type === 'handgun' ? 100 : type === 'greatsword' ? 270 : type === 'dagger' ? 90 : 150;
+export const BOW_DRAW_MS = 150;
+const VOLLEY_SHOTS = 5, VOLLEY_STEP_MS = 110;
+const lastShot = (VOLLEY_SHOTS - 1) * VOLLEY_STEP_MS;
+export const VOLLEY_MOTION_MS = lastShot + 100;
+
+// The first shot is immediate. Recoil between shots, then lower the arm
+// only after the last shot. Times here are before playback-rate scaling.
+export function volleyPhase(ms: number) {
+  if (ms >= lastShot) return .51 + .49 * Math.min(1, (ms - lastShot) / (VOLLEY_MOTION_MS - lastShot));
+  return .51 + .10 * ((ms % VOLLEY_STEP_MS) / VOLLEY_STEP_MS);
+}
+
+export const skillImpactTime = (type: WeaponType) => type === 'katana' ? 640 : type === 'bow' ? BOW_DRAW_MS + 300 : type === 'handgun' ? 100 : type === 'greatsword' ? 270 : type === 'dagger' ? 90 : 150;
 const world = (p: Vec2) => ({ x: (p.x + .5) * TILE, y: (p.y + .5) * TILE });
 function art(scene: Phaser.Scene, key: string, x: number, y: number, w: number, h = w, additive = true) {
   const image = scene.add.image(x, y, key).setDisplaySize(w, h).setDepth(24).setName('painted-skill-fx');
@@ -69,18 +81,21 @@ export function playPaintedSkill(scene: Phaser.Scene, type: WeaponType, origin: 
     const target = last ? world(last) : {x:p.x+d.x*TILE, y:p.y+d.y*TILE};
     crescent(target.x, target.y, TILE * 1.7, angle - .5, 3.0, 250);
   } else if (type === 'bow') {
-    const bow = art(scene, weaponKey, p.x + d.x * 8, p.y + d.y * 8, TILE * 1.6, TILE * 2.1, false).setRotation(angle + Math.PI / 2);
-    tween({ targets: bow, x: bow.x - d.x * 4, y: bow.y - d.y * 4, duration: 130, yoyo: true });
-    fadeFx(bow, 100, 170);
+    // The equipped bow is already painted in the rig that provided the origin.
+    if (!shotOrigin) {
+      const bow = art(scene, weaponKey, p.x + d.x * 8, p.y + d.y * 8, TILE * 1.6, TILE * 2.1, false).setRotation(angle + Math.PI / 2);
+      tween({ targets: bow, x: bow.x - d.x * 4, y: bow.y - d.y * 4, duration: 130, yoyo: true });
+      fadeFx(bow, 100, 170);
+    }
     const charge = emit('fx_impact', p.x + d.x * 13, p.y + d.y * 13, TILE * 2.2).setAlpha(.75);
     fadeFx(charge, 160);
-    if (distance > 0) later(150, () => {onShot?.();
+    if (distance > 0) later(BOW_DRAW_MS, () => {onShot?.();
       const arrowKey = `arrow_${weaponKey.replace(/^star_/, '')}`;
       const arrow = art(scene, arrowKey, p.x, p.y, TILE * 1.6, TILE * 1.6, false).setRotation(angle + Math.PI / 4);if(shotOrigin)arrow.setDepth(shotOrigin.depth);
       tween({ targets: arrow, x: end.x, y: end.y, duration: 300, ease: 'Linear', onComplete: () => arrow.destroy() });
     });
   } else if (type === 'handgun') {
-    for (let shot = 0; shot < 5; shot++) later(shot * 110, () => {onShot?.();
+    for (let shot = 0; shot < VOLLEY_SHOTS; shot++) later(shot * VOLLEY_STEP_MS, () => {onShot?.();
       const muzzle = emit('fx_impact', p.x + d.x * 13, p.y + d.y * 13, 25).setTint(0xffcb80);
       fadeFx(muzzle, 95);
       if (!distance) return;

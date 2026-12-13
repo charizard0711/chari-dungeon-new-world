@@ -78,7 +78,7 @@ export async function outfit(look,portraitOnly=false){
 // independently oriented drawings are inventory items such as swords.
 export function frame(suit,dir,action,t){
  const {weapon,names}=suit;
- const q=keyframe(weapon.type,action,t,dir,weapon.crossbow);
+ const q=keyframe(weapon.type,action,t,dir,weapon.crossbow,!!suit.guard);
  const {cel,angle,offAngle,rest}=q;
  const sheet=rest?names.rest:names[dir];
  const m=marks[sheet][cel],rect=bounds[sheet][cel];
@@ -87,9 +87,10 @@ export function frame(suit,dir,action,t){
  const at=(x,y)=>[(x-mx)*scale,(y-my)*scale];
  const head=at(hx,hy),chest=at(cx,cy);
  let hand=at(ax,ay),offHand=at(bx,by);
- // Aiming arms in the painted profile can be reversed relative to the relaxed pose.
- if(!rest){
-    const side=dir==='right',up=dir==='up',front=dir==='down';
+ // All four rear sheets register the left fist first, even when the
+ // hands meet overhead. Neither the blade angle nor a shield changes it.
+ if(!rest&&dir!=='up'){
+    const side=dir==='right',front=dir==='down';
     if(weapon.type==='bow'&&!weapon.crossbow){
        if(front||cel>=12||side&&cel===7)[hand,offHand]=[offHand,hand];
     }else if(side&&(cel===12||cel===13&&(weapon.type==='handgun'||weapon.crossbow))||front&&cel===13&&!weapon.dual){
@@ -101,7 +102,8 @@ export function frame(suit,dir,action,t){
     }
  }
  const target=weapon.type,{tip,grip}=suit.held||{};
- const fraction=!suit.held?0:target==='bow'?.26:Math.hypot(tip[0]-grip[0],tip[1]-grip[1])/suit.held.length;
+ const fraction=!suit.held ? 0 : target==='bow'&&!weapon.crossbow ? .26 :
+   Math.hypot(tip[0]-grip[0],tip[1]-grip[1])/suit.held.length;
  let size=sizes[target];
  // Shorten the projection of a thrust toward us; the tip lands at the feet.
  const dy=Math.sin(angle)*fraction;
@@ -122,10 +124,15 @@ function heldItem(c,info,suit,q,off=false){
  c.translate(...hand);c.rotate(heading-angle);c.scale(scale,scale);
  c.drawImage(image,-grip[0],-grip[1]);
  c.restore();
- if(!suit.ends||off||q.cel<12||info.t>.69)return;
+ if(!suit.ends||off||info.t>.69)return;
+ const rear=info.dir==='up';
+ if(rear?q.cel!==9:q.cel<12)return;
  const cs=Math.cos(heading),sn=Math.sin(heading);
  const tips=suit.ends.map(([u,v])=>[hand[0]+u*cs-v*sn,hand[1]+u*sn+v*cs]);
- const end=info.t>.508?[hand[0]-cs*31,hand[1]-sn*31]:q.offHand;
+ // Viewed from behind, the nock draws back behind the hood and releases
+ // on the same axis as the projectile, not across the shoulders.
+ const pull=info.t>.508?31:31+44*Math.min(1,Math.max(0,(info.t-.28)/.18));
+ const end=rear||info.t>.508?[hand[0]-cs*pull,hand[1]-sn*pull]:q.offHand;
  c.save();
  c.lineWidth=1.6;c.strokeStyle='#ffeed3da';c.beginPath();c.moveTo(...tips[0]);c.lineTo(...end);c.lineTo(...tips[1]);c.stroke();
  if(info.t<.51){

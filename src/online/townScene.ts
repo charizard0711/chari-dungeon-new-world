@@ -74,7 +74,7 @@ import { Player, makeWeapon, makeShield } from '../player';
 import { PlayerAnimation } from '../playerAnimation';
 import { TOWN_STEP_MS,townWalkPose } from './walkPose';
 import {weaponSkill,planSkill} from '../weaponSkills';
-import {playPaintedSkill,skillImpactTime} from '../skillEffects';
+import {BOW_DRAW_MS,playPaintedSkill,skillImpactTime,VOLLEY_MOTION_MS,volleyPhase} from '../skillEffects';
 import {chatBubbleText} from './chatBubble';
 import { ELEMENT_INFO, makeItem } from '../data';
 import { ITEM_CATALOG, ITEM_CATALOG_CODE } from '../itemCatalog';
@@ -850,10 +850,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      windup=(type==='katana'?170:weapon.key==='w_hero_sword'?200:0)*timing.rate;
      skillImpact=windup+skillImpactTime(type)*timing.rate;
      actor.attackWindup=windup;
-     const skillDuration=windup+Math.max(350,skillImpactTime(type))*timing.rate;
+     const skillDuration=windup+(type==='handgun'?VOLLEY_MOTION_MS:Math.max(350,skillImpactTime(type)))*timing.rate;
      // Skill effects may cover the entire interval. Leave the painted body
      // enough time to draw and recover without changing the actual effect.
-     const release=type==='bow'||type==='handgun'?windup:skillImpact;
+     const release=type==='bow'?windup+BOW_DRAW_MS*timing.rate:skillImpact;
      actor.body.setData('motionImpact',Math.max(skillDuration*.12,Math.min(release,skillDuration*.78)));
      actor.attackUntil=this.time.now+skillDuration;
      this.time.delayedCall(windup,()=>playPaintedSkill(
@@ -1200,7 +1200,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      const duration=Math.max(1,a.attackUntil-a.attackStarted);
      const impact=Math.max(1,Math.min(duration-1,a.body.getData('motionImpact')??duration*.51));
      const age=time-a.attackStarted;
-     attackPhase=age<impact?.51*age/impact:.51+.49*(age-impact)/(duration-impact);
+     attackPhase=type==='handgun'&&a.body.getData('weaponSkill')
+      ?volleyPhase(age/Number(a.body.getData('attackRate')??1))
+      :age<impact?.51*age/impact:.51+.49*(age-impact)/(duration-impact);
     }
     const lungeMs=(type==='greatsword'?130:116*.45)*Number(a.body.getData('attackRate')??1);
     const lunge=attacking&&!ranged&&!verticalGreatsword&&strikeElapsed>=0&&strikeElapsed<lungeMs*2
