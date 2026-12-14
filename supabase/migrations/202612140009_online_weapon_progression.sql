@@ -252,6 +252,9 @@ create function pg_temp.weapon_patch(fn text,needle text,sub text) returns void 
 declare src text;
 begin
  select pg_get_functiondef(oid) into strict src from pg_proc where pronamespace='public'::regnamespace and proname='online_'||fn;
+ src:=replace(src,chr(13),'');
+ needle:=replace(needle,chr(13),'');
+ sub:=replace(sub,chr(13),'');
  if strpos(src,needle)=0 then raise exception 'Weapon migration: missing anchor in %: %',fn,needle;end if;
  execute replace(src,needle,sub);
 end$$;
