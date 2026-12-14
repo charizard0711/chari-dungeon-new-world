@@ -1,3 +1,4 @@
+import {arcadiaArt} from './astralWeapons';
 import type Phaser from 'phaser';
 import {expansionEquipmentKey} from './townEquipment';
 let game:Phaser.Game|undefined;
@@ -18,7 +19,7 @@ export function requestEquipmentArt(key:string):string {
  const starred=key.startsWith('star_w_')||key.startsWith('sheath_star_');
  if(!entry&&!starred)return key;
  const folder=expansionEquipmentKey(key.replace(/^sheath_/, '').replace(/^star_/,''))?'online/equipment-v2':key.startsWith('sheath_')?'katana-sheaths-v1':'star-weapons-v1';
- const path=entry?.path??`assets/${folder}/${key}.webp`,kind=entry?.kind==='spritesheet'?'spritesheet':'image',temporary=`lazy_${key}`;
+ const path=arcadiaArt(key)??entry?.path??`assets/${folder}/${key}.webp`,kind=entry?.kind==='spritesheet'?'spritesheet':'image',temporary=`lazy_${key}`;
  pending.add(key);
  const stopped=()=>{pending.delete(key);scene.load.off('loaderror',failed);scene.load.off(`filecomplete-${kind}-${temporary}`,complete);};
  const failed=(file:any)=>{if(file.key!==temporary)return;scene.events.off('shutdown',stopped);pending.delete(key);failedUntil.set(key,Date.now()+10000);scene.load.off('loaderror',failed);scene.load.off(`filecomplete-${kind}-${temporary}`,complete);};

@@ -1,3 +1,4 @@
+import {arcadiaArt} from '../../astralWeapons';
 /** Local atlas names stay independent of the versioned public asset folders.
  * Gear uses the exact same files as the inventory and the existing player art. */
 const base = (import.meta as ImportMeta & {env?: {BASE_URL?: string}}).env?.BASE_URL ?? './';
@@ -15,6 +16,8 @@ const special: Record<string, string> = {
 };
 
 function gearPath(file: string): string {
+  const arcadia=arcadiaArt(file.replace(/\.webp$/, ''));
+  if(arcadia)return arcadia.slice('assets/'.length);
   if (special[file]) return special[file];
   if (file.startsWith('armor_')) return 'ui/generated/' + file.replace('_', '-');
   if (file.endsWith('-held.png')) {

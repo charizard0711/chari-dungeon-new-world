@@ -14,7 +14,7 @@ const DIRECTIONAL_SHIELD_KEYS = new Set([
   's_flame_aegis', 's_tidal_aegis', 's_storm_aegis', 's_frost_aegis'
 ]);
 export const HELD_EQUIPMENT = [...WEAPON_DEFS, ...SHIELD_DEFS]
-  .filter(def => !def.key.startsWith('w_katana_') && def.key !== 'w_hero_sword' && !def.key.startsWith('w_hw_') && !def.key.startsWith('w_secret_') && ('weaponType' in def || DIRECTIONAL_SHIELD_KEYS.has(def.key) || expansionEquipmentKey(def.key) || windEquipmentKey(def.key))).map(def => ({
+  .filter(def => !def.key.startsWith('w_astral_') && !def.key.startsWith('w_katana_') && def.key !== 'w_hero_sword' && !def.key.startsWith('w_hw_') && !def.key.startsWith('w_secret_') && ('weaponType' in def || DIRECTIONAL_SHIELD_KEYS.has(def.key) || expansionEquipmentKey(def.key) || windEquipmentKey(def.key))).map(def => ({
   itemKey:def.key, textureKey:`held_${def.key}`, path:windEquipmentKey(def.key)?windEquipmentArt('held_'+def.key):expansionEquipmentKey(def.key)?`assets/online/equipment-v2/held_${def.key}.png`:`assets/equipment/directional/${def.key}.png`
 }));
 HELD_EQUIPMENT.push(...WEAPON_DEFS.filter(def=>windEquipmentKey(def.key)).map(def=>({

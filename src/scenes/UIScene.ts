@@ -17,6 +17,7 @@ import { DIFFICULTY_RULES, difficultyFromCode, difficultyEnemy } from '../diffic
 import { questMenuAlpha } from '../secretQuests';
 import { createDamageJournal } from '../damageJournalUI';
 import { buildQuestJournal, QuestCelebrations } from '../secretQuestUI';
+import { catalogGlow } from '../online/moonlit/catalogGlow';
 import { LegendaryAura } from '../legendaryAura';
 import { CATALOG_TABS, ITEM_CATALOG, catalogPage, type CatalogCategory, type CatalogEntry } from '../itemCatalog';
 import { spiritEggElement } from '../online/spiritEggs';
@@ -54,6 +55,9 @@ const GACHA_PALETTES = {
 export class UIScene extends Phaser.Scene {
   private halloweenArrival?: Phaser.GameObjects.Container;
   secretRewardOpen = false;
+  private glowIcon?:Phaser.GameObjects.Image;
+  private glowKey?:string;
+  private releaseGlow?:()=>void;
   private slotAuras: { aura: LegendaryAura; icon: Phaser.GameObjects.Image; key: string }[] = [];
   gs!: GameScene;
   logLines: { msg: string; type: string }[] = [];
@@ -685,6 +689,15 @@ export class UIScene extends Phaser.Scene {
       entry.aura.alternate = key.startsWith('sheath_star_');
       entry.aura.emerald = ['w_hw_emedral', 's_hw_emerald'].includes(key);
       entry.aura.enabled = ['sheath_w_katana_divine', 'sheath_star_w_katana_divine'].includes(key) || key === 'w_katana_divine' || key === 'star_w_katana_divine' || !entry.icon.texture.key.startsWith('star_') && (key === entry.key || entry.aura.emerald);
+      if(entry.key==='w_hero_sword'){
+        if(this.glowIcon!==entry.icon||this.glowKey!==key){
+          if(this.glowIcon?.scene)this.releaseGlow?.();
+          this.glowIcon=entry.icon;
+          this.glowKey=key;
+          this.releaseGlow=catalogGlow(this,entry.icon,key.replace(/^star_/,''),key.startsWith('star_'));
+        }
+        if(this.releaseGlow)entry.aura.enabled=false;
+      }
       entry.aura.artRotation = entry.icon.texture.key.startsWith('icon_') ? Math.PI / 4 : 0;
     }
   }
@@ -2260,7 +2273,9 @@ export class UIScene extends Phaser.Scene {
       const icon = this.add.image(cx, cy, equipmentIconTexture(entry.textureKey,this)).setFlipX(equipmentIconFlipX(entry.textureKey));
       icon.setScale(size / Math.max(icon.width, icon.height));
       this.overlay.add(icon);
-      if (entry.key === 'w_katana_divine' || !entry.textureKey.startsWith('star_') && ['w_hero_sword', 's_arcadia_guard', 'w_hw_emedral', 's_hw_emerald'].includes(entry.key)) { const aura = new LegendaryAura(this, icon, entry.key.startsWith('w_') ? 'sword' : 'shield'); aura.emerald = entry.key.startsWith('w_hw_') || entry.key.startsWith('s_hw_'); aura.artRotation = icon.texture.key.startsWith('icon_') ? Math.PI / 4 : 0; }
+      if (entry.category==='weapon' && this.catalogDetail) {
+        catalogGlow(this,icon,entry.key,entry.textureKey.startsWith('star_'));
+      } else if (entry.key === 'w_katana_divine' || !entry.textureKey.startsWith('star_') && ['w_hero_sword', 's_arcadia_guard', 'w_hw_emedral', 's_hw_emerald'].includes(entry.key)) { const aura = new LegendaryAura(this, icon, entry.key.startsWith('w_') ? 'sword' : 'shield'); aura.emerald = entry.key.startsWith('w_hw_') || entry.key.startsWith('s_hw_'); aura.artRotation = icon.texture.key.startsWith('icon_') ? Math.PI / 4 : 0; }
     };
     if (this.catalogDetail) {
       const baseEntry = this.catalogDetail;

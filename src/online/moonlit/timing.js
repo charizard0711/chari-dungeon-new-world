@@ -57,6 +57,7 @@ const north={
 const r=Math.PI/180;
 const mod=(a,b,k)=>a+((((b-a)+540)%360)-180)*k;
 export function keyframe(type,act,t,dir,cross=false,guard=false){
+ if(type==='twin_daggers')type='dual_sword';
  const back=dir==='up',side=dir==='right',f=back||side?2:3;
  const rows=back?(cross?northShot:north[type]):(cross?shot:table[type]);
  let cel=0,angle=rows[0][f],off=side?27:back?-70:59,rest=false;

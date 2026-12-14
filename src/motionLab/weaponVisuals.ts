@@ -1,3 +1,4 @@
+import {arcadiaArt,ASTRAL_WEAPONS} from '../astralWeapons';
 import weapons from './weapons.json';
 import directions from './weapon-directions.json';
 import {ORIGINAL_GRIPS} from './originalWeaponRig';
@@ -10,6 +11,14 @@ for(const {key,weaponType} of WIND_WEAPONS){
  const path=(file:string)=>'/'+windEquipmentArt(file);
  byKey.set(key,{key,weaponType,directional:false,icon:path(key),held:path('held_'+key),
   star:path('held_star_'+key),starIcon:path('star_'+key)});
+}
+for(const {key,weaponType,dual} of ASTRAL_WEAPONS){
+ const icon='/'+arcadiaArt(key),star='/'+arcadiaArt('star_'+key);
+ byKey.set(key,{key,weaponType,dual,directional:false,icon,held:icon,star,starIcon:star});
+}
+for(const [key,w] of byKey){
+ const art=arcadiaArt('star_'+key);
+ if(art)byKey.set(key,{...w,starIcon:'/'+art});
 }
 export const weaponDefinition=(key:string)=>byKey.get(key);
 const cache=new Map<string,Promise<WeaponVisual>>();
@@ -47,7 +56,7 @@ export function loadWeaponVisual(w:WeaponDefinition,star:boolean,load:(path:stri
   if(preserve){image=await load(w.held);directional=!!w.directional;options={verticalArt:true};}
   else{
    let trim:HTMLCanvasElement;
-   if(w.weaponType==='dual_sword'){
+   if(w.weaponType==='dual_sword'&&!arcadiaArt(w.key)){
     const col=['w_dual_sword_fire','w_dual_sword_water','w_dual_sword_thunder','w_dual_sword_ice'].indexOf(w.key);
     if(star&&col>=0){const source=await load('/assets/characters/weapon-directions-v7/dual-star.png');trim=cut(source,col*source.width/4,0,source.width/4,source.height);}
     else{const source=await load(star?w.star:w.held);trim=cut(source,0,0,source.width/2,source.height/2);}

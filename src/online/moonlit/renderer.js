@@ -1,3 +1,4 @@
+import {relicGlow} from './relicGlow.js';
 export {clearPaint} from './brocade.js';
 import {decodeSheet} from './assets';
 import {sheets} from './index-art.js';
@@ -17,7 +18,7 @@ const marks={...maleMarks,...femaleMarks,...coatMarks,...mistMarks};
 
 
 const costume={eclipse:0,shade:1,crimson:2,aqua:3,leather:4,chain:5,plate:6,arcane:7,dragon:8,dawn:9,pumpkin:10};
-const sizes={greatsword:194*1.2,lance:275*1.15,katana:169,longsword:151,dagger:96,dual_sword:117,handgun:90,bow:206};
+const sizes={greatsword:194*1.2,lance:275*1.15,katana:169,longsword:151,dagger:96,dual_sword:117,twin_daggers:98,handgun:90,bow:206};
 async function pumpkinHeads(look){
  const {armor,star}=look;
  const parts=await atlas('parts');
@@ -140,6 +141,7 @@ function heldItem(c,info,suit,q,off=false){
    c.restore();c.shadowColor='#ffd500';c.shadowBlur=6;
  }
  c.translate(...hand);c.rotate(heading-angle);c.scale(scale,scale);
+ if(suit.weapon.grade==='SSS')relicGlow(c,suit.held,info.ms);
  c.drawImage(image,-grip[0],-grip[1]);
  c.restore();
  if(!suit.ends||off||info.t>.69)return;
