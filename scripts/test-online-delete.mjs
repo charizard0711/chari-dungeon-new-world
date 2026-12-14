@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {makeHousingDb} from './housing-test-db.mjs';
+const {db,login,rpc}=await makeHousingDb();
+const query=(sql,...params)=>db.query(sql,params);
+const uid=randomUUID(),other=randomUUID();
+try{
+ await query('insert into auth.users values($1),($2)',uid,other);
+ await login(uid);
+ const create=name=>rpc('create_character',{name,gender:'female'});
+ const a=(await create('KeepMe')).characters[0];
+ const b=(await create('RemoveMe')).characters.find(c=>c.slot===2);
+ const drop=async(id,name)=>(await query('select online_delete_character($1,$2) as list',id,name)).rows[0].list;
+ await login(other);
+ await assert.rejects(drop(b.id,b.name),/キャラクター名/);
+ await login(uid);
+ await assert.rejects(drop(b.id,a.name),/キャラクター名/);
+ await rpc('join',{character_id:b.id});
+ await assert.rejects(drop(b.id,b.name),/プレイ中/);
+ await rpc('leave');
+ await query("insert into online_market_listings(seller_id,seller_user_id,category,item_key,price) values($1,$2,'item','potion',1)",b.id,uid);
+ await assert.rejects(drop(b.id,b.name),/出品/);
+ await query("update online_market_listings set status='cancelled' where seller_id=$1",b.id);
+ await query("insert into online_adventure_rooms(name,creator,snapshot) values('test',$1,'{}')",b.id);
+ assert.deepEqual((await drop(b.id,b.name)).map(c=>c.id),[a.id]);
+ await assert.rejects(drop(b.id,b.name));
+ const replacement=(await create(b.name)).characters.find(c=>c.name===b.name);
+ assert.equal(replacement.slot,2);
+ await drop(a.id,a.name);
+ assert.deepEqual(await drop(replacement.id,replacement.name),[]);
+ assert.equal((await create('Fresh')).characters[0].slot,1);
+ console.log('PASS ownership, name, active session, listing, history, repeat and slot reuse');
+}finally{await db.close()}

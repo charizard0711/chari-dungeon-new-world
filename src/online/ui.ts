@@ -107,7 +107,57 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     const gem=node('span','◆');gem.className='character-key';gem.setAttribute('aria-hidden','true');
     const arrow=node('span','›');arrow.className='character-arrow';arrow.setAttribute('aria-hidden','true');
     enterTown.append(gem,node('span',label),arrow);
-    actions.append(logout,enterTown);content.append(slots,actions);
+    actions.append(logout,enterTown);
+    if(selected){
+      const remove=node('button','キャラ削除');
+      remove.type='button';remove.className='character-remove';
+      remove.onclick=()=>{
+        const hero=state.characters.find(c=>c.id===selected);
+        if(!hero||busy)return;
+        const dialog=node('dialog');dialog.className='character-confirm';
+        dialog.setAttribute('aria-label','キャラクター削除');
+        const input=node('input');input.autocomplete='off';input.placeholder='キャラクター名';
+        const label=node('label','確認のため「'+hero.name+'」と入力してください。');
+        label.append(input);
+        const cancel=node('button','キャンセル'),confirm=node('button','完全に削除');
+        const feedback=node('p');feedback.setAttribute('role','alert');
+        const controls=node('div');controls.append(cancel,confirm);
+        dialog.append(node('h2','キャラクター削除'),node('strong',hero.name+'　Lv.'+(hero.level??1)),
+          node('p','このキャラの装備・所持品・所持金・家・冒険の進行は失われます。元に戻せません。'),label,feedback,controls);
+        root.append(dialog);
+        let saving=false;
+        dialog.oncancel=e=>{if(saving)e.preventDefault();};
+        dialog.onclose=()=>dialog.remove();
+        cancel.onclick=()=>dialog.close();
+        confirm.disabled=true;
+        input.oninput=()=>{confirm.disabled=saving||input.value!==hero.name;};
+        confirm.onclick=async()=>{
+          if(saving||input.value!==hero.name)return;
+          saving=cancel.disabled=confirm.disabled=input.disabled=true;
+          feedback.textContent='削除中…';
+          try{
+            let remaining:WorldState['characters'];
+            if((import.meta as any).env.DEV&&previewState){
+              remaining=state.characters.filter(c=>c.id!==hero.id);
+            }else{
+              if(!online)throw Error('オンラインに接続できません。');
+              const {data,error}=await online.rpc('online_delete_character',{target_id:hero.id,confirm_name:input.value});
+              if(error)throw Error(error.code==='P0001'?error.message:'削除結果を確認できません。選択画面を開き直してください。');
+              if(!Array.isArray(data))throw Error('選択画面を開き直してください。');
+              remaining=data;
+            }
+            dialog.close();
+            if(!disposed){characters({...state,characters:remaining,active:null});notice.textContent=hero.name+' を削除しました。';}
+          }catch(e){
+            feedback.textContent=(e as Error).message;
+            saving=cancel.disabled=confirm.disabled=input.disabled=false;
+          }
+        };
+        dialog.showModal();input.focus();
+      };
+      actions.append(remove);
+    }
+    content.append(slots,actions);
     if(selected)select(selected);
   };
   const createCharacter=(state:WorldState)=>{
