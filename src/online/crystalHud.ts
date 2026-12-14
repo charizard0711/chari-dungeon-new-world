@@ -164,9 +164,9 @@ export function crystalStatus(h:any){
  h.statusText=h.add.text(20,61,'',{...style,fontSize:'13px'});h.hpLabel=h.add.text(246,52,'',{...style,fontSize:'11px'});h.hpBar=h.add.graphics();h.atkLabel=h.add.text(714,61,'',style);
  h.expBar=h.add.graphics();neutralHudPanel(h,1044,47,228,129);hudCaption(h,1056,52,'周辺マップ',{width:192,height:18,size:13});h.miniMap=mountMiniMap(h,()=>h.townUI?.openMap());
  h.wingReadout=wingHud(hudCaptions.get(h)!.root);
- h.panel(1044,224,228,188);hudCaption(h,1139,227,'装備',{width:154,height:18,size:13});h.equipSlots=[];h.equipIconSize=40;
- for(const [kind,tag,x,y,index] of [['weapon','武器',1054,249,0],['armor','服',1164,249,1],['shield','盾',1164,303,2]] as const){const bg=h.add.graphics(),icon=h.add.image(x+28,y+24,'coin').setDisplaySize(40,40),name=h.add.text(x+76,y+24,tag,{...style,fontSize:'10px'}).setOrigin(.5),sub=h.add.text(0,0,'').setVisible(false);h.equipSlots.push({kind,tag,bg,icon,name,sub,rect:[x,y,100,48]});h.add.zone(x,y,100,48).setOrigin(0).setInteractive({useHandCursor:true}).on('pointerover',()=>h.showEquipmentTooltip(kind,x,y)).on('pointerout',()=>h.hideTooltip()).on('pointerdown',()=>{h.hideTooltip();h.pickSlot=index;h.setOverlay('pick');});}
- for(const slot of h.equipSlots){const [x,y]=slot.rect;hudCaption(h,x+53,y+14,slot.tag,{width:46,height:20,size:11,center:true,source:slot.name});}
+ h.panel(1044,224,228,188);hudCaption(h,1139,227,'装備',{width:154,height:18,size:13});h.equipSlots=[];h.equipIconSize=36;
+ for(const [kind,tag,x,y,index] of [['weapon','武器',1054,245,0],['armor','服',1054,295,1],['shield','盾',1164,245,2]] as const){const bg=h.add.graphics(),icon=h.add.image(x+28,y+21,'coin').setDisplaySize(36,36),name=h.add.text(x+76,y+21,tag,{...style,fontSize:'10px'}).setOrigin(.5),sub=h.add.text(0,0,'').setVisible(false);h.equipSlots.push({kind,tag,bg,icon,name,sub,rect:[x,y,100,42]});h.add.zone(x,y,100,42).setOrigin(0).setInteractive({useHandCursor:true}).on('pointerover',()=>h.showEquipmentTooltip(kind,x,y)).on('pointerout',()=>h.hideTooltip()).on('pointerdown',()=>{h.hideTooltip();h.pickSlot=index;h.setOverlay('pick');});}
+ for(const slot of h.equipSlots){const [x,y]=slot.rect;hudCaption(h,x+53,y+11,slot.tag,{width:46,height:20,size:11,center:true,source:slot.name});}
  for(const old of [h.hpBar,h.statusText,h.hpLabel,h.atkLabel])old.setVisible(false);
  h.codexText=undefined;h.paperDoll=undefined;
 }

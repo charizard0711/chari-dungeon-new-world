@@ -1,3 +1,4 @@
+import { rubyTexture } from '../online/rubySlots';
 import {UNIFIED_CLOSE_TEXTURE} from '../unifiedModalFrame';
 import {requestEquipmentArt} from '../lazyEquipmentArt';
 import { localQaEnabled } from '../buildFlags';
@@ -70,7 +71,7 @@ export class UIScene extends Phaser.Scene {
   private gachaCardGlow?: Phaser.GameObjects.Graphics;
   statusText!: Phaser.GameObjects.Text;
   hpBar!: Phaser.GameObjects.Graphics;
-  equipSlots: { kind: 'weapon' | 'armor' | 'shield'; tag: string; bg: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; name: Phaser.GameObjects.Text; sub: Phaser.GameObjects.Text; rect: [number, number, number, number] }[] = [];
+  equipSlots: { ruby?: Phaser.GameObjects.Image; kind: 'weapon' | 'armor' | 'shield'; tag: string; bg: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; name: Phaser.GameObjects.Text; sub: Phaser.GameObjects.Text; rect: [number, number, number, number] }[] = [];
   paperDoll?: Phaser.GameObjects.Image;
   paperDollEquipment?: EquipmentRenderer;
   codexText?: Phaser.GameObjects.Text; // モンスター図鑑サイドパネル（PCのみ）
@@ -1037,8 +1038,15 @@ export class UIScene extends Phaser.Scene {
       const has = info.tex !== null;
       const rim = this.elementColor(info.element) ?? (info.grade ? gradeColor(info.grade) : this.theme.color);
       slot.bg.clear();
-      slot.bg.fillStyle((info.tex?.startsWith('star_') || slot.kind === 'shield' && !!w?.starred && !!weaponAccessoryKey(w)) ? STAR_EQUIPMENT_BACKGROUND : 0x0a1c20, has ? .96 : 0.5).fillRoundedRect(sx, sy, sw, sh, 10);
-      slot.bg.lineStyle(info.grade === 'SSS' ? 3.5 : info.grade === 'S' ? 3 : info.grade === 'A' ? 2.5 : 1.5, rim, has ? 1 : 0.5).strokeRoundedRect(sx, sy, sw, sh, 8);
+      const special = !!(info.tex?.startsWith('star_') || slot.kind === 'shield' && w?.starred && weaponAccessoryKey(w));
+      if (special && p.onlineEquipmentRules && !slot.ruby) {
+        slot.ruby = this.add.image(sx + sw/2, sy + sh/2, rubyTexture(this, sw, sh)).setDisplaySize(sw, sh);
+        this.children.moveBelow(slot.ruby, slot.bg);
+      }
+      slot.ruby?.setVisible(special);
+      if (!special || !slot.ruby) slot.bg.fillStyle(special ? STAR_EQUIPMENT_BACKGROUND : 0x0a1c20, has ? .96 : 0.5).fillRoundedRect(sx, sy, sw, sh, 8);
+      const thickness = special ? 1.5 : info.grade === 'SSS' ? 3.5 : info.grade === 'S' ? 3 : info.grade === 'A' ? 2.5 : 1.5;
+      slot.bg.lineStyle(thickness, special ? 0xff946d : rim, has ? 1 : 0.5).strokeRoundedRect(sx, sy, sw, sh, 8);
       if (has) {
         slot.icon.setTexture(requestEquipmentArt(equipmentIconTexture(info.tex!,this))).setFlipX(equipmentIconFlipX(info.tex!)).setDisplaySize(this.equipIconSize, this.equipIconSize).setVisible(true).setAlpha(1);
         slot.icon.clearTint().setRotation(0);
@@ -2341,7 +2349,8 @@ export class UIScene extends Phaser.Scene {
       const py = y + 114 + Math.floor(index / columns) * (cardH + gap);
       const color = !found ? 0x465264 : entry.element ? ELEMENT_INFO[entry.element].color : entry.grade ? gradeColor(entry.grade) : this.theme.color;
       const card = this.add.graphics();
-      card.fillStyle(hasStar ? STAR_EQUIPMENT_BACKGROUND : 0x142630).fillRoundedRect(px, py, cardW, cardH, 8);
+      if (hasStar) this.overlay.add(this.add.image(px+cardW/2, py+cardH/2, rubyTexture(this,cardW,cardH)).setDisplaySize(cardW,cardH));
+      else card.fillStyle(0x142630).fillRoundedRect(px, py, cardW, cardH, 8);
       card.lineStyle(1, color, .65).strokeRoundedRect(px, py, cardW, cardH, 8);
       this.overlay.add(card);
       if (found) addArt(displayEntry, px + cardW / 2, py + 43, 72);

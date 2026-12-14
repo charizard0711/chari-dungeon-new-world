@@ -1,0 +1,56 @@
+body .town-equipment-ui.town-equipment-ui .town-icon.town-starred,
+body .town-equipment-ui.town-equipment-ui .town-necklace-slot.town-slot-variant,
+body .redesign-codex-card.ruby-variant {
+ background:#340f21 var(--ruby-square) center/100% 100% no-repeat!important;
+ border-color:#ff946d!important;
+ box-shadow:inset 0 0 0 1px #ffe1c622;
+}
+body .town-equipment-ui.town-equipment-ui:not(.mobile) .town-necklace-slot.town-slot-variant {
+ background-image:var(--ruby-wide)!important;
+}
+body .town-equipment-ui.town-equipment-ui .town-icon.town-starred::before,
+body .town-equipment-ui.town-equipment-ui .town-necklace-slot.town-slot-variant::before,
+body .redesign-codex-card.ruby-variant::before {
+ content:'★';display:block;position:absolute;left:3px;top:1px;right:auto;bottom:auto;
+ color:#ffdf87;font: bold 11px/13px Arial;text-shadow:0 1px 2px #000;opacity:1;
+ animation:none;transform:none;z-index:2;pointer-events:none;
+}
+body .redesign-codex-card.ruby-variant{position:relative}
+body .town-equipment-ui.town-equipment-ui .town-icon.town-starred .town-equipped{left:16px;top:1px}
+body .town-equipment-ui.town-equipment-ui .town-quick-slot.town-starred::before{top:auto;bottom:2px;font-size:9px}
+body .town-equipment-ui.town-equipment-ui .town-quick-slot.town-starred:has(.forge-plus)::before{bottom:2px;right:3px;left:auto}
+body .town-equipment-ui.town-equipment-ui .town-starred .town-quick-label{color:white;text-shadow:0 1px 2px black}
+body .town-equipment-ui.town-equipment-ui .town-icon.town-starred.sale-checked{outline:2px solid #73ffea;outline-offset:-2px}
+body .town-equipment-ui.town-equipment-ui .town-icon.town-starred.drag-over{outline:2px solid #ffdd85}
+body .town-equipment-ui.town-equipment-ui:not(.mobile) .town-necklace-slot {
+ top:295px;left:1164px;width:100px;height:42px;border-radius:7px;
+}
+body .town-equipment-ui.town-equipment-ui:not(.mobile) .town-boots-slot{top:345px;left:1054px}
+body .town-equipment-ui.town-equipment-ui:not(.mobile) .town-gloves-slot{top:345px;left:1164px}
+body .town-equipment-ui.town-equipment-ui:not(.mobile) .town-necklace-slot span{bottom:14px;line-height:14px}
+body .town-equipment-ui.town-equipment-ui:not(.mobile) .town-necklace-slot img{max-height:36px;object-fit:contain}
+.town-set-links{position:absolute;left:1054px;top:295px;width:210px;height:112px;pointer-events:none;color:#81eaff}
+.town-set-links[hidden],body .town-equipment-ui.town-equipment-ui .town-necklace-slot[hidden]{display:none!important}
+.town-set-links strong{position:absolute;top:94px;left:0;width:100%;text-align:center;font-size:10px;line-height:16px;white-space:nowrap;color:#b7d1dc}
+.town-set-links.complete strong{color:#81eaff}
+.town-set-links:not(.complete) i{display:none}
+.town-set-links i{position:absolute;width:100px;height:42px;border-radius:7px;box-shadow:0 0 6px #81eaff80,inset 0 0 7px #81eaff44;outline:2px solid #81eaff;outline-offset:-1px}
+.town-set-links i:nth-child(2){top:50px}
+.town-set-links i:nth-child(3){top:50px;left:110px}
+.town-set-links i:first-child:before,.town-set-links i:nth-child(2):before{content:'';position:absolute;background:#81eaff;box-shadow:0 0 4px #81eaff}
+.town-set-links i:first-child:before{left:49px;top:42px;width:2px;height:8px}
+.town-set-links i:nth-child(2):before{left:100px;top:20px;width:10px;height:2px}
+.town-set-links i:first-child:after,.town-set-links i:nth-child(2):after{content:'';position:absolute;width:5px;height:5px;background:white;transform:rotate(45deg);box-shadow:0 0 5px #81eaff}
+.town-set-links i:first-child:after{left:47.5px;top:43.5px}
+.town-set-links i:nth-child(2):after{left:102.5px;top:18.5px}
+@media(prefers-reduced-motion:no-preference){.town-set-links.complete i:after{animation:zero-set-pulse 1.6s ease-in-out infinite alternate}}
+@keyframes zero-set-pulse{to{box-shadow:0 0 8px 2px #81eaff}}
+.mobile .town-set-links{left:0;top:520px;width:380px;height:52px}
+.mobile .town-set-links strong{width:auto;left:144px;top:-21px;font-size:9px}
+.mobile .town-set-links i{height:52px;width:52px}
+.mobile .town-set-links i:first-child{left:88px;width:70px}
+.mobile .town-set-links i:nth-child(2){left:272px;top:0}
+.mobile .town-set-links i:nth-child(3){left:326px;top:0}
+.mobile .town-set-links i:before,.mobile .town-set-links i:after{display:none}
+
+body .town-equipment-ui .town-star-overlay{display:none!important}

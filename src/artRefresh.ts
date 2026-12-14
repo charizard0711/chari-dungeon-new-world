@@ -16,5 +16,5 @@ export function equipmentIconTexture(key: string,scene?:Phaser.Scene) {
 }
 
 
-export const STAR_EQUIPMENT_BACKGROUND = 0xb65b1b;
+export const STAR_EQUIPMENT_BACKGROUND = 0x64182c;
 export function equipmentIconFlipX(key: string) { return baseEquipmentKey(key)==='armor_dawn'; }
