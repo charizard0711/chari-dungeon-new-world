@@ -37,7 +37,7 @@ export function installGamePresentation(game:Phaser.Game,audio?:TownAudioSetting
   document.body.classList.add('zero-unified-modals');
   const stopModalMotion=installDomModalMotion();game.events.once('destroy',()=>{stopModalMotion();document.body.classList.remove('zero-unified-modals');});
   const canvas=game.canvas;
-  const preload=canvas.ownerDocument.createElement('link');preload.rel='preload';preload.as='image';preload.href=new URL('assets/new-world/lobby-night-v2.png',canvas.ownerDocument.baseURI).href;canvas.ownerDocument.head.append(preload);
+  const preload=canvas.ownerDocument.createElement('link');preload.rel='preload';preload.as='image';preload.href=new URL('assets/new-world/throne-wide-v1.webp',canvas.ownerDocument.baseURI).href;canvas.ownerDocument.head.append(preload);
   canvas.classList.add('chari-game-cursor');
   const update=()=>{
     let cursor='arrow';

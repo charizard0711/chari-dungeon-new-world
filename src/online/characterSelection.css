@@ -2,7 +2,7 @@
   overflow: auto;
   background:
     radial-gradient(ellipse at 50% 53%, #0612286b, transparent 62%),
-    url('/assets/new-world/lobby-night-v2.png') center / cover;
+    var(--zero-title-art) center / cover;
   font-family: 'Yu Gothic UI', Meiryo, sans-serif;
 }
 .zero-lobby[data-view=characters] .lobby-header {

@@ -1,3 +1,4 @@
+import {growthBudget} from './growth';
 import {DEEP_THEMES,MAX_DUNGEON_FLOOR} from './adventure/deepThemes';
 import {innBlocked,innInteractionAt,mountInnInterior} from './inn';
 import {MapAssetCache} from './mapAssets';
@@ -66,7 +67,6 @@ import {openSideEventShop} from './adventure/sideEventShop';
 import {adventureBlocked,ADVENTURE_W,ADVENTURE_H,ADVENTURE_MONSTERS,ADVENTURE_PROPS} from './adventure/layout';
 import {equipmentIconTexture} from '../artRefresh';
 import {NPC_DIRECTION_FRAME,NPC_GESTURE_CYCLE_MS,NPC_IDLE_INTERVAL,npcGestureFrame} from './npcPresentation';
-import {registerStandaloneNpcGestures,STANDALONE_NPC_GESTURE_FRAMES,STANDALONE_NPC_GESTURE_KEY} from './npcStandaloneGestures';
 import {BOOTS_DEFS,NECKLACE_DEFS,expansionEquipmentKey,expansionArt} from '../townEquipment';
 import {WAREHOUSE_DOOR,interactionAt,canInteract,TOWN_INTERACTIONS,type TownInteraction} from './townInteractions';
 import {mountTownEquipmentUI} from './equipmentUI';
@@ -98,12 +98,7 @@ import {entryMessageId,messagesAfterEntry,playTownSound} from './presentation';
 import {mountTownLoading,type TownLoading} from './townLoading';
 import { mountTownChat } from './chat';
 
-const {leaf,mira}=STANDALONE_NPC_GESTURE_FRAMES;
-const leafGesture=[leaf.softNod,leaf.nod,leaf.softNod,leaf.regrip,leaf.regrip,leaf.softNod];
-const miraGestures=[
- [mira.settle,mira.glanceLeft,mira.glanceLeft,mira.glanceLeft,mira.settle,mira.settle],
- [mira.settle,mira.glanceRight,mira.glanceRight,mira.glanceRight,mira.settle,mira.settle],
-];
+
 
 // Use the running game's Phaser and UIScene. This also keeps deployed solo rules intact.
 export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)=>void){
@@ -343,7 +338,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     if(e.kind==='spritesheet')this.load.spritesheet(e.key,versionedPlayerAssetPath(e.path),e.config);else this.load.image(e.key,versionedPlayerAssetPath(e.path));
    }
    for(const entry of ITEM_CATALOG.filter(e=>e.category==='weapon'&&!windEquipmentKey(e.key))){const menuKey=`icon_star_${entry.key}`;const menuSource=this.textures.exists(menuKey)?this.textures.get(menuKey).getSourceImage():null;if((menuSource as HTMLImageElement|null)?.tagName!=='IMG'){if(this.textures.exists(menuKey))this.textures.remove(menuKey);this.load.image(menuKey,entry.key.startsWith('w_dark_handgun_')?'assets/online/dark-gun-v4/star.png':`assets/online/item-icons-v3/star_${entry.key}.webp`);}const key=`star_${entry.key}`;const source=this.textures.exists(key)?this.textures.get(key).getSourceImage():null;if((source as HTMLImageElement|null)?.tagName!=='IMG'){if(this.textures.exists(key))this.textures.remove(key);this.load.image(key,expansionEquipmentKey(entry.key)?entry.key.startsWith('w_dark_handgun_')?'assets/online/dark-gun-v4/star.png':`assets/online/equipment-v2/${key}.webp`:`assets/star-weapons-v1/${key}.webp`);}if(entry.key.startsWith('w_katana_')||entry.key.includes('_katana_')){const sheath=`sheath_${key}`;if(!this.textures.exists(sheath))this.load.image(sheath,expansionEquipmentKey(entry.key)?`assets/online/equipment-v2/${sheath}.webp`:`assets/katana-sheaths-v1/${sheath}.webp`);}}
-   this.load.spritesheet('online_npcs_v1','assets/online/warehouse-v1/npcs.webp',{frameWidth:128,frameHeight:128});
+   this.load.spritesheet('online_npcs_v1','assets/online/moonlit-npcs/people.webp',{frameWidth:128,frameHeight:128});
    this.load.image('ui_nav_friends','assets/online/warehouse-v1/friends.webp');
    if(!this.textures.exists(MENU_ART_KEY))this.load.spritesheet(MENU_ART_KEY,MENU_ART_PATH,{frameWidth:128,frameHeight:128});
    this.load.audio('gacha_rattle','assets/online/action-audio-v1/gacha-rattle.wav');
@@ -355,7 +350,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.npcSprites.clear();
    this.nextNpcPoseAt=0;
    const reducedMotion=this.game.canvas.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches??false;
-   this.npcGesturesReady=!this.inDungeon&&!this.inHouse&&!reducedMotion&&registerStandaloneNpcGestures(this.textures,'online_npcs_v1');
+   this.npcGesturesReady=!this.inDungeon&&!this.inHouse&&!reducedMotion;
    prepareBoots(this);installNpcVoice(this);prepareGloves(this);mountPerformanceTrace(this);const playerEffects=mountPlayerEffects(this);this.playerHitEffects=playerEffects;const elements=mountElementImpacts(this);this.elementImpacts=elements;
    const combatFeedback=mountCombatFeedback(this as Phaser.Scene);
    this.combatFeedback=combatFeedback;
@@ -533,7 +528,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   private inventorySignature='';
   private lastPlayerEquipment?:OnlineCharacter;
   private supportsTownWalk=true;
-  syncPlayer(){const c=this.packet.active;if(!c)return;const level=c.level??1;if(this.levelCueCharacter===c.id&&level>this.levelCueLevel){this.log('レベルアップ！ Lv.'+level);this.hud?.showLevelUp?.(level);}this.levelCueCharacter=c.id;this.levelCueLevel=level;this.player.level=level;this.player.exp=c.exp??0;this.player.expNext=20;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;const buff=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.fountainBuffs?.[c.id]??1:1;const pb=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.panelBuffs?.[c.id]??{}:{};this.player.panelAttackRate=(pb.attack_up?.rate??1)*(pb.attack_down?.rate??1);this.player.panelDefenceRate=(pb.defense_up?.rate??1)*(pb.defense_down?.rate??1);this.player.fountainBlessingFloor=buff>1?1:null;this.player.fountainBlessingPower=buff as 1.1|1.5;this.player.hp=c.hp;this.player.gold=c.gold??0;const last=this.lastPlayerEquipment;
+  syncPlayer(){const c=this.packet.active;if(!c)return;const level=c.level??1;if(this.levelCueCharacter===c.id&&level>this.levelCueLevel){const earned=growthBudget(level)-growthBudget(this.levelCueLevel);this.log('レベルアップ！ Lv.'+level+'　ステータスポイント +'+earned);this.hud?.showLevelUp?.(level,earned);}this.levelCueCharacter=c.id;this.levelCueLevel=level;this.player.level=level;this.player.baseHpMax=100+level-1+3*(c.growth?.[2]??0);this.player.growthAttackRate=1+(c.growth?.[0]??0)*.005;this.player.exp=c.exp??0;this.player.expNext=20;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;const buff=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.fountainBuffs?.[c.id]??1:1;const pb=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.panelBuffs?.[c.id]??{}:{};this.player.panelAttackRate=(pb.attack_up?.rate??1)*(pb.attack_down?.rate??1);this.player.panelDefenceRate=(pb.defense_up?.rate??1)*(pb.defense_down?.rate??1);this.player.fountainBlessingFloor=buff>1?1:null;this.player.fountainBlessingPower=buff as 1.1|1.5;this.player.hp=c.hp;this.player.gold=c.gold??0;const last=this.lastPlayerEquipment;
    this.lastPlayerEquipment=c;
    if(!this.preview&&last?.id===c.id&&last.name===c.name&&last.gender===c.gender&&
       last.gear===c.gear&&last.equipment===c.equipment&&last.instances===c.instances&&
@@ -1142,12 +1137,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      if(!combatPointVisible(this as Phaser.Scene,sprite.x,sprite.y))continue;
      const speaking=this.packet.npcs?.find(state=>state.id===id&&state.until>serverNow);
      const direction=speaking?.dir??'down';
-     const sequence=id==='guide'?leafGesture:miraGestures[Math.floor(time/NPC_GESTURE_CYCLE_MS)%miraGestures.length];
-     const pose=this.npcGesturesReady&&!speaking?npcGestureFrame(id,time,sequence.length):undefined;
-     const frame=pose===undefined?row*4+NPC_DIRECTION_FRAME[direction]:sequence[pose];
-     const texture=pose===undefined?'online_npcs_v1':STANDALONE_NPC_GESTURE_KEY;
-     if(sprite.texture.key!==texture)sprite.setTexture(texture,frame);
-     else if(Number(sprite.frame.name)!==frame)sprite.setFrame(frame);
+     const pose=this.npcGesturesReady&&!speaking?npcGestureFrame(id,time,1):undefined;
+     const frame=pose===undefined?row*4+NPC_DIRECTION_FRAME[direction]:8+row*2+Math.floor(time/NPC_GESTURE_CYCLE_MS)%2;
+     if(Number(sprite.frame.name)!==frame)sprite.setFrame(frame);
     }
    }
    this.updateCursorTile();
@@ -1405,7 +1397,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   buildLeftMenu(){crystalMenu(this);}
 
   refreshSkillButton(){this.skillButton?.setVisible(false);}
-  showLevelUp(level:number){const text=this.add.text(MAP_X+MAP_W/2,MAP_Y+38,'LEVEL UP  ·  Lv.'+level,{fontFamily:'Meiryo',fontStyle:'bold',fontSize:IS_MOBILE?'16px':'24px',color:'#ffe3a0',stroke:'#241900',strokeThickness:4}).setOrigin(.5).setDepth(2000);this.tweens.add({targets:text,y:text.y-16,alpha:0,delay:1250,duration:550,onComplete:()=>text.destroy()});}
+  showLevelUp(level:number,earned:number){const text=this.add.text(MAP_X+MAP_W/2,MAP_Y+38,'LEVEL UP  ·  Lv.'+level+'　ステータスポイント +'+earned,{fontFamily:'Meiryo',fontStyle:'bold',fontSize:IS_MOBILE?'16px':'24px',color:'#ffe3a0',stroke:'#241900',strokeThickness:4}).setOrigin(.5).setDepth(2000);this.tweens.add({targets:text,y:text.y-16,alpha:0,delay:1250,duration:550,onComplete:()=>text.destroy()});}
   buildMobileNav(){this.panel(8,800,374,36);crystalMenu(this,true);}
   showControlsGuide(){this.gs.log('矢印キー・WASD・地面クリックで移動。左下のチャットで会話できます。');}
   buildBottom(){

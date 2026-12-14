@@ -4,7 +4,7 @@ export function wingHud(parent:HTMLElement){
  const shell=document.createElement('div');
  shell.className='wing-hud';
  shell.innerHTML=`
- <div class="wing-status">
+ <div class="wing-status compact">
    <div class="wing-plate"></div>
    <div class="wing-level">LV<b></b></div>
    <span class="wing-name"></span>
@@ -27,7 +27,7 @@ export function wingHud(parent:HTMLElement){
   bar.style.setProperty('--life',life*100+'%');
   bar.style.setProperty('--xp',Math.min(100,100*p.exp/Math.max(1,p.expNext))+'%');
   bar.classList.toggle('wounded',life<=.2);
-  bar.classList.toggle('compact',dungeon);
+
   hp.textContent=p.hp+' / '+p.hpMax;
   hp.style.fontSize=hp.textContent.length>9?'14px':'17px';
   xp.textContent='EXP　'+p.exp+' / '+p.expNext;

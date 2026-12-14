@@ -5,3 +5,5 @@
 .zero-floor-roster button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .zero-floor-roster progress{width:100%;height:5px;accent-color:#df465c}
 .zero-floor-tooltip{position:fixed;z-index:300;pointer-events:none;max-width:min(260px,90vw);padding:6px 9px;border:1px solid #74a7bc;border-radius:5px;background:#101c29;color:#eef8ff;font:12px/1.4 system-ui;white-space:pre-line;box-shadow:0 3px 12px #0008}
+
+.ally-buffs{display:flex;gap:2px;flex-wrap:wrap}.ally-buffs i,.ally-buffs img{width:13px;height:13px;display:block;font:12px/13px sans-serif;color:#ffda84;text-align:center;object-fit:contain}

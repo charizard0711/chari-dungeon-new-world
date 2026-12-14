@@ -58,7 +58,7 @@ function sample(page, id, time, offscreen = false) {
     return {
       registration: { x, y, width, height, frame: npc ? undefined : fixture.frame.name, depth: fixture.depth, rotation: fixture.rotation },
       present: !!(npc ?? portrait),
-      visible: npc ? npc.texture.key !== 'online_npcs_v1' : portrait?.visible ?? false,
+      visible: npc ? Number(npc.frame.name) >= 8 : portrait?.visible ?? false,
       frame: (npc ?? portrait)?.frame.name,
       interactive: !!portrait?.input?.enabled,
       clip: { x: left - 8, y: top - 8, width: width * scaleX + 16, height: height * scaleY + 16 },
@@ -118,7 +118,7 @@ try {
           }
         }
         if (reducedMotion === 'no-preference') {
-          assert.ok(frames.size >= (id === 'merchant' ? 2 : 3), id + ' has several gesture poses');
+          assert.ok(frames.size >= (standalone ? 1 : 3), id + ' has several gesture poses');
         } else {
           assert.equal(frames.size, 0);
         }
@@ -126,10 +126,10 @@ try {
         assert.equal(recovered.visible, false, id + ' returns to rest after the gesture');
         const offscreen = await sample(page, id, startSlot + cycle + 650, true);
         assert.equal(offscreen.visible, false, id + ' stays inactive outside the camera');
-        if (id === 'merchant' && reducedMotion === 'no-preference') {
+        if (standalone && reducedMotion === 'no-preference') {
           const alternate = await sample(page, id, startSlot + cycle + 780);
           assert.equal(alternate.visible, true);
-          assert.equal(frames.has(alternate.frame), false, 'merchant alternates between left and right glances');
+          assert.equal(frames.has(alternate.frame), false, 'NPC alternates between two greeting poses');
           await sample(page, id, startSlot + cycle + 1800);
         }
       }

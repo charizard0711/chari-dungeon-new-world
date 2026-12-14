@@ -1,3 +1,4 @@
+import {growthButton,mountGrowth} from './growth';
 import {createFriendPanel} from './friendPanel';
 import {friendIcons,type FriendIcons} from './friendIcons';
 import {attachFloorTooltip,floorItemEffects} from './floorHud';
@@ -125,7 +126,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    root.insertBefore(quick,modal);modal.append(footer);inventoryToolbar.remove();dock.remove();
   }
  }
- let mode:'inventory'|'shop'|'gacha'|'guide'|'friends'|'guild'|'skills'|'map'|'inspect'|'friendIcon'='inventory',category='all',shopTab='buy',selected='',signature='',pending=false,active=true,notice='',reward:Entry|undefined;
+ let mode:'inventory'|'shop'|'gacha'|'guide'|'friends'|'guild'|'skills'|'map'|'inspect'|'friendIcon'|'growth'='inventory',category='all',shopTab='buy',selected='',signature='',pending=false,active=true,notice='',reward:Entry|undefined;
  let iconData:FriendIcons|undefined,iconRequest=0,iconPending=false;const guildDraft:GuildDraft={name:'',description:'',joinName:'',confirm:''};let inspected:PlayerInspection|undefined;
  let inputState:{hud:boolean;town:boolean;hudKeys:boolean;townKeys:boolean}|undefined;
  let cancelDrag:(()=>void)|undefined;
@@ -448,7 +449,19 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   footer.textContent='所持している装備から、フレンド欄に表示するアイコンを選べます。';
   renderFriendIcon();void loadFriendIcons();refresh();
  }
- function auxiliaryPanel(next:'map'|'inspect'|'friendIcon',heading:string){if(gacha?.running)return false;cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;notice='';hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.stopClickPath?.();gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=heading;modal.setAttribute('aria-label',heading);tabs.replaceChildren();tabMode='';body.className='town-aux-body';body.replaceChildren();closeButton.focus();return true;}
+ const updateGrowth=growthButton(root,()=>{
+  const c=character();
+  if(!c||hud.overlayMode!=='none'||!auxiliaryPanel('growth','ステータス'))return;
+  footer.textContent='レベルの上昇で最大HPが1増えます。振り直しは町で行えます。';
+  refresh();
+  mountGrowth(body,c,async (action,payload)=>{
+   await gs.action(action,payload);const result=gs.packet;
+   if(!result?.active?.growth||result.active.id!==c.id||JSON.stringify(result.active.growth)!==JSON.stringify(action==='growth_reset'?[0,0,0,0,0,0]:payload.points))throw Error('更新できませんでした。ステータスを再確認してください。');
+   if(mode==='growth'&&!modal.hidden)close();
+   gs.log(action==='growth_reset'?'ステータスを振り直しました。':'ステータスを更新しました。');
+  });
+ });
+ function auxiliaryPanel(next:'map'|'inspect'|'friendIcon'|'growth',heading:string){if(gacha?.running)return false;cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;notice='';hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.stopClickPath?.();gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=heading;modal.setAttribute('aria-label',heading);tabs.replaceChildren();tabMode='';body.className='town-aux-body';body.replaceChildren();closeButton.focus();return true;}
  let mapView: ReturnType<typeof mountExplorationMap> | undefined;
  function clearMap(){mapView?.destroy();mapView=undefined;}
  function openMap(){
@@ -611,8 +624,9 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   spiritStamp.replaceChildren(spiritEggPicture(egg),node('strong',`精霊の刻印 · ${egg.label}`),spiritDamageEffects(egg));
  }
  let previousInputs:unknown[]=[];
- function refresh(){if(!active)return;friendSetting.hidden=modal.hidden||mode!=='friends';boardUI?.refresh();warehouseUI?.refresh();if(character()?.location==='warehouse'){cancelDrag?.();clearMap();modal.hidden=true;placeInventoryControls(false);pauseGameInput();hud.overlayMode='townWarehouse';quick.hidden=true;skillDock.hidden=true;neck.hidden=true;boots.hidden=true;shine.style.display='none';return;}if(hud.overlayMode==='townWarehouse'){resumeGameInput();hud.overlayMode='none';signature='';gs.clearMoveInput?.();}const inventoryOpen=!modal.hidden&&mode==='inventory',overlay=hud.overlayMode;placeInventoryControls(inventoryOpen);root.classList.toggle('emote-shortcuts',overlay==='emotes');quick.hidden=!(overlay==='none'||inventoryOpen||overlay==='emotes');skillDock.hidden=overlay!=='none';if(!skillDock.hidden)renderSkillDock();neck.hidden=overlay!=='none';boots.hidden=overlay!=='none';shine.style.display=overlay==='none'?'':'none';if(cancelDrag)return;const c=character();
+ function refresh(){if(!active)return;updateGrowth(character(),hud.overlayMode!=='none'||!!gs.deathPlaying||!!gs.bossCinematicActive||character()?.location==='warehouse');friendSetting.hidden=modal.hidden||mode!=='friends';boardUI?.refresh();warehouseUI?.refresh();if(character()?.location==='warehouse'){cancelDrag?.();clearMap();modal.hidden=true;placeInventoryControls(false);pauseGameInput();hud.overlayMode='townWarehouse';quick.hidden=true;skillDock.hidden=true;neck.hidden=true;boots.hidden=true;shine.style.display='none';return;}if(hud.overlayMode==='townWarehouse'){resumeGameInput();hud.overlayMode='none';signature='';gs.clearMoveInput?.();}const inventoryOpen=!modal.hidden&&mode==='inventory',overlay=hud.overlayMode;placeInventoryControls(inventoryOpen);root.classList.toggle('emote-shortcuts',overlay==='emotes');quick.hidden=!(overlay==='none'||inventoryOpen||overlay==='emotes');skillDock.hidden=overlay!=='none';if(!skillDock.hidden)renderSkillDock();neck.hidden=overlay!=='none';boots.hidden=overlay!=='none';shine.style.display=overlay==='none'?'':'none';if(cancelDrag)return;const c=character();
   renderSpiritStamp(inventoryOpen);
+  if(!modal.hidden&&mode==='growth'){gold.textContent='所持金 '+(c?.gold??0).toLocaleString()+' G';return;}
   if(!modal.hidden&&mode==='map'){
    gold.textContent=`所持金 ${(c?.gold??0).toLocaleString()} G`;
    markPreviewMap(gs);

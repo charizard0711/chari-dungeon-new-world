@@ -28,7 +28,6 @@ import {preloadVesper, preloadVesperMotion} from './adventure/vesperArt';
 import {WALL_MATERIAL_KEY, WALL_MATERIAL_PATH} from './adventure/wallMasonry';
 import {preloadGarden} from './gardenRenderer';
 import {preloadInn} from './inn';
-import {STANDALONE_NPC_GESTURE_KEY} from './npcStandaloneGestures';
 import type {WorldState} from './worldApi';
 
 type AssetGroup = {
@@ -43,7 +42,7 @@ const town: AssetGroup = {
       scene.load.spritesheet('housing_' + direction, `assets/online/housing-v1/${direction}.webp`,
         {frameWidth: 512, frameHeight: 512});
     }
-    scene.load.image('housing_booth', 'assets/online/housing-v1/booth.webp');
+    scene.load.image('housing_booth', 'assets/online/moonlit-npcs/housing_booth.webp');
     scene.load.image('online_warehouse_open', 'assets/online/warehouse-v1/warehouse.webp');
     scene.load.image('online_gacha_machine', 'assets/online/gacha-v3.png');
     scene.load.spritesheet('online_town_props', 'assets/online/town-props-v2.png', {frameWidth: 512, frameHeight: 512});
@@ -51,7 +50,7 @@ const town: AssetGroup = {
     scene.load.image('online_town_fountain', 'assets/terrain/objects/healing-fountain-pixel.png');
   },
   generated: [
-    STANDALONE_NPC_GESTURE_KEY, 'shopkeeper-idle-estate', 'shopkeeper-idle-barber',
+    'shopkeeper-idle-estate', 'shopkeeper-idle-barber',
     'shopkeeper-idle-lottery', 'shopkeeper-idle-housing_booth',
   ],
 };

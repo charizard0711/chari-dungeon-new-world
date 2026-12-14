@@ -5,6 +5,7 @@ import {drawPanelGloss} from './panelGloss';
 import {getSpiritEgg} from '../spiritEggs';
 import {paintParalysis,PARALYSIS_EFFECT_MS} from './paralysisArt';
 import type {AdventureState} from './types';
+export const panelIcons=new WeakMap<HTMLCanvasElement,Record<string,string>>();
 const kinds=['heal','paralysis','attack_up','defense_down','attack_down','defense_up'];
 const names:Record<string,string>={paralysis:'麻痺：次の移動・攻撃・スキル・道具使用を1回休みます。',attack_up:'攻撃アップ：攻撃力×1.2。泉とは別に乗算。元のパネルが壊れるかフロアクリアで終了。',defense_up:'防御アップ：防御力×1.2。泉とは別に乗算。元のパネルが壊れるかフロアクリアで終了。',attack_down:'攻撃ダウン：攻撃力×0.8。元のパネルが壊れるかフロアクリアで終了。',defense_down:'防御ダウン：防御力×0.8。元のパネルが壊れるかフロアクリアで終了。'};
 function speedPanelTexture(scene:any){
@@ -25,11 +26,11 @@ export function mountEffectPanels(scene:any){
  // Crop away the presentation gutter: only the original square floor asset is rendered.
  const rects=[[53,28,460,455],[537,28,464,455],[1022,28,466,455],[53,527,460,453],[537,527,464,453],[1022,527,466,453]];
  const urls:Record<string,string>={};for(let i=0;i<6;i++){const [x,y,w,h]=rects[i];if(!texture.has(kinds[i]))texture.add(kinds[i],0,x,y,w,h);const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d')!.drawImage(source,x,y,w,h,0,0,64,64);urls[kinds[i]]=c.toDataURL();}
- urls.speed_up=speedPanelTexture(scene).toDataURL();
+ urls.speed_up=speedPanelTexture(scene).toDataURL();panelIcons.set(scene.game.canvas,urls);
  const images=new Map<string,any>(),gloss=scene.add.graphics().setDepth(-3.6).setName('effect-panel-gloss'),electric=scene.add.graphics().setDepth(120).setName('paralysis-electricity'),root=document.createElement('div');root.className='effect-status-strip chari-game-cursor';root.setAttribute('aria-label','フロアの状態効果');document.body.append(root);
  const tooltip=document.createElement('div');tooltip.className='effect-status-tooltip';tooltip.role='tooltip';tooltip.hidden=true;root.append(tooltip);let signature='',lastGloss=-Infinity;
  let lastElectric=-Infinity,hasElectric=false;
- const fit=()=>{const r=scene.game.canvas.getBoundingClientRect();Object.assign(root.style,{left:r.left+(MAP_X+8)*r.width/GAME_W+'px',top:r.top+(MAP_Y+(IS_MOBILE?8:70))*r.height/GAME_H+'px',transform:`scale(${r.width/GAME_W},${r.height/GAME_H})`});};const resize=new ResizeObserver(fit);resize.observe(scene.game.canvas);window.addEventListener('resize',fit);fit();
+ const fit=()=>{const r=scene.game.canvas.getBoundingClientRect();Object.assign(root.style,{left:r.left+(MAP_X+(IS_MOBILE?8:206))*r.width/GAME_W+'px',top:r.top+(MAP_Y+(IS_MOBILE?6:58))*r.height/GAME_H+'px',transform:`scale(${r.width/GAME_W},${r.height/GAME_H})`});};const resize=new ResizeObserver(fit);resize.observe(scene.game.canvas);window.addEventListener('resize',fit);fit();
  const show=(text:string)=>{tooltip.textContent=text;tooltip.hidden=false;};
  let disposed=false;const destroy=()=>{if(disposed)return;disposed=true;for(const o of images.values())o.destroy();electric.destroy();gloss.destroy();resize.disconnect();window.removeEventListener('resize',fit);root.remove();};scene.events.once('shutdown',destroy);
  return {update(canSee?:(x:number,y:number)=>boolean){
@@ -37,6 +38,7 @@ export function mountEffectPanels(scene:any){
   if(!a||a.floor>MAX_DUNGEON_FLOOR||!cid)return;
   const s=a.snapshot,now=(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now());
   const used=s.panelHealUsed?.[cid]??[],placedUsed=s.panelPlacedUsed?.[cid]??[];
+  const invisible=Math.ceil(((scene.packet.active?.invisibleUntil??0)-now)/1000);
   const invincibility=Math.max(0,Math.ceil(((scene.packet.active?.invulnerableUntil??0)-now)/1000));
   const speedUntil=s.speedPanelUntil?.[cid]??0,speedLeft=Math.max(0,Math.ceil((speedUntil-now)/1000));
   const buffSources=new Set(Object.values(s.panelBuffs?.[cid]??{} as Record<string,{source:string}>).map(b=>(b as {source:string}).source));
@@ -61,13 +63,14 @@ export function mountEffectPanels(scene:any){
   }
   for(const [id,o]of images)if(!seen.has(id)){o.destroy();images.delete(id);}
   const imprint=getSpiritEgg(scene.packet.active?.spiritElement);
-  const buffs=s.panelBuffs?.[cid]??{},stun=s.panelParalysis?.[cid]??0,fountain=s.fountainBuffs?.[cid]??1,light=s.lightTurns?.[cid]??0,next=JSON.stringify([buffs,stun,fountain,light,speedLeft,invincibility,imprint?.element]);
+  const buffs=s.panelBuffs?.[cid]??{},stun=s.panelParalysis?.[cid]??0,fountain=s.fountainBuffs?.[cid]??1,light=s.lightTurns?.[cid]??0,next=JSON.stringify([buffs,stun,fountain,light,speedLeft,Math.max(0,invisible),invincibility,imprint?.element]);
   root.hidden=scene.hud?.overlayMode!=='none'||!!scene.bossCinematicActive;
   if(next!==signature){signature=next;for(const b of root.querySelectorAll('button'))b.remove();tooltip.hidden=true;const add=(label:string,image?:string,symbol?:string)=>{const button=document.createElement('button');button.type='button';button.setAttribute('aria-label',label);if(image){const img=document.createElement('img');img.src=image;img.alt='';button.append(img);}else button.textContent=symbol??'';button.onmouseenter=()=>show(label);button.onfocus=()=>show(label);button.onmouseleave=()=>tooltip.hidden=true;button.onblur=()=>tooltip.hidden=true;button.onclick=e=>{e.stopPropagation();show(label);};root.insertBefore(button,tooltip);return button;};
    if(imprint)add(`精霊の刻印 · ${imprint.label}。${imprint.description.replace('\n','、')}`,imprint.asset).classList.add('spirit-egg-icon');
    if(fountain>1)add(`泉の祝福：攻撃・防御×${fountain}。パネルとは別に乗算。フロアクリアまで。`,`assets/terrain/objects/${s.fountainKind==='gold'?'gold':s.fountainKind==='silver'?'silver':'healing'}-fountain-pixel.png`);
    for(const kind of ['attack_up','defense_up','attack_down','defense_down'])if(buffs[kind])add(names[kind],urls[kind]);
    if(speedLeft>0)add(`移動速度＋30％：残り${speedLeft}秒`,urls.speed_up);
+   if(invisible>0)add('透明：残り'+invisible+'秒',undefined,'◌');
    if(invincibility>0)add('クロワッサンの無敵：残り'+invincibility+'秒',undefined,'✦');
    if(stun>0)add(names.paralysis,urls.paralysis);if(light>0)add(`壁越しの光：あと${light}ターン。壁の向こうと透明な敵が見えます。`,undefined,'☀');
   }

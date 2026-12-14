@@ -11,7 +11,7 @@ export interface EquipmentInstance {id:string;key:string;dur:number;max:number;p
 export interface OnlineCharacter {weaponPassiveMaterials?:number;}
 export interface QuickSlot {category:EquipmentSlot|'item'|'emote';key:string;instanceId?:string;}
 export interface OnlineCharacter { id:string; slot:number; name:string; gender:'male'|'female'; hp:number;skillStepsRemaining?:number;timeStopTurns?:number; inventory:Record<string,number>; gear:{weapon:boolean;armor:boolean;shield?:boolean;weapon_key?:string;armor_key?:string;shield_key?:string;necklace?:boolean;necklace_key?:string;weapon_instance_id?:string;armor_instance_id?:string;shield_instance_id?:string;gloves?:boolean;gloves_key?:string;gloves_instance_id?:string;boots?:boolean;boots_key?:string;boots_instance_id?:string;necklace_instance_id?:string};equipment?:{weapon:string[];armor:string[];shield:string[];necklace?:string[];gloves?:string[];boots?:string[]};catalogUnlocked?:boolean; }
-export interface OnlineCharacter {location?:'town'|'warehouse'|'dungeon'|'house'|'inn';level?:number;exp?:number;skillLoadout?:(CharacterSkill|null)[];skillReadyAt?:Partial<Record<CharacterSkill,number>>;warehouse?:{equipment:Partial<Record<EquipmentSlot,string[]>>;instances:Partial<Record<EquipmentSlot,EquipmentInstance[]>>;inventory:Record<string,number>;gold:number};gold?:number;instances?:Partial<Record<EquipmentSlot,EquipmentInstance[]>>;quickSlots?:(QuickSlot|null)[];}
+export interface OnlineCharacter {growth?:number[];location?:'town'|'warehouse'|'dungeon'|'house'|'inn';level?:number;exp?:number;skillLoadout?:(CharacterSkill|null)[];skillReadyAt?:Partial<Record<CharacterSkill,number>>;warehouse?:{equipment:Partial<Record<EquipmentSlot,string[]>>;instances:Partial<Record<EquipmentSlot,EquipmentInstance[]>>;inventory:Record<string,number>;gold:number};gold?:number;instances?:Partial<Record<EquipmentSlot,EquipmentInstance[]>>;quickSlots?:(QuickSlot|null)[];}
 export interface WorldPlayer { character_id:string; name:string; gender:'male'|'female';armor?:string;weapon?:string|null;shield?:string|null; x:number;y:number;dir:'up'|'down'|'left'|'right'; }
 export interface GroundItem {amount?:number;id:string;kind:string;category?:'item'|'weapon'|'armor'|'shield'|'necklace'|'boots'|'gloves';x:number;y:number;expiresAt?:number|null;}
 export interface WorldState {bossChestRewards?:Pick<GroundItem,'kind'|'category'|'amount'>[];}
@@ -91,5 +91,5 @@ export interface ChannelMessage{id:number;channel:'guild'|'party';group_id:strin
 export interface WorldState{party?:PartyState|null;partyInvites?:PartyInvite[];channelMessages?:ChannelMessage[];}
 
 export interface MapPin{characterId:string;name:string;scope:"party"|"room";floor:number;x:number;y:number;}
-export interface RoomHudMember{id:string;name:string;hp:number;hpMax:number;floor:number;}
+export interface RoomHudMember{invulnerableUntil?:number;invisibleUntil?:number;spiritElement?:string;id:string;name:string;hp:number;hpMax:number;floor:number;}
 export interface WorldState{mapPins?:MapPin[];roomRoster?:RoomHudMember[];}

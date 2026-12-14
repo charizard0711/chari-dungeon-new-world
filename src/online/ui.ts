@@ -86,7 +86,7 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
         pick.className='lobby-portrait-button';pick.dataset.select='true';
         pick.setAttribute('aria-label',character.name+'を選択');
         pick.append(mountCharacterPreview(scene,character));stage.append(pick);
-        const info=node('p',`${character.gender==='male'?'男':'女'} · レベル${character.level??1}`);
+        const info=node('p',`${character.gender==='male'?'男':'女'}${character.level==null?'':' · Lv.'+character.level}`);
         const highlight=node('span');highlight.className='lobby-selected-mark';highlight.setAttribute('aria-hidden','true');
         card.append(node('strong',character.name),info,highlight);
         card.addEventListener('click',event=>{if(!(event.target as Element).closest('button'))select(character.id);});
@@ -120,7 +120,7 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     const hair=node('select');hair.setAttribute('aria-label','作成するキャラクターの髪色');for(const color of HAIR_COLORS){const option=node('option',color.name);option.value=color.key;hair.append(option);}const hairLabel=node('label','髪色（作成時は無料／後からの変更は床屋で1,000G）');hairLabel.append(hair);const submit=node('button','作成して町へ');submit.type='submit';finishLobbyButton(submit,'作成して町へ','cyan');form.append(choices,label,hairLabel,submit);
     const validate=installFormValidation(form);
     form.onsubmit=e=>{e.preventDefault();void run(async()=>{if(!validate())return;if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用のためキャラクターは保存しません。';return;}const updated=await world('create_character',{name:name.value.trim(),gender,hair_color:hair.value});const created=updated.characters.find(c=>!state.characters.some(old=>old.id===c.id));if(!created)throw Error('キャラクター一覧を更新してください。');markTraining(created.id,true);
-      characters(updated);
+      characters({...updated,characters:updated.characters.map(c=>({...c,level:c.id===created.id?c.level??1:c.level??state.characters.find(old=>old.id===c.id)?.level}))});
       await enter(created.id,true);});};
     content.append(form,notice,button('キャラクター選択へ戻る',()=>characters(state)));
   };

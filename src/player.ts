@@ -26,6 +26,7 @@ export class Player {
   exp = 0;
   expNext = 20;
   onlineEquipmentRules=false;
+  growthAttackRate=1;
   onlineEquipmentDefence=0;
   onlineVariantHp=0;
   baseHpMax = 100;
@@ -86,7 +87,7 @@ export class Player {
         if (m.code === 'A') v += m.level;
       }
     }
-    return Math.max(1, Math.floor(v * this.transformationAttackRate * this.fountainBlessingRate * this.panelAttackRate));
+    return Math.max(1, Math.floor(v * this.growthAttackRate * this.transformationAttackRate * this.fountainBlessingRate * this.panelAttackRate));
   }
 
   get atkMax(): number {
@@ -99,7 +100,7 @@ export class Player {
         if (m.code === 'B') v += m.level;
       }
     }
-    return Math.max(1, Math.floor(v * this.transformationAttackRate * this.fountainBlessingRate * this.panelAttackRate));
+    return Math.max(1, Math.floor(v * this.growthAttackRate * this.transformationAttackRate * this.fountainBlessingRate * this.panelAttackRate));
   }
 
   get def(): number {

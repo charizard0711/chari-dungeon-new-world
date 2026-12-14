@@ -1,4 +1,4 @@
-.online-screen.zero-lobby{container-type:size;padding:0;gap:0;background:linear-gradient(90deg,#04111c10,#03101e70 36%,#03101e66 74%,#04111c20),url('/assets/new-world/lobby-night-v2.png') center/cover;color:#e9f5ff;font-family:'Yu Mincho','Hiragino Mincho ProN',serif;scrollbar-color:#9b885b #071523}
+.online-screen.zero-lobby{container-type:size;padding:0;gap:0;background:linear-gradient(90deg,#04111c10,#03101e70 36%,#03101e66 74%,#04111c20),var(--zero-title-art) center/cover;color:#e9f5ff;font-family:'Yu Mincho','Hiragino Mincho ProN',serif;scrollbar-color:#9b885b #071523}
 .zero-lobby .lobby-header{height:110px;min-height:85px;flex:none;display:flex;flex-direction:row;align-items:stretch;background:linear-gradient(#031220eb,#06182770);border-bottom:1px solid #7192b070}
 .zero-lobby .lobby-home{position:relative;inset:auto;width:25%;max-width:300px;background:none;border:0;border-radius:0;padding:0;font-size:0}
 .zero-lobby .lobby-home img{width:90%;max-height:140px;height:140px;position:relative;top:5px;filter:drop-shadow(0 3px 10px #000)}
