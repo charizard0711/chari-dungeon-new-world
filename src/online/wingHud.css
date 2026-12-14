@@ -1,0 +1,44 @@
+.wing-hud{position:absolute;transform-origin:0 0;transform:scale(var(--caption-x),var(--caption-y));color:#ffe9ba;font-family:Meiryo,sans-serif}
+.wing-hud>div,.wing-status>*{position:absolute;box-sizing:border-box}
+.wing-status{left:12px;top:48px;width:594px;height:77px;z-index:2;filter:drop-shadow(1px 4px 4px #0009);color:#fff3d8;text-shadow:0 2px 2px #000;font-family:Georgia,Meiryo,serif}
+.wing-status.compact{transform:scale(.76);transform-origin:top left}
+.wing-plate,.wing-plate:before{clip-path:polygon(0 0,91% 0,94% 8%,100% 8%,91% 96%,86% 96%,85% 100%,0 100%)}
+.wing-plate{inset:10px 0 9px 95px;background:linear-gradient(#ffdf94,#c2853b 12%,#725127 25%,#ffdb86 65%,#80511c 90%,#ffc475)}
+.wing-plate:before{content:'';position:absolute;inset:2px 5px 2px 0;background:radial-gradient(ellipse at 20% 115%,#0fcce7 0%,#004054 7%,transparent 20%),linear-gradient(165deg,#0b1924,#010d17 70%,#00394e);box-shadow:inset 0 0 8px #00bbdb83}
+.wing-level{inset:0 auto 0 0;background:url('/assets/new-world/wing-v1.webp') center/100% 100%;width:148px;text-align:center;padding:21px 0 0 87px;font:bold 12px Georgia;color:#ffda78}
+.wing-level b{display:block;font:bold 21px/22px Georgia}
+.wing-name{left:151px;top:19px;width:111px;text-align:center;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:16px;font-weight:bold;border-bottom:1px solid #bd8c4e;padding-bottom:5px}
+.wing-life,.wing-exp{background:#16161a;overflow:hidden;box-shadow:0 0 0 1px #ba955c,inset 0 1px 5px black;border:2px solid #120e0b;transform:skewX(-22deg);border-radius:3px}
+.wing-life{left:272px;top:22px;width:184px;height:15px}
+.wing-life i,.wing-exp i{display:block;height:100%;width:var(--life);background:linear-gradient(#ffacc4,#fb3045 33%,#e51b32 55%,#870919)}
+.wing-life:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(12.5% - 1.5px),#140814bb calc(12.5% - 1.5px) 12.5%)}
+.wing-status strong{left:466px;top:18px;white-space:nowrap}
+.wing-status.wounded strong{color:#ff8d86}
+.wing-status small{left:273px;top:42px;font:bold 11px Georgia;color:#e3d2b7}
+.wing-exp{left:367px;top:45px;width:132px;height:7px;border-width:1px}
+.wing-exp i{width:var(--xp);background:linear-gradient(#fff6c1,#efad33 50%,#9d5415)}
+.wing-edge,.combat-readout{border:1px solid #c39b54;border-radius:11px;box-shadow:inset 0 0 0 2px #06121d,inset 0 0 0 3px #997d4f80,inset 0 0 12px #022d44,0 0 0 1px #050912}
+.wing-edge:before,.wing-edge:after{content:'';position:absolute;width:7px;height:7px;background:radial-gradient(#dbffff,#04c7e9 36%,#003458 68%);box-shadow:0 0 6px #00b4dd;border:1px solid #fcd17e;transform:rotate(45deg);left:calc(50% - 4px);top:-5px}
+.wing-edge:after{top:auto;bottom:-5px}
+.field-edge{left:8px;top:47px;width:1028px;height:513px}
+.equipment-edge{left:1044px;top:224px;width:228px;height:188px}
+.map-edge{left:1044px;top:47px;width:228px;height:129px}
+.skills-edge{left:465px;top:568px;width:281px;height:184px}
+.shortcuts-edge{left:746px;top:568px;width:526px;height:184px}
+.combat-readout{left:1044px;top:179px;width:228px;height:42px;display:grid;grid-template-columns:1.25fr .85fr 1fr 1fr;align-items:center;text-align:center;font-size:10px;background:linear-gradient(#091e2e,#030d18);padding:2px 5px}
+.combat-readout div+div{border-left:1px solid #89623e80}
+.combat-readout b{display:block;font:700 14px Georgia;color:#fff3d7}
+body .zero-game-header{background:#031121;border-color:#bf9653;color:#ffefce}
+body .zero-game-header button{background-color:#081a27;border:1px solid #a58141;color:#f5e7c6}
+body .zero-hud-caption{color:#fff1d1;text-shadow:0 1px 2px #000}
+html body .town-chat:not(.compact){background:linear-gradient(#010c19e8,#001325aa),url('/assets/new-world/lobby-night-v2.png') center 65%/cover;border:1px solid #be9853;border-radius:10px;padding:8px 14px}
+body .town-chat .town-chat-tabs button[aria-pressed=true]{color:#ffdc96!important;border-color:#daa251!important}
+html body .town-chat form button{background:linear-gradient(#155771,#062936)!important;border-color:#cca066!important;color:#ffeabd!important}
+body .town-equipment-ui:not(.mobile) :is(.town-quick-slot,.town-necklace-slot,.town-boots-slot,.town-gloves-slot),body .town-skill-layer:not(.mobile) .town-skill-socket{background:linear-gradient(140deg,#0a3041,#031120)!important;border-color:#558ca1!important;box-shadow:inset 0 0 6px #0008}
+body .town-equipment-ui:not(.mobile) .town-star-overlay{top:249px;height:48px}
+body .town-equipment-ui:not(.mobile) .town-necklace-slot{top:303px;height:48px}
+body .town-equipment-ui:not(.mobile) :is(.town-boots-slot,.town-gloves-slot){top:357px;height:48px}
+body .town-equipment-ui:not(.mobile) :is(.town-necklace-slot,.town-boots-slot,.town-gloves-slot) span{bottom:17px}
+body .town-equipment-ui:not(.mobile) .town-quick-slot.drag-over{outline:2px solid #ffdd85;background:#124958!important}
+body .town-skill-layer:not(.mobile) .town-skill-socket[data-ready=true]:not(:disabled){border-color:#ffde96!important;box-shadow:inset 0 0 8px #ee98332c}
+body .town-skill-layer:not(.mobile) .town-skill-socket[data-armed=true]{outline:2px solid #fff3b5}

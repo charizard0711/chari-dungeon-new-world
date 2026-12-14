@@ -1,4 +1,4 @@
-import {dragonHud} from './dragonHud';
+import {wingHud} from './wingHud';
 import type Phaser from 'phaser';
 import {Audio} from '../audio/manager';
 import {GAME_W,GAME_H,IS_MOBILE,MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
@@ -78,7 +78,7 @@ function panelBackdrop(scene: Phaser.Scene, x: number, y: number, w: number, h: 
 /** Geometry shared by canvas HUD and the DOM inventory/chat docks. */
 export function crystalPanel(scene:any,x:number,y:number,w:number,h:number,title?:string){
  const backdrop = panelBackdrop(scene, x, y, w, h, (graphic, left, top) => {
-  graphic.fillStyle(0x190d11,.98).fillRoundedRect(left,top,w,h,10);
+  graphic.fillStyle(0x061626,.98).fillRoundedRect(left,top,w,h,10);
   graphic.lineStyle(4,0x956032,.10).strokeRoundedRect(left,top,w,h,10);
   graphic.lineStyle(1,0xa77d50,.85).strokeRoundedRect(left,top,w,h,10);
   graphic.lineStyle(1,0x876143,.3).strokeRoundedRect(left+4,top+4,w-8,h-8,7);
@@ -90,7 +90,7 @@ export function crystalPanel(scene:any,x:number,y:number,w:number,h:number,title
 /** Plain charcoal panels for information that needs maximum contrast. */
 export function neutralHudPanel(scene:any,x:number,y:number,w:number,h:number,title?:string){
  const backdrop = panelBackdrop(scene, x, y, w, h, (graphic, left, top) => {
-  graphic.fillStyle(0x160f12,.99).fillRoundedRect(left,top,w,h,5);
+  graphic.fillStyle(0x041523,.99).fillRoundedRect(left,top,w,h,5);
   graphic.lineStyle(1,0xb29361,.85).strokeRoundedRect(left,top,w,h,5);
   graphic.lineStyle(1,0xffffff,.12).lineBetween(left+5,top+2,left+w-5,top+2);
   graphic.lineStyle(1,0x000000,.6).lineBetween(left+5,top+h-2,left+w-5,top+h-2);
@@ -128,10 +128,10 @@ export function crystalMenu(h:any,mobile=false){
   };
   const outer=octagon(0),rim=octagon(1),inner=octagon(3);
   const paint=(hover:boolean)=>{
-   frameArt.clear().fillStyle(0x150c0b).fillPoints(outer,true);
+   frameArt.clear().fillStyle(0x05172b).fillPoints(outer,true);
    frameArt.lineStyle(1,hover?0xbfe7ef:0xe5bb7e).strokePoints(outer,true);
    frameArt.lineStyle(2,0x775334).strokePoints(rim,true);
-   frameArt.fillStyle(hover?0x573222:0x1e120f).fillPoints(inner,true);
+   frameArt.fillStyle(hover?0x124762:0x03172b).fillPoints(inner,true);
    frameArt.lineStyle(1,hover?0xd4eff4:0xffdc8a,.85).lineBetween(x+corner+1,y+1,x+w-corner-1,y+1);
   };
   paint(false);
@@ -163,8 +163,8 @@ export function crystalStatus(h:any){
  h.expText=undefined;h.lastExpRatio=undefined;const style={fontFamily:'Meiryo',fontSize:'12px',color:'#e5e7ea'};h.L.hpBar={x:246,y:75,w:188};
  h.statusText=h.add.text(20,61,'',{...style,fontSize:'13px'});h.hpLabel=h.add.text(246,52,'',{...style,fontSize:'11px'});h.hpBar=h.add.graphics();h.atkLabel=h.add.text(714,61,'',style);
  h.expBar=h.add.graphics();neutralHudPanel(h,1044,47,228,129);hudCaption(h,1056,52,'周辺マップ',{width:192,height:18,size:13});h.miniMap=mountMiniMap(h,()=>h.townUI?.openMap());
- h.dragonReadout=dragonHud(hudCaptions.get(h)!.root);
- h.panel(1044,224,228,188);hudCaption(h,1142,227,'装備',{width:154,height:18,size:13});h.equipSlots=[];h.equipIconSize=40;
+ h.wingReadout=wingHud(hudCaptions.get(h)!.root);
+ h.panel(1044,224,228,188);hudCaption(h,1139,227,'装備',{width:154,height:18,size:13});h.equipSlots=[];h.equipIconSize=40;
  for(const [kind,tag,x,y,index] of [['weapon','武器',1054,249,0],['armor','服',1164,249,1],['shield','盾',1164,303,2]] as const){const bg=h.add.graphics(),icon=h.add.image(x+28,y+24,'coin').setDisplaySize(40,40),name=h.add.text(x+76,y+24,tag,{...style,fontSize:'10px'}).setOrigin(.5),sub=h.add.text(0,0,'').setVisible(false);h.equipSlots.push({kind,tag,bg,icon,name,sub,rect:[x,y,100,48]});h.add.zone(x,y,100,48).setOrigin(0).setInteractive({useHandCursor:true}).on('pointerover',()=>h.showEquipmentTooltip(kind,x,y)).on('pointerout',()=>h.hideTooltip()).on('pointerdown',()=>{h.hideTooltip();h.pickSlot=index;h.setOverlay('pick');});}
  for(const slot of h.equipSlots){const [x,y]=slot.rect;hudCaption(h,x+53,y+14,slot.tag,{width:46,height:20,size:11,center:true,source:slot.name});}
  for(const old of [h.hpBar,h.statusText,h.hpLabel,h.atkLabel])old.setVisible(false);
@@ -172,7 +172,7 @@ export function crystalStatus(h:any){
 }
 export function crystalRefresh(h:any){
  const p=h.gs.player;
- if(!IS_MOBILE){h.dragonReadout?.(p,h.gs.playerAttackMs,h.gs.moveStepMs);return;}
+ if(!IS_MOBILE){h.wingReadout?.(p,h.gs.playerAttackMs,h.gs.moveStepMs,!!h.gs.inDungeon);return;}
  h.statusText.setText(`${p.name}  Lv.${p.level}`);h.hpLabel.setText(`HP ${p.hp}/${p.hpMax}`);
  if(!h.expText)h.expText=h.add.text(IS_MOBILE?220:458,IS_MOBILE?88:52,'',{fontFamily:'Meiryo',fontSize:IS_MOBILE?'8px':'11px',color:'#bbb7ac'});
  h.expText.setText(`EXP ${p.exp} / ${p.expNext}`);h.expBar??=h.add.graphics();

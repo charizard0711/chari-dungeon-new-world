@@ -11,7 +11,7 @@ for(const path of ['index.html','maze-check.html','qa/character-flow.html']){
   [1600,900,'?mobile=1',0,[390,844]],
   [390,844,'?mobile=0',1,[390,231.5625]],
  ]){
-  const vars={};vm.runInNewContext(script,{URLSearchParams,location:{search},innerWidth:width,innerHeight:height,window:{},navigator:{maxTouchPoints:touch},document:{documentElement:{style:{setProperty:(k,v)=>vars[k]=parseFloat(v)}}}});
+  const vars={};vm.runInNewContext(script,{URLSearchParams,location:{search},innerWidth:width,innerHeight:height,window:{},navigator:{maxTouchPoints:touch},document:{documentElement:{dataset:{},style:{setProperty:(k,v)=>vars[k]=parseFloat(v)}}}});
   assert(Math.abs(vars['--initial-game-width']-expected[0])<.01,path+' initial width');assert(Math.abs(vars['--initial-game-height']-expected[1])<.01,path+' initial height');
  }
 }

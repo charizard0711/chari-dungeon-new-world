@@ -35,7 +35,7 @@ export function mountFloorRoster(canvas:HTMLCanvasElement,inspect:(id:string)=>v
  const fit=()=>{
   const r=canvas.getBoundingClientRect();
   root.style.left=r.left+(MAP_X+7)*r.width/GAME_W+'px';
-  root.style.top=r.top+(MAP_Y+42)*r.height/GAME_H+'px';
+  root.style.top=r.top+(MAP_Y+(IS_MOBILE?42:106))*r.height/GAME_H+'px';
   root.style.maxHeight=Math.min(MAP_H-50,IS_MOBILE?140:310)+'px';
   root.style.transform=`scale(${r.width/GAME_W},${r.height/GAME_H})`;
  };

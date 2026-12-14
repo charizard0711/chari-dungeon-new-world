@@ -1,5 +1,5 @@
 import {MAX_DUNGEON_FLOOR} from './deepThemes';
-import {GAME_W,GAME_H,MAP_X,MAP_Y}from '../../layout';
+import {GAME_W,GAME_H,MAP_X,MAP_Y,IS_MOBILE}from '../../layout';
 import './effectPanels.css';
 import {drawPanelGloss} from './panelGloss';
 import {getSpiritEgg} from '../spiritEggs';
@@ -29,7 +29,7 @@ export function mountEffectPanels(scene:any){
  const images=new Map<string,any>(),gloss=scene.add.graphics().setDepth(-3.6).setName('effect-panel-gloss'),electric=scene.add.graphics().setDepth(120).setName('paralysis-electricity'),root=document.createElement('div');root.className='effect-status-strip chari-game-cursor';root.setAttribute('aria-label','フロアの状態効果');document.body.append(root);
  const tooltip=document.createElement('div');tooltip.className='effect-status-tooltip';tooltip.role='tooltip';tooltip.hidden=true;root.append(tooltip);let signature='',lastGloss=-Infinity;
  let lastElectric=-Infinity,hasElectric=false;
- const fit=()=>{const r=scene.game.canvas.getBoundingClientRect();Object.assign(root.style,{left:r.left+(MAP_X+8)*r.width/GAME_W+'px',top:r.top+(MAP_Y+8)*r.height/GAME_H+'px',transform:`scale(${r.width/GAME_W},${r.height/GAME_H})`});};const resize=new ResizeObserver(fit);resize.observe(scene.game.canvas);window.addEventListener('resize',fit);fit();
+ const fit=()=>{const r=scene.game.canvas.getBoundingClientRect();Object.assign(root.style,{left:r.left+(MAP_X+8)*r.width/GAME_W+'px',top:r.top+(MAP_Y+(IS_MOBILE?8:70))*r.height/GAME_H+'px',transform:`scale(${r.width/GAME_W},${r.height/GAME_H})`});};const resize=new ResizeObserver(fit);resize.observe(scene.game.canvas);window.addEventListener('resize',fit);fit();
  const show=(text:string)=>{tooltip.textContent=text;tooltip.hidden=false;};
  let disposed=false;const destroy=()=>{if(disposed)return;disposed=true;for(const o of images.values())o.destroy();electric.destroy();gloss.destroy();resize.disconnect();window.removeEventListener('resize',fit);root.remove();};scene.events.once('shutdown',destroy);
  return {update(canSee?:(x:number,y:number)=>boolean){

@@ -46,3 +46,7 @@
 .new-world-title.zero-lobby select.new-world-language{width:auto;max-width:160px;margin:0;right:25px;top:22px}
 
 .town-entry-progress{height:18px;box-sizing:border-box;padding:3px;border:1px solid #7edbff;background:#10263d;overflow:visible;box-shadow:0 0 12px #259ecf44}.town-entry-progress>div{display:block;height:10px;min-height:10px;border-radius:4px;background:linear-gradient(90deg,#24bee7,#82ecff 60%,#c1a2ff);box-shadow:0 0 9px #5cdfff}.town-entry-percent{font-size:16px;font-weight:700;color:#e2f9ff}
+
+.town-entry-loading.town-plaza .town-entry-caption{bottom:8%}
+.town-plaza .town-loading-logo{width:min(200px,55%);filter:drop-shadow(0 2px 4px #00132d)}
+.town-entry-loading.town-plaza:after{background:linear-gradient(transparent 36%,#0114254d 51%,#011121ce 69%,#03101bed)}
