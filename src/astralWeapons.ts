@@ -15,5 +15,5 @@ export const ATLAS_WEAPONS=[...ASTRAL_WEAPONS,...FORGED_WEAPONS];
 export function arcadiaArt(key:string){
  if(/^(star_)?w_forged_/.test(key))return 'assets/online/forged-v1/'+key+'.webp';
  if(/^(star_)?w_astral_/.test(key)||/^star_w_(katana_divine|hw_emedral|light_bow_sss|dark_bow_sss|wind_sss)$/.test(key))
-  return 'assets/online/arcadia-v1/'+key+'.webp';
+  return (key.startsWith('star_')?'assets/online/arcadia-v2/':'assets/online/arcadia-v1/')+key+'.webp';
 }
