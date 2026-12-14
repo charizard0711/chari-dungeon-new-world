@@ -249,6 +249,7 @@ const SONGS: Record<BgmName, () => Song> = {
   halloweenBoss: () => SONGS.boss(),
   halloweenGolden: () => SONGS.boss(),
   title: songTitle,
+  town: songTitle,
   // 実音源が取得できない場合だけ使うフォールバック。
   floor01: songTitle,
   midboss: songMachine,

@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import { BGM_DEFS, SE_DEFS, FILE_BGM_NAMES, FLOOR_BGM_NAMES, BgmName, SeName } from './config';
 import { renderBgm, renderSe } from './synth';
 
-const floorAudioKeys: ReadonlySet<string> = new Set(FLOOR_BGM_NAMES.map(name => BGM_DEFS[name].key));
+const transientAudioKeys: ReadonlySet<string> = new Set([BGM_DEFS.title.key, ...FLOOR_BGM_NAMES.map(name => BGM_DEFS[name].key)]);
 
 class AudioManagerImpl {
   private game: Phaser.Game | null = null;
@@ -99,7 +99,7 @@ class AudioManagerImpl {
     const ok = await this.ensure(def.key, () => this.makeBgm(name));
     if (!ok) return;
     if (this.currentName !== name) {
-      if (floorAudioKeys.has(def.key) && this.currentBgm?.key !== def.key) this.game.cache.audio.remove(def.key);
+      if (transientAudioKeys.has(def.key) && this.currentBgm?.key !== def.key) this.game.cache.audio.remove(def.key);
       return;
     }
     this.stopBgmSound(def.key);
@@ -122,8 +122,8 @@ class AudioManagerImpl {
     this.currentBgm.stop();
     this.currentBgm.destroy();
     this.currentBgm = null;
-    // The longer floor tracks can be decoded again from the browser cache on reentry.
-    if (key !== nextKey && floorAudioKeys.has(key)) this.game?.cache.audio.remove(key);
+    // The title and longer floor tracks can be decoded again from the browser cache on reentry.
+    if (key !== nextKey && transientAudioKeys.has(key)) this.game?.cache.audio.remove(key);
   }
 
   async playSe(name: SeName) {

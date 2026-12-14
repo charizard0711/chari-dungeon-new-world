@@ -15,8 +15,10 @@ export interface AudioDef {
 
 // ---- BGM ----
 export const BGM_DEFS = {
-  // タイトル画面：「のんびり冒険日和」候補①（Suno、90 BPM指定）
-  title:    { key: 'bgm_title',    path: 'assets/audio/title-nonbiri-suno-v1.mp3',    volume: 0.5,  loop: true },
+  // タイトル・ログイン・キャラクター選択：「ZERO｜星の記憶」①
+  title:    { key: 'bgm_title',    path: 'assets/audio/title-hoshi-no-kioku-v1.mp3', volume: 0.5, loop: true },
+  // はじまりの町：「のんびり冒険日和」
+  town:     { key: 'bgm_town',     path: 'assets/audio/title-nonbiri-suno-v1.mp3',    volume: 0.5,  loop: true },
   // 通常探索：Whispers Beneath the Ruins（Suno候補①）
   floor01:  { key: 'bgm_floor01',  path: 'assets/audio/floor-whispers-suno-v1.mp3', volume: 0.5, loop: true },
   // 7x7中ボス部屋：入口封鎖から撃破まで「紅蓮ブースト」（184 BPM）
@@ -126,7 +128,7 @@ export const FLOOR_BGM: Readonly<Record<number, {explore: BgmName; boss: BgmName
 };
 export const FLOOR_BGM_NAMES: readonly BgmName[] = [...new Set(Object.values(FLOOR_BGM).flatMap(({explore, boss}) => [explore, boss]))];
 export const FILE_BGM_NAMES: readonly BgmName[] = [
-  'title', 'floor01', 'midboss', 'boss', ...FLOOR_BGM_NAMES,
+  'title', 'town', 'floor01', 'midboss', 'boss', ...FLOOR_BGM_NAMES,
   'halloweenMap', 'halloweenMidboss', 'halloweenBoss', 'halloweenGolden'
 ];
 

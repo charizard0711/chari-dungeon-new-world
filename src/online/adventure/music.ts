@@ -14,7 +14,7 @@ const localArenas: Readonly<Record<number,(x:number,y:number)=>boolean>> = {
 
 /** Only the living floor boss changes music; key guardians retain exploration music. */
 export function adventureBgm(adventure?:AdventureState|null):BgmName {
-  if(!adventure?.inside)return 'title';
+  if(!adventure?.inside)return 'town';
   const {floor,x,y}=adventure;
   const tracks=FLOOR_BGM[floor];
   if(tracks){

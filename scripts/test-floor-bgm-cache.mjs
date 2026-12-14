@@ -79,4 +79,15 @@ for (const name of FLOOR_BGM_NAMES) {
 Audio.stopBgm();
 assert.equal(cache.size, 0);
 assert.ok(played.every(t => t.destroyed));
+await Audio.playBgm('title');
+const intro = played.at(-1);
+assert.equal(intro.loop, true);
+assert.equal(requested.at(-1), 'assets/audio/title-hoshi-no-kioku-v1.mp3');
+await Audio.playBgm('title');
+assert.equal(played.at(-1), intro);
+await Audio.playBgm('town');
+assert.equal(requested.at(-1), 'assets/audio/title-nonbiri-suno-v1.mp3');
+assert.equal(played.at(-1).loop, true);
+assert.ok(intro.destroyed && !cache.has(intro.key));
+Audio.stopBgm();
 console.log('PASS: floors 2–30 lazy music requests, volume, mute, stale requests and buffer eviction. Mock playback only.');
