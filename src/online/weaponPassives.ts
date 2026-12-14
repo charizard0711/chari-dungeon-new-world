@@ -58,7 +58,7 @@ export function weaponPassiveDetails(passive: WeaponPassive|undefined){
 }
 
 /** Display only. The server rolls once on the first damaging hit of a normal attack. */
-export function weaponCriticalStats(type:WeaponType,passive?:WeaponPassive){
+export function weaponCriticalStats(type:WeaponType,passive?:WeaponPassive,key=''){
  const bonus=passive?.code==='C' ? weaponPassiveDetails(passive)?.value??0 : 0;
- return {chance:(type==='dagger'?10:5)+bonus,multiplier:type==='greatsword'?2:1.5};
+ return {chance:(type==='dagger'||type==='katana'?10:5)+bonus+(key==='w_wind_d'?1:key==='w_wind_c'?2:key==='w_forged_handgun_a'?3:key==='w_forged_twin_daggers_b'?2:key==='w_secret_tide'?4:/^w_(handgun_(fire|water|thunder|ice)|secret_solar)$/.test(key)?8:0),multiplier:type==='greatsword'?2:1.5};
 }

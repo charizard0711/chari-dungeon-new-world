@@ -64,7 +64,7 @@ async function strike(action='attack',dir='up',compactAttack=true){
 
 try {
  for(const kind of ['bow','dual_sword','lance','katana','handgun','longsword','dagger','greatsword']){
-  const base=kind==='dagger'?10:5;
+  const base=['dagger','katana'].includes(kind)?10:5;
   assert.equal(await chance(kind),base);
   assert.equal(await chance(kind,'A',10),base);
   for(let lv=1;lv<=10;lv++)assert.equal(await chance(kind,'C',lv),base+Math.round(3+5*(lv-1)/9));
@@ -193,6 +193,21 @@ try {
  assert.equal(plain.event.damage,200);
  assert.equal(await rolls(),start+2,'one roll for each lance attack even when it misses a critical');
  console.log('PASS F30 compact event, first tile only and no stale mark on next hit');
+
+ await equip('w_forged_twin_daggers_a','E');
+ await targets(1);
+ await strike();
+ const echo=await value("select snapshot->'weaponEchoes' value from online_adventure_rooms where id=$1",room);
+ assert.deepEqual(echo.map(v=>v.code),['second','poison','poison','poison']);
+ const next=await value("select online_weapon_echo_tick(snapshot,id,1,online_adventure_now_ms()+1600) value from online_adventure_rooms where id=$1",room);
+ assert.equal(next.weaponEchoHits.length,4);
+ assert.equal(next.enemies[0].hp,10000-2*echo[0].damage-3*echo[1].damage);
+ await equip('w_forged_greatsword_ss','E');
+ await targets(30,2);
+ for(let j=0;j<3;j++)await strike();
+ const area=await value("select online_weapon_echo_tick(online_element_state($1,30),$1,30,online_adventure_now_ms()+300) value",room);
+ assert.equal(area.weaponEchoHits.filter(h=>h.code==='shock').length,2);
+ console.log('PASS dual hits, poison, third-hit shockwave across two targets');
 } catch(err){
  console.error(err.message,(err.where??'').split('\n')[0],err.stack?.split('\n').find(line=>line.includes('test-online-critical.mjs')));
  process.exitCode=1;

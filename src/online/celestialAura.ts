@@ -7,6 +7,10 @@ export type CelestialAuraColor = 'crimson' | 'jade' | 'aqua' | 'ember';
 // normal and starred equipment and cannot tell us which fabric is visible.
 export function celestialAuraColor(key?:string|null, starred=isEquipmentVariant(key)):CelestialAuraColor|undefined {
   switch(baseEquipmentKey(key).replace(/^armor_/,'')){
+    case 'weave_heavy_sss':return starred?'ember':'aqua';
+    case 'weave_light_sss':return starred?'aqua':'jade';
+    case 'weave_wa_sss':return starred?'jade':'ember';
+    case 'weave_special_sss':return starred?'ember':'crimson';
     case 'crimson': return starred ? 'jade' : 'crimson';
     case 'aqua': return starred ? 'ember' : 'aqua';
   }

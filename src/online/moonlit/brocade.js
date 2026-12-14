@@ -80,7 +80,7 @@ function registration(sheet,id,im,rect,m){
  const ctx=c.getContext('2d',{willReadFrequently:true});
  ctx.drawImage(im,x,y,w,h,0,0,w,h);
  const {data:d}=ctx.getImageData(0,0,w,h);
- const label=new Uint8Array(w*h),shade=new Uint8Array(w*h);
+ const portrait=new Uint8Array(w*h),label=new Uint8Array(w*h),shade=new Uint8Array(w*h);
  const cloak=/^(coat|mist)/.test(sheet),girl=/^(lady|f|mist)/.test(sheet);
  const rest=sheet.endsWith('rest'),back=sheet.endsWith('north'),profile=sheet.endsWith('east');
  const prone=rest&&(id>=9&&id<=11||id>=13);
@@ -90,6 +90,8 @@ function registration(sheet,id,im,rect,m){
    const u=x+a%w,v=y+(a/w|0),r=d[j],g=d[j+1],b=d[j+2];
    let l=(r*72+g*125+b*59)>>8;
    const dx=u-hx,dy=v-hy;
+   // Keep the original face, hairline and ears even where the metal mask touches them.
+   if(cloak?Math.abs(dx)<=16&&Math.abs(dy)<=16:(dx-(profile?5:0))**2/1089+dy**2/1444<=1)portrait[a]=1;
    const gold=r>g*1.09&&g>b*1.07&&r>74;
    const hair=dy<39&&dy>-(girl?73:43)&&Math.abs(dx)<(girl?120:44);
    const gauntlet=(u-ax)**2+(v-ay)**2<420||(u-bx)**2+(v-by)**2<420;
@@ -136,7 +138,7 @@ function registration(sheet,id,im,rect,m){
      mix[a]=Math.min(255,Math.round(255*other/(count+1.5)));
    }
  }
- return lru(registered,tag,{label,shade,d,mix,edge},32);
+ return lru(registered,tag,{label,shade,d,mix,edge,portrait},32);
 }
 export function fabric(suit,sheet,id,rect,m){
  const {tag,plain,pal}=suit.dye;
@@ -144,16 +146,16 @@ export function fabric(suit,sheet,id,rect,m){
  const key=tag+'_'+sheet+id;
  const hit=finished.get(key);
  if(hit){finished.delete(key);finished.set(key,hit);return hit;}
- const {label,shade,d,mix,edge}=registration(sheet,id,suit.atlas[sheet],rect,m);
+ const {label,shade,d,mix,edge,portrait}=registration(sheet,id,suit.atlas[sheet],rect,m);
  const [,,w,h]=rect;
  const cel=document.createElement('canvas');cel.width=w;cel.height=h;
  const g=cel.getContext('2d');
  const data=g.createImageData(w,h),out=data.data;out.set(d);
  for(let i=0;i<label.length;i++){
-   const p=label[i],map=pal[p];if(!map)continue;
+   const p=label[i],map=suit.face&&portrait[i]?suit.face[p]:pal[p];if(!map)continue;
    const j=i*4,k=shade[i]*3,retain=p===2?.22:p===7?.03:.09;
    if(mix[i]){
-     const alt=pal[p===1?edge:1];
+     const alt=(suit.face&&portrait[i]?suit.face:pal)[p===1?edge:1];
      if(alt){
        const b=mix[i]/255;
        for(let n=0;n<3;n++){
@@ -166,6 +168,36 @@ export function fabric(suit,sheet,id,rect,m){
    out[j]=map[k]+retain*(d[j]-map[k]);
    out[j+1]=map[k+1]+retain*(d[j+1]-map[k+1]);
    out[j+2]=map[k+2]+retain*(d[j+2]-map[k+2]);
+ }
+ // Project chest embroidery into the moving torso only. Respect gloves,
+ // jewelry, boots, exposed skin, hair and the existing animated silhouette.
+ if(suit.pattern){
+  const [sx,sy]=rect,[ax,ay,bx,by,hx,hy,cx,cy]=m;
+  const fitted=/weave_(light|wa|special)_/.test(tag);
+  const side=sheet.endsWith('east'),back=sheet.endsWith('north');
+  const vx=cx-hx,vy=cy-hy,len=Math.max(1,Math.hypot(vx,vy));
+  const sin=vx/len,cos=vy/len,span=side?39:suit.female?65:72;
+  const tex=suit.pattern;
+  for(let y=Math.max(0,cy-sy-118);y<Math.min(h,cy-sy+122);y++){
+   for(let x=Math.max(0,cx-sx-120);x<Math.min(w,cx-sx+120);x++){
+    const i=y*w+x,p=label[i];
+    if(p!==1&&p!==2&&p!==3&&p!==8&&(p!==7||pal[7])||portrait[i])continue;
+    const u=x+sx,v=y+sy;
+    if((u-ax)**2+(v-ay)**2<550||(u-bx)**2+(v-by)**2<550)continue;
+    const a=((u-cx)*cos-(v-cy)*sin)/span,b=((v-cy)*cos+(u-cx)*sin+29)/136;
+    if(Math.abs(a)>=1||b<=0||b>=1)continue;
+    const tx=Math.floor(side?32+a*24:64+a*56),ty=Math.floor(12+112*b);
+    const j=4*(128*ty+tx),o=i*4;
+    const fade=Math.min(1,b*12,(1-b)*8,(1-Math.abs(a))*6);
+    const blend=fade*tex[j+3]/255*(back?.27:side?.65:.94);
+    if(fitted&&!suit.hood&&!side&&b<.32&&Math.abs(a)>.65&&Math.abs(a)>.69+b*.94){
+     const shade=1-.65*clamp((Math.abs(a)-.69-b*.94)*12);
+     for(let ch=0;ch<3;ch++)out[o+ch]*=shade;
+    }
+    const light=.83+shade[i]/310;
+    for(let ch=0;ch<3;ch++)out[o+ch]=out[o+ch]*(1-blend)+tex[j+ch]*light*blend;
+   }
+  }
  }
  g.putImageData(data,0,0);
  usedPixels+=w*h;

@@ -9,7 +9,7 @@ assert.equal(describe('銃\n早撃ち：2マス先へ射撃・会心率+8%'),'�
 const types:WeaponType[]=['dagger','greatsword','longsword','lance','bow','handgun','katana','dual_sword','twin_daggers'];
 const bonuses=[3,4,4,5,5,6,6,7,7,8];
 for(const type of types){
- const base=type==='dagger'?10:5;
+ const base=['dagger','katana'].includes(type)?10:5;
  const multiplier=type==='greatsword'?2:1.5;
  assert.deepEqual(weaponCriticalStats(type),{chance:base,multiplier});
  for(const {code} of WEAPON_PASSIVES){

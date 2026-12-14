@@ -6,7 +6,38 @@ export { PLAYER_WALK_FRAMES } from './playerWalkFrames';
 export const PLAYER_GENDERS = ['male', 'female'] as const;
 export type PlayerGender = typeof PLAYER_GENDERS[number];
 
-export const PLAYER_ARMORS = ['leather', 'chain', 'plate', 'arcane', 'dragon', 'dawn', 'aqua', 'crimson', 'pumpkin'] as const;
+const LEGACY_ARMORS = ['leather', 'chain', 'plate', 'arcane', 'dragon', 'dawn', 'aqua', 'crimson', 'pumpkin'] as const;
+export const WOVEN_ARMORS = [
+  'weave_heavy_d',
+  'weave_light_d',
+  'weave_wa_d',
+  'weave_special_d',
+  'weave_heavy_c',
+  'weave_light_c',
+  'weave_wa_c',
+  'weave_special_c',
+  'weave_heavy_b',
+  'weave_light_b',
+  'weave_wa_b',
+  'weave_special_b',
+  'weave_heavy_a',
+  'weave_light_a',
+  'weave_wa_a',
+  'weave_special_a',
+  'weave_heavy_s',
+  'weave_light_s',
+  'weave_wa_s',
+  'weave_special_s',
+  'weave_heavy_ss',
+  'weave_light_ss',
+  'weave_wa_ss',
+  'weave_special_ss',
+  'weave_heavy_sss',
+  'weave_light_sss',
+  'weave_wa_sss',
+  'weave_special_sss'
+] as const;
+export const PLAYER_ARMORS = [...LEGACY_ARMORS,...WOVEN_ARMORS] as const;
 export type PlayerArmor = typeof PLAYER_ARMORS[number];
 
 export const PLAYER_VISUAL_FRAMES = [
@@ -31,6 +62,34 @@ export interface PlayerArmorDef {
 }
 
 export const PLAYER_ARMOR_DEFS: Record<PlayerArmor, PlayerArmorDef> = {
+  weave_heavy_d: {key:'weave_heavy_d',name:'鉄兵の鎧',grade:'D',defBonus:2,minFloor:1},
+  weave_light_d: {key:'weave_light_d',name:'斥候の革装',grade:'D',defBonus:1,minFloor:1},
+  weave_wa_d: {key:'weave_wa_d',name:'木綿の着物',grade:'D',defBonus:1,minFloor:1},
+  weave_special_d: {key:'weave_special_d',name:'盗賊の服',grade:'D',defBonus:1,minFloor:1},
+  weave_heavy_c: {key:'weave_heavy_c',name:'騎士の鎧',grade:'C',defBonus:4,minFloor:1},
+  weave_light_c: {key:'weave_light_c',name:'狩人の革装',grade:'C',defBonus:3,minFloor:1},
+  weave_wa_c: {key:'weave_wa_c',name:'浪人の装束',grade:'C',defBonus:3,minFloor:1},
+  weave_special_c: {key:'weave_special_c',name:'傭兵の戦衣',grade:'C',defBonus:3,minFloor:1},
+  weave_heavy_b: {key:'weave_heavy_b',name:'銀狼の鎧',grade:'B',defBonus:6,minFloor:1},
+  weave_light_b: {key:'weave_light_b',name:'疾風の軽装',grade:'B',defBonus:5,minFloor:1},
+  weave_wa_b: {key:'weave_wa_b',name:'忍び装束',grade:'B',defBonus:5,minFloor:1},
+  weave_special_b: {key:'weave_special_b',name:'海賊の戦衣',grade:'B',defBonus:5,minFloor:1},
+  weave_heavy_a: {key:'weave_heavy_a',name:'聖騎士の鎧',grade:'A',defBonus:9,minFloor:4},
+  weave_light_a: {key:'weave_light_a',name:'飛竜の革装',grade:'A',defBonus:8,minFloor:4},
+  weave_wa_a: {key:'weave_wa_a',name:'紅蓮の武者鎧',grade:'A',defBonus:8,minFloor:4},
+  weave_special_a: {key:'weave_special_a',name:'暗殺者の装束',grade:'A',defBonus:8,minFloor:4},
+  weave_heavy_s: {key:'weave_heavy_s',name:'黒竜の鎧',grade:'S',defBonus:13,minFloor:7},
+  weave_light_s: {key:'weave_light_s',name:'雷獣の戦衣',grade:'S',defBonus:12,minFloor:7},
+  weave_wa_s: {key:'weave_wa_s',name:'鬼神の甲冑',grade:'S',defBonus:12,minFloor:7},
+  weave_special_s: {key:'weave_special_s',name:'吸血鬼の礼装',grade:'S',defBonus:12,minFloor:7},
+  weave_heavy_ss: {key:'weave_heavy_ss',name:'天帝の神鎧',grade:'SS',defBonus:13,minFloor:11},
+  weave_light_ss: {key:'weave_light_ss',name:'不死鳥の戦衣',grade:'SS',defBonus:12,minFloor:11},
+  weave_wa_ss: {key:'weave_wa_ss',name:'九尾の霊衣',grade:'SS',defBonus:12,minFloor:11},
+  weave_special_ss: {key:'weave_special_ss',name:'死神の装束',grade:'SS',defBonus:12,minFloor:11},
+  weave_heavy_sss: {key:'weave_heavy_sss',name:'神王の鎧',grade:'SSS',defBonus:17,minFloor:16},
+  weave_light_sss: {key:'weave_light_sss',name:'竜皇の覇装',grade:'SSS',defBonus:16,minFloor:16},
+  weave_wa_sss: {key:'weave_wa_sss',name:'天照の神装',grade:'SSS',defBonus:16,minFloor:16},
+  weave_special_sss: {key:'weave_special_sss',name:'魔王の聖骸衣',grade:'SSS',defBonus:16,minFloor:16},
   dawn: { key:'dawn', name:'暁白の聖装', grade:'SS', defBonus:12, minFloor:25, exclusiveLoot:true },
   crimson: { key:'crimson', name:'紅黒の天聖鎧', grade:'SSS', defBonus:16, minFloor:30, exclusiveLoot:true },
   aqua: { key:'aqua', name:'蒼白の天聖鎧', grade:'SSS', defBonus:16, minFloor:30, exclusiveLoot:true },
@@ -46,7 +105,7 @@ const GENDER_STORAGE_KEY = 'chari-dungeon:player-gender';
 const DIR_ROW: Record<Dir, number> = { down: 0, left: 1, right: 2, up: 3 };
 
 export const PLAYER_SHEETS = PLAYER_GENDERS.flatMap((gender) =>
-  PLAYER_ARMORS.filter(armor=>!PLAYER_ARMOR_DEFS[armor].gender || PLAYER_ARMOR_DEFS[armor].gender===gender).map((armor) => ({
+  LEGACY_ARMORS.filter(armor=>!PLAYER_ARMOR_DEFS[armor].gender || PLAYER_ARMOR_DEFS[armor].gender===gender).map((armor) => ({
     gender,
     armor,
     key: playerSheetKey(gender, armor),
@@ -116,7 +175,7 @@ export function setSelectedGender(gender: PlayerGender) {
 }
 
 export function playerSheetKey(gender: PlayerGender, armor: PlayerArmor = DEFAULT_PLAYER_ARMOR): string {
-  const selected = canonicalArmorKey(armor);
+  const selected=armor.startsWith('weave_')?'leather':canonicalArmorKey(armor);
   return `player_${gender}_${selected}`;
 }
 
@@ -125,7 +184,7 @@ export function playerFrameIndex(dir: Dir, frame: PlayerVisualFrame): number {
 }
 
 export function playerSheetPath(gender:PlayerGender,armor:PlayerArmor='leather'):string {
-  const selected=canonicalArmorKey(armor);
+  const selected=armor.startsWith('weave_')?'leather':canonicalArmorKey(armor);
   if(selected==='pumpkin')return 'assets/characters/smooth-walk-v1/male-pumpkin_male.webp';
   const folder=selected==='crimson'||selected==='aqua'?`${selected}-vanguard-v1`:'smooth-walk-v1';
   return `assets/characters/${folder}/${gender}-${selected}.webp`;

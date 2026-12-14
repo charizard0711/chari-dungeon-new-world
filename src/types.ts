@@ -34,7 +34,7 @@ export type MonsterElement = Element;
 export type WeaponType = 'dagger' | 'longsword' | 'lance' | 'bow' | 'handgun' | 'greatsword' | 'katana' | 'dual_sword' | 'twin_daggers';
 
 export interface WeaponPassive {
-  key: 'backstab' | 'sturdy' | 'pierce' | 'eagle_eye' | 'quickdraw' | 'heavy_strike' | 'twin_edge' | 'blood_edge' | 'knockback' | 'hero_heal' | 'emedral';
+  key: 'signature' | 'backstab' | 'sturdy' | 'pierce' | 'eagle_eye' | 'quickdraw' | 'heavy_strike' | 'twin_edge' | 'blood_edge' | 'knockback' | 'hero_heal' | 'emedral';
   name: string;
   description: string;
 }

@@ -19,7 +19,7 @@ const catalog=assets as Record<string,CostumeAsset>;
 export function loadRigImage(path:string){let promise=images.get(path);if(!promise){promise=new Promise<HTMLImageElement>((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>{images.delete(path);reject(Error('Character asset failed: '+path));};i.src=path;});images.set(path,promise);}return promise;}
 export function loadCharacterRig(gender:PlayerGender,armor:string,hair='brown'){
  const base=baseEquipmentKey(armor).replace(/^armor_/,'');
- const selected=isPlayerArmor(base)?base:'leather',id=selected+'_'+gender;
+ const selected=isPlayerArmor(base)&&!base.startsWith('weave_')?base:'leather',id=selected+'_'+gender;
  const variant=isEquipmentVariant(armor)?'star_armor_'+selected:undefined;
  const key=[id,hair,variant].join(':');
  let promise=looks.get(key);

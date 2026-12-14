@@ -11,7 +11,7 @@ try{
  const catalog=(await db.query("select category,grade,gacha_pool from online_catalog where element='wind' order by grade")).rows;
  assert.equal(catalog.length,14);
  for(const slot of ['weapon','shield']){
-  assert.deepEqual(new Set(catalog.filter(item=>item.category===slot&&item.gacha_pool).map(item=>item.grade)),new Set(['D','C','B','A','S','SS','SSS']));
+  assert.deepEqual(new Set(catalog.filter(item=>item.category===slot&&item.gacha_pool).map(item=>item.grade)),new Set(slot==='weapon'?['B','A','S','SS','SSS']:['D','C','B','A','S','SS','SSS']));
  }
  await db.query('insert into auth.users values($1)',[uid]);
  await login(uid);
@@ -21,12 +21,13 @@ try{
  await db.query('update online_profiles set super_account=true where user_id=$1',[uid]);
  await rpc('redeem_code',{code:'19960711'});
  const equip=async(slot,key,starred=false)=>{
-  const claimed=await rpc('claim_item',{key,starred});
+  const claimed=await rpc('claim_item',{key,starred,...(slot==='weapon'?{passiveCode:'E'}:{})});
   const item=claimed.active.instances[slot].find(entry=>entry.key===(starred?'star_':'')+key);
   assert(item);
   const equipped=await rpc('equip',{slot,key:item.key,instanceId:item.id,equipped:true});
   assert.equal(equipped.active.gear[slot+'_key'],item.key);
  };
+ await db.exec("create or replace function online_critical_chance(weapon_type text,passive jsonb) returns integer language sql as 'select 0'");
  await equip('weapon','w_wind_b');
  await equip('shield','s_wind_b',true);
  // Fix the selected grade and leave the ordinary reward and purchase path intact.
@@ -42,7 +43,7 @@ try{
   await db.query("select set_config('test.wind_grade',$1,false)",[grade]);
   const awarded=await rpc('gacha');
   const slot=awarded.reward.startsWith('w_')?'weapon':'shield';
-  assert.equal(awarded.reward,(slot==='weapon'?'w':'s')+'_wind_'+grade.toLowerCase());
+  assert.equal(await query("select grade v from online_catalog where key=$1 and element='wind'",[awarded.reward]),grade);
   assert(awarded.active.instances[slot].some(item=>item.key.replace(/^star_/,'')===awarded.reward));
  }
  await db.query("update online_presence set x=4,y=10 where character_id=$1",[cid]);
@@ -72,6 +73,7 @@ try{
   assert.equal(updated.hp,1000-expected,`wind weapon vs ${element}`);
  }
 
+ await rpc('equip',{slot:'weapon',equipped:false,instanceId:await query("select gear->>'weapon_instance_id' v from online_characters where id=$1",[cid])});
  await place(1,49,76);
  for(const [element,expected] of [['wind',80],['ice',65],['fire',75],[null,75]]){
   await reset();

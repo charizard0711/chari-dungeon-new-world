@@ -1,4 +1,4 @@
-import {arcadiaArt,ASTRAL_WEAPONS} from '../astralWeapons';
+import {arcadiaArt,ATLAS_WEAPONS} from '../astralWeapons';
 import weapons from './weapons.json';
 import directions from './weapon-directions.json';
 import {ORIGINAL_GRIPS} from './originalWeaponRig';
@@ -12,7 +12,7 @@ for(const {key,weaponType} of WIND_WEAPONS){
  byKey.set(key,{key,weaponType,directional:false,icon:path(key),held:path('held_'+key),
   star:path('held_star_'+key),starIcon:path('star_'+key)});
 }
-for(const {key,weaponType,dual} of ASTRAL_WEAPONS){
+for(const {key,weaponType,dual} of ATLAS_WEAPONS){
  const icon='/'+arcadiaArt(key),star='/'+arcadiaArt('star_'+key);
  byKey.set(key,{key,weaponType,dual,directional:false,icon,held:icon,star,starIcon:star});
 }

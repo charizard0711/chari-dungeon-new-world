@@ -2,7 +2,7 @@ import {relicGlow} from './relicGlow.js';
 export {clearPaint} from './brocade.js';
 import {decodeSheet} from './assets';
 import {sheets} from './index-art.js';
-import {loadItem,paintStar} from './gear.js';
+import {gear,loadItem,paintStar} from './gear.js';
 import {clipFemale} from './simpleFemale.js';
 import {clipMale} from './simpleMale.js';
 import {celestialAuraColor} from '../celestialAura';
@@ -62,6 +62,19 @@ function atlas(name){
  }
  return sourceSheets.get(name);
 }
+// Sample only the isolated garment, never the face from a concept portrait.
+const textiles=new WeakMap();
+async function textile(armor,star){
+ const {image}=await loadItem(armor,star);
+ if(!textiles.has(image)){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=128;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(image,0,0,128,128);
+  textiles.set(image,ctx.getImageData(0,0,128,128).data);
+ }
+ return textiles.get(image);
+}
 export async function outfit(look,portraitOnly=false){
  const {armor,weapon,shield,necklace,star,gender}=look,def=costume[armor.key.slice(6)];
  const female=gender==='female',hood=armor.grade==='SSS';
@@ -69,8 +82,11 @@ export async function outfit(look,portraitOnly=false){
  const names={up:prefix+'north',down:!hood&&female?'lady':prefix+'south',right:prefix+'east',rest:prefix+'rest'};
  const all=portraitOnly?[names.down]:Object.values(names);
  const [held,guard,pendant,...images]=await Promise.all([look.unarmed?null:loadItem(weapon,star.weapon),loadItem(weapon.twoHanded?null:shield,star.shield),loadItem(necklace,star.necklace),...all.map(atlas)]);
+ const woven=armor.key.startsWith('armor_weave_');
+ const pattern=woven?await textile(armor,star.armor):null;
+ const face=woven?thread({...look,armor:gear.armor.find(item=>item.key===(hood?'armor_aqua':'armor_leather')),star:{...star,armor:false}}).pal:null;
  const pumpkin=def===10?await pumpkinHeads(look):null;
- return {names,atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread(look),held,guard,pendant,weapon,
+ return {names,pattern,face,atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread(look),held,guard,pendant,weapon,
    auraColor:hood?celestialAuraColor(armor.key,star.armor):undefined,
    ends:weapon.type==='bow'&&!weapon.crossbow?bowEnds(held):null,star:!!star.weapon,def,hood,female,pumpkin};
 }

@@ -1,4 +1,4 @@
-import {arcadiaArt,ASTRAL_WEAPONS} from '../astralWeapons';
+import {arcadiaArt,ATLAS_WEAPONS} from '../astralWeapons';
 import { WIND_WEAPONS, WIND_SHIELDS, windEquipmentKey, windEquipmentArt } from '../windEquipment';
 import { captureBootAssets } from '../assetStreaming';
 import { SPIRIT_EGGS } from '../online/spiritEggs';
@@ -18,7 +18,7 @@ import { buildAllTextures } from '../textures';
 import { applyRealAssets } from '../assetLoader';
 import { FILE_SE_NAMES, SE_DEFS, AudioDef } from '../audio/config';
 import { Audio } from '../audio/manager';
-import { PLAYER_FRAME_SIZE, PLAYER_SHEETS } from '../playerAppearance';
+import { PLAYER_FRAME_SIZE, PLAYER_SHEETS, WOVEN_ARMORS } from '../playerAppearance';
 import { MONSTER_ANIMATIONS } from '../monsterAnimation';
 import { DIRECTIONAL_MONSTERS } from '../monsterDirections';
 import { HELD_EQUIPMENT, HELD_FRAME_SIZE } from '../equipmentAppearance';
@@ -250,7 +250,8 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('fx_arcadia', 'assets/effects/arcadia-slash-v1.png', {frameWidth:256,frameHeight:256});
     for(const item of [...WEAPON_DEFS,...SHIELD_DEFS].filter(d=>expansionEquipmentKey(d.key)))this.load.image(item.key,expansionArt(item.key));
     for(const item of NECKLACE_DEFS)this.load.image(item.key,expansionArt(item.key));
-    for(const def of ASTRAL_WEAPONS)this.load.image(def.key,arcadiaArt(def.key)!);
+    for(const id of WOVEN_ARMORS)this.load.image('armor_'+id,'assets/online/wardrobe-v1/armor_'+id+'.webp');
+    for(const def of ATLAS_WEAPONS)this.load.image(def.key,arcadiaArt(def.key)!);
     for(const def of WEAPON_DEFS)this.load.image(`icon_star_${def.key}`,arcadiaArt('star_'+def.key)??(windEquipmentKey(def.key)?windEquipmentArt('star_'+def.key):`assets/online/item-icons-v3/star_${def.key}.webp`));
     for(const def of WIND_WEAPONS)this.load.image('star_'+def.key,arcadiaArt('star_'+def.key)??windEquipmentArt('star_'+def.key));
     for(const def of [...WIND_WEAPONS,...WIND_SHIELDS])this.load.image(def.key,windEquipmentArt(def.key));

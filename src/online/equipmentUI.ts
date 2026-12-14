@@ -1,3 +1,4 @@
+import {setDetails} from '../armorSets';
 import {growthButton,mountGrowth} from './growth';
 import {createFriendPanel} from './friendPanel';
 import {friendIcons,type FriendIcons} from './friendIcons';
@@ -8,6 +9,7 @@ import {quickSlots,shortcutDrop} from './quickSlots';
 import {emoteById,emoteArt} from './emotes';
 import {attackTiming} from './adventure/combatProfiles';
 import {weaponSkill} from '../weaponSkills';
+import {weaponTraits} from '../weaponProgression';
 import {weaponCriticalStats,weaponPassiveDetails} from './weaponPassives';
 import {onlineEquipmentDescription} from './equipmentDefence';
 import {railNow} from './adventure/railway';
@@ -328,16 +330,29 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   detail.append(node('p',`${label[element?'spirit':e.category]}${e.equipped?' · 装備中':''}${e.key.startsWith('star_')?' · 色違い':''}`));
   if(mode==='inventory'&&e.category==='item')detail.append(node('p','所持 '+e.count.toLocaleString()+' / '+itemStackLimit(e.key).toLocaleString()));
   const w=WEAPON_DEFS.find(w=>w.key===baseKey(e.key));
-  const stats=w?`攻撃力 ${w.atkMin}–${w.atkMax}\n攻撃速度 ${(1000/attackTiming(w.weaponType).cooldown).toFixed(2)}回/秒（間隔 ${attackTiming(w.weaponType).cooldown}ms）`:e.definition.description.split('\n')[0];
+  const baseMs=w?Math.round(attackTiming(w.weaponType).cooldown*1.15/(w.key==='w_wind_sss'?1.15:w.key==='w_forged_dual_sword_b'?1.02:1)):0;
+  const stats=w?`攻撃力 ${w.atkMin}–${w.atkMax}\n攻撃速度 ${(1000/baseMs).toFixed(2)}回/秒（間隔 ${baseMs}ms）`:e.definition.description.split('\n')[0];
   if(isEquipmentVariant(e.key))detail.append(node('p','装備中の最大HP +50'));
   const statsLine=node('p',floorItemEffects[e.key]??stats);
   if(w){
-   const {chance,multiplier}=weaponCriticalStats(w.weaponType,e.instance?.passive);
+   const {chance,multiplier}=weaponCriticalStats(w.weaponType,e.instance?.passive,w.key);
    const critical=node('span',`会心率 ${chance}%（${multiplier}倍）`);
    critical.title='通常攻撃の初撃のみ。追加効果を含む会心率です。';
    statsLine.append('\n',critical);
   }
   detail.append(statsLine);
+  const match=setDetails(e.category,e.key,character()?.gear??{});
+  if(match){
+   const {set,missing}=match;
+   const block=node('div');
+   block.className='town-weapon-passive';
+   block.style.setProperty('--passive-color',missing.length?'#a6c1d5':'#74edbc');
+   block.append(node('strong',set.name+'セット　'+(3-missing.length)+'/3'+(missing.length?'':'　発動中')),
+    node('p','最大HP +'+set.hp+'　防御力 +'+set.defence));
+   if(missing.length)block.append(node('small','未装備　'+missing.map(s=>catalogByKey.get(equipmentCatalogKey(s,set[s]))?.name??label[s]).join('・')));
+   detail.append(block);
+  }
+  if(w)detail.append(node('p','通常攻撃 · '+weaponTraits[w.weaponType]+(w.passive?'\n'+w.passive.name+' · '+w.passive.description:'')));
   if(e.instance?.plus)detail.append(node('p','強化 +'+e.instance.plus+'　'+(w?'攻撃力':'防御力')+' +'+e.instance.plus));
   const passive=weaponPassiveDetails(e.instance?.passive);
   if(passive){
@@ -347,7 +362,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    detail.append(block);
   }
   if(e.definition.element)detail.append(node('p',`${ELEMENT_INFO[e.definition.element].name}属性`));
-  const descriptionText=e.definition.description.split('\n').slice(1).join('\n');if(descriptionText)detail.append(node('p',descriptionText));
+  const descriptionText=e.definition.description.split('\n').slice(1).filter(line=>!w?.passive||!line.startsWith(w.passive.name+'：')).join('\n');if(descriptionText)detail.append(node('p',descriptionText));
   if(e.category==='weapon'&&gs.player.weapon){const compare=node('p',`装備中：${gs.player.weapon.name}\n攻撃力 ${gs.player.weapon.atkMin}–${gs.player.weapon.atkMax}`);compare.className='comparison';detail.append(compare);}
   if(e.price!==undefined)detail.append(node('p',`価格 ${e.price} G`));
   const actions=node('div');actions.className='town-detail-actions';const button=(text:string,fn:()=>void,disabled=false)=>{const b=node('button',text);b.type='button';b.disabled=pending||disabled;b.onclick=fn;actions.append(b);return b;};

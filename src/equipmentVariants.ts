@@ -22,6 +22,34 @@ const finishes={
 } satisfies Record<string,Finish>;
 type FinishKey=keyof typeof finishes;
 const outfitFinishes:Record<string,FinishKey>={
+ weave_heavy_d:'jade',
+ weave_light_d:'royal',
+ weave_wa_d:'ember',
+ weave_special_d:'sapphire',
+ weave_heavy_c:'ember',
+ weave_light_c:'violet',
+ weave_wa_c:'jade',
+ weave_special_c:'teal',
+ weave_heavy_b:'ember',
+ weave_light_b:'royal',
+ weave_wa_b:'jade',
+ weave_special_b:'sapphire',
+ weave_heavy_a:'violet',
+ weave_light_a:'ember',
+ weave_wa_a:'sapphire',
+ weave_special_a:'jade',
+ weave_heavy_s:'jade',
+ weave_light_s:'ember',
+ weave_wa_s:'teal',
+ weave_special_s:'violet',
+ weave_heavy_ss:'royal',
+ weave_light_ss:'teal',
+ weave_wa_ss:'sapphire',
+ weave_special_ss:'ivory',
+ weave_heavy_sss:'ember',
+ weave_light_sss:'sapphire',
+ weave_wa_sss:'jade',
+ weave_special_sss:'ember',
  leather:'teal',chain:'ivory',plate:'violet',arcane:'moonstone',dragon:'verdigris',
  dawn:'royal',aqua:'ember',crimson:'jade',pumpkin:'orchid',pumpkin_knight:'jade',pumpkin_witch:'amber',
 };
@@ -46,7 +74,7 @@ export function variantSlot(key:string):VariantSlot|undefined{
 export function variantFinish(slot:VariantSlot,key:string):Finish{
  const base=baseEquipmentKey(key);
  const outfit=base.replace(/^(armor|boots|gloves)_/,'');
- const selected=slot==='gloves'?gloveFinishes[outfit]:
+ const selected=slot==='gloves'?(outfit.startsWith('weave_')?outfitFinishes:gloveFinishes)[outfit]:
   slot==='armor'||slot==='boots'?outfitFinishes[outfit]:accessoryFinishes[base];
  if(selected)return finishes[selected];
  if(base.startsWith('s_light_'))return finishes.royal;

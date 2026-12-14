@@ -341,7 +341,7 @@ export function mountAdventureView(scene:any){
   if(seenWeaponEchoes.size>64)seenWeaponEchoes.delete(seenWeaponEchoes.values().next().value!);
   if(!canSeeBody(echo.x,echo.y))continue;
   const x=(echo.x+.5)*T,y=(echo.y+.5)*T;
-  scene.elementImpacts?.hit(echo.code==='S'?'wind':echo.code==='Z'?'lightning':'dark',x,y,undefined,24);
+  scene.elementImpacts?.hit(['S','tornado','second'].includes(echo.code)?'wind':['Z','meteor','rain','cross'].includes(echo.code)?'lightning':echo.code==='blast'?'fire':'dark',x,y,undefined,24);
   scene.combatFeedback?.damage(echo.damage,x,y-20);
  }
  if(sig!==sightSignature){

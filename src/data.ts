@@ -1,4 +1,4 @@
-import {ASTRAL_WEAPONS} from './astralWeapons';
+import {ATLAS_WEAPONS} from './astralWeapons';
 import { WIND_SHIELDS, WIND_WEAPONS } from './windEquipment';
 import { runRandom } from './ranking/random';
 import {addLightDarkWeapons,addLightDarkShields} from './townEquipment';
@@ -130,7 +130,9 @@ export const WEAPON_DEFS: WeaponDef[] = [
   ...HALLOWEEN_WEAPONS
 ];
 
-WEAPON_DEFS.push(...addLightDarkWeapons(WEAPON_DEFS),...WIND_WEAPONS,...ASTRAL_WEAPONS);
+WEAPON_DEFS.push(...addLightDarkWeapons(WEAPON_DEFS),...WIND_WEAPONS,...ATLAS_WEAPONS);
+import {balanceWeapons} from './weaponProgression';
+balanceWeapons(WEAPON_DEFS);
 export const ELEMENT_INFO: Record<MonsterElement, { name: string; color: number; weakTo?: Element }> = {
   fire: { name: '火', color: 0xff5a36, weakTo: 'water' },
   thunder: { name: '雷', color: 0xffe348, weakTo: 'ice' },

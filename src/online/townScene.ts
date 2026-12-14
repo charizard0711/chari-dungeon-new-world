@@ -1,3 +1,4 @@
+import {activeArmorSet} from '../armorSets';
 import {arcadiaArt} from '../astralWeapons';
 import {growthBudget} from './growth';
 import {DEEP_THEMES,MAX_DUNGEON_FLOOR} from './adventure/deepThemes';
@@ -562,9 +563,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     this.hud?.refreshSkillButton?.();return;
    }
    const sig=JSON.stringify([c.id,c.name,c.gender,c.gear,c.equipment,c.instances,c.inventory,c.catalogUnlocked]);if(sig===this.playerSignature){this.hud?.refreshSkillButton?.();return;}this.playerSignature=sig;this.player.gold=c.gold??0;this.player.bootsDefBonus=c.gear.boots?BOOTS_DEFS.find(b=>b.key===baseEquipmentKey(c.gear.boots_key))?.defBonus??0:0;this.player.necklace=c.gear.necklace?NECKLACE_DEFS.find(n=>n.key===baseEquipmentKey(c.gear.necklace_key))??null:null;this.player.name=c.name;this.playerGender=c.gender;this.player.hp=c.hp;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;
-   this.player.onlineVariantHp=equippedExtraHp(c.gear);
+   const completeSet=activeArmorSet(c.gear);
+   this.player.onlineVariantHp=equippedExtraHp(c.gear)+(completeSet?.hp??0);
    this.player.forgeAtk=c.gear.forgeAtk??0;
-   this.player.onlineEquipmentDefence=(c.gear.forgeDef??0)+defensiveSlots.reduce((total,slot)=>{
+   this.player.onlineEquipmentDefence=(completeSet?.defence??0)+(c.gear.forgeDef??0)+defensiveSlots.reduce((total,slot)=>{
     if(!c.gear[slot])return total;
     const key=equipmentCatalogKey(slot,c.gear[`${slot}_key`]??(slot==='armor'?'leather':''));
     const grade=ITEM_CATALOG.find(entry=>entry.key===key&&entry.category===slot)?.grade;
