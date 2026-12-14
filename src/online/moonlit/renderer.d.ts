@@ -4,6 +4,6 @@ export type Motion = 'idle'|'walk'|'attack'|'skill'|'fall'|'rise'|'sit';
 export interface Outfit {auraColor?:import('../celestialAura').CelestialAuraColor;hood:boolean;weapon:MoonLook['weapon']}
 export interface Pose {angle:number;offAngle:number;hand:[number,number];offHand:[number,number];length:number;cel:number}
 export function outfit(look:MoonLook,portraitOnly?:boolean):Promise<Outfit>;
-export function renderActor(c:CanvasRenderingContext2D,x:number,y:number,size:number,suit:Outfit,dir:Dir,action:Motion,phase:number,ms:number,fx?:boolean):Pose;
+export function renderActor(c:CanvasRenderingContext2D,x:number,y:number,size:number,suit:Outfit,dir:Dir,action:Motion,phase:number,ms:number,fx?:boolean,charged?:boolean):Pose;
 export function frame(suit:Outfit,dir:Exclude<Dir,'left'>,action:Motion,phase:number):Pose;
 export function clearPaint():void;

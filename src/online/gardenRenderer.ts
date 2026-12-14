@@ -5,6 +5,7 @@ import {plazaObjects} from './gardenPlaza';
 import {mountShopkeeperIdle} from './shopkeeperIdle';
 const W=(MAX_X-MIN_X+1)*T,H=(MAX_Y-MIN_Y+1)*T;
 export function preloadGarden(scene:Phaser.Scene){
+ scene.load.image('forge','assets/online/dark-forge.webp');
  for(const k of ['estate','barber','lottery','market'])scene.load.image(k,k==='market'?'assets/online/town-services-v1/market.png':`assets/online/moonlit-npcs/${k}.webp`);
  // The plaza workshop and shop still use their original facades.
  for(const i of [1,2])scene.load.image('plaza-house'+i,`assets/online/town-garden-v2/house-${i}.webp`);

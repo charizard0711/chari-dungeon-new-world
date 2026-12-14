@@ -121,6 +121,24 @@ function heldItem(c,info,suit,q,off=false){
  const hand=off?q.offHand:q.hand,heading=off?q.offAngle:q.angle;
  const scale=q.size/length;
  c.save();
+ if(info.charged){
+   c.save();c.translate(...hand);c.rotate(heading);
+   const reach=q.length,phase=Math.floor(info.ms/80);
+   const halo=c.createLinearGradient(0,-26,0,26);
+   halo.addColorStop(0,'#ffab0000');halo.addColorStop(.5,'#ffdf26bc');halo.addColorStop(1,'#ffab0000');
+   c.fillStyle=halo;c.beginPath();c.ellipse(reach*.5,0,reach*.56,25,0,0,Math.PI*2);c.fill();
+   c.shadowColor='#ffb300';c.shadowBlur=7;
+   for(const sign of [-1,1]){
+    c.beginPath();c.moveTo(0,0);
+    for(let j=1;j<12;j++){
+     const k=j/12,noise=Math.sin(j*37+phase*21+sign*6.7);
+     c.lineTo(k*reach+noise*4,sign*(13+noise*10)*Math.sin(k*Math.PI));
+    }
+    c.lineTo(reach,0);c.lineWidth=5;c.strokeStyle='#ffc400';c.stroke();
+    c.lineWidth=2;c.strokeStyle='#ffffd9';c.stroke();
+   }
+   c.restore();c.shadowColor='#ffd500';c.shadowBlur=6;
+ }
  c.translate(...hand);c.rotate(heading-angle);c.scale(scale,scale);
  c.drawImage(image,-grip[0],-grip[1]);
  c.restore();
@@ -193,12 +211,12 @@ function fullCel(c,suit,dir,q,info){
     if(!profile&&suit.guard)guard(c,suit,q,dir);
  }
 }
-export function renderActor(c,x,y,size,suit,direction,action,t,ms,fx=true){
+export function renderActor(c,x,y,size,suit,direction,action,t,ms,fx=true,charged=false){
  const dir=direction==='left'?'right':direction;
  const fight=action==='attack'||action==='skill';
  fx=fx&&!!suit.held;
  const q=frame(suit,dir,action,t);
- const info={...q,dir,type:suit.weapon.type,action,t,ms,item:suit.weapon,star:suit.star,def:suit.def,original:false};
+ const info={...q,charged,dir,type:suit.weapon.type,action,t,ms,item:suit.weapon,star:suit.star,def:suit.def,original:false};
  if(fx&&fight){
     const target=frame(suit,dir,action,.51);
     info.hitHand=target.hand;info.hitAngle=target.angle;

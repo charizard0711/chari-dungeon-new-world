@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {makeHousingDb} from './housing-test-db.mjs';
+const {db,login,rpc}=await makeHousingDb();
+const uid=randomUUID();
+try{
+ await db.query('insert into auth.users values($1)',[uid]);
+ await login(uid);
+ const {id}=(await rpc('create_character',{name:'ForgeTest',gender:'female'})).characters[0];
+ await rpc('join',{character_id:id});
+ await db.query('update online_profiles set super_account=true where user_id=$1',[uid]);
+ await db.query(`update online_characters set catalog_unlocked=true,inventory=inventory||'{"stone":30,"shieldstone":2}' where id=$1`,[id]);
+ const sword=async passiveCode=>(await rpc('claim_item',{key:'w_iron_dagger',passiveCode})).active.instances.weapon.at(-1);
+ const donor=await sword('A'),base=await sword('A'),wrong=await sword('B');
+ const fuse=(d=donor.id)=>rpc('weapon_fuse',{instanceId:base.id,donorId:d,level:1});
+ await assert.rejects(fuse(),/鍛冶屋/);
+ await db.query("update online_presence set x=12,y=4 where user_id=$1",[uid]);
+ await assert.rejects(fuse(wrong.id),/素材/);
+ await assert.rejects(fuse(base.id),/素材/);
+ await rpc('equip',{slot:'weapon',instanceId:base.id,equipped:true});
+ const after=(await fuse()).active;
+ const find=c=>c.instances.weapon.find(w=>w.id===base.id);
+ assert.equal(find(after).passive.level,2);
+ assert(!after.instances.weapon.find(w=>w.id===donor.id));
+ const roll=(level,count)=>rpc('forge_scroll',{slot:'weapon',instanceId:base.id,level,count});
+ let lv=0;
+ for(let count=30;count;count--){
+  const c=(await roll(lv,count)).active;
+  const next=find(c).plus;
+  assert([lv+1,Math.max(0,lv-1)].includes(next));
+  assert.equal(c.gear.forgeAtk,next);
+  assert.equal(c.inventory.stone??0,count-1);
+  lv=next;
+  await assert.rejects(roll(lv,count));
+ }
+ await db.query("update online_characters set instances=jsonb_set(instances,'{weapon,1,plus}','15'),inventory=inventory||'{\"stone\":1}' where id=$1",[id]);
+ const maximum=(await rpc('poll')).active;
+ assert.equal(find(maximum).plus,15);
+ assert.equal(maximum.gear.forgeAtk,15);
+ await assert.rejects(roll(15,1));
+ await db.query('select online_rebuild_instances($1)',[id]);
+ assert.equal(find((await rpc('poll')).active).plus,15);
+ const armor=after.instances.armor[0];
+ assert.ok(armor);
+ await rpc('equip',{slot:'armor',instanceId:armor.id,equipped:true});
+ const ac=(await rpc('forge_scroll',{slot:'armor',instanceId:armor.id,level:0,count:2})).active;
+ assert.equal(ac.inventory.shieldstone,1);
+ assert.equal(ac.gear.forgeDef,ac.instances.armor[0].plus);
+ assert.deepEqual((await db.query('select online_forge_chance(i) n from generate_series(0,14)i')).rows.map(x=>x.n),[90,80,70,60,50,40,30,20,10,10,10,10,10,10,10]);
+ console.log('PASS forge rates, stale requests, weapon and armor, town proximity, donor validation and consumption');
+}finally{await db.close()}

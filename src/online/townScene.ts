@@ -524,7 +524,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   }
   tryHousingCell(x:number,y:number){if(this.inInn)return this.innInteractionAt(x,y)==='patron'&&this.tryInnCell(x,y);if(this.inHouse){const h=this.packet.house!;if(x===h.width-3&&y===2){this.approachHouse('settings');return true;}if(x===Math.floor(h.width/2)&&y===h.height-1){this.approachHouse('exit');return true;}}else if(!this.inDungeon){if(x===HOUSING_STALL.x&&y===HOUSING_STALL.y){this.approachHouse('sale');return true;}const h=houseAtDoor(x,y);if(h){this.approachHouse(h.id);return true;}}return false;}
   approachWarehouse(){if(this.busy||this.hud?.overlayMode!=='none'||this.requestBusy)return;if(canInteract(this.player,WAREHOUSE_DOOR)){this.stopClickPath();void this.action('warehouse_enter').then(()=>this.hud?.townUI?.refresh()).catch(e=>this.log(e.message));}else{this.warehousePending=true;this.destination={x:WAREHOUSE_DOOR.x,y:WAREHOUSE_DOOR.y+1};}}
-  async tryInteract(n:TownInteraction){if(this.busy||this.hud?.overlayMode!=='none'||this.requestBusy)return;if(n.id==='warehouse'){this.approachWarehouse();return;}if(!canInteract(this.player,n)){this.log('近づいてクリックしてください。');return;}this.stopClickPath();if(n.id==='inn'){try{await this.action('inn_enter');}catch(e){this.log((e as Error).message);}return;}if(n.id==='barber'){playNpcVoice(this,'barber');openBarber(this);return;}if(n.id==='market'||n.id==='lottery'){playNpcVoice(this,n.id);openCommerce(this,n.id);return;}if(n.id!=='gacha'){try{await this.action('npc_talk',{id:n.id});}catch(e){this.log((e as Error).message);return;}}playNpcVoice(this,n.id);if(n.id==='guide')this.hud.townUI?.openGuide();else this.hud.townUI?.open(n.id==='gacha'?'gacha':'shop');}
+  async tryInteract(n:TownInteraction){if(this.busy||this.hud?.overlayMode!=='none'||this.requestBusy)return;if(n.id==='warehouse'){this.approachWarehouse();return;}if(!canInteract(this.player,n)){this.log('近づいてクリックしてください。');return;}this.stopClickPath();if(n.id==='inn'){try{await this.action('inn_enter');}catch(e){this.log((e as Error).message);}return;}if(n.id==='forge'){this.hud.townUI?.openForge();return;}if(n.id==='barber'){playNpcVoice(this,'barber');openBarber(this);return;}if(n.id==='market'||n.id==='lottery'){playNpcVoice(this,n.id);openCommerce(this,n.id);return;}if(n.id!=='gacha'){try{await this.action('npc_talk',{id:n.id});}catch(e){this.log((e as Error).message);return;}}playNpcVoice(this,n.id);if(n.id==='guide')this.hud.townUI?.openGuide();else this.hud.townUI?.open(n.id==='gacha'?'gacha':'shop');}
   private inventorySignature='';
   private lastPlayerEquipment?:OnlineCharacter;
   private supportsTownWalk=true;
@@ -537,7 +537,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    }
    const sig=JSON.stringify([c.id,c.name,c.gender,c.gear,c.equipment,c.instances,c.inventory,c.catalogUnlocked]);if(sig===this.playerSignature){this.hud?.refreshSkillButton?.();return;}this.playerSignature=sig;this.player.gold=c.gold??0;this.player.bootsDefBonus=c.gear.boots?BOOTS_DEFS.find(b=>b.key===baseEquipmentKey(c.gear.boots_key))?.defBonus??0:0;this.player.necklace=c.gear.necklace?NECKLACE_DEFS.find(n=>n.key===baseEquipmentKey(c.gear.necklace_key))??null:null;this.player.name=c.name;this.playerGender=c.gender;this.player.hp=c.hp;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;
    this.player.onlineVariantHp=equippedExtraHp(c.gear);
-   this.player.onlineEquipmentDefence=defensiveSlots.reduce((total,slot)=>{
+   this.player.forgeAtk=c.gear.forgeAtk??0;
+   this.player.onlineEquipmentDefence=(c.gear.forgeDef??0)+defensiveSlots.reduce((total,slot)=>{
     if(!c.gear[slot])return total;
     const key=equipmentCatalogKey(slot,c.gear[`${slot}_key`]??(slot==='armor'?'leather':''));
     const grade=ITEM_CATALOG.find(entry=>entry.key===key&&entry.category===slot)?.grade;
@@ -1229,6 +1230,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      }
     }
     const gender=local?.gender??appearance?.gender??'male';
+    a.renderer.characterRig.charged=remote?!!appearance?.charged:(gear?.forgeAtk??0)>=10;
     a.renderer.update(a.body,a.weapon,a.shield,a.dir,frame,gender,attacking?Math.max(0,time-a.animation.since):0,true,attackPhase);const hidden=(appearance?.invisibleUntil??(actorId===this.packet.active?.id?this.packet.active?.invisibleUntil:0)??0)>railNow(this),alpha=hidden?.3:1;for(const layer of [a.body,a.renderer.weapon,a.renderer.offhand,a.renderer.scabbard,a.renderer.waistFitting,a.renderer.sparkles])layer?.setAlpha(alpha);
     // Use the resolved costume so even rapid swaps and remote updates change
     // the hood and the mist on the same frame, after the new art has loaded.

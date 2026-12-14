@@ -57,6 +57,8 @@ const itemKey=(item:Weapon|Shield|null)=>item?(item.starred?'star_':'')+item.key
 /** World coordinates always live on the same clickable body. Its painted
  * child is anchored at the soles and only uploaded when its pose changes. */
 export class CharacterRig {
+ charged=false;
+ private lastCharge=-1;
  readonly image:Phaser.GameObjects.Image;
  private texture:Phaser.Textures.CanvasTexture;
  private bound?:Phaser.GameObjects.Image;
@@ -103,7 +105,8 @@ export class CharacterRig {
    // Stagger only other players' continuous effects in crowded scenes.
    // Movement, facing, state changes and the local attack clock stay immediate.
    const slice=Math.floor((this.scene.time.now+this.offset)/40);
-   if(this.lastMotion!==motion||this.lastDir!==dir||
+   const charge=this.charged&&motion!=='fall'&&motion!=='sit'?Math.floor(slice/2):-1;
+   if(this.lastCharge!==charge||this.lastMotion!==motion||this.lastDir!==dir||
       this.lastStep!==step&&(!this.crowded||!combat||slice!==this.lastSlice)){
      this.lastSlice=slice;
      // Only the larger blade and lance trails need extra room. Resize once
@@ -119,7 +122,8 @@ export class CharacterRig {
      if(this.image.displayOriginY!==feet)this.image.setOrigin(.5,feet/SIZE);
      const g=this.texture.context;
      g.clearRect(0,0,this.texture.width,SIZE);
-     renderActor(g,this.texture.width/2,feet,HEIGHT,suit,dir,motion,t,this.scene.time.now,combat);
+     this.lastCharge=charge;
+     renderActor(g,this.texture.width/2,feet,HEIGHT,suit,dir,motion,t,this.scene.time.now,combat,charge>=0);
      this.texture.refresh();
      this.lastMotion=motion;this.lastStep=step;this.lastDir=dir;
    }

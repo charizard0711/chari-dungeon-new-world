@@ -126,7 +126,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    root.insertBefore(quick,modal);modal.append(footer);inventoryToolbar.remove();dock.remove();
   }
  }
- let mode:'inventory'|'shop'|'gacha'|'guide'|'friends'|'guild'|'skills'|'map'|'inspect'|'friendIcon'|'growth'='inventory',category='all',shopTab='buy',selected='',signature='',pending=false,active=true,notice='',reward:Entry|undefined;
+ let mode:'inventory'|'shop'|'gacha'|'guide'|'friends'|'guild'|'skills'|'map'|'inspect'|'friendIcon'|'forge'|'growth'='inventory',category='all',shopTab='buy',selected='',signature='',pending=false,active=true,notice='',reward:Entry|undefined;
  let iconData:FriendIcons|undefined,iconRequest=0,iconPending=false;const guildDraft:GuildDraft={name:'',description:'',joinName:'',confirm:''};let inspected:PlayerInspection|undefined;
  let inputState:{hud:boolean;town:boolean;hudKeys:boolean;townKeys:boolean}|undefined;
  let cancelDrag:(()=>void)|undefined;
@@ -153,6 +153,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  };
  const resize=new ResizeObserver(fit);resize.observe(gs.game.canvas);window.addEventListener('resize',fit);window.addEventListener('scroll',fit);fit();
  function iconURL(key:string){
+  if(key==='i_floorkey')return 'assets/online/floor-key.webp';
   const texture=equipmentIconTexture(key,hud);if(urls.has(texture))return urls.get(texture)!;
   if(!hud.textures.exists(texture))return '';
   const frame=hud.textures.getFrame(texture);if(!frame)return '';const image=frame.source.image as CanvasImageSource;const manifestEntry=(gs.registry.get('assetManifest') as any[]??[]).find(e=>e.key===texture&&e.kind!=='spritesheet');if(manifestEntry&&frame.cutX===0&&frame.cutY===0){const url=new URL(manifestEntry.path,document.baseURI).href;urls.set(texture,url);return url;}if(image instanceof HTMLImageElement&&!image.src.startsWith('blob:')&&frame.cutX===0&&frame.cutY===0&&frame.cutWidth===image.naturalWidth&&frame.cutHeight===image.naturalHeight){urls.set(texture,image.src);return image.src;}
@@ -188,7 +189,8 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const element=spiritEggElement(e.key);
   if(element){b.classList.add('spirit-egg-icon');b.append(spiritEggImage(SPIRIT_EGGS[element]));}
   else {const image=node('img');image.alt='';image.draggable=false;const url=iconURL(e.key.startsWith('star_')?'star_'+e.definition.textureKey:e.definition.textureKey);if(url)image.src=url;b.append(image);}
-  if(e.equipped){const eq=node('span','E');eq.className='town-equipped';b.append(eq);}if(e.count>1||e.key==='gold'){const count=node('span',e.key==='gold'?`${e.count.toLocaleString()}G`:String(e.count));count.className='town-count';b.append(count);}
+  if(e.instance?.plus){const tag=node('span','+'+e.instance.plus);tag.className='forge-plus';b.append(tag);}
+  if(e.equipped){const eq=node('span','E');eq.className='town-equipped';b.append(eq);}if(e.key==='gold')b.title=e.count.toLocaleString()+' G';else if(e.count>1){const count=node('span',String(e.count));count.className='town-count';b.append(count);}
   if(e.key.startsWith('star_')){const glints=node('span');glints.className='town-glints';glints.setAttribute('aria-hidden','true');for(let i=0;i<7;i++){const dot=node('i');dot.style.setProperty('--i',String(i));dot.style.left=(9+(i*31)%81)+'%';dot.style.top=(8+(i*23)%80)+'%';glints.append(dot);}b.append(glints);}
   return b;
  }
@@ -231,7 +233,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  }
  function say(message:string){notice=message;footer.textContent=message;}
  async function run(fn:()=>Promise<any>,onFailure?:()=>void){if(pending){onFailure?.();say('処理中です。完了してからもう一度お試しください。');return;}pending=true;if(mode==='guild')renderGuild();else if(mode==='inspect')renderInspection();else renderDetail();try{const deadline=Date.now()+3000;while(gs.requestBusy&&active&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,30));if(!active)return;if(gs.requestBusy)throw Error('通信中です。少し待ってからもう一度お試しください。');const state=await fn();signature='';refresh();return state;}catch(e){onFailure?.();say((e as Error).message);}finally{pending=false;if(mode==='gacha'&&!modal.hidden)renderGacha();else if(mode==='friends'&&!modal.hidden)renderFriends();else if(mode==='guild'&&!modal.hidden)renderGuild();else if(mode==='inspect'&&!modal.hidden)renderInspection();else renderDetail();}}
- function canUseOrdinaryItem(key:string){return key==='potion'||key==='skill_drink'||gs.inDungeon&&['warp','invis','dynamite','mystery_bread'].includes(key);}
+ function canUseOrdinaryItem(key:string){return key==='stone'||key==='shieldstone'||key==='potion'||key==='skill_drink'||gs.inDungeon&&['warp','invis','dynamite','mystery_bread'].includes(key);}
  function confirmSpiritEgg(key:string,element:SpiritElement){
   const source=character();
   if(!source||!(source.inventory[key]>0)||pending)return;
@@ -252,6 +254,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   });
  }
  async function use(e:QuickEntry,equipOnly=false){
+  if(e.category==='item'&&(e.key==='stone'||e.key==='shieldstone')){openForge(e.key);return;}
   if(e.category==='emote'){const emote=emoteById(e.key);if(emote)await run(()=>gs.action('chat',{message:`【エモート】${emote.label}`}));return;}
   if(e.category==='item'){
    const element=spiritEggElement(e.key);if(element){confirmSpiritEgg(e.key,element);return;}
@@ -287,7 +290,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const focused=grid.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.entryId:undefined;
   if(!list.some(e=>keyOf(e)===selected))selected=list[0]?keyOf(list[0]):'';
   const cacheKey=mode+':'+shopTab+':'+category;
-  const cacheSig=JSON.stringify(list.map(e=>[keyOf(e),e.key,e.index,e.count,e.equipped,e.instance?.dur,e.instance?.passive?.code,e.instance?.passive?.level,e.price]));
+  const cacheSig=JSON.stringify(list.map(e=>[keyOf(e),e.key,e.index,e.count,e.equipped,e.instance?.plus,e.instance?.dur,e.instance?.passive?.code,e.instance?.passive?.level,e.price]));
   let cached=gridCache.get(cacheKey);
   if(!cached||cached.signature!==cacheSig){
    const icons=list.map(e=>{
@@ -335,6 +338,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    statsLine.append('\n',critical);
   }
   detail.append(statsLine);
+  if(e.instance?.plus)detail.append(node('p','強化 +'+e.instance.plus+'　'+(w?'攻撃力':'防御力')+' +'+e.instance.plus));
   const passive=weaponPassiveDetails(e.instance?.passive);
   if(passive){
    const block=node('div'),title=node('strong',`${passive.rank} · ${passive.name} Lv.${passive.level}`);
@@ -461,7 +465,80 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    gs.log(action==='growth_reset'?'ステータスを振り直しました。':'ステータスを更新しました。');
   });
  });
- function auxiliaryPanel(next:'map'|'inspect'|'friendIcon'|'growth',heading:string){if(gacha?.running)return false;cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;notice='';hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.stopClickPath?.();gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=heading;modal.setAttribute('aria-label',heading);tabs.replaceChildren();tabMode='';body.className='town-aux-body';body.replaceChildren();closeButton.focus();return true;}
+ function openForge(scroll?:'stone'|'shieldstone'){
+  const fusion=!scroll;
+  if(pending||!auxiliaryPanel('forge',fusion?'闇の鍛冶屋　◆　追加効果の合成':scroll==='stone'?'武器強化':'防具強化'))return;
+  let base='',material='',locked=false;
+  const pane=node('div');pane.className='forge-panel';body.append(pane);
+  footer.textContent=fusion?'同じ追加効果の武器を1本消費します。素材の強化値は引き継がれません。':'巻物を1枚消費。失敗時は1段階低下します。＋0未満にはなりません。';
+  const id=(e:Entry)=>e.instance!.id;
+  const level=(e:Entry)=>e.instance?.plus??0;
+  const titleOf=(e:Entry)=>e.definition.name+' +'+level(e);
+  function show(result='',kind=''){
+   const list=entries().filter(e=>e.instance&&(scroll==='shieldstone'?e.category!=='weapon':e.category==='weapon'));
+   const compatible=(a:Entry,b:Entry)=>id(a)!==id(b)&&!b.equipped&&!!a.instance?.passive&&a.instance.passive.code===b.instance?.passive?.code;
+   const bases=list.filter(e=>fusion?(e.instance?.passive?.level??10)<10&&list.some(m=>compatible(e,m)):level(e)<15);
+   const chosen=bases.find(e=>id(e)===base);
+   const donors=chosen&&fusion?list.filter(m=>compatible(chosen,m)):[];
+   const donor=donors.find(e=>id(e)===material);
+   const count=scroll?character()?.inventory[scroll]??0:0;
+   pane.replaceChildren();
+   const status=node('div',result||(fusion?'同じ追加効果を持つ武器を選択　／　最大 Lv.10':'所持スクロール　'+count+' 枚　／　強化上限 +15'));
+   status.className='forge-result '+kind;status.setAttribute('role','status');pane.append(status);
+   const columns=node('div');columns.className='forge-columns';pane.append(columns);
+   function column(label:string,items:Entry[],isDonor=false){
+    const col=node('section');columns.append(col);col.append(node('h3',label));
+    const box=node('div');col.append(box);
+    if(!items.length)box.append(node('p',isDonor?'先にベースを選択してください。':'対象の装備がありません。'));
+    for(const item of items){
+     const row=node('button');row.type='button';row.className='forge-row';
+     row.setAttribute('aria-pressed',String(id(item)===(isDonor?material:base)));
+     const icon=makeIcon(item),art=node('span');art.className=icon.className;art.style.cssText=icon.style.cssText;art.append(...Array.from(icon.childNodes));
+     const info=node('span',titleOf(item)+(item.equipped?'　装備中':''));
+     const pass=weaponPassiveDetails(item.instance?.passive);
+     const sub=node('small',pass?pass.name+' Lv.'+pass.level:'防御力 +'+level(item));
+     if(pass)sub.style.color=pass.color;
+     info.append(sub);row.append(art,info);
+     row.onclick=()=>{if(locked)return;const pos=Array.from(columns.querySelectorAll('section>div')).map(v=>v.scrollTop);
+      if(isDonor)material=id(item);else{base=id(item);material='';}show();
+      pane.querySelectorAll('section>div').forEach((v,i)=>v.scrollTop=pos[i]??0);
+     };box.append(row);
+    }
+   }
+   column(fusion?'① ベースにする武器':'強化する装備',bases);
+   if(fusion)column('② 消費する素材',donors,true);
+   const preview=node('aside');columns.append(preview);
+   const lv=chosen?(fusion?chosen.instance!.passive!.level:level(chosen)):0;
+   const rate=fusion?100:Math.max(10,90-lv*10);
+   if(chosen){
+    const pass=chosen.instance?.passive;
+    const icon=makeIcon(chosen);icon.tabIndex=-1;preview.append(icon,node('strong',titleOf(chosen)));
+    preview.append(node('p',fusion?weaponPassiveDetails(pass)!.name+' Lv.'+lv+' → Lv.'+(lv+1):(scroll==='stone'?'攻撃力':'防御力')+' +'+lv+' → +'+(lv+1)));
+    preview.append(node('b','成功率 '+rate+'%'));
+    preview.append(node('p',fusion?(donor?'消滅する素材　'+titleOf(donor)+'（Lv.'+donor.instance!.passive!.level+'）':'素材を選択してください。'):'失敗時 +'+Math.max(0,lv-1)+'　残り '+count+'枚'));
+   }else preview.append(node('p','装備を選ぶと結果を確認できます。'));
+   const go=node('button',fusion?'素材を消費して合成':'1枚使って強化');
+   go.className='forge-go';preview.append(go);go.disabled=!chosen||(fusion?!donor:!count);
+   go.onclick=async()=>{
+    if(locked||!chosen)return;
+    locked=true;go.disabled=true;pane.classList.add('forging');status.textContent=fusion?'魔力を融合中…':'鍛錬中…';
+    try{
+     await Promise.all([gs.action(fusion?'weapon_fuse':'forge_scroll',{slot:chosen.category,instanceId:base,donorId:material,level:lv,count}),new Promise(resolve=>setTimeout(resolve,750))]);
+     const after=entries().find(e=>e.instance?.id===base);
+     if(!after||!after.instance)throw Error('結果を確認できません。所持品を開き直してください。');
+     const next=fusion?after.instance.passive!.level:level(after);
+     if(fusion?next!==lv+1:(character()?.inventory[scroll!]??0)!==count-1)throw Error('更新を確認できません。所持品をご確認ください。');
+     material='';
+     if(!pane.isConnected)return;
+     const ok=next>lv;
+     show((ok?fusion?'合成成功　':'強化成功　':'強化失敗　')+after.definition.name+'　'+(fusion?'Lv.':'+')+lv+' → '+(fusion?'Lv.':'+')+next,ok?'win':'loss');
+    }catch(err){if(pane.isConnected)show((err as Error).message,'loss');}
+    finally{locked=false;pane.classList.remove('forging');}
+   };
+  }
+  show();refresh();
+ }
+ function auxiliaryPanel(next:'map'|'inspect'|'friendIcon'|'forge'|'growth',heading:string){if(gacha?.running)return false;cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;notice='';hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.stopClickPath?.();gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=heading;modal.setAttribute('aria-label',heading);tabs.replaceChildren();tabMode='';body.className='town-aux-body';body.replaceChildren();closeButton.focus();return true;}
  let mapView: ReturnType<typeof mountExplorationMap> | undefined;
  function clearMap(){mapView?.destroy();mapView=undefined;}
  function openMap(){
@@ -626,7 +703,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  let previousInputs:unknown[]=[];
  function refresh(){if(!active)return;updateGrowth(character(),hud.overlayMode!=='none'||!!gs.deathPlaying||!!gs.bossCinematicActive||character()?.location==='warehouse');friendSetting.hidden=modal.hidden||mode!=='friends';boardUI?.refresh();warehouseUI?.refresh();if(character()?.location==='warehouse'){cancelDrag?.();clearMap();modal.hidden=true;placeInventoryControls(false);pauseGameInput();hud.overlayMode='townWarehouse';quick.hidden=true;skillDock.hidden=true;neck.hidden=true;boots.hidden=true;shine.style.display='none';return;}if(hud.overlayMode==='townWarehouse'){resumeGameInput();hud.overlayMode='none';signature='';gs.clearMoveInput?.();}const inventoryOpen=!modal.hidden&&mode==='inventory',overlay=hud.overlayMode;placeInventoryControls(inventoryOpen);root.classList.toggle('emote-shortcuts',overlay==='emotes');quick.hidden=!(overlay==='none'||inventoryOpen||overlay==='emotes');skillDock.hidden=overlay!=='none';if(!skillDock.hidden)renderSkillDock();neck.hidden=overlay!=='none';boots.hidden=overlay!=='none';shine.style.display=overlay==='none'?'':'none';if(cancelDrag)return;const c=character();
   renderSpiritStamp(inventoryOpen);
-  if(!modal.hidden&&mode==='growth'){gold.textContent='所持金 '+(c?.gold??0).toLocaleString()+' G';return;}
+  if(!modal.hidden&&(mode==='growth'||mode==='forge')){gold.textContent='所持金 '+(c?.gold??0).toLocaleString()+' G';return;}
   if(!modal.hidden&&mode==='map'){
    gold.textContent=`所持金 ${(c?.gold??0).toLocaleString()} G`;
    markPreviewMap(gs);
@@ -643,5 +720,5 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  const boardUI=mountAdventureBoard(root,gs,()=>{clearMap();modal.hidden=true;pauseGameInput();hud.overlayMode='adventureBoard';quick.hidden=true;skillDock.hidden=true;neck.hidden=true;boots.hidden=true;shine.style.display='none';gs.destination=undefined;},()=>{resumeGameInput();hud.overlayMode='none';refresh();},refresh);
  const warehouseUI=mountWarehouseUI(root,gs,entries,makeIcon,refresh);
  const textureAdded=(key:string)=>{if(!iconKeys.has(key))return;urls.delete(key);gridCache.clear();if(textureRefresh)return;textureRefresh=requestAnimationFrame(()=>{textureRefresh=0;signature='';refresh();});};hud.textures.on('addtexture',textureAdded);refresh();
- return {attachEmote(button:HTMLButtonElement,id:string,onTap:()=>void,onRegistered:(text:string)=>void){const entry=emoteEntry(id);if(entry)attachDrag(button,entry,undefined,onTap,onRegistered);},cancelExternalDrag(){cancelDrag?.();},openFriendIcon,openMap,inspectPlayer,openBoard(){if(!gacha?.running)boardUI.open();},open,openGuide,close,refresh,destroy(){floorTooltip.remove();active=false;spiritConfirmation.destroy();cancelAnimationFrame(textureRefresh);boardUI.destroy();warehouseUI.destroy();cancelDrag?.();clearGacha();clearMap();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',onKey);hud.textures.off('addtexture',textureAdded);root.remove();skillLayer.remove();}};
+ return {attachEmote(button:HTMLButtonElement,id:string,onTap:()=>void,onRegistered:(text:string)=>void){const entry=emoteEntry(id);if(entry)attachDrag(button,entry,undefined,onTap,onRegistered);},cancelExternalDrag(){cancelDrag?.();},openForge,openFriendIcon,openMap,inspectPlayer,openBoard(){if(!gacha?.running)boardUI.open();},open,openGuide,close,refresh,destroy(){floorTooltip.remove();active=false;spiritConfirmation.destroy();cancelAnimationFrame(textureRefresh);boardUI.destroy();warehouseUI.destroy();cancelDrag?.();clearGacha();clearMap();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',onKey);hud.textures.off('addtexture',textureAdded);root.remove();skillLayer.remove();}};
 }

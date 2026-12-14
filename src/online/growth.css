@@ -7,7 +7,7 @@
 .growth-top span,.growth-actions span{flex:1;color:#b6d0dc;font-size:13px}
 .growth-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .growth-grid section{padding:14px;border:1px solid #415b70;border-top:2px solid var(--tone);border-radius:8px;background:linear-gradient(135deg,#182e41,#09141f);font-size:13px}
-.growth-grid strong{font:bold 20px Georgia;color:var(--tone);margin-right:7px}
+.growth-grid strong{font:700 18px Arial,sans-serif;color:var(--tone);margin-right:7px}
 .growth-grid b,.growth-grid em{float:right;color:var(--tone);font-style:normal;font-weight:700}
 .growth-grid progress{width:100%;display:block;accent-color:var(--tone);height:9px;margin:9px 0}
 .growth-grid small{color:#acc2d0;display:block;margin:4px 0 11px}
