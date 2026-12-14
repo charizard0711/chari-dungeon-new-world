@@ -1,7 +1,7 @@
 /** Shared art footprints keep the compact market perimeter and collision aligned. */
 export const plazaObjects=[
  {key:'oldprops',frame:0,x:0,y:0,w:6,h:4,artH:5,label:'冒険者の宿'},
- {key:'forge',x:11,y:1,w:3,h:3,artH:3,label:'闇の鍛冶屋'},
+ {key:'forge',x:8,y:-20,w:2,h:2,artH:2.3,label:'闇の鍛冶屋'},
  {key:'estate',x:6,y:1,w:3,h:3,artH:3,label:'住宅案内所'},
  {key:'booth',x:16,y:1,w:3,h:3,artH:3,label:'商人の店'},
  {key:'warehouse',x:19,y:0,w:6,h:4,artH:5,label:'倉庫'},

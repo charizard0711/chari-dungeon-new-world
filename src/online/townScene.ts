@@ -341,6 +341,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.load.spritesheet('online_npcs_v1','assets/online/moonlit-npcs/people.webp',{frameWidth:128,frameHeight:128});
    this.load.image('ui_nav_friends','assets/online/warehouse-v1/friends.webp');
    if(!this.textures.exists(MENU_ART_KEY))this.load.spritesheet(MENU_ART_KEY,MENU_ART_PATH,{frameWidth:128,frameHeight:128});
+   if(!this.cache.audio.exists('level_golden'))this.load.audio('level_golden','assets/online/action-audio-v1/level-golden-v1.wav');
    this.load.audio('gacha_rattle','assets/online/action-audio-v1/gacha-rattle.wav');
    for(const n of NECKLACE_DEFS)this.load.image(n.key,expansionArt(n.key));
   }
@@ -528,7 +529,31 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   private inventorySignature='';
   private lastPlayerEquipment?:OnlineCharacter;
   private supportsTownWalk=true;
-  syncPlayer(){const c=this.packet.active;if(!c)return;const level=c.level??1;if(this.levelCueCharacter===c.id&&level>this.levelCueLevel){const earned=growthBudget(level)-growthBudget(this.levelCueLevel);this.log('レベルアップ！ Lv.'+level+'　ステータスポイント +'+earned);this.hud?.showLevelUp?.(level,earned);}this.levelCueCharacter=c.id;this.levelCueLevel=level;this.player.level=level;this.player.baseHpMax=100+level-1+3*(c.growth?.[2]??0);this.player.growthAttackRate=1+(c.growth?.[0]??0)*.005;this.player.exp=c.exp??0;this.player.expNext=20;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;const buff=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.fountainBuffs?.[c.id]??1:1;const pb=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.panelBuffs?.[c.id]??{}:{};this.player.panelAttackRate=(pb.attack_up?.rate??1)*(pb.attack_down?.rate??1);this.player.panelDefenceRate=(pb.defense_up?.rate??1)*(pb.defense_down?.rate??1);this.player.fountainBlessingFloor=buff>1?1:null;this.player.fountainBlessingPower=buff as 1.1|1.5;this.player.hp=c.hp;this.player.gold=c.gold??0;const last=this.lastPlayerEquipment;
+  playGoldenLevelCue(){
+   const volume=actionSoundVolume(this as Phaser.Scene);
+   if(volume>0&&this.cache.audio.exists('level_golden')){
+    this.sound.stopByKey('level_golden');
+    this.sound.play('level_golden',{volume});
+   }
+   const actor=this.actors.get(this.packet.active?.id??'');
+   if(!actor||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   const light=this.add.graphics().setBlendMode( 'ADD' );
+   this.tweens.addCounter({from:0,to:1,duration:1150,onUpdate:tween=>{
+    if(!actor.anchor.active){light.setVisible(false);return;}
+    const t=tween.getValue()??0,burst=Math.max(0,1-Math.abs(t-.4)*5);
+    light.clear().setPosition(actor.anchor.x,actor.anchor.y+26).setDepth(actor.anchor.y/TILE+.35);
+    light.lineStyle(2,0xffcf48,(1-t)*.85).strokeEllipse(0,0,32+60*t,10+22*t);
+    for(let i=0;i<14;i++){
+     const u=(t-(i%5)*.05)/.8;
+     if(u<0||u>1)continue;
+     const x=Math.sin(i*2.4)*(13+16*u),y=-u*(63+i%4*12),alpha=Math.sin(u*Math.PI);
+     light.lineStyle(2,0xffbb36,alpha*.55).lineBetween(x,y,x,y+12*alpha);
+     light.fillStyle(0xffed97,alpha).fillCircle(x,y,1.6+burst);
+    }
+    if(burst>0)light.lineStyle(2,0xffe486,burst).strokeEllipse(0,-2,72+32*(t-.4),23);
+   },onComplete:()=>light.destroy()});
+  }
+  syncPlayer(){const c=this.packet.active;if(!c)return;const level=c.level??1;if(this.levelCueCharacter===c.id&&level>this.levelCueLevel){const earned=growthBudget(level)-growthBudget(this.levelCueLevel);this.playGoldenLevelCue();this.log('レベルアップ！ Lv.'+level+'　ステータスポイント +'+earned);this.hud?.showLevelUp?.(level,earned);}this.levelCueCharacter=c.id;this.levelCueLevel=level;this.player.level=level;this.player.baseHpMax=100+level-1+3*(c.growth?.[2]??0);this.player.growthAttackRate=1+(c.growth?.[0]??0)*.005;this.player.exp=c.exp??0;this.player.expNext=20;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;const buff=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.fountainBuffs?.[c.id]??1:1;const pb=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.panelBuffs?.[c.id]??{}:{};this.player.panelAttackRate=(pb.attack_up?.rate??1)*(pb.attack_down?.rate??1);this.player.panelDefenceRate=(pb.defense_up?.rate??1)*(pb.defense_down?.rate??1);this.player.fountainBlessingFloor=buff>1?1:null;this.player.fountainBlessingPower=buff as 1.1|1.5;this.player.hp=c.hp;this.player.gold=c.gold??0;const last=this.lastPlayerEquipment;
    this.lastPlayerEquipment=c;
    if(!this.preview&&last?.id===c.id&&last.name===c.name&&last.gender===c.gender&&
       last.gear===c.gear&&last.equipment===c.equipment&&last.instances===c.instances&&
@@ -1399,7 +1424,13 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   buildLeftMenu(){crystalMenu(this);}
 
   refreshSkillButton(){this.skillButton?.setVisible(false);}
-  showLevelUp(level:number,earned:number){const text=this.add.text(MAP_X+MAP_W/2,MAP_Y+38,'LEVEL UP  ·  Lv.'+level+'　ステータスポイント +'+earned,{fontFamily:'Meiryo',fontStyle:'bold',fontSize:IS_MOBILE?'16px':'24px',color:'#ffe3a0',stroke:'#241900',strokeThickness:4}).setOrigin(.5).setDepth(2000);this.tweens.add({targets:text,y:text.y-16,alpha:0,delay:1250,duration:550,onComplete:()=>text.destroy()});}
+  showLevelUp(level:number,earned:number){const text=this.add.text(MAP_X+MAP_W/2,MAP_Y+112,'LEVEL UP  ·  Lv.'+level+'　ステータスポイント +'+earned,{fontFamily:'Meiryo',fontStyle:'bold',fontSize:IS_MOBILE?'16px':'24px',color:'#ffe3a0',stroke:'#241900',strokeThickness:4}).setOrigin(.5).setDepth(2000);
+   // Golden Fanfare's final chord starts at 460 ms.
+   if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    text.setShadow(0,0,'#ffb31e',10,true,true);
+    this.tweens.add({targets:text,delay:330,duration:130,scale:1.12,yoyo:true,ease:'Sine.easeOut'});
+   }
+   this.tweens.add({targets:text,y:text.y-16,alpha:0,delay:1250,duration:550,onComplete:()=>text.destroy()});}
   buildMobileNav(){this.panel(8,800,374,36);crystalMenu(this,true);}
   showControlsGuide(){this.gs.log('矢印キー・WASD・地面クリックで移動。左下のチャットで会話できます。');}
   buildBottom(){

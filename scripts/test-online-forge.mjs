@@ -14,7 +14,7 @@ try{
  const donor=await sword('A'),base=await sword('A'),wrong=await sword('B');
  const fuse=(d=donor.id)=>rpc('weapon_fuse',{instanceId:base.id,donorId:d,level:1});
  await assert.rejects(fuse(),/鍛冶屋/);
- await db.query("update online_presence set x=12,y=4 where user_id=$1",[uid]);
+ await db.query("update online_presence set x=9,y=-18 where user_id=$1",[uid]);
  await assert.rejects(fuse(wrong.id),/素材/);
  await assert.rejects(fuse(base.id),/素材/);
  await rpc('equip',{slot:'weapon',instanceId:base.id,equipped:true});

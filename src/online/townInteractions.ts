@@ -1,5 +1,5 @@
 export const TOWN_INTERACTIONS = [
- {id:'forge',x:12,y:3,label:'闇の鍛冶屋',cursor:'talk'},
+ {id:'forge',x:9,y:-19,label:'闇の鍛冶屋',cursor:'talk'},
  {id:'guide',x:16,y:11,label:'案内人リーフ',cursor:'talk'},
  {id:'merchant',x:18,y:4,label:'商人ミラ',cursor:'talk'},
  {id:'barber',x:7,y:18,label:'南門の床屋',cursor:'talk'},
