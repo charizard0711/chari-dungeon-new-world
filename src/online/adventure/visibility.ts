@@ -24,12 +24,17 @@ export const WALL_SURFACE_NEIGHBORS = [
 /** Reveal wall surfaces alongside visible floor, without extending floor/entity sight.
  * Only original visible ground contributes: wall visibility never propagates.
  */
-export function terrainVisibility(width:number,height:number,canSee:(x:number,y:number)=>boolean,ground:(x:number,y:number)=>boolean,bounds?:{x:number;y:number;r:number;b:number}){
+export function terrainVisibility(width:number,height:number,canSee:(x:number,y:number)=>boolean,ground:(x:number,y:number)=>boolean,bounds?:{x:number;y:number;r:number;b:number},joinedOnly=false){
  const visible=new Set<number>();
  const add=(x:number,y:number)=>{if(x>=0&&y>=0&&x<width&&y<height)visible.add(y*width+x);};
  for(let y=Math.max(0,(bounds?.y??0)-1);y<Math.min(height,(bounds?.b??height-1)+2);y++)for(let x=Math.max(0,(bounds?.x??0)-1);x<Math.min(width,(bounds?.r??width-1)+2);x++){
   if(!canSee(x,y))continue;add(x,y);
-  if(ground(x,y))for(const [dx,dy]of WALL_SURFACE_NEIGHBORS)if(!ground(x+dx,y+dy))add(x+dx,y+dy);
+  if(ground(x,y))for(const [dx,dy]of WALL_SURFACE_NEIGHBORS){
+   // A diagonal cap needs both adjacent faces. If a hidden path runs
+   // between the tile and the cap, it would look like a floating block.
+   if(joinedOnly&&dx&&dy&&(ground(x+dx,y)||ground(x,y+dy)))continue;
+   if(!ground(x+dx,y+dy))add(x+dx,y+dy);
+  }
  }
  return(x:number,y:number)=>visible.has(y*width+x);
 }

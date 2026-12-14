@@ -30,7 +30,10 @@ export function wingHud(parent:HTMLElement){
 
   hp.textContent=p.hp+' / '+p.hpMax;
   hp.style.fontSize=hp.textContent.length>9?'14px':'17px';
-  xp.textContent='EXP　'+p.exp+' / '+p.expNext;
+  const progress=p.exp+' / '+p.expNext;
+  xp.title='EXP '+progress;
+  xp.textContent=progress.length>12?Math.floor(p.exp/p.expNext*100)+'%':progress.length>9?progress:'EXP '+progress;
+  xp.style.fontSize=progress.length>=9?'11px':'';
   name.textContent=p.name;level.textContent=p.level;
   [p.atkMin+'–'+p.atkMax,String(p.def),(1000/attack).toFixed(1)+'/s',(1000/step).toFixed(1)+'/s'].forEach((v,i)=>stats[i].textContent=v);
  };

@@ -75,7 +75,7 @@ export async function firstSteps(host:HTMLElement,hero:OnlineCharacter,signal:Ab
    const [floor,wall,mob,gem,lamp,suit]=await Promise.all([
     texture('terrain/floor-era1.png'),texture('terrain/wall-era1.png'),
     texture('halloween-v1/m_hw_slime.png'),texture('online/housing-v3/crystal.webp'),texture('terrain/rune-lamp.png'),
-    prepareOutfit({gender:hero.gender,hair:hero.hair_color??'brown',armor:'leather',weapon:hero.gear.weapon_key||'w_iron_dagger'})
+    prepareOutfit({gender:hero.gender,hair:hero.hair_color??'brown',armor:hero.gear.armor?hero.gear.armor_key:'',weapon:hero.gear.weapon?hero.gear.weapon_key:null})
    ]);
    if(done)return;
    const action=()=>{

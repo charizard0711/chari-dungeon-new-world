@@ -71,6 +71,7 @@ const dungeon: AssetGroup = {
     // All five floors render boss stairs from the same texture.
     preloadBossStairsArt(scene);
     preloadBossStartPanel(scene);
+    scene.load.image(WALL_MATERIAL_KEY, WALL_MATERIAL_PATH);
     preloadEffectPanels(scene);
     for (const [key,path] of Object.entries(SIDE_EVENT_ASSETS)) scene.load.image(key,path);
     scene.load.spritesheet('adventure_detail_v2', 'assets/online/adventure-v2/props.webp', {frameWidth: 256, frameHeight: 256});
@@ -117,7 +118,6 @@ const maze: AssetGroup = {
     scene.load.spritesheet('adventure_bridges_v3', 'assets/online/exploration-v3/bridges.webp', {frameWidth: 512, frameHeight: 512});
     scene.load.spritesheet('adventure_arch_v2', 'assets/online/adventure-v2/architecture.webp', {frameWidth: 256, frameHeight: 256});
     scene.load.spritesheet('adventure_guardians_v2', 'assets/online/adventure-v2/guardians.webp', {frameWidth: 256, frameHeight: 256});
-    scene.load.image(WALL_MATERIAL_KEY, WALL_MATERIAL_PATH);
     scene.load.image('adventure_web', 'assets/online/web-v1/web.png');
     scene.load.spritesheet('maze_floor', 'assets/online/maze-v1/floors.webp', {frameWidth: 128, frameHeight: 128});
     for (const kind of ['healing', 'silver', 'gold']) {

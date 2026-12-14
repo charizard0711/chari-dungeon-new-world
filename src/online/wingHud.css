@@ -42,3 +42,10 @@ body .town-equipment-ui:not(.mobile) :is(.town-necklace-slot,.town-boots-slot,.t
 body .town-equipment-ui:not(.mobile) .town-quick-slot.drag-over{outline:2px solid #ffdd85;background:#124958!important}
 body .town-skill-layer:not(.mobile) .town-skill-socket[data-ready=true]:not(:disabled){border-color:#ffde96!important;box-shadow:inset 0 0 8px #ee98332c}
 body .town-skill-layer:not(.mobile) .town-skill-socket[data-armed=true]{outline:2px solid #fff3b5}
+.zero-hud-tip{
+ position:fixed;z-index:1100;pointer-events:none;transform-origin:top left;
+ box-sizing:border-box;width:max-content;max-width:330px;white-space:pre-wrap;overflow-wrap:anywhere;
+ padding:10px 12px;border:1.5px solid #3fe0d0;border-radius:6px;background:#0a1420;
+ color:#dfe7f0;font:13px/1.5 Meiryo,sans-serif;box-shadow:0 5px 16px #0009;
+}
+.zero-hud-tip strong{display:block;color:#e4f4ff;font-size:14px;margin-bottom:5px}

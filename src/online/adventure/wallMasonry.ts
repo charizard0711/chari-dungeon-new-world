@@ -39,9 +39,9 @@ function materialPattern(ctx: CanvasRenderingContext2D, atlas: CanvasImageSource
 
 /** Paint a stationary, world-aligned wall chunk. Each pixel belongs to a single chunk. */
 export function createMasonryPainter(ctx: CanvasRenderingContext2D, atlas: CanvasImageSource,
-  wall: CellTest, ground: CellTest, fountain?: {x: number;y: number}) {
-  const top = materialPattern(ctx, atlas, '#778269d9', 0, 288, 96);
-  const face = materialPattern(ctx, atlas, '#39483fdd', 96, 192, 22, CAP_INSET, TILE - CAP_INSET);
+  wall: CellTest, ground: CellTest, fountain?: {x: number;y: number}, stone?:string) {
+  const top = materialPattern(ctx, atlas, stone ?? '#778269d9', 0, 288, 96);
+  const face = materialPattern(ctx, atlas, stone ?? '#39483fdd', 96, 192, 22, CAP_INSET, TILE - CAP_INSET);
   const lightX = ((fountain?.x ?? 0) + .5) * TILE, lightY = ((fountain?.y ?? 0) + .5) * TILE;
   const lightRadius = TILE * 5;
   const n = CAP_INSET;

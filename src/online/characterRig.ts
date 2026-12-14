@@ -105,7 +105,7 @@ export class CharacterRig {
    // Stagger only other players' continuous effects in crowded scenes.
    // Movement, facing, state changes and the local attack clock stay immediate.
    const slice=Math.floor((this.scene.time.now+this.offset)/40);
-   const charge=this.charged&&motion!=='fall'&&motion!=='sit'?Math.floor(slice/2):-1;
+   const charge=(this.charged||suit.weapon.grade==='SSS')&&motion!=='fall'&&motion!=='sit'?Math.floor(slice/2):-1;
    if(this.lastCharge!==charge||this.lastMotion!==motion||this.lastDir!==dir||
       this.lastStep!==step&&(!this.crowded||!combat||slice!==this.lastSlice)){
      this.lastSlice=slice;
@@ -123,7 +123,7 @@ export class CharacterRig {
      const g=this.texture.context;
      g.clearRect(0,0,this.texture.width,SIZE);
      this.lastCharge=charge;
-     renderActor(g,this.texture.width/2,feet,HEIGHT,suit,dir,motion,t,this.scene.time.now,combat,charge>=0);
+     renderActor(g,this.texture.width/2,feet,HEIGHT,suit,dir,motion,t,this.scene.time.now,combat,this.charged&&charge>=0);
      this.texture.refresh();
      this.lastMotion=motion;this.lastStep=step;this.lastDir=dir;
    }

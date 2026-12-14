@@ -79,9 +79,8 @@ export function drawElementalGround(scene: Phaser.Scene, id: number) {
      stamp.setTexture(stage,ay*(arena.w+2)+ax);
      if (tile==='#' && ax>=1&&ax<=arena.w && ay>=1&&ay<=arena.h) stamp.setTexture(tiles,8*16+15);
     } else if (edge(tile)) {
-     const up=cell(x,y-1);
-     if (edge(up)||up==='X'||up==='Y') continue;
-     stamp.setTexture(tiles,11*16+variation+(icy?8:0));
+     // Perimeter masonry replaces the thin hanging fascia.
+     continue;
     } else {
      let mask=0;
      for(let bit=0;bit<4;bit++) if(edge(cell(x+dirs[bit][0],y+dirs[bit][1]))) mask|=1<<bit;

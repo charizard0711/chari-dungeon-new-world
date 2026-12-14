@@ -1,3 +1,9 @@
+import {terraceLayout} from '../src/online/adventure/continuousWalls';
+import {SAKURA_FLOOR} from '../src/online/adventure/sakuraLayout';
+import {MAGMA_FLOOR,magmaWallSurface} from '../src/online/adventure/magmaLayout';
+import {ELEMENTAL_FLOORS} from '../src/online/adventure/elementalLayout';
+import {WALL_SURFACE_NEIGHBORS} from '../src/online/adventure/visibility';
+
 import {masonryLayout} from '../src/online/adventure/continuousWalls';
 import {createWallGrid} from '../src/online/adventure/wallMasonry';
 import {ADVENTURE_CONFIG} from '../src/online/adventure/layout';
@@ -103,3 +109,28 @@ for(const [floor,tile,corners,blocked] of [
  assert(fitted>15,'both expanded floors cover the diagonal step pattern');
 }
 console.log('PASS abyss wall seams stay visible without moving the collision boundary');
+
+let joins=0;
+for(const plan of [MAGMA_FLOOR,STORM_FLOOR,DARK_FLOOR,SAKURA_FLOOR,...ELEMENTAL_FLOORS]){
+ const layout=terraceLayout(plan);
+ const wall=plan===MAGMA_FLOOR?magmaWallSurface:createWallGrid(layout);
+ let count=0;
+ for(let y=0;y<plan.height;y++)for(let x=0;x<plan.width;x++){
+  const tile=plan.rows[y][x];
+  if(layout.ground(x,y)||tile==='T')assert(!wall(x,y),'never cover rails, bridges or walkable cells');
+  if(plan===MAGMA_FLOOR?tile!=='#':tile!=='#'&&tile!=='M')continue;
+  if(!WALL_SURFACE_NEIGHBORS.some(([dx,dy])=>layout.ground(x+dx,y+dy)))continue;
+  assert(wall(x,y),'missing perimeter at '+x+','+y);
+  count++;
+ }
+ assert(count>0);
+ joins+=count;
+}
+console.log('PASS',joins,'perimeter tiles including diagonal turns, 3F–30F');
+
+// A hidden side passage is not a stone corner. A true solid turn still joins.
+const seen=(x:number,y:number)=>x===2&&y===2;
+const passage=(x:number,y:number)=>seen(x,y)||x===3&&y===2;
+const bend=terrainVisibility(6,6,seen,passage,undefined,true);
+assert(bend(1,1)&&bend(2,1)&&bend(1,2));
+assert(!bend(3,1)&&!bend(3,2),'do not expose a detached cap or a hidden passage');

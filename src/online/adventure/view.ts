@@ -4,6 +4,7 @@ import {mountArenaCombatEffects} from './arenaCombatEffects';
 import {applyVesperGroundStab,bossCinematicLocked} from './bossCinematic';
 import {mountBossDefeat} from './bossDefeat';
 import {mountBossIntroPresentation} from './bossIntroPresentation';
+import {drawTerraceWalls} from './continuousWalls';
 import {mountBossOverhang,PARTY_FOG_DEPTH} from './bossPresentation';
 import {enemyAttackElement} from './elementEffects';
 import {actionSoundVolume}from '../actionAudio';
@@ -29,17 +30,17 @@ import {applySnowBossMotion,SNOW_BOSS_STRIKE_MS,SNOW_BOSS_SWING_MS} from './snow
 import {MAGMA_FLOOR,inMagmaArena,magmaGround,magmaBarrier} from './magmaLayout';
 import {drawMagmaGround,mountMagmaScenery,magmaPropArt} from './magmaArt';
 import {magmaEnemyTexture,updateMagmaEnemy,mountMagmaCombat} from './magmaCombat';
-import {STORM_FLOOR,inStormArena,stormGround,stormBarrier,stormWallCorners} from './stormLayout';
+import {STORM_FLOOR,inStormArena,stormGround,stormBarrier} from './stormLayout';
 import {drawStormGround,mountStormFog,mountStormScenery,stormPropArt} from './stormArt';
 import {stormEnemyTexture,updateStormEnemy,mountStormCombat} from './stormCombat';
-import {DARK_FLOOR,darkGround,darkBarrier,darkTile,darkWallCorners,inDarkArena} from './darkLayout';
+import {DARK_FLOOR,darkGround,darkBarrier,darkTile,inDarkArena} from './darkLayout';
 import {drawDarkGround,mountDarkScenery,mountDarkFog,darkPropArt} from './darkArt';
 import {darkEnemyTexture,updateDarkEnemy,mountDarkCombat} from './darkCombat';
 import {darkLordVeiled,hasDarkLordRose} from './darkLordArt';
-import {SAKURA_FLOOR,sakuraGround,sakuraBarrier,sakuraWallCorners,inSakuraArena} from './sakuraLayout';
+import {SAKURA_FLOOR,sakuraGround,sakuraBarrier,inSakuraArena} from './sakuraLayout';
 import {drawSakuraGround,mountSakuraScenery,sakuraPropArt} from './sakuraArt';
 import {drawSakuraEnemy,sakuraEnemyArt} from './sakuraMotion';
-import {elementalFloor,elementalTile,elementalBarrier,elementalWallCorners,inElementalArena,isElementalFloor} from './elementalLayout';
+import {elementalFloor,elementalTile,elementalBarrier,inElementalArena,isElementalFloor} from './elementalLayout';
 import {drawElementalGround,mountElementalScenery,elementalPropArt} from './elementalArt';
 import {mountElementalCombat,elementalWarningColor} from './elementalCombat';
 import {drawElementalEnemy,elementalEnemyArt} from './elementalMotion';
@@ -103,6 +104,8 @@ export function mountAdventureView(scene:any){
  const webSprites=new Map<string,any>();
  const grid=scene.add.graphics().setDepth(-2),props=new Map<string,any>(),gates=new Map<string,any>(),enemies=new Map<string,any>(),numbers:any[]=[],danger=scene.add.graphics().setDepth(34),traps=scene.add.graphics().setDepth(-1);
  if(stage)drawElementalGround(scene,floor);else if(floor===1)drawMazeGround(scene);else if(floor===2)drawSnowGround(scene);else if(floor===4)drawStormGround(scene);else if(floor===5)drawDarkGround(scene);else if(floor===6)drawSakuraGround(scene);else drawMagmaGround(scene);
+ const terrace=stage??(floor===4?STORM_FLOOR:floor===5?DARK_FLOOR:floor===6?SAKURA_FLOOR:undefined);
+ const perimeter=terrace?drawTerraceWalls(scene,floor,terrace):undefined;
  const mechanisms=floor===1?mountMazeMechanics(scene):undefined;const railway=(!arena&&floor!==6?mountRailStations(scene):undefined);const snow=floor===2?mountSnowScenery(scene):undefined;const magmaScenery=floor===3?mountMagmaScenery(scene):undefined;
  const magmaCombat=floor===3?mountMagmaCombat(scene):undefined;
  const stormScenery=floor===4?mountStormScenery(scene):undefined;
@@ -283,7 +286,7 @@ export function mountAdventureView(scene:any){
   const prop=interactProps.find(p=>p.kind==='chest'&&p.x===x&&p.y===y);
   return prop&&!openedChests.has(prop.id)&&props.get(prop.id)?.input?.enabled?prop.id as string:undefined;
  }
- sync();return{sync,chestAt,talkToSurveyor:()=>surveyorSpeech?.speak(),sideEventAt:sideEventArt.at,slide:snow?.slide,update(){overhang.begin();sideEventArt.sync(scene.sideEvent);
+ sync();return{sync,showActor:(image:Phaser.GameObjects.Image)=>overhang.show(image,tileCovered),chestAt,talkToSurveyor:()=>surveyorSpeech?.speak(),sideEventAt:sideEventArt.at,slide:snow?.slide,update(){overhang.begin();sideEventArt.sync(scene.sideEvent);
  stormFog?.update();darkFog?.update();const source=scene.packet.adventure.snapshot.enemies;if(source!==sourceEnemies){sourceEnemies=source;enemyIndex=new Map(source.map((e:any)=>[e.id,e]));}const target=hoverEnemy&&enemies.get(hoverEnemy),info=hoverEnemy?enemyIndex.get(hoverEnemy):undefined;if(!enemyDetail&&scene.hud){enemyDetail=scene.hud.add.text(scene.scale.width<600?scene.scale.width-220:1048,53,'',{fontFamily:'Meiryo',fontSize:'13px',color:'#f0f4f8',backgroundColor:'#101923',padding:{x:12,y:12},wordWrap:{width:195}}).setDepth(900).setName('enemy-hover-detail');}if(enemyDetail){const visible=!!target&&!target.dead&&target.root.visible&&target.body.input?.enabled&&info?.hp>0&&scene.hud?.overlayMode==='none';enemyDetail.setVisible(visible);if(visible){const move=info.moveIntervalMs??152,attack=info.attackIntervalMs??1050;enemyDetail.setText(`${info.name}\nHP ${info.hp} / ${info.max}\n移動 ${(1000/move).toFixed(1)}マス/秒\n攻撃 ${(1000/attack).toFixed(1)}回/秒`);}}const now=encounterClock.now(performance.now());for(const [key,item]of areaPending)if(now>=item.deadline){playArea(key,item.warn);areaPending.delete(key);}const turn=scene.bossPlanning?scene.packet.adventure.snapshot.turn:undefined;turnText.setVisible(!!turn);if(turn)turnText.setText(bossTurnLabel(turn,!!scene.packet.adventure.intent,now));intentMarkers.clear();for(const intent of scene.packet.adventure.intents??[]){if(intent.action==='move'&&intent.payload.x!==undefined&&intent.payload.y!==undefined)intentMarkers.lineStyle(3,intent.characterId===scene.packet.active?.id?0x63cfff:0x81e7ac,.95).strokeRect(intent.payload.x*T+4,intent.payload.y*T+4,T-8,T-8);}for(const n of numbers){if(!n.text.visible)continue;const label=n.turns!==undefined?`${n.turns}`:telegraphLabel(n.deadline,now);if(label!==n.lastLabel){n.text.setText(label);n.lastLabel=label;}}const view=scene.cameras.main.worldView;
  const clip={x:Math.floor(view.x/T)-1,y:Math.floor(view.y/T)-1,r:Math.ceil(view.right/T)+1,b:Math.ceil(view.bottom/T)+1};
  const state=scene.packet.adventure.snapshot as AdventureSnapshot;
@@ -347,9 +350,13 @@ export function mountAdventureView(scene:any){
  if(sig!==sightSignature){
   sightSignature=sig;
   const stationVisible=(x:number,y:number)=>floor>=2?!!railStationAt(floor,x,y)&&allies.some((p:any)=>railStationAt(floor,p.x,p.y)&&Math.abs(p.y-y)<9):!arena&&stationDecorVisible(x,y,allies);
-  const visibleGround=(x:number,y:number)=>(ground(x,y)&&!(floor===4&&stormWallCorners(x,y)||floor===5&&darkWallCorners(x,y)||floor===6&&sakuraWallCorners(x,y)||stage&&elementalWallCorners(floor,x,y)))||riding&&railTrackAt(floor,x,y);
-  const terrainCanSee=terrainVisibility(w,h,canSee,visibleGround,clip);
-  const normalTerrain=eclipse?terrainVisibility(w,h,canSeeNormal,visibleGround,clip):undefined;
+  // A wall is revealed by the visible floor it borders, never by a ray
+  // through empty sky. Otherwise detached corner stones float over the fog.
+  const visibleGround=(x:number,y:number)=>(perimeter?perimeter.ground(x,y):ground(x,y))||riding&&railTrackAt(floor,x,y);
+  const terrainSight=(sight:(x:number,y:number)=>boolean)=>terrainVisibility(w,h,
+   perimeter?(x,y)=>!perimeter.wall(x,y)&&sight(x,y):sight,visibleGround,clip,!!perimeter);
+  const terrainCanSee=terrainSight(canSee);
+  const normalTerrain=eclipse?terrainSight(canSeeNormal):undefined;
   const shadow=(x:number,y:number)=>terrainCanSee(x,y)||stationVisible(x,y)?0:normalTerrain?.(x,y)?1:2;
   fog.clear();
   const left=Math.max(0,clip.x),right=Math.min(w,clip.r+1),top=Math.max(0,clip.y),bottom=Math.min(h,clip.b+1);
@@ -422,10 +429,10 @@ export function mountAdventureView(scene:any){
   if(healing&&boss&&healing.x===n.x&&healing.y===n.y){
    const dx=boss.x-n.x,dy=boss.y-n.y;
    const dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
-   if(drawCardinalMob(n,n.art,scene.time.now,now,{dir,castAt:healing.startedAt,resolvesAt:healing.endsAt}))continue;
+   if(drawCardinalMob(n,n.art,scene.time.now,now,{dir,castAt:healing.startedAt,resolvesAt:healing.endsAt})){overhang.show(n.body,tileCovered,n.root);continue;}
   }
   if(drawCardinalMob(n,n.art,scene.time.now,now,cue)){
-   if(tall)overhang.show(n.body,tileCovered,n.root);
+   overhang.show(n.body,tileCovered,n.root);
    continue;
   }
  }
@@ -494,7 +501,7 @@ export function mountAdventureView(scene:any){
   drawVesperSlash(swordArc,n.root.x,n.root.y-24,facing,(swingAge-VESPER_STRIKE_MS)/(VESPER_SWING_MS-VESPER_STRIKE_MS),id!=='vesper');
  }
  }else if(id==='guardian'||id==='weaver')n.body.setFrame((id==='weaver'?4:0)+direction);else if(n.mob)n.body.setFrame(n.mob.row*4+direction+(n.moving?(1+Math.floor(scene.time.now/100)%2)*4:0));if(floor===1&&id!=='vesper'&&n.hitUntil<scene.time.now)n.body.y=n.moving?-Math.abs(Math.sin(scene.time.now*.02))*2:Math.sin(scene.time.now*.003+id.length)*.6;
- if(tall)overhang.show(n.body,tileCovered,n.root);
+ overhang.show(n.body,tileCovered,n.root);
  }
  if(darkCombat){
   const aura=darkCombat.roseAura;

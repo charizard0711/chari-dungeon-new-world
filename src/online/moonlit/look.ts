@@ -51,14 +51,14 @@ export function moonLook(input: MoonInput) {
   };
 
   let armor = worn ?? leather;
-  if (held && !shield && !star.armor && signatureWeapons.has(held.key)) {
+  if (worn && held && !shield && !star.armor && signatureWeapons.has(held.key)) {
     if (armor.key === 'armor_arcane') armor = eclipse;
     else if (armor.key === 'armor_leather') armor = shade;
   }
   return {
     gender: input.gender === 'female' ? 'female' : 'male',
     hair: hairColors.has(input.hair) ? input.hair : 'brown',
-    armor, shield, gloves, boots, necklace, star,
+    bare: !input.armor, armor, shield, gloves, boots, necklace, star,
     // An empty hand uses the quick strike timeline but never shows a dagger.
     unarmed: !held,
     weapon: held ?? items.get('w_iron_dagger')!,

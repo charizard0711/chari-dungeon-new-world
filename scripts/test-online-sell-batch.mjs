@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {makeHousingDb} from './housing-test-db.mjs';
+const {db,login,rpc}=await makeHousingDb();
+const uid=randomUUID();
+try{
+ await db.query('insert into auth.users values($1)',[uid]);
+ await login(uid);
+ const {id}=(await rpc('create_character',{name:'SaleCheck',gender:'male'})).characters[0];
+ await rpc('join',{character_id:id});
+ await db.query('update online_profiles set super_account=true where user_id=$1',[uid]);
+ await db.query('update online_characters set catalog_unlocked=true where id=$1',[id]);
+ for(let i=0;i<3;i++)await rpc('claim_item',{key:'w_iron_dagger',passiveCode:'A'});
+ const c=(await rpc('poll')).active;
+ const [a,b,keep]=c.instances.weapon.slice(-3);
+ const pick=v=>({slot:'weapon',key:v.key,plus:v.plus??0});
+ const items={[a.id]:pick(a),[b.id]:pick(b)};
+ const sell=(total=20,selected=items)=>rpc('sell_batch',{items:selected,total});
+ await assert.rejects(sell(),/商人/);
+ await db.query("update online_presence set x=18,y=5 where character_id=$1",[id]);
+ await assert.rejects(sell(10000),/売却内容/);
+ await assert.rejects(sell(20,{...items,stale:pick(a)}),/売却内容/);
+ await rpc('equip',{slot:'weapon',key:a.key,instanceId:a.id});
+ await assert.rejects(sell(),/装備中/);
+ await rpc('equip',{slot:'weapon',key:keep.key,instanceId:keep.id});
+ const after=(await sell()).active;
+ assert.equal(after.gold,c.gold+20);
+ assert.equal(after.instances.weapon.length,c.instances.weapon.length-2);
+ assert.equal(after.gear.weapon_instance_id,keep.id);
+ assert.deepEqual(after.equipment.weapon,after.instances.weapon.map(v=>v.key));
+ await assert.rejects(sell(),/売却内容/);
+ console.log('PASS bulk sale, ownership, equipped, stale list, total, duplicate');
+}finally{await db.close()}

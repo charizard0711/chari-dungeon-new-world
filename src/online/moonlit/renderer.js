@@ -1,4 +1,3 @@
-import {relicGlow} from './relicGlow.js';
 export {clearPaint} from './brocade.js';
 import {decodeSheet} from './assets';
 import {sheets} from './index-art.js';
@@ -6,6 +5,7 @@ import {gear,loadItem,paintStar} from './gear.js';
 import {clipFemale} from './simpleFemale.js';
 import {clipMale} from './simpleMale.js';
 import {celestialAuraColor} from '../celestialAura';
+import {relicGlow} from './relicGlow.js';
 import {legendFX} from './legendFX.js';
 import {thread,fabric} from './brocade.js';
 import {bounds} from './bounds.js';
@@ -18,6 +18,7 @@ const marks={...maleMarks,...femaleMarks,...coatMarks,...mistMarks};
 
 
 const costume={eclipse:0,shade:1,crimson:2,aqua:3,leather:4,chain:5,plate:6,arcane:7,dragon:8,dawn:9,pumpkin:10};
+const heldScale=1.18;
 const sizes={greatsword:194*1.2,lance:275*1.15,katana:169,longsword:151,dagger:96,dual_sword:117,twin_daggers:98,handgun:90,bow:206};
 async function pumpkinHeads(look){
  const {armor,star}=look;
@@ -48,7 +49,7 @@ function bowEnds(held){
  }
  const out=[lo,hi].map(m=>{
     const band=atoms.filter(q=>Math.abs(q[1]-.92*m)<.016).sort((a,b)=>a[0]-b[0]);
-    return band.length?band[Math.floor(.48*band.length)].map(v=>v*206):[-31,m*161];
+    return band.length?band[Math.floor(.48*band.length)].map(v=>v*sizes.bow*heldScale):[-31*heldScale,m*161*heldScale];
  });
  bowTips.set(image,out);return out;
 }
@@ -58,7 +59,7 @@ function atlas(name){
  if(!sourceSheets.has(name)){
    // Only currently worn outfits hold their full atlases after cache eviction.
    if(sourceSheets.size>=9)sourceSheets.delete(sourceSheets.keys().next().value);
-   sourceSheets.set(name,decodeSheet(name==='parts'?'./art/parts.png':'./art/whole-'+name+'.png').catch(e=>{sourceSheets.delete(name);throw e;}));
+   sourceSheets.set(name,decodeSheet(name==='parts'?'./art/parts.png':'./art/'+(name.startsWith('base-')?'':'whole-')+name+'.png').catch(e=>{sourceSheets.delete(name);throw e;}));
  }
  return sourceSheets.get(name);
 }
@@ -81,12 +82,14 @@ export async function outfit(look,portraitOnly=false){
  const prefix=hood?(female?'mist':'coat'):(female?'f':'');
  const names={up:prefix+'north',down:!hood&&female?'lady':prefix+'south',right:prefix+'east',rest:prefix+'rest'};
  const all=portraitOnly?[names.down]:Object.values(names);
- const [held,guard,pendant,...images]=await Promise.all([look.unarmed?null:loadItem(weapon,star.weapon),loadItem(weapon.twoHanded?null:shield,star.shield),loadItem(necklace,star.necklace),...all.map(atlas)]);
+ const skin=!hood&&(look.bare||!look.boots||!look.gloves);
+ const bareOnly=look.bare&&!look.gloves&&!look.boots;
+ const [held,guard,pendant,...images]=await Promise.all([look.unarmed?null:loadItem(weapon,star.weapon),loadItem(weapon.twoHanded?null:shield,star.shield),loadItem(necklace,star.necklace),...all.map(n=>bareOnly?null:atlas(n)),...(skin?all.map(n=>atlas("base-"+n)):[])]);
  const woven=armor.key.startsWith('armor_weave_');
  const pattern=woven?await textile(armor,star.armor):null;
  const face=woven?thread({...look,armor:gear.armor.find(item=>item.key===(hood?'armor_aqua':'armor_leather')),star:{...star,armor:false}}).pal:null;
  const pumpkin=def===10?await pumpkinHeads(look):null;
- return {names,pattern,face,atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread(look),held,guard,pendant,weapon,
+ return {names,pattern,face,bare:look.bare,base:skin?Object.fromEntries(all.map((n,i)=>[n,images[all.length+i]])):null,atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread(look),held,guard,pendant,weapon,
    auraColor:hood?celestialAuraColor(armor.key,star.armor):undefined,
    ends:weapon.type==='bow'&&!weapon.crossbow?bowEnds(held):null,star:!!star.weapon,def,hood,female,pumpkin};
 }
@@ -121,7 +124,7 @@ export function frame(suit,dir,action,t){
  const target=weapon.type,{tip,grip}=suit.held||{};
  const fraction=!suit.held ? 0 : target==='bow'&&!weapon.crossbow ? .26 :
    Math.hypot(tip[0]-grip[0],tip[1]-grip[1])/suit.held.length;
- let size=sizes[target];
+ let size=sizes[target]*heldScale;
  // Shorten the projection of a thrust toward us; the tip lands at the feet.
  const dy=Math.sin(angle)*fraction;
  if(target!=='bow'&&dy>.2)size=Math.min(size,Math.max(size*.60,(18-hand[1])/dy));
@@ -179,7 +182,7 @@ function heldItem(c,info,suit,q,off=false){
 }
 function guard(c,suit,q,dir){
  const {image}=suit.guard;
- const unit=119/Math.max(image.width,image.height);
+ const unit=140/Math.max(image.width,image.height);
  mount(c,image,...q.offHand,image.width*unit*(dir==='right'?.59:1),image.height*unit,dir==='right'?.08:0,dir==='up');
 }
 function fullCel(c,suit,dir,q,info){
@@ -195,13 +198,13 @@ function fullCel(c,suit,dir,q,info){
  function body(){
    // The outline clips only the painted costume. Held gear, attack trails,
    // pumpkin heads and the off hand stay on their own layers.
-   if(!coat){
+   if(!coat&&!suit.bare&&suit.dye.boots){
      c.save();
      (suit.female?clipFemale:clipMale)(c,sheet,cel);
    }
    if(rgba)c.drawImage(rgba,x,y,w*scale,h*scale);
    else c.drawImage(suit.atlas[sheet],sx,sy,w,h,x,y,w*scale,h*scale);
-   if(!coat)c.restore();
+   if(!coat&&!suit.bare&&suit.dye.boots)c.restore();
  }
  function hook(point,a){
     c.save();c.beginPath();c.ellipse(...point,10.3,12.6,a,0,Math.PI*2);c.clip();body();c.restore();

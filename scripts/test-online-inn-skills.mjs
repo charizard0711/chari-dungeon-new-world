@@ -79,8 +79,8 @@ try{
  const {rows:[{snapshot}]}=await db.query('select snapshot from online_adventure_rooms where id=$1',[room]);
  const enemy=snapshot.enemies.find(e=>e.hp>0);
  await db.query('update online_adventure_members set x=$1,y=$2 where character_id=$3',[enemy.x-1,enemy.y,alice]);
- await db.query('update online_adventure_rooms set snapshot=$2 where id=$1',[room,JSON.stringify({...snapshot,enemies:snapshot.enemies.map(e=>e.id===enemy.id?{...e,hp:0}:e)})]);
- assert.equal((await db.query('select adventure_xp from online_characters where id=$1',[alice])).rows[0].adventure_xp,88);
+ await db.query('select online_floor_kill($1,1,$2,$3)',[room,alice,JSON.stringify({...enemy,hp:0,key:'m_jelly',elite:false})]);
+ assert.equal(Number((await db.query('select xp_progress from online_characters where id=$1',[alice])).rows[0].xp_progress),8);
  const outside=(await db.query('select adventure_xp from online_characters where id=$1',[bob])).rows[0];
  assert.equal(outside.adventure_xp,0);
  console.log('PASS: tavern occupancy, chat isolation, exit, shortcuts, party retirement, healing and combat XP');

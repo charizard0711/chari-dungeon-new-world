@@ -1,6 +1,6 @@
 import {activeArmorSet} from '../armorSets';
 import {arcadiaArt} from '../astralWeapons';
-import {growthBudget} from './growth';
+import {growthBudget,xpNeeded} from './growth';
 import {DEEP_THEMES,MAX_DUNGEON_FLOOR} from './adventure/deepThemes';
 import {innBlocked,innInteractionAt,mountInnInterior} from './inn';
 import {MapAssetCache} from './mapAssets';
@@ -305,7 +305,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    // Wait only for the local player. Visible teammates stream independently.
    const hero=this.packet.active, gear=hero?.gear;
    this.rigReady=hero&&gear?Promise.allSettled([prepareOutfit({
-    gender:hero.gender,hair:hero.hair_color??'brown',armor:gear.armor?gear.armor_key:'leather',
+    gender:hero.gender,hair:hero.hair_color??'brown',armor:gear.armor?gear.armor_key:'',
     weapon:gear.weapon?gear.weapon_key:null,shield:gear.shield?gear.shield_key:null,
     necklace:gear.necklace?gear.necklace_key:null,gloves:gear.gloves?gear.gloves_key:null,boots:gear.boots?gear.boots_key:null,
    })]):Promise.resolve();
@@ -555,7 +555,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     if(burst>0)light.lineStyle(2,0xffe486,burst).strokeEllipse(0,-2,72+32*(t-.4),23);
    },onComplete:()=>light.destroy()});
   }
-  syncPlayer(){const c=this.packet.active;if(!c)return;const level=c.level??1;if(this.levelCueCharacter===c.id&&level>this.levelCueLevel){const earned=growthBudget(level)-growthBudget(this.levelCueLevel);this.playGoldenLevelCue();this.log('レベルアップ！ Lv.'+level+'　ステータスポイント +'+earned);this.hud?.showLevelUp?.(level,earned);}this.levelCueCharacter=c.id;this.levelCueLevel=level;this.player.level=level;this.player.baseHpMax=100+level-1+3*(c.growth?.[2]??0);this.player.growthAttackRate=1+(c.growth?.[0]??0)*.005;this.player.exp=c.exp??0;this.player.expNext=20;this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;const buff=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.fountainBuffs?.[c.id]??1:1;const pb=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.panelBuffs?.[c.id]??{}:{};this.player.panelAttackRate=(pb.attack_up?.rate??1)*(pb.attack_down?.rate??1);this.player.panelDefenceRate=(pb.defense_up?.rate??1)*(pb.defense_down?.rate??1);this.player.fountainBlessingFloor=buff>1?1:null;this.player.fountainBlessingPower=buff as 1.1|1.5;this.player.hp=c.hp;this.player.gold=c.gold??0;const last=this.lastPlayerEquipment;
+  syncPlayer(){const c=this.packet.active;if(!c)return;const level=c.level??1;if(this.levelCueCharacter===c.id&&level>this.levelCueLevel){const earned=growthBudget(level)-growthBudget(this.levelCueLevel);this.playGoldenLevelCue();this.log('レベルアップ！ Lv.'+level+'　ステータスポイント +'+earned);this.hud?.showLevelUp?.(level,earned);}this.levelCueCharacter=c.id;this.levelCueLevel=level;this.player.level=level;this.player.baseHpMax=100+level-1+3*(c.growth?.[2]??0);this.player.growthAttackRate=1+(c.growth?.[0]??0)*.005;this.player.exp=c.exp??0;this.player.expNext=xpNeeded(level);this.skillStepsRemaining=c.skillStepsRemaining??0;this.timeStopTurns=c.timeStopTurns??0;const buff=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.fountainBuffs?.[c.id]??1:1;const pb=this.inDungeon&&this.packet.adventure?.floor===1?this.packet.adventure.snapshot.panelBuffs?.[c.id]??{}:{};this.player.panelAttackRate=(pb.attack_up?.rate??1)*(pb.attack_down?.rate??1);this.player.panelDefenceRate=(pb.defense_up?.rate??1)*(pb.defense_down?.rate??1);this.player.fountainBlessingFloor=buff>1?1:null;this.player.fountainBlessingPower=buff as 1.1|1.5;this.player.hp=c.hp;this.player.gold=c.gold??0;const last=this.lastPlayerEquipment;
    this.lastPlayerEquipment=c;
    if(!this.preview&&last?.id===c.id&&last.name===c.name&&last.gender===c.gender&&
       last.gear===c.gear&&last.equipment===c.equipment&&last.instances===c.instances&&
@@ -594,7 +594,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const local=player&&player.character_id===this.packet.active?.id?this.packet.active:undefined;
    return {
     gender:local?.gender??player?.gender??'male',
-    armor:(local?(local.gear.armor?local.gear.armor_key:null):player?.armor)??'leather',
+    armor:(local?(local.gear.armor?local.gear.armor_key:null):player?.armor)??'',
     hair:local?.hair_color??player?.hair_color??'brown',
    };
   }
@@ -1237,7 +1237,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     a.body.setData('walkPhase',pose.phase);if(a.body.depth!==depth)a.body.setDepth(depth);a.body.setData('hairColor',local?.hair_color??appearance?.hair_color??'brown');
     const armorKey=gear?(gear.armor?gear.armor_key:null):appearance?.armor;
     const necklaceKey=gear?(gear.necklace?gear.necklace_key:null):appearance?.necklace;
-    a.body.setData('wornArmor',armorKey??'leather');
+    a.body.setData('wornArmor',armorKey??'');
     a.body.setData('wornNecklace',necklaceKey);
     a.body.setData('variantArmor',isEquipmentVariant(armorKey)?armorKey:undefined);
     a.body.setData('variantNecklace',isEquipmentVariant(necklaceKey)?necklaceKey:undefined);
@@ -1284,6 +1284,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      }
     }
 
+    this.adventureView?.showActor(a.renderer.characterRig.image);
     const bubble=this.bubbles.get(actorId);if(bubble){if(time>bubble.until){bubble.root.destroy();this.bubbles.delete(actorId);}else bubble.root.setPosition(a.anchor.x,a.anchor.y-48);}
 
    }
@@ -1305,6 +1306,16 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    else if(this.destination){const dx=this.destination.x-this.walkOrigin.x,dy=this.destination.y-this.walkOrigin.y;if(!dx&&!dy){if(!buffered)this.destination=undefined;}else dir=this.pathStep(this.destination.x,this.destination.y);}
    if(!dir)return;
    const origin=this.walkOrigin,x=origin.x+(dir==='left'?-1:dir==='right'?1:0),y=origin.y+(dir==='up'?-1:dir==='down'?1:0);
+   if(heldDirection&&!this.inDungeon){
+    const enter=!this.inHouse&&heldDirection==='up'&&x===3&&y===3;
+    const exit=this.inInn&&heldDirection==='down'&&(innInteractionAt(x,y)==='exit'||innInteractionAt(origin.x,origin.y)==='exit');
+    if(enter||exit){
+     if(this.moveSending||this.requestBusy)return;
+     this.lastMove=time;this.stopClickPath();this.clearMoveInput();
+     void this.action(enter?'inn_enter':'inn_exit').catch(e=>this.log(e.message));
+     return;
+    }
+   }
    const enemy=this.enemyAt(x,y);
    const adventure=this.inDungeon?this.packet.adventure:undefined;
    const chest=adventure?.snapshot.bossChest;
@@ -1396,6 +1407,39 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   redeemCode(){return false;}unlockDualWieldSecret(){return false;}claimCatalogItem(){return{status:'rejected',message:'オンラインの通常アカウントでは使えません。'};}
  }
  class TownHud extends HudBase{
+  // Phaser depth cannot cross the DOM layers used by the minimap and status bar.
+  private hudTip?:HTMLDivElement;
+  showTooltip(title:string,desc:string,x:number,y:number,source='ui'){
+   if(this.overlayMode&&this.overlayMode!=='none'){
+    this.hudTip?.remove();
+    this.tooltip.setAlpha(1);
+    super.showTooltip(title,desc,x,y,source);
+    return;
+   }
+   this.tooltipSource=source;
+   this.tooltip.setAlpha(0).setVisible(true);
+   if(!this.hudTip){
+    this.hudTip=document.createElement('div');
+    this.hudTip.className='zero-hud-tip';
+    this.hudTip.setAttribute('role','tooltip');
+    this.events.once('shutdown',()=>this.hudTip?.remove());
+   }
+   const tip=this.hudTip,heading=document.createElement('strong');
+   heading.textContent=title;
+   tip.replaceChildren(heading,document.createTextNode(desc));
+   document.body.append(tip);
+   const rect=this.game.canvas.getBoundingClientRect();
+   const scale=Math.min(rect.width/GAME_W,rect.height/GAME_H);
+   tip.style.transform='scale('+scale+')';
+   const w=tip.offsetWidth*scale,h=tip.offsetHeight*scale;
+   const ax=rect.left+x*rect.width/GAME_W,ay=rect.top+y*rect.height/GAME_H;
+   tip.style.left=Math.max(rect.left+4,Math.min(rect.right-w-4,ax-w/2))+'px';
+   tip.style.top=Math.max(rect.top+4,Math.min(rect.bottom-h-4,ay-h-8>=rect.top?ay-h-8:ay+24*scale))+'px';
+  }
+  hideTooltip(){
+   this.hudTip?.remove();
+   super.hideTooltip();
+  }
   get theme(){return {...super.theme,color:0x79cdeb,text:'#dcefff'};}
   inboxUI?:ReturnType<typeof mountInbox>;
   floorRoster?:ReturnType<typeof mountFloorRoster>;

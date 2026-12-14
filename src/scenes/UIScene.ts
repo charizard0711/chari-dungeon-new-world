@@ -2273,7 +2273,7 @@ export class UIScene extends Phaser.Scene {
       const icon = this.add.image(cx, cy, equipmentIconTexture(entry.textureKey,this)).setFlipX(equipmentIconFlipX(entry.textureKey));
       icon.setScale(size / Math.max(icon.width, icon.height));
       this.overlay.add(icon);
-      if (entry.category==='weapon' && this.catalogDetail) {
+      if (entry.category==='weapon' && entry.grade==='SSS') {
         catalogGlow(this,icon,entry.key,entry.textureKey.startsWith('star_'));
       } else if (entry.key === 'w_katana_divine' || !entry.textureKey.startsWith('star_') && ['w_hero_sword', 's_arcadia_guard', 'w_hw_emedral', 's_hw_emerald'].includes(entry.key)) { const aura = new LegendaryAura(this, icon, entry.key.startsWith('w_') ? 'sword' : 'shield'); aura.emerald = entry.key.startsWith('w_hw_') || entry.key.startsWith('s_hw_'); aura.artRotation = icon.texture.key.startsWith('icon_') ? Math.PI / 4 : 0; }
     };

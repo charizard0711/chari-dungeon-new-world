@@ -1,3 +1,6 @@
+import {clipMale} from './simpleMale.js';
+import {clipFemale} from './simpleFemale.js';
+import {bounds} from './bounds.js';
 import {maleBoots} from './bootsM.js';
 import {femaleBoots} from './bootsF.js';
 import {coatBoots} from './bootsC.js';
@@ -11,11 +14,11 @@ function line(x,y,u,v,r,q){
     return h*h+t*t<d*d;
  };
 }
-function paths(a){
+function paths(a,pad=0){
  const bands=[];
  for(let j=0;j<a.length;j+=6){
    const [x,y,u,v,f,g]=a.slice(j,j+6);
-   bands.push(line(x,y,u,v,19,13),line(u,v,f,g,14,13));
+   bands.push(line(x,y,u,v,19+pad,13+pad),line(u,v,f,g,14+pad,13+pad));
  }
  return (x,y)=>{for(let i=0;i<bands.length;i++)if(bands[i](x,y))return true;return false;};
 }
@@ -70,7 +73,7 @@ export function thread(look){
  const pal=[null,cloth,metal,trim,swatches[hair]&&hair!=='red'?swatches[hair]:null,dyed('gloves',gloves),dyed('boots',boots),gem,
      metal,star.gloves?gloves.starColors[2]:!gloves||gloves.cell===3?null:gloves.colors[2],
      star.boots?boots.starColors[2]:!boots||boots.cell===3?null:boots.colors[2]];
- return {tag:[code,...pal].join(':'),pal:pal.map(ramp),plain:pal.every(p=>!p)};
+ return {tag:[code,look.bare,!!boots,!!gloves,...pal].join(':'),pal:pal.map(ramp),plain:!look.bare&&!!boots&&!!gloves&&pal.every(p=>!p),boots:!!boots,gloves:!!gloves};
 }
 function registration(sheet,id,im,rect,m){
  const tag=sheet+id;
@@ -146,12 +149,13 @@ export function fabric(suit,sheet,id,rect,m){
  const key=tag+'_'+sheet+id;
  const hit=finished.get(key);
  if(hit){finished.delete(key);finished.set(key,hit);return hit;}
- const {label,shade,d,mix,edge,portrait}=registration(sheet,id,suit.atlas[sheet],rect,m);
  const [,,w,h]=rect;
+ const underlayerOnly=!suit.atlas[sheet];
+ const {label,shade,d,mix,edge,portrait}=underlayerOnly?{label:new Uint8Array(w*h)}:registration(sheet,id,suit.atlas[sheet],rect,m);
  const cel=document.createElement('canvas');cel.width=w;cel.height=h;
  const g=cel.getContext('2d');
- const data=g.createImageData(w,h),out=data.data;out.set(d);
- for(let i=0;i<label.length;i++){
+ const data=g.createImageData(w,h),out=data.data;if(d)out.set(d);
+ for(let i=0;!underlayerOnly&&i<label.length;i++){
    const p=label[i],map=suit.face&&portrait[i]?suit.face[p]:pal[p];if(!map)continue;
    const j=i*4,k=shade[i]*3,retain=p===2?.22:p===7?.03:.09;
    if(mix[i]){
@@ -198,6 +202,54 @@ export function fabric(suit,sheet,id,rect,m){
     for(let ch=0;ch<3;ch++)out[o+ch]=out[o+ch]*(1-blend)+tex[j+ch]*light*blend;
    }
   }
+ }
+ // Use the painted underlayer for an empty torso, retaining only worn
+ // extremities. For armored poses retain the registered silhouette at cuffs.
+ const {boots,gloves}=suit.dye;
+ if(suit.base){
+   g.drawImage(suit.base[sheet],rect[0],rect[1],w,h,0,0,w,h);
+   const skin=g.getImageData(0,0,w,h).data;
+   if(!suit.bare&&!boots){
+     // Clip the cape before adding bare feet, so the boots' old outline
+     // cannot crop the toes in a lunge.
+     g.clearRect(0,0,w,h);
+     g.save();
+     const scale=(bounds[sheet][0][3]-4)/300;
+     g.translate(m[8]-rect[0],m[9]-rect[1]);g.scale(scale,scale);
+     (suit.female?clipFemale:clipMale)(g,sheet,id);
+     g.fillStyle='#fff';g.fillRect(-500,-500,1000,1000);
+     g.restore();
+     const mask=g.getImageData(0,0,w,h).data;
+     for(let j=3;j<out.length;j+=4)out[j]*=mask[j]/255;
+   }
+   const hair=pal[4],boot=paths(legs[sheet][id],9);
+   const [ax,ay,bx,by]=m;
+   for(let i=0;i<label.length;i++){
+     const p=label[i],j=i*4;
+     if(!suit.bare){
+       const u=rect[0]+i%w,v=rect[1]+Math.floor(i/w);
+       const hand=!gloves&&Math.min((u-ax)**2+(v-ay)**2,(u-bx)**2+(v-by)**2)<320;
+       const foot=!boots&&boot(u,v);
+       if(!hand&&!foot)continue;
+       if(!foot&&!skin[j+3]&&p!==5&&p!==9&&p!==6&&p!==10)continue;
+     }
+     if((boots&&(p===6||p===10))||(gloves&&(p===5||p===9)))continue;
+     const r=skin[j],green=skin[j+1],b=skin[j+2];
+     const dy=rect[1]+Math.floor(i/w)-m[5];
+     if(suit.bare&&hair&&dy<45&&Math.abs(rect[0]+i%w-m[4])<(suit.female?118:40)&&r>green*1.46&&b>green*.68){
+       const k=((r*72+green*125+b*59)>>8)*3;
+       out[j]=hair[k];out[j+1]=hair[k+1];out[j+2]=hair[k+2];
+     }else{out[j]=r;out[j+1]=green;out[j+2]=b;}
+     out[j+3]=skin[j+3];
+   }
+ }else if(!boots||!gloves){
+   for(let i=0;i<label.length;i++){
+     const p=label[i];
+     if((!boots&&(p===6||p===10))||(!gloves&&(p===5||p===9))){
+       const j=i*4,l=shade[i];
+       out[j]=Math.min(251,42+l*1.65);out[j+1]=18+l*1.23;out[j+2]=14+l*.94;
+     }
+   }
  }
  g.putImageData(data,0,0);
  usedPixels+=w*h;

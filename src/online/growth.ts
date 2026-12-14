@@ -1,6 +1,11 @@
 import './growth.css';
 import type {OnlineCharacter} from './worldApi';
 
+// Keep integer rounding identical to online_xp_needed in the combat RPC.
+export function xpNeeded(level:number){
+ const n=Math.max(0,Math.trunc(level)-1);
+ return 20+4*n+Math.floor(n*n/10);
+}
 export const growthBudget=(lv:number)=>3*(lv-1)+5*Math.floor(lv/10);
 const sum=(points:number[])=>points.reduce((a,b)=>a+b,0);
 const rows=[

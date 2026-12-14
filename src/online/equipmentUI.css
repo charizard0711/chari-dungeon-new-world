@@ -330,8 +330,10 @@
 .town-window[data-mode="inventory"] .town-inventory-body {
  grid-template-columns:minmax(0,1fr) 282px;gap:14px;padding:12px 17px;
 }
-.town-icon-grid {grid-auto-rows:auto}
-.town-icon-grid>.town-icon {height:auto;aspect-ratio:1}
+/* Keep scroll rows independent of offscreen icon measurement. */
+.town-window[data-mode="shop"] .town-icon-grid {grid-auto-rows:50px;gap:6px}
+.town-window[data-mode="shop"] .town-icon-grid>.town-icon {min-height:0;contain-intrinsic-size:50px 50px;padding:4px!important}
+.town-equipment-ui.mobile .town-window[data-mode="shop"] .town-icon-grid {grid-auto-rows:42px;gap:4px}
 .town-window[data-mode="inventory"] .town-icon-grid {
  grid-template-columns:repeat(13,minmax(0,1fr));grid-auto-rows:54px;gap:5px;padding:2px 6px 5px 2px;
 }
@@ -411,3 +413,17 @@
 @keyframes forge-shake{25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
 .town-equipment-ui.mobile .forge-columns{flex-direction:column;min-height:650px}
 @media(prefers-reduced-motion:reduce){.forge-panel *{animation:none!important}}
+
+.town-window:not([data-mode="shop"].selling) .sale-only{display:none}
+.town-window[data-mode="shop"].selling>.town-inventory-controls{display:grid;grid-template-columns:minmax(115px,1fr) 145px 110px 110px auto;gap:7px}
+.town-window[data-mode="shop"].selling .town-inventory-controls :is(.town-equipment-capacity,button:not(.sale-only),option[value="spirit"]){display:none}
+.town-window[data-mode="shop"] .town-icon-grid>p{grid-column:1/-1}
+.town-window[data-mode="shop"] .town-icon.sale-locked{opacity:.46;cursor:not-allowed}
+.town-window[data-mode="shop"] .town-icon.sale-checked{box-shadow:inset 0 0 0 2px #73ffea;background:#163d43!important}
+.town-icon.sale-checked:after{content:"✓";position:absolute;bottom:0;left:0;background:#67f8ea;color:#001f23;font:bold 15px/18px Arial;width:18px;border-radius:0 6px 0 0;z-index:4}
+.town-window[data-mode="shop"].picking .town-item-detail>*{flex-shrink:0}
+.sale-summary>div{display:flex;justify-content:space-between;gap:6px;border-top:1px solid #34515e;padding:6px 0;font-size:13px}
+.sale-summary b{color:#ffdb89;white-space:nowrap}
+.town-equipment-ui.mobile .town-window[data-mode="shop"].selling>.town-inventory-controls{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}
+.town-equipment-ui.mobile .selling .town-inventory-controls input{grid-column:span 2}
+.town-equipment-ui.mobile .selling .town-inventory-controls :is(input,select,button){min-height:34px;font-size:12px;padding:4px}
