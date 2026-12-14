@@ -1,0 +1,12 @@
+body .online-screen.zero-lobby .first-steps{position:absolute;inset:0;z-index:200;overflow:hidden;background:radial-gradient(ellipse,#17344a99,#05070ffc 80%),url('/assets/new-world/lobby-night-v2.png') center/cover;color:#fff1d6;container-type:size;outline:none}
+body .online-screen.zero-lobby .first-steps canvas{width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation}
+body .online-screen.zero-lobby .first-steps .guide-bar{position:absolute;top:2%;bottom:auto;min-height:0;width:auto;height:44px;padding:0;left:3%;right:3%;display:flex;justify-content:space-between;align-items:center;background:none;pointer-events:none;font:bold clamp(16px,2.5cqh,24px) Meiryo;text-shadow:0 2px 3px #000}
+body .online-screen.zero-lobby .first-steps section{position:absolute;bottom:1%;left:50%;transform:translateX(-50%);width:min(94%,690px);text-align:center;background:#110e14 url('/assets/new-world/dragon-plate-v1.webp') center/100% 100%;padding:1.6cqh 5%;box-sizing:border-box;font:clamp(13px,2cqh,19px)/1.5 Meiryo,sans-serif}
+body .online-screen.zero-lobby .first-steps strong{color:#ffdb87}
+body .online-screen.zero-lobby .first-steps p{margin:.65cqh 0 1.1cqh;color:white}
+body .online-screen.zero-lobby .first-steps small{display:block;margin-top:5px;font-size:10px;color:#c9bcb1}
+body .online-screen.zero-lobby .first-steps button{pointer-events:auto;font:bold clamp(12px,1.85cqh,18px) Meiryo;padding:9px 12px;min-height:40px;border:1px solid #cc9f66;border-radius:6px;background:#20151b;color:#ffe2ae;cursor:pointer}
+body .online-screen.zero-lobby .first-steps button.act{background:linear-gradient(#912e32,#531121);margin-right:8px}
+body .online-screen.zero-lobby .first-steps button:hover{filter:brightness(1.3)}
+body .online-screen.zero-lobby .first-steps button:disabled{opacity:.55}
+@container (max-height:520px){body .online-screen.zero-lobby .first-steps section{width:98%;padding:5px 16px}body .online-screen.zero-lobby .first-steps small{position:absolute;bottom:6px;right:14px}body .online-screen.zero-lobby .first-steps p{margin:0}body .online-screen.zero-lobby .first-steps button{padding:3px;min-height:29px}}

@@ -1,3 +1,4 @@
+import {dragonHud} from './dragonHud';
 import type Phaser from 'phaser';
 import {Audio} from '../audio/manager';
 import {GAME_W,GAME_H,IS_MOBILE,MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
@@ -77,20 +78,20 @@ function panelBackdrop(scene: Phaser.Scene, x: number, y: number, w: number, h: 
 /** Geometry shared by canvas HUD and the DOM inventory/chat docks. */
 export function crystalPanel(scene:any,x:number,y:number,w:number,h:number,title?:string){
  const backdrop = panelBackdrop(scene, x, y, w, h, (graphic, left, top) => {
-  graphic.fillStyle(0x0c2036,.98).fillRoundedRect(left,top,w,h,10);
-  graphic.lineStyle(4,0x269ad5,.10).strokeRoundedRect(left,top,w,h,10);
-  graphic.lineStyle(1,0x7edcff,.85).strokeRoundedRect(left,top,w,h,10);
-  graphic.lineStyle(1,0x4e8eac,.3).strokeRoundedRect(left+4,top+4,w-8,h-8,7);
+  graphic.fillStyle(0x190d11,.98).fillRoundedRect(left,top,w,h,10);
+  graphic.lineStyle(4,0x956032,.10).strokeRoundedRect(left,top,w,h,10);
+  graphic.lineStyle(1,0xa77d50,.85).strokeRoundedRect(left,top,w,h,10);
+  graphic.lineStyle(1,0x876143,.3).strokeRoundedRect(left+4,top+4,w-8,h-8,7);
  });
  const frame=scene.add.container(0,0,[backdrop]);
- if(h>150&&scene.textures.exists('crystal_corner'))for(const [cx,cy,fx,fy] of [[x+21,y+21,false,false],[x+w-21,y+21,true,false],[x+21,y+h-21,false,true],[x+w-21,y+h-21,true,true]])frame.add(scene.add.image(cx,cy,'crystal_corner').setDisplaySize(44,44).setFlip(fx,fy).setAlpha(.85));
+ if(IS_MOBILE&&h>150&&scene.textures.exists('crystal_corner'))for(const [cx,cy,fx,fy] of [[x+21,y+21,false,false],[x+w-21,y+21,true,false],[x+21,y+h-21,false,true],[x+w-21,y+h-21,true,true]])frame.add(scene.add.image(cx,cy,'crystal_corner').setDisplaySize(44,44).setFlip(fx,fy).setAlpha(.85));
  if(title)frame.add(scene.add.text(x+(h>150?48:16),y+7,title,{fontFamily:'Meiryo',fontSize:'12px',color:'#d7f1ff',fontStyle:'bold'}));return frame;
 }
 /** Plain charcoal panels for information that needs maximum contrast. */
 export function neutralHudPanel(scene:any,x:number,y:number,w:number,h:number,title?:string){
  const backdrop = panelBackdrop(scene, x, y, w, h, (graphic, left, top) => {
-  graphic.fillStyle(0x202326,.99).fillRoundedRect(left,top,w,h,5);
-  graphic.lineStyle(1,0xaab0b6,.85).strokeRoundedRect(left,top,w,h,5);
+  graphic.fillStyle(0x160f12,.99).fillRoundedRect(left,top,w,h,5);
+  graphic.lineStyle(1,0xb29361,.85).strokeRoundedRect(left,top,w,h,5);
   graphic.lineStyle(1,0xffffff,.12).lineBetween(left+5,top+2,left+w-5,top+2);
   graphic.lineStyle(1,0x000000,.6).lineBetween(left+5,top+h-2,left+w-5,top+h-2);
  });
@@ -127,11 +128,11 @@ export function crystalMenu(h:any,mobile=false){
   };
   const outer=octagon(0),rim=octagon(1),inner=octagon(3);
   const paint=(hover:boolean)=>{
-   frameArt.clear().fillStyle(0x101a24).fillPoints(outer,true);
-   frameArt.lineStyle(1,hover?0xbfe7ef:0x89a7b4).strokePoints(outer,true);
-   frameArt.lineStyle(2,0x406375).strokePoints(rim,true);
-   frameArt.fillStyle(hover?0x233c50:0x141f30).fillPoints(inner,true);
-   frameArt.lineStyle(1,hover?0xd4eff4:0xb6cbd6,.85).lineBetween(x+corner+1,y+1,x+w-corner-1,y+1);
+   frameArt.clear().fillStyle(0x150c0b).fillPoints(outer,true);
+   frameArt.lineStyle(1,hover?0xbfe7ef:0xe5bb7e).strokePoints(outer,true);
+   frameArt.lineStyle(2,0x775334).strokePoints(rim,true);
+   frameArt.fillStyle(hover?0x573222:0x1e120f).fillPoints(inner,true);
+   frameArt.lineStyle(1,hover?0xd4eff4:0xffdc8a,.85).lineBetween(x+corner+1,y+1,x+w-corner-1,y+1);
   };
   paint(false);
   const size=mobile?18:33;
@@ -159,16 +160,20 @@ export function refreshRequestBadges(h:any){
  }
 }
 export function crystalStatus(h:any){
- h.expText=undefined;h.lastExpRatio=undefined;const style={fontFamily:'Meiryo',fontSize:'12px',color:'#e5e7ea'};neutralHudPanel(h,8,47,1028,43);const dividers=h.add.graphics();dividers.lineStyle(1,0x989fa5,.3).lineBetween(232,54,232,83).lineBetween(704,54,704,83);h.L.hpBar={x:246,y:75,w:188};
+ h.expText=undefined;h.lastExpRatio=undefined;const style={fontFamily:'Meiryo',fontSize:'12px',color:'#e5e7ea'};h.L.hpBar={x:246,y:75,w:188};
  h.statusText=h.add.text(20,61,'',{...style,fontSize:'13px'});h.hpLabel=h.add.text(246,52,'',{...style,fontSize:'11px'});h.hpBar=h.add.graphics();h.atkLabel=h.add.text(714,61,'',style);
  h.expBar=h.add.graphics();neutralHudPanel(h,1044,47,228,129);hudCaption(h,1056,52,'周辺マップ',{width:192,height:18,size:13});h.miniMap=mountMiniMap(h,()=>h.townUI?.openMap());
- h.panel(1044,184,228,228);hudCaption(h,1092,189,'装備',{width:154,height:18,size:13});h.equipSlots=[];h.equipIconSize=49;
- for(const [kind,tag,x,y,index] of [['weapon','武器',1054,213,0],['armor','服',1164,213,1],['shield','盾',1164,279,2]] as const){const bg=h.add.graphics(),icon=h.add.image(x+28,y+29,'coin').setDisplaySize(49,49),name=h.add.text(x+76,y+29,tag,{...style,fontSize:'10px'}).setOrigin(.5),sub=h.add.text(0,0,'').setVisible(false);h.equipSlots.push({kind,tag,bg,icon,name,sub,rect:[x,y,100,60]});h.add.zone(x,y,100,60).setOrigin(0).setInteractive({useHandCursor:true}).on('pointerover',()=>h.showEquipmentTooltip(kind,x,y)).on('pointerout',()=>h.hideTooltip()).on('pointerdown',()=>{h.hideTooltip();h.pickSlot=index;h.setOverlay('pick');});}
- for(const slot of h.equipSlots){const [x,y]=slot.rect;hudCaption(h,x+53,y+19,slot.tag,{width:46,height:20,size:11,center:true,source:slot.name});}
+ h.dragonReadout=dragonHud(hudCaptions.get(h)!.root);
+ h.panel(1044,224,228,188);hudCaption(h,1142,227,'装備',{width:154,height:18,size:13});h.equipSlots=[];h.equipIconSize=40;
+ for(const [kind,tag,x,y,index] of [['weapon','武器',1054,249,0],['armor','服',1164,249,1],['shield','盾',1164,303,2]] as const){const bg=h.add.graphics(),icon=h.add.image(x+28,y+24,'coin').setDisplaySize(40,40),name=h.add.text(x+76,y+24,tag,{...style,fontSize:'10px'}).setOrigin(.5),sub=h.add.text(0,0,'').setVisible(false);h.equipSlots.push({kind,tag,bg,icon,name,sub,rect:[x,y,100,48]});h.add.zone(x,y,100,48).setOrigin(0).setInteractive({useHandCursor:true}).on('pointerover',()=>h.showEquipmentTooltip(kind,x,y)).on('pointerout',()=>h.hideTooltip()).on('pointerdown',()=>{h.hideTooltip();h.pickSlot=index;h.setOverlay('pick');});}
+ for(const slot of h.equipSlots){const [x,y]=slot.rect;hudCaption(h,x+53,y+14,slot.tag,{width:46,height:20,size:11,center:true,source:slot.name});}
+ for(const old of [h.hpBar,h.statusText,h.hpLabel,h.atkLabel])old.setVisible(false);
  h.codexText=undefined;h.paperDoll=undefined;
 }
 export function crystalRefresh(h:any){
- const p=h.gs.player;h.statusText.setText(`${p.name}  Lv.${p.level}`);h.hpLabel.setText(`HP ${p.hp}/${p.hpMax}`);
+ const p=h.gs.player;
+ if(!IS_MOBILE){h.dragonReadout?.(p,h.gs.playerAttackMs,h.gs.moveStepMs);return;}
+ h.statusText.setText(`${p.name}  Lv.${p.level}`);h.hpLabel.setText(`HP ${p.hp}/${p.hpMax}`);
  if(!h.expText)h.expText=h.add.text(IS_MOBILE?220:458,IS_MOBILE?88:52,'',{fontFamily:'Meiryo',fontSize:IS_MOBILE?'8px':'11px',color:'#bbb7ac'});
  h.expText.setText(`EXP ${p.exp} / ${p.expNext}`);h.expBar??=h.add.graphics();
  resourceBar(h.hpBar,IS_MOBILE?20:246,IS_MOBILE?95:75,IS_MOBILE?180:188,IS_MOBILE?9:10,p.hp/Math.max(1,p.hpMax),true);
@@ -178,4 +183,4 @@ export function crystalRefresh(h:any){
 export function crystalMiniMap(h:any,time:number){
  h.miniMap?.update(time,h.gs);
 }
-export function crystalFrames(h:any){const g=h.add.graphics();g.lineStyle(1,0x80ddff,.85).strokeRoundedRect(MAP_X-1,MAP_Y-1,MAP_W+2,MAP_H+2,8);}
+export function crystalFrames(h:any){const g=h.add.graphics();g.lineStyle(1,0xdcbc80,.85).strokeRoundedRect(MAP_X-1,MAP_Y-1,MAP_W+2,MAP_H+2,8);}

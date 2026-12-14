@@ -1,3 +1,4 @@
+import {firstSteps,markTraining,needsTraining} from './firstSteps';
 import {installFormValidation} from './formValidation';
 import {finishLobbyButton} from './lobbyButtons';
 import type Phaser from 'phaser';
@@ -37,7 +38,8 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
   let revision=0, userId='', state:TownState|undefined;
   let captcha:{destroy():void;reset():void}|undefined, captchaToken:string|undefined;
   const clearCaptcha=()=>{captcha?.destroy();captcha=undefined;captchaToken=undefined;};
-  const close=()=>{if(disposed)return;disposed=true;revision++;clearInterval(timer);clearCaptcha();if(joined)void town('leave').catch(()=>{});resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);root.remove();scene.input.enabled=sceneInputEnabled;if(keyboard)keyboard.enabled=enabled??true;scene.events.off('shutdown',close);};
+  const training=new AbortController();
+  const close=()=>{if(disposed)return;disposed=true;training.abort();revision++;clearInterval(timer);clearCaptcha();if(joined)void town('leave').catch(()=>{});resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);root.remove();scene.input.enabled=sceneInputEnabled;if(keyboard)keyboard.enabled=enabled??true;scene.events.off('shutdown',close);};
   scene.events.once('shutdown',close);
   const button=(label:string,fn:()=>void)=>{const b=node('button',label);b.type='button';b.onclick=fn;finishLobbyButton(b,label);return b;};
   const shell=(title:string,mode='auth')=>{clearCaptcha();root.replaceChildren();root.dataset.view=mode;
@@ -47,8 +49,14 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
   };
   const notice=node('p');notice.className='lobby-notice';notice.setAttribute('role','status');
   const error=(e:unknown)=>{notice.classList.add('is-error');notice.setAttribute('role','alert');notice.textContent=e instanceof Error?e.message:'接続できませんでした。';};
-  const enter=async(characterId:string)=>{
+  const enter=async(characterId:string,fresh=false)=>{
     if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用です。本番ではこのキャラクターで町に入場します。';return;}
+    const hero=currentCharacters?.characters.find(c=>c.id===characterId);
+    if(hero&&(fresh||needsTraining(characterId))){
+      await firstSteps(root,hero,training.signal);
+      if(disposed)return;
+      markTraining(characterId,false);
+    }
     const entryLoading=mountTownLoading(scene);
     try{const state=await world('join',{character_id:characterId});if(disposed){entryLoading.destroy();void world('leave');return;}
     close();scene.scene.start('OnlineTownScene',{state,entryLoading});}catch(error){entryLoading.destroy();throw error;}
@@ -111,7 +119,9 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     const name=node('input');name.required=true;name.minLength=2;name.maxLength=12;name.setAttribute('autocomplete','nickname');const label=node('label','冒険者名（2〜12文字）');label.append(name);
     const hair=node('select');hair.setAttribute('aria-label','作成するキャラクターの髪色');for(const color of HAIR_COLORS){const option=node('option',color.name);option.value=color.key;hair.append(option);}const hairLabel=node('label','髪色（作成時は無料／後からの変更は床屋で1,000G）');hairLabel.append(hair);const submit=node('button','作成して町へ');submit.type='submit';finishLobbyButton(submit,'作成して町へ','cyan');form.append(choices,label,hairLabel,submit);
     const validate=installFormValidation(form);
-    form.onsubmit=e=>{e.preventDefault();void run(async()=>{if(!validate())return;if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用のためキャラクターは保存しません。';return;}const updated=await world('create_character',{name:name.value.trim(),gender,hair_color:hair.value});const created=updated.characters.find(c=>!state.characters.some(old=>old.id===c.id));if(!created)throw Error('キャラクター一覧を更新してください。');await enter(created.id);});};
+    form.onsubmit=e=>{e.preventDefault();void run(async()=>{if(!validate())return;if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用のためキャラクターは保存しません。';return;}const updated=await world('create_character',{name:name.value.trim(),gender,hair_color:hair.value});const created=updated.characters.find(c=>!state.characters.some(old=>old.id===c.id));if(!created)throw Error('キャラクター一覧を更新してください。');markTraining(created.id,true);
+      characters(updated);
+      await enter(created.id,true);});};
     content.append(form,notice,button('キャラクター選択へ戻る',()=>characters(state)));
   };
   const servers=()=>{

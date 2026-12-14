@@ -7,7 +7,6 @@
     <link rel="icon" type="image/png" sizes="16x16" href="./icons/sword-blue-16.png" />
     <link rel="shortcut icon" href="./icons/sword-blue.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/sword-blue-180.png" />
-    <link rel="preload" as="image" href="./assets/new-world/lobby-night-v2.png" fetchpriority="high" />
     <title>Chari Dungeon: ZERO</title>
     <link rel="stylesheet" href="/src/style.css" />
       <script>
@@ -15,6 +14,8 @@
       (() => {
         const forced = new URLSearchParams(location.search).get('mobile');
         const mobile = forced === '1' || forced !== '0' && (innerWidth <= 520 || (('ontouchstart' in window || navigator.maxTouchPoints > 0) && Math.min(innerWidth, innerHeight) <= 700));
+        const art = mobile ? './assets/new-world/throne-portrait-v1.webp' : './assets/new-world/throne-wide-v1.webp';
+        document.documentElement.style.setProperty('--zero-title-art', 'url("' + art + '")');
         const w = mobile ? 390 : 1280, h = mobile ? 844 : 760;
         const zoom = Math.min(mobile ? 1 : Infinity, innerWidth / w, innerHeight / h);
         document.documentElement.style.setProperty('--initial-game-width', `${w * zoom}px`);

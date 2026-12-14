@@ -254,6 +254,6 @@ canvas {
 #loading-screen{z-index:3000}
 
 /* Keep the same night artwork visible throughout boot and title handoff. */
-#loading-screen[data-mode=boot]{background:#051021 url('/assets/new-world/lobby-night-v2.png') center/cover no-repeat}
+#loading-screen[data-mode=boot]{background:#051021 var(--zero-title-art,none) center/cover no-repeat}
 /* Boot and travel loaders share the game frame, including its selected size. */
 #loading-screen,#loading-screen[data-mode=boot]{position:absolute;inset:0;z-index:3000}

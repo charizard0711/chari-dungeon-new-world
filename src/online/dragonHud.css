@@ -1,0 +1,40 @@
+.dragon-hud{position:absolute;transform-origin:0 0;transform:scale(var(--caption-x),var(--caption-y));color:#ffe9ba;font-family:Meiryo,sans-serif;--plate:url('/assets/new-world/dragon-plate-v1.webp')}
+.dragon-hud>div{position:absolute;box-sizing:border-box}
+.dragon-border,.dragon-equipment,.dragon-map,.dragon-skills,.dragon-shortcuts{border:7px solid transparent;border-image:var(--plate) 115 154 stretch;border-image-outset:3px}
+.dragon-border{left:8px;top:47px;width:1028px;height:513px}
+.dragon-equipment{left:1044px;top:224px;width:228px;height:188px}
+.dragon-map{left:1044px;top:47px;width:228px;height:129px}
+.dragon-skills{left:464px;top:568px;width:282px;height:184px}
+.dragon-shortcuts{left:746px;top:568px;width:526px;height:184px}
+.dragon-hud .ruby{z-index:2;left:0;top:360px;width:456px;height:222px;background:url('/assets/new-world/dragon-orb-v1.webp') center/100% 100% no-repeat;text-shadow:0 2px 3px #000,0 0 3px #000,1px 1px 1px #000;color:#fff0c6}
+.ruby>*{position:absolute}
+.ruby .empty-ruby{inset:0;background:inherit;filter:grayscale(1) brightness(.36);clip-path:ellipse(13.2% 22.5% at 28.2% 62%);mask-image:linear-gradient(to top,transparent calc(15.5% + var(--remaining)*.45),black calc(16% + var(--remaining)*.45))}
+.ruby strong{left:15%;width:26%;top:54%;text-align:center;font:700 21px/34px Georgia,serif}
+.ruby.wounded strong{color:white;text-shadow:0 0 7px red,0 1px 3px black}
+.ruby svg{inset:0;width:100%;height:100%;filter:drop-shadow(0 0 2px #ff8300)}
+.ruby small{left:47%;top:50.2%;width:22%;transform:rotate(7deg);font:bold 11px Georgia;text-align:center}
+.ruby .seal{display:flex;align-items:center;justify-content:space-between;gap:4px;left:58%;width:27%;top:70%;height:12%;font:bold 13px Georgia,Meiryo}
+.ruby span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ruby b{color:#ffda89;white-space:nowrap}
+.combat-readout{left:1044px;top:179px;width:228px;height:42px;display:grid;grid-template-columns:1.25fr .85fr 1fr 1fr;align-items:center;text-align:center;font-size:10px;background:var(--plate) center/100% 100%;padding:2px 5px}
+.combat-readout div+div{border-left:1px solid #89623e80}
+.combat-readout b{display:block;font:700 14px Georgia;color:#ffdb92}
+body .zero-game-header{background:#120b0c;border-color:#be955d;color:#ffebc1}
+body .zero-game-header:before{filter:sepia(.8) hue-rotate(317deg) saturate(2.5)}
+body .zero-game-header button{background-color:#211417;border:1px solid #a27b4b;color:#ffdfab}
+body .zero-hud-caption{color:#fff0d0;text-shadow:0 1px 2px #000}
+html body .town-chat:not(.compact){background:#160e11 url('/assets/new-world/dragon-plate-v1.webp') center/100% 100%;border:0;padding:8px 14px}
+body .town-chat .town-chat-tabs button[aria-pressed=true]{color:#ffdc96!important;border-color:#daa251!important}
+body .town-equipment-ui:not(.mobile) :is(.town-quick-slot,.town-necklace-slot,.town-boots-slot,.town-gloves-slot),body .town-skill-layer:not(.mobile) .town-skill-socket{background:linear-gradient(140deg,#28171a,#110d11)!important;border-color:#987249!important;box-shadow:inset 0 0 6px #0008}
+body .town-equipment-ui:not(.mobile) .town-star-overlay{top:249px;height:48px}
+body .town-equipment-ui:not(.mobile) .town-necklace-slot{top:303px;height:48px}
+body .town-equipment-ui:not(.mobile) :is(.town-boots-slot,.town-gloves-slot){top:357px;height:48px}
+body .town-equipment-ui:not(.mobile) :is(.town-necklace-slot,.town-boots-slot,.town-gloves-slot) span{bottom:17px}
+
+html body .town-chat form button{background:linear-gradient(#702328,#2b0d14)!important;border-color:#cca066!important;color:#ffeabd!important}
+
+body .town-equipment-ui:not(.mobile) .town-quick-slot.drag-over{outline:2px solid #ffdd85;background:#603621!important}
+
+body .town-skill-layer:not(.mobile) .town-skill-socket:not([data-spirit-element])::before{background:linear-gradient(#825342ac,#39212bc9 55%,#24161e);border-color:#f9d493}
+body .town-skill-layer:not(.mobile) .town-skill-socket[data-ready=true]:not(:disabled){border-color:#ffde96!important;box-shadow:inset 0 0 8px #ee98332c}
+body .town-skill-layer:not(.mobile) .town-skill-socket[data-armed=true]{outline:2px solid #fff3b5}
