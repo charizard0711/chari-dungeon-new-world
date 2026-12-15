@@ -256,6 +256,6 @@ canvas {
 /* Keep the same night artwork visible throughout boot and title handoff. */
 :root{--zero-title-art:url('/assets/new-world/throne-wide-v1.webp')}
 :root[data-title-layout=portrait]{--zero-title-art:url('/assets/new-world/throne-portrait-v1.webp')}
-#loading-screen[data-mode=boot]{background:#051021 var(--zero-title-art,none) center/cover no-repeat}
+#loading-screen[data-mode=boot]{background:#000}
 /* Boot and travel loaders share the game frame, including its selected size. */
 #loading-screen,#loading-screen[data-mode=boot]{position:absolute;inset:0;z-index:3000}

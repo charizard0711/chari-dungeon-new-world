@@ -1,7 +1,14 @@
-.new-world-title .throne-film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-1;opacity:0}
-.new-world-title .throne-film.show{opacity:1}
+.zero-lobby .throne-film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-1;opacity:0}
+.zero-lobby .throne-film.show{opacity:1}
 .new-world-title.zero-lobby:has(.throne-film)::before{display:none}
 .new-world-title:has(.throne-film) :is(.new-world-logo,.new-world-caption,.new-world-actions){transition:opacity .65s ease,transform .8s ease}
 .new-world-title.throne-opening:not(.throne-reveal) .new-world-logo{opacity:0;transform:scale(1.2)}
 .new-world-title.throne-opening:not(.throne-reveal) .new-world-caption,.new-world-title.throne-opening .new-world-actions{opacity:0;transform:translateY(7px)}
 .new-world-title.zero-lobby button.throne-skip{position:absolute;bottom:5%;right:3%;width:auto;height:auto;padding:9px 18px;color:#e2eeff;background:#06132a99;border:1px solid #98bbdf80;border-radius:6px;font:600 12px system-ui;letter-spacing:2px}
+.new-world-title.zero-lobby.throne-opening{background:#000}
+.online-screen.zero-lobby:has(> .throne-film.show){background:#051021;isolation:isolate}
+.online-screen.zero-lobby:has(> .throne-film.show)::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:linear-gradient(90deg,transparent,#03101e63 36%,#03101e55 70%,transparent)
+}
+.online-screen.zero-lobby > .throne-film{z-index:-2}

@@ -1,3 +1,4 @@
+import {mountLobbyMotion} from './titleMotion';
 import {firstSteps,markTraining,needsTraining} from './firstSteps';
 import {installFormValidation} from './formValidation';
 import {finishLobbyButton} from './lobbyButtons';
@@ -28,6 +29,7 @@ export function openOnline(scene:Phaser.Scene,audio?:TownAudioSettings) {
 export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
   const root=node('section');root.className='online-screen zero-lobby';let content:HTMLElement=root;let currentCharacters:WorldState|undefined;root.setAttribute('aria-label','オンラインモード');
   document.body.append(root);
+  const motion=mountLobbyMotion(root);
   const fit=()=>{const r=scene.game.canvas.getBoundingClientRect();root.style.left=`${r.left}px`;root.style.top=`${r.top}px`;root.style.width=`${r.width}px`;root.style.height=`${r.height}px`;};
   const resize=new ResizeObserver(fit);resize.observe(scene.game.canvas);window.addEventListener('resize',fit);window.addEventListener('scroll',fit);fit();
   const sceneInputEnabled=scene.input.enabled;scene.input.enabled=false;
@@ -39,10 +41,10 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
   let captcha:{destroy():void;reset():void}|undefined, captchaToken:string|undefined;
   const clearCaptcha=()=>{captcha?.destroy();captcha=undefined;captchaToken=undefined;};
   const training=new AbortController();
-  const close=()=>{if(disposed)return;disposed=true;training.abort();revision++;clearInterval(timer);clearCaptcha();if(joined)void town('leave').catch(()=>{});resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);root.remove();scene.input.enabled=sceneInputEnabled;if(keyboard)keyboard.enabled=enabled??true;scene.events.off('shutdown',close);};
+  const close=()=>{if(disposed)return;disposed=true;motion.stop();training.abort();revision++;clearInterval(timer);clearCaptcha();if(joined)void town('leave').catch(()=>{});resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);root.remove();scene.input.enabled=sceneInputEnabled;if(keyboard)keyboard.enabled=enabled??true;scene.events.off('shutdown',close);};
   scene.events.once('shutdown',close);
   const button=(label:string,fn:()=>void)=>{const b=node('button',label);b.type='button';b.onclick=fn;finishLobbyButton(b,label);return b;};
-  const shell=(title:string,mode='auth')=>{clearCaptcha();root.replaceChildren();root.dataset.view=mode;
+  const shell=(title:string,mode='auth')=>{clearCaptcha();for(const child of Array.from(root.children))if(child!==motion.video)child.remove();root.dataset.view=mode;
     const header=node('header');header.className='lobby-header';const logo=node('img');logo.src='assets/new-world/logo-silver-v2.png';logo.alt='Chari Dungeon: ZERO';const home=button('ホーム',()=>{close();scene.scene.start('TitleScene');});home.className='lobby-home';home.prepend(logo);
     const nav=node('nav');nav.setAttribute('aria-label','メインメニュー');for(const [label,icon,fn]of [['ホーム','⌂',()=>{close();scene.scene.start('TitleScene');}],['キャラクター','♟',()=>currentCharacters?characters(currentCharacters):auth()],['ショップ','♜',()=>{}],['設定','⚙',()=>openOnlineSettings(scene,Audio)]]as const){const item=button(label,fn);const glyph=document.createElementNS('http://www.w3.org/2000/svg','svg');glyph.setAttribute('viewBox','0 0 24 24');glyph.setAttribute('aria-hidden','true');const path=document.createElementNS(glyph.namespaceURI,'path');path.setAttribute('d',label==='ホーム'?'M3 11 12 3 21 11M5 9v12h5v-7h4v7h5V9':label==='キャラクター'?'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 21v-2a9 6 0 0 1 18 0v2Z':label==='ショップ'?'M2 3h3l3 12h11l3-9H6M10 20h.01M18 20h.01':'M10 3h4l1 3 3 1 3 3v4l-3 1-1 3-3 3h-4l-1-3-3-1-3-3v-4l3-1 1-3ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z');glyph.append(path);item.prepend(glyph);if(label==='キャラクター')item.setAttribute('aria-current','page');if(label==='ショップ'){item.disabled=true;item.title='町の商人から利用できます';}nav.append(item);}header.append(home,nav);root.append(header);
     content=node('main');content.className='lobby-content';const heading=node('div');heading.className='lobby-heading';heading.append(node('h2',title),node('div','◆ ◇ ◆'));content.append(heading);root.append(content);
