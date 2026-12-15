@@ -1,3 +1,4 @@
+import { blockedShieldTexture } from '../online/blockedShield';
 import { rubyTexture } from '../online/rubySlots';
 import {UNIFIED_CLOSE_TEXTURE} from '../unifiedModalFrame';
 import {requestEquipmentArt} from '../lazyEquipmentArt';
@@ -71,7 +72,7 @@ export class UIScene extends Phaser.Scene {
   private gachaCardGlow?: Phaser.GameObjects.Graphics;
   statusText!: Phaser.GameObjects.Text;
   hpBar!: Phaser.GameObjects.Graphics;
-  equipSlots: { ruby?: Phaser.GameObjects.Image; kind: 'weapon' | 'armor' | 'shield'; tag: string; bg: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; name: Phaser.GameObjects.Text; sub: Phaser.GameObjects.Text; rect: [number, number, number, number] }[] = [];
+  equipSlots: { blocked?: Phaser.GameObjects.Image; ruby?: Phaser.GameObjects.Image; kind: 'weapon' | 'armor' | 'shield'; tag: string; bg: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; name: Phaser.GameObjects.Text; sub: Phaser.GameObjects.Text; rect: [number, number, number, number] }[] = [];
   paperDoll?: Phaser.GameObjects.Image;
   paperDollEquipment?: EquipmentRenderer;
   codexText?: Phaser.GameObjects.Text; // モンスター図鑑サイドパネル（PCのみ）
@@ -518,7 +519,7 @@ export class UIScene extends Phaser.Scene {
       this.equipSlots.push({ kind, tag, bg, icon, name, sub, rect: [sx, sy, sw, sh] });
       const slotIndex = i;
       const zone = this.add.zone(sx, sy, sw, sh).setOrigin(0).setInteractive({ useHandCursor: true });
-      zone.on('pointerdown', () => { if (slotIndex === 2 && weaponAccessoryKey(this.gs.player.weapon)) return; Audio.playSe('click'); this.pickSlot = slotIndex; this.setOverlay('pick'); });
+      zone.on('pointerdown', () => { if (slotIndex === 2 && isTwoHanded(this.gs.player.weapon)) return; Audio.playSe('click'); this.pickSlot = slotIndex; this.setOverlay('pick'); });
     }
 
     // ---- もちもの ----
@@ -844,7 +845,7 @@ export class UIScene extends Phaser.Scene {
         anchorX, anchorY
       );
     }
-    if (weaponAccessoryKey(p.weapon)) return this.showTooltip(`${p.weapon!.name}の${weaponAccessoryLabel(p.weapon)}`, '武器に付属する装備です。武器を変更すると盾を選べます。', anchorX, anchorY);
+    if (!p.onlineEquipmentRules && weaponAccessoryKey(p.weapon)) return this.showTooltip(`${p.weapon!.name}の${weaponAccessoryLabel(p.weapon)}`, '武器に付属する装備です。武器を変更すると盾を選べます。', anchorX, anchorY);
     if (isTwoHanded(p.weapon)) {
       return this.showTooltip('盾を装備できない', 'この武器は両手を使うため、盾を持てない', anchorX, anchorY);
     }
@@ -1038,6 +1039,20 @@ export class UIScene extends Phaser.Scene {
       const has = info.tex !== null;
       const rim = this.elementColor(info.element) ?? (info.grade ? gradeColor(info.grade) : this.theme.color);
       slot.bg.clear();
+      if (slot.kind === 'shield' && p.onlineEquipmentRules && isTwoHanded(w)) {
+        const key = blockedShieldTexture(this, sw, sh, !!w.dual);
+        if (!slot.blocked) {
+          slot.blocked = this.add.image(sx + sw/2, sy + sh/2, key).setDisplaySize(sw, sh);
+          this.children.moveBelow(slot.blocked, slot.bg);
+        }
+        slot.blocked.setTexture(key).setVisible(true);
+        slot.ruby?.setVisible(false);
+        slot.icon.setVisible(false);
+        slot.name.setText('');
+        slot.sub.setText('');
+        return;
+      }
+      slot.blocked?.setVisible(false);
       const special = !!(info.tex?.startsWith('star_') || slot.kind === 'shield' && w?.starred && weaponAccessoryKey(w));
       if (special && p.onlineEquipmentRules && !slot.ruby) {
         slot.ruby = this.add.image(sx + sw/2, sy + sh/2, rubyTexture(this, sw, sh)).setDisplaySize(sw, sh);

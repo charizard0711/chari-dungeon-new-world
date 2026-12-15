@@ -1,3 +1,4 @@
+import {mountTitleMotion} from '../online/titleMotion';
 import Phaser from 'phaser';
 import {Audio} from '../audio/manager';
 import {finishLoading} from '../loadingScreen';
@@ -28,9 +29,10 @@ export class TitleScene extends Phaser.Scene {
     const caption=document.createElement('p');caption.className='new-world-caption';
     const refresh=()=>{const language=getLanguage();start.textContent=({ja:'スタート',en:'START',ko:'시작','zh-CN':'开始'})[language];settings.textContent=({ja:'設定',en:'SETTINGS',ko:'설정','zh-CN':'设置'})[language];finishLobbyButton(start,start.textContent??'START','confirm');finishLobbyButton(settings,settings.textContent??'SETTINGS','slate');caption.textContent=({ja:'まだ見ぬ世界へ、仲間と。',en:'A new world. An adventure together.',ko:'동료와 함께, 새로운 세계로.','zh-CN':'与伙伴一起，前往崭新的世界。'})[language];};
     refresh();actions.append(start,settings);root.append(languages,logo,caption,actions);document.body.append(root);finishLoading();
+    const stopMotion=mountTitleMotion(root);
     const key=(event:KeyboardEvent)=>{if(event.key==='Enter'&&document.activeElement===document.body){event.preventDefault();start.click();}};
     window.addEventListener('keydown',key);
     const entry=new URL(location.href);if(['google','microsoft'].includes(entry.searchParams.get('login')??'')){entry.searchParams.delete('login');history.replaceState(null,'',entry);this.time.delayedCall(0,()=>openOnline(this,Audio));}
-    this.events.once('shutdown',()=>{root.remove();observer.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',key);});
+    this.events.once('shutdown',()=>{stopMotion();root.remove();observer.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',key);});
   }
 }
