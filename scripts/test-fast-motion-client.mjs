@@ -90,6 +90,9 @@ const payload={session:'mock',sequence:3,roomId:'room',floor:1,steps:[{x:7,y:10}
  const call=walk(payload,()=>true);
  sent[0].reject(new Error('network timeout may have committed'));
  await flush();
+ assert.equal(sent.length,1,'uncertain transport errors back off first');
+ sleeping.shift()();
+ await flush();
  sent[1].resolve(noCommit);
  await flush();
  sleeping.shift()();

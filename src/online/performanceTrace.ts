@@ -36,7 +36,7 @@ export function mountPerformanceTrace(scene:Phaser.Scene){
   const requests=recent.filter(r=>r.status!=='deferred').sort((a,b)=>a.ms-b.ms);
   const worst=requests[requests.length-1];
   samples.push({
-   at,dungeon:!!a?.inside,frameMeanMs:Math.round(elapsed/frames*10)/10,frameMaxMs:Math.round(maxFrame),
+   ...s.movementKeys?.stats?.(),at,dungeon:!!a?.inside,frameMeanMs:Math.round(elapsed/frames*10)/10,frameMaxMs:Math.round(maxFrame),
    slowFrames:slow,objects:scene.children.length,textures:Object.keys(scene.textures.list).length,
    tweens:scene.tweens.getTweens().length,updateListeners:scene.events.listenerCount('postupdate'),
    enemies:snapshot?.enemies?.length??0,webs:snapshot?.webs?.length??0,

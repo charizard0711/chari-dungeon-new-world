@@ -3,7 +3,7 @@ const compile=async p=>ts.transpileModule(await fs.readFile(p,'utf8'),{compilerO
 const helpers=await import('data:text/javascript;base64,'+Buffer.from(await compile('src/online/responsiveness.ts')).toString('base64'));
 const src=(await compile('src/online/townScene.ts')).replace(/export /g,'').replaceAll('import.meta','({env:{DEV:false}})');
 const requests=[],errors=[];class Base{constructor(key){this.sys={settings:{key}};}}class Host extends Base{}class Hud extends Base{}const host=new Host(),scenes={};host.scene={get:()=>new Hud(),manager:{keys:{}},add:(key,value)=>scenes[key]=value};
-const install=new Function('TOWN_STEP_MS','Player','predictedWorld','movementAccepted','lootSoundForAction','playTownSound','bossCinematicLocked','railNow','playPanelChanges','world',src+';return installOnlineScenes;')(15,class{},helpers.predictedWorld,helpers.movementAccepted,helpers.lootSoundForAction,()=>{},()=>false,()=>0,()=>{},(action,payload)=>new Promise((resolve,reject)=>requests.push({action,payload,resolve,reject})));install(host,()=>{});
+const install=new Function('TOWN_STEP_MS','Player','predictedWorld','movementAccepted','lootSoundForAction','playTownSound','bossCinematicLocked','railNow','playPanelChanges','world','dungeonWalk','class MapAssetCache {} const mergeCombatPulse=(old,reply)=>reply.state,reconcileWorldMetadata=x=>x,innInteractionAt=()=>{},movementStepMs=()=>15,isElementalFloor=()=>false; '+src+';return installOnlineScenes;')(15,class{},helpers.predictedWorld,helpers.movementAccepted,helpers.lootSoundForAction,()=>{},()=>false,()=>0,()=>{},(action,payload)=>new Promise((resolve,reject)=>requests.push({action,payload,resolve,reject})),payload=>new Promise(resolve=>requests.push({payload,resolve})));install(host,()=>{});
 const scene=scenes.OnlineTownScene;scene.preview=false;scene.syncPlayer=()=>{};scene.drawPlayers=()=>{scene.player.x=scene.packet.players[0].x;};scene.log=s=>errors.push(s);scene.tweens={killTweensOf:()=>{}};
 const state=x=>({active:{id:'self',inventory:{}},players:[{character_id:'self',x,y:10,dir:'right'}],messages:[],characters:[],superAccount:false});
 const reset=()=>{scene.packet=state(5);scene.confirmedPacket=scene.packet;scene.lastMoveSent=0;scene.drawPlayers();};const tick=()=>new Promise(r=>setTimeout(r,25));
@@ -12,5 +12,13 @@ reset();move=scene.queueMove(6,10);await scene.queueMove(7,10);await scene.queue
 reset();move=scene.queueMove(6,10);await scene.queueMove(7,10);await scene.queueMove(8,10);requests.shift().resolve(state(6));await tick();requests.shift().resolve({...state(7),walkBatch:{accepted:1,stopped:true}});await move;assert.equal(scene.player.x,7);assert.equal(requests.length,0,'blocked remainder never sent');
 reset();move=scene.queueMove(6,10);requests.shift().reject(Error('通信が遅れています。状態を再確認します。'));await move;assert.equal(scene.player.x,5);assert(!scene.requestBusy&&!scene.moveSending);assert.equal(requests.length,0,'uncertain mutation never retried');assert(errors.length);
 reset();const danger={inside:true,id:'room',floor:1,x:5,y:10,snapshot:{enemies:[{id:'mob',hp:10,x:7,y:11}]}};scene.packet.adventure=danger;scene.confirmedPacket=scene.packet;
-const combatState=x=>({...state(x),adventure:{...danger,x}});move=scene.queueMove(6,10);await scene.queueMove(7,10);await scene.queueMove(8,10);requests.shift().resolve(combatState(6));await tick();const guarded=requests.shift();assert.equal(guarded.action,'move','nearby enemies retain single-step responses');guarded.resolve(combatState(7));await tick();requests.shift().resolve(combatState(8));await move;
+move=scene.queueMove(6,10);
+await scene.queueMove(7,10);
+const guarded=requests.shift();
+assert.deepEqual(guarded.payload.steps,[{x:6,y:10}]);
+assert.equal(scene.player.x,5,'near enemies wait for server acceptance');
+guarded.resolve({state:{...state(6),adventure:{...danger,x:6}},ack:{accepted:1,stopped:true}});
+await move;
+assert.equal(scene.player.x,6);
+assert.equal(requests.length,0,'stop on enemy discards buffered moves');
 console.log('PASS real client queue: buffered batch, old ACK prediction, partial credit, blocked remainder, uncertain timeout recovery without replay');

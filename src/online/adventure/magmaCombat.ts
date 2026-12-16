@@ -1,3 +1,4 @@
+import {spellCue} from '../zeroAudio';
 import type Phaser from 'phaser';
 import type {AdventureEnemy,AdventureSnapshot} from './types';
 import {preloadCardinalMobs} from './mobCardinalArt';
@@ -81,6 +82,7 @@ export function mountMagmaCombat(scene:any) {
  function sound(name:'dynamite'|'elementFire'|'seal') {
   if (actionSoundVolume(scene)<=0||scene.time.now-lastSound<220) return;
   lastSound=scene.time.now;
+  if(name==='elementFire'&&spellCue(scene,'fire'))return;
   void Audio.playSe(name);
  }
 

@@ -1,3 +1,4 @@
+import {zeroCue} from '../zeroAudio';
 import type Phaser from 'phaser';
 import { MAP_H, MAP_W, MAP_X, MAP_Y } from '../../layout';
 import { actionSoundVolume } from '../actionAudio';
@@ -200,7 +201,8 @@ export function mountDarkRift(scene: RiftScene) {
       const viewer = scene.packet?.active?.id;
       if (inside && viewer && event.fighting.includes(viewer) && now - event.at < DURATION) {
         startedAt = event.at;
-        playDarkKingSplitAudio(scene);
+        if(!zeroCue(scene,'rift'))playDarkKingSplitAudio(scene);
+        else scene.time.delayedCall(470,()=>zeroCue(scene,'awaken',.85));
       }
     }
     if (startedAt === undefined) return;

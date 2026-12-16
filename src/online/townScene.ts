@@ -1,3 +1,4 @@
+import {mountZeroAudio,preloadZeroAudio,attackVoice,swingCue,zeroCue} from './zeroAudio';
 import {activeArmorSet} from '../armorSets';
 import {arcadiaArt} from '../astralWeapons';
 import {growthBudget,xpNeeded} from './growth';
@@ -304,6 +305,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   private readonly mapAssets=new MapAssetCache();
   preload(){
    this.mapAssets.preload(this,this.packet);
+   preloadZeroAudio(this,this.inDungeon);
    this.load.image('online_emotes_v1',EMOTE_ART);preloadEmoteVoices(this);
    this.load.svg('crystal_corner','assets/ui/auth-corner.svg',{width:64,height:64});
    this.bench=undefined;
@@ -357,6 +359,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.pendingBossWarp=undefined;
    this.heldAdventureInteraction=undefined;
    installInputCleanup(this);
+   mountZeroAudio(this,()=>this.inDungeon?this.packet.adventure?.floor??0:0);
    this.npcSprites.clear();
    this.nextNpcPoseAt=0;
    const reducedMotion=this.game.canvas.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches??false;
@@ -441,7 +444,16 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     this.syncPlayer();this.drawPlayers();
    };
    let supportsTownLive=true,supportsTownMetadata=true,pollStarted=0;
-   let pollDeferrals=0,pulseDeferrals=0;
+   let pollDeferrals=0,pulseDeferrals=0,pressureUntil=0;
+   // Full state already contains combat. Give movement priority after a slow response.
+   const afterState=(started:number,failed=false)=>{
+    const now=performance.now();
+    if(failed||now-started>=450)pressureUntil=now+5000;
+    if(this.inDungeon){
+     pulseAfter=Math.max(pulseAfter,now+(now<pressureUntil?260:120));
+     if(now<pressureUntil)pollAfter=Math.max(pollAfter,now+3000);
+    }
+   };
    const sessionPoll=this.sessionPoll=createSessionPoll();
    this.pollTimer=setInterval(async()=>{
     if(this.pendingBossWarp){void this.refreshBossWarp();return;}
@@ -452,6 +464,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const liveOnly=liveTown&&elapsed<4000;
     const interval=liveTown?650:worldSyncInterval(this.inDungeon,elapsed);
     if(this.deathPlaying||this.preview||this.moveSending||this.requestBusy||this.pollBusy||
+       this.movementKeys?.pending()||
        this.combatPulseBusy||!this.scene.isActive()||document.hidden||now<pollAfter||
        elapsed<(liveTown?650:this.inDungeon?3000:800))return;
     this.pollBusy=true;pollStarted=now;
@@ -477,6 +490,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      }else response=await world('poll');
      if(generation!==this.generation)return;
      pollFailures=0;pollDeferrals=0;
+     afterState(pollStarted);
      if(!response||revision!==this.requestRevision||this.requestBusy)return;
      if(!liveOnly&&(town||this.inDungeon))this.lastWorldSnapshotAt=performance.now();
      if(this.applyBossWarpPacket(response))return;
@@ -494,22 +508,26 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       if(pulse&&revision===this.requestRevision&&!this.requestBusy&&!this.moveSending&&!this.moveQueue.length)applyPulse(pulse);
       return;
      }
+     afterState(pollStarted,true);
      pollAfter=performance.now()+backgroundRetryDelay(++pollFailures,interval,8000);
      if(pollFailures===2)this.log('通信が混み合っています。同期を再試行します。');
     }finally{if(generation===this.generation)this.pollBusy=false;}
    },100);
    this.combatPulseTimer=setInterval(async()=>{
     if(!this.inDungeon||this.preview||this.deathPlaying||this.pendingBossWarp||this.requestBusy||this.moveSending||
-       this.moveQueue.length>0||(this.pollBusy&&performance.now()-pollStarted<160)||this.combatPulseBusy||document.hidden||
+       this.moveQueue.length>0||this.movementKeys?.pending()||(this.pollBusy&&(pressureUntil>performance.now()||performance.now()-pollStarted<160))||this.combatPulseBusy||document.hidden||
        !this.scene.isActive()||performance.now()-this.lastMotionReplyAt<140||performance.now()<pulseAfter)return;
     const revision=this.requestRevision;
-    pulseAfter=performance.now()+combatSyncInterval(this.packet.adventure);
+    const pulseStart=performance.now();
+    pulseAfter=pulseStart+combatSyncInterval(this.packet.adventure);
     this.combatPulseBusy=true;
     try{
      const pulse=await combatPulse(frames);
      if(generation!==this.generation)return;
      pulseFailures=0;
-     if(pulse.deferred){pulseAfter=performance.now()+deferredReadDelay('combat',++pulseDeferrals);return;}
+     if(performance.now()-pulseStart>=450)pressureUntil=performance.now()+5000;
+     if(performance.now()<pressureUntil)pulseAfter=Math.max(pulseAfter,performance.now()+180);
+     if(pulse.deferred){pulseAfter=Math.max(pulseAfter,performance.now()+deferredReadDelay('combat',++pulseDeferrals));return;}
      pulseDeferrals=0;
      if(revision!==this.requestRevision||this.requestBusy)return;
      applyPulse(pulse);
@@ -564,7 +582,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   private supportsTownWalk=true;
   playGoldenLevelCue(){
    const volume=actionSoundVolume(this as Phaser.Scene);
-   if(volume>0&&this.cache.audio.exists('level_golden')){
+   if(volume>0&&!zeroCue(this,'level')&&this.cache.audio.exists('level_golden')){
     this.sound.stopByKey('level_golden');
     this.sound.play('level_golden',{volume});
    }
@@ -862,7 +880,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    catch(error){this.log((error as Error).message);playTownSound(this as Phaser.Scene,'deny');}
   }
   showTrainingHit(hit:TrainingHit){
-   if(hit.action_kind==='spirit_skill'){this.showSpiritSkill(hit);return;}
+   if(hit.action_kind==='spirit_skill'){
+    if(hit.character_id===this.packet.active?.id)attackVoice(this,this.packet.active?.gender,true);
+    this.showSpiritSkill(hit);return;
+   }
    const actor=this.actors.get(hit.character_id);
    const local=hit.character_id===this.packet.active?.id;
    if(hit.action_kind==='wait'){
@@ -879,6 +900,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const type=weapon?.weaponType, timing=attackTiming(type,weapon?.key==='w_hero_sword');
    let windup=timing.windup, skillImpact=0;
    if(animate&&actor){
+    if(local)attackVoice(this,this.packet.active?.gender,hit.action_kind==='skill');
     actor.dir=hit.dir;
     const origin={x:hit.origin_x??Math.round(actor.anchor.x/TILE-.5),y:hit.origin_y??Math.round(actor.anchor.y/TILE-.45)};
     actor.attackPoint=origin;
@@ -924,7 +946,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      this.time.delayedCall(windup,()=>playPaintedSkill(
       this as Phaser.Scene,type,origin,hit.dir,hit.skill_type==='dagger_finish'?plan.tiles.slice(0,1):plan.tiles,
       (weapon.starred?'star_':'')+weapon.key,weapon.element?ELEMENT_INFO[weapon.element].color:skill.color,TILE,timing.rate,
-      type==='bow'||type==='handgun'?this.projectileOrigin(actor):undefined,()=>playTownWeaponSound(this as Phaser.Scene,type),
+      type==='bow'||type==='handgun'?this.projectileOrigin(actor):undefined,()=>{if(!swingCue(this,type,local))playTownWeaponSound(this as Phaser.Scene,type)},
      ));
      if(local)this.log((hit.skill_type==='dagger_finish'?'零刻領域の追撃':skill.name)+'！'+
       (!this.inDungeon&&type==='dagger'&&hit.skill_type!=='dagger_finish'?' 5回の移動・足踏み後に正面へ追撃します。':''));
@@ -932,7 +954,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const rangedSkill=hit.action_kind==='skill'&&(type==='bow'||type==='handgun');
     if(!rangedSkill&&Math.abs(actor.x-this.player.x)+Math.abs(actor.y-this.player.y)<=8){
      const cue=weapon?.key==='w_hero_sword'?'greatsword':type;
-     this.time.delayedCall(windup,()=>playTownWeaponSound(this as Phaser.Scene,cue));
+     this.time.delayedCall(windup,()=>{if(!swingCue(this,cue,local))playTownWeaponSound(this as Phaser.Scene,cue)});
     }
    }
    if(hit.hit_target===false||hit.damage===0)return;
@@ -1073,9 +1095,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const floor=this.packet.adventure?.floor??0;
    // A full attack reply occasionally refreshes the roster even during uninterrupted fire.
    const withFreshMetadata=performance.now()-this.lastWorldSnapshotAt<4500;
-   const response=action==='attack'&&this.inDungeon&&floor===1&&!withFreshMetadata&&typeof payload.dir==='string'?
+   const inCombat=action==='attack'&&this.inDungeon&&floor>=1&&floor<=MAX_DUNGEON_FLOOR;
+   const response=inCombat&&!withFreshMetadata&&typeof payload.dir==='string'?
     await this.sessionPoll?.(this.confirmedPacket??this.packet,false,payload.dir)??await world(action,payload):
-    action==='attack'&&this.inDungeon&&floor>=1&&floor<=MAX_DUNGEON_FLOOR&&withFreshMetadata?
+    inCombat&&withFreshMetadata?
     await dungeonAttack(payload):await world(action,payload);
    if(gen===this.generation){
     if('compactAttack' in response){
@@ -1185,6 +1208,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   tapNpc(n:TownInteraction){startTapAction(this,{x:n.x,y:n.y,reach:2,run:()=>void this.tryInteract(n)});}
   tapEnemy(x:number,y:number){const type=this.player.weapon?.weaponType,reach=type==='bow'||type==='handgun'?3:type==='lance'?2:1;startTapAction(this,{x,y,reach,aligned:true,valid:()=>!!this.enemyAt(x,y),run:()=>{const dx=x-this.player.x,dy=y-this.player.y;void this.performAttack(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');}});}
   update(time:number){
+   if(this.hud?.overlayMode!=='none')this.movementKeys?.clear();
    const held=this.heldAdventureInteraction;
    if(held&&((this.touchDir??this.movementKeys?.direction())!==held.direction||
       this.player.x!==held.x||this.player.y!==held.y))this.heldAdventureInteraction=undefined;
@@ -1360,7 +1384,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const loot=walkoverDrop(this.packet.drops??[],this.player,this.autoPickupIgnored,serverNow);if(loot){if(this.moveSending||stillWalking)return;this.pickupDrop(loot);return;}
    if(!stillWalking&&this.pickUpSideGem())return;
 
-   const heldDirection=this.touchDir??this.movementKeys?.direction()??null;
+   // Don't build six stale keyboard steps while a movement receipt is delayed.
+   const backedUp=this.confirmedDungeonWalk&&this.moveQueue.length>=2;
+   const heldDirection=this.touchDir??this.movementKeys?.take(backedUp)??null;
+   if(backedUp&&!heldDirection&&this.movementKeys?.direction()){this.stopClickPath();return;}
    let dir=heldDirection;
    if(dir){this.tapTarget=undefined;this.destination=undefined;this.attackTarget=false;}
    else if(this.destination){const dx=this.destination.x-this.walkOrigin.x,dy=this.destination.y-this.walkOrigin.y;if(!dx&&!dy){if(!buffered)this.destination=undefined;}else dir=this.pathStep(this.destination.x,this.destination.y);}
@@ -1435,10 +1462,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       });
       if(rewards?.length)this.log(`ダイヤの宝箱から ${rewards.join('、')} を手に入れました。`);
       else this.log(rewards?.length===0||bossChest?.rewardPending===false?'ダイヤの宝箱を開けました。':'ダイヤの宝箱を開け、報酬を手に入れました。');
-      void Audio.playSe('chest');
+      if(!zeroCue(this,'diamond'))void Audio.playSe('chest');
      }
     }else if(prop?.kind==='chest'){
-     if(current?.personalChests?.[this.packet.active?.id??'']?.includes(id)){this.log('宝箱を開けました。');void Audio.playSe('chest');}
+     if(current?.personalChests?.[this.packet.active?.id??'']?.includes(id)){this.log('宝箱を開けました。');if(!zeroCue(this,'chest'))void Audio.playSe('chest');}
     }
     else if(id.startsWith('dark_seal_')&&(current?.darkSeals?.[id]??0)>(previous?.darkSeals?.[id]??0)){
      const now=railNow(this);

@@ -1,3 +1,4 @@
+import {zeroCue} from './zeroAudio';
 import './rubySlots.css';
 import {installRubySlots} from './rubySlots';
 import {setDetails} from '../armorSets';
@@ -627,6 +628,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    go.className='forge-go';preview.append(go);go.disabled=!chosen||(fusion?!donor:!count);
    go.onclick=async()=>{
     if(locked||!chosen)return;
+    zeroCue(gs,'forge',.82);
     locked=true;go.disabled=true;pane.classList.add('forging');status.textContent=fusion?'魔力を融合中…':'鍛錬中…';
     try{
      await Promise.all([gs.action(fusion?'weapon_fuse':'forge_scroll',{slot:chosen.category,instanceId:base,donorId:material,level:lv,count}),new Promise(resolve=>setTimeout(resolve,750))]);
@@ -637,6 +639,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
      material='';
      if(!pane.isConnected)return;
      const ok=next>lv;
+     zeroCue(gs,ok?'success':'fail',.88);
      show((ok?fusion?'合成成功　':'強化成功　':'強化失敗　')+after.definition.name+'　'+(fusion?'Lv.':'+')+lv+' → '+(fusion?'Lv.':'+')+next,ok?'win':'loss');
     }catch(err){if(pane.isConnected)show((err as Error).message,'loss');}
     finally{locked=false;pane.classList.remove('forging');}

@@ -1,3 +1,4 @@
+import {spellCue} from '../zeroAudio';
 import type Phaser from 'phaser';
 import {ELEMENT_INFO,MONSTER_DEFS,monsterElement} from '../../data';
 import type {Element} from '../../types';
@@ -9,6 +10,7 @@ const shades:Record<Element,number>={fire:0xffd475,thunder:0xfffcdf,water:0xcbf6
 const cue=(element:Element)=>element==='wind'?'online_weapon_swing':'element_impact_'+element;
 
 export function playSpiritImpactSound(scene:Phaser.Scene,element:Element){
+ if(spellCue(scene,element))return;
  const key=cue(element);
  const volume=actionSoundVolume(scene);
  if(volume>0&&scene.cache.audio.exists(key))scene.sound.play(key,{volume:volume*.9,rate:element==='wind'?.82:1});
@@ -84,6 +86,7 @@ export function mountElementImpacts(scene:Phaser.Scene){
   }else hits.push({element,x,y,size,angle,at:time});
   if(!withSound||time-(lastSound.get(element)??-Infinity)<95)return;
   const volume=actionSoundVolume(scene);
+  if(volume>0&&spellCue(scene,element)){lastSound.set(element,time);return;}
   if(volume>0&&scene.cache.audio.exists(cue(element))){lastSound.set(element,time);scene.sound.play(cue(element),{volume:volume*.68,rate:element==='wind'?.82:1});}
  },destroy(){scene.events.off('update',draw);g.destroy();free.length=hits.length=0;lastSound.clear();}};
 }

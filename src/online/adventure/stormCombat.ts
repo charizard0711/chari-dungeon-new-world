@@ -1,3 +1,4 @@
+import {spellCue} from '../zeroAudio';
 import type Phaser from 'phaser';
 import {Audio} from '../../audio/manager';
 import {actionSoundVolume} from '../actionAudio';
@@ -135,6 +136,7 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
  function sound(name:'elementThunder'|'seal'){
   if(actionSoundVolume(scene)<=0||scene.time.now-lastAudio<220)return;
   lastAudio=scene.time.now;
+  if(name==='elementThunder'&&spellCue(scene,'thunder'))return;
   void Audio.playSe(name);
  }
 
