@@ -29,5 +29,5 @@ export function installMovementKeys(scene:any){
  const up=(e:KeyboardEvent)=>pressed.delete(e.code);
  const focus=()=>{if(isTextEntry(doc.activeElement))clear();};
  doc.addEventListener('keydown',down);doc.addEventListener('keyup',up);doc.addEventListener('focusin',focus);window.addEventListener('blur',clear);doc.addEventListener('visibilitychange',clear);
- return {direction,pending,take,stats,clear,destroy(){clear();doc.removeEventListener('keydown',down);doc.removeEventListener('keyup',up);doc.removeEventListener('focusin',focus);window.removeEventListener('blur',clear);doc.removeEventListener('visibilitychange',clear);}};
+ return {direction,pending,fresh:()=>edge!==null&&performance.now()-at<=185,take,stats,clear,destroy(){clear();doc.removeEventListener('keydown',down);doc.removeEventListener('keyup',up);doc.removeEventListener('focusin',focus);window.removeEventListener('blur',clear);doc.removeEventListener('visibilitychange',clear);}};
 }

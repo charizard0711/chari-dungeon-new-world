@@ -1,3 +1,4 @@
+import {soloRoom,quietSolo,previewStep,routeDuration} from './soloMotion';
 import {mountZeroAudio,preloadZeroAudio,attackVoice,swingCue,zeroCue} from './zeroAudio';
 import {activeArmorSet} from '../armorSets';
 import {arcadiaArt} from '../astralWeapons';
@@ -196,14 +197,22 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      pending.retryAt=performance.now()+backgroundRetryDelay(++pending.failures,320,2400);
    }finally{pending.requesting=false;}
   }
-  async queueMove(x:number,y:number){
+  private keyboardSteps=new WeakSet<TownTile>();
+  private heldSteps=new WeakMap<TownTile,string>();
+  get soloDungeon(){return this.confirmedDungeonWalk&&soloRoom(this.packet);}
+  async queueMove(x:number,y:number,key?:string,repeat=false){
    if(this.motionPause||this.pendingBossWarp)return;
    if(bossCinematicLocked(this.packet.adventure,railNow(this))){this.stopClickPath();this.clearMoveInput();return;}
    if(this.packet.adventure?.railTrip)return;
    if(this.bossPlanning){try{await this.action('move',{x,y});}catch(e){this.log((e as Error).message);}return;}
    const confirmedWalk=this.confirmedDungeonWalk;
    if(this.moveQueue.length>=(confirmedWalk?6:3))return;
-   const gen=this.generation;this.moveQueue.push({x,y});
+   const gen=this.generation,tile={x,y};
+   if(key&&confirmedWalk){
+    this.keyboardSteps.add(tile);
+    if(repeat&&this.moveSending)this.heldSteps.set(tile,key);
+   }
+   this.moveQueue.push(tile);
    if(!confirmedWalk){this.packet=predictedWorld(this.confirmedPacket??this.packet,this.moveQueue);this.drawPlayers();}
    if(this.moveSending)return;this.moveSending=true;
    if(confirmedWalk){
@@ -219,6 +228,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      if(this.motionPause)break;
      if(this.requestBusy){await new Promise(r=>setTimeout(r,16));continue;}
      const a=this.confirmedPacket?.adventure;if(!a?.inside)break;
+     // Cancel only unsent auto-repeat steps. A tap or an in-flight receipt is never dropped.
+     const held=this.heldSteps.get(this.moveQueue[0]);
+     if(held&&this.movementKeys?.direction()!==held){this.moveQueue=[];this.lastMove=-Infinity;break;}
      const steps=this.moveQueue.slice(0,3),sequence=this.motionSequence+1;
      const reply=await dungeonWalk({session:this.motionSession,sequence,
       roomId:a.id,floor:a.floor,bossWarpRevision:a.bossWarpRevision??0,steps},()=>this.motionPause||gen!==this.generation);
@@ -467,6 +479,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
        this.movementKeys?.pending()||
        this.combatPulseBusy||!this.scene.isActive()||document.hidden||now<pollAfter||
        elapsed<(liveTown?650:this.inDungeon?3000:800))return;
+    if(this.inDungeon&&elapsed<5000&&quietSolo(this.packet)&&!pollDeferrals)return;
     this.pollBusy=true;pollStarted=now;
     const revision=this.requestRevision;
     pollAfter=now+interval;
@@ -519,7 +532,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
        !this.scene.isActive()||performance.now()-this.lastMotionReplyAt<140||performance.now()<pulseAfter)return;
     const revision=this.requestRevision;
     const pulseStart=performance.now();
-    pulseAfter=pulseStart+combatSyncInterval(this.packet.adventure);
+    pulseAfter=pulseStart+(quietSolo(this.packet)?800:combatSyncInterval(this.packet.adventure));
     this.combatPulseBusy=true;
     try{
      const pulse=await combatPulse(frames);
@@ -1019,7 +1032,15 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   visualWeapon(id:string|null){if(!id)return null;const weapon=makeWeapon(id.replace(/^star_/,''),[]);weapon.starred=id.startsWith('star_');return weapon;}
   occupiedByOther(x:number,y:number){return !this.inDungeon&&this.packet.players.some(p=>p.character_id!==this.packet.active?.id&&p.x===x&&p.y===y);}
   moveActor(a:any,p:{x:number;y:number;dir:WorldPlayer['dir']}){if(this.inDungeon&&Math.abs(a.x-p.x)+Math.abs(a.y-p.y)>4){this.tweens.killTweensOf(a.anchor);a.anchor.setPosition((p.x+.5)*TILE,(p.y+.45)*TILE);a.previousX=a.anchor.x;a.previousY=a.anchor.y;a.queue=[];a.stepping=false;a.stepTarget=undefined;a.x=p.x;a.y=p.y;a.dir=p.dir;a.lastFacing=p.dir;return;}const start=a.stepTarget??{x:Math.round(a.anchor.x/TILE-.5),y:Math.round(a.anchor.y/TILE-.45)};a.queue=townPath(start,p,this.inDungeon?[]:this.packet.players.filter(other=>this.actors.get(other.character_id)!==a),(x,y)=>this.blocked(x,y));a.x=p.x;a.y=p.y;a.lastFacing=p.dir;this.advanceActor(a);}
-  advanceActor(a:any){if(a.stepping||!a.queue.length)return;const tile=a.queue.shift()!;a.stepTarget=tile;a.stepping=true;const dx=(tile.x+.5)*TILE-a.anchor.x,dy=(tile.y+.45)*TILE-a.anchor.y;a.dir=Math.abs(dx)>.1?(dx>0?'right':'left'):(dy>0?'down':'up');a.animation.play('walk1',this.time.now);this.tweens.add({targets:a.anchor,x:(tile.x+.5)*TILE,y:(tile.y+.45)*TILE,duration:a.stepMs??this.moveStepMs,ease:'Linear',onComplete:()=>{a.stepping=false;a.stepTarget=undefined;if(this.actors.get(this.packet.active?.id??'')===a)playTownSound(this as Phaser.Scene,'step');if(a.queue.length)this.advanceActor(a);else a.dir=a.lastFacing;}});}
+  advanceActor(a:any){if(a.stepping||!a.queue.length)return;const tile=a.queue.shift()!;a.stepTarget=tile;a.stepping=true;
+   const local=this.actors.get(this.packet.active?.id??'')===a&&this.confirmedDungeonWalk;
+   if(local){
+    const ox=(tile.x+.5)*TILE-a.anchor.x,oy=(tile.y+.45)*TILE-a.anchor.y;
+    if(ox*this.stepLead.x+oy*this.stepLead.y>0&&Math.abs(ox*this.stepLead.y-oy*this.stepLead.x)<.01)
+     a.anchor.setPosition(a.anchor.x+this.stepLead.x,a.anchor.y+this.stepLead.y);
+    this.stepLead.x=this.stepLead.y=0;
+   }
+   const dx=(tile.x+.5)*TILE-a.anchor.x,dy=(tile.y+.45)*TILE-a.anchor.y;a.dir=Math.abs(dx)>.1?(dx>0?'right':'left'):(dy>0?'down':'up');a.animation.play('walk1',this.time.now);this.tweens.add({targets:a.anchor,x:(tile.x+.5)*TILE,y:(tile.y+.45)*TILE,duration:local?routeDuration(a.stepMs??this.moveStepMs,Math.hypot(dx,dy),TILE,a.queue.length):a.stepMs??this.moveStepMs,ease:'Linear',onComplete:()=>{a.stepping=false;a.stepTarget=undefined;if(this.actors.get(this.packet.active?.id??'')===a)playTownSound(this as Phaser.Scene,'step');if(a.queue.length)this.advanceActor(a);else a.dir=a.lastFacing;}});}
   groundItemInfo(item:{kind:string;category?:string;amount?:number}){
    if(item.kind==='gold')return {name:`${item.amount??0} G`,texture:'coin'};
    const entry=ITEM_CATALOG.find(e=>e.key===baseEquipmentKey(item.kind));
@@ -1244,6 +1265,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const music=adventureBgm(this.packet.adventure);if(this.musicName!==music){this.musicName=music;void Audio.playBgm(music);}
    if(this.hud?.topText)this.hud.topText.setText(this.inInn?'冒険者の宿 · 酒場':this.inHouse?`${this.packet.house!.ownerName}の家 · ${this.packet.house!.name}`:this.inDungeon?(this.packet.adventure?.floor===2?'第2層 · 白嶺の氷鐘堂':this.packet.adventure?.floor===3?'第3層 · 熔冠の火炉迷宮':this.packet.adventure?.floor===4?'第4層 · 雷雲の天空楼':this.packet.adventure?.floor===5?'第5層 · 黒蝕の王廟':this.packet.adventure?.floor===6?'第6層 · '+SAKURA_FLOOR.name:isElementalFloor(this.packet.adventure?.floor)?'第'+this.packet.adventure.floor+'層 · '+elementalFloor(this.packet.adventure.floor).name:`${this.packet.adventure?.name} · ${this.packet.adventure?.floor}層`):'はじまりの町 · サーバー1');this.adventureView?.update();
    this.showSkillRangePreview(this.skillArmed||!!this.hud?.skillHovered);
+   // Resolve input before drawing so even a tap between frames starts on this frame.
+   this.updateMovement(time,serverNow);
    for(const [actorId,a]of this.actors){
     const remote=actorId!==this.packet.active?.id;
     a.renderer.characterRig.crowded=remote&&this.actors.size>6;
@@ -1301,19 +1324,29 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const lungeMs=(type==='greatsword'?130:116*.45)*Number(a.body.getData('attackRate')??1);
     const lunge=attacking&&!ranged&&!verticalGreatsword&&strikeElapsed>=0&&strikeElapsed<lungeMs*2
      ?15*(1-Math.pow(1-Math.min(strikeElapsed,2*lungeMs-strikeElapsed)/lungeMs,2)):0;
-    // Up to a fifth of a tile of visual anticipation. Keep the actual anchor,
+    // Advance the display only while awaiting confirmation. Keep the actual anchor,
     // camera path and collision coordinates on the server-confirmed route.
     let leadX=0,leadY=0;
     if(!remote){
      const step=this.confirmedDungeonWalk&&!a.stepping&&!a.queue.length&&!attacking&&!prepare?this.moveQueue[0]:undefined;
      const dx=step?step.x-this.player.x:0,dy=step?step.y-this.player.y:0;
-     const scale=Math.abs(dx)+Math.abs(dy)===1?TILE*.2:0;
-     const mix=1-Math.exp(-dt/40);
-     leadX=this.stepLead.x+=(dx*scale-this.stepLead.x)*mix;
-     leadY=this.stepLead.y+=(dy*scale-this.stepLead.y)*mix;
+     const keyboard=step&&this.keyboardSteps.has(step)&&Math.abs(dx)+Math.abs(dy)===1;
+     if(keyboard){
+      const previous=dx*this.stepLead.x+dy*this.stepLead.y;
+      const safe=this.soloDungeon&&!this.packet.adventure?.railTrip&&!this.bossPlanning&&!this.motionPause&&
+       !this.packet.adventure?.snapshot.enemies.some(e=>e.hp>0&&Math.abs(e.x-step.x)+Math.abs(e.y-step.y)<=1);
+      const amount=previewStep(previous,dt,TILE,a.stepMs??this.moveStepMs,!!safe);
+      leadX=this.stepLead.x=dx*amount;
+      leadY=this.stepLead.y=dy*amount;
+     }else{
+      const scale=Math.abs(dx)+Math.abs(dy)===1?TILE*.2:0;
+      const mix=1-Math.exp(-dt/40);
+      leadX=this.stepLead.x+=(dx*scale-this.stepLead.x)*mix;
+      leadY=this.stepLead.y+=(dy*scale-this.stepLead.y)*mix;
+     }
     }
     a.body.setPosition(a.anchor.x+leadX+(attacking?(a.dir==='left'?-lunge:a.dir==='right'?lunge:0):pose.sway),a.anchor.y+leadY+(attacking?(a.dir==='up'?-lunge:a.dir==='down'?lunge:0):pose.bob)).setAngle(attacking?0:pose.angle).setFrame(playerFrameIndex(facing,frame));
-    a.label.setPosition(a.anchor.x,a.anchor.y+30);const flag=appearance?.guild_flag;if(a.guildFlag){const key='guild_flag_'+(flag??1);if(a.guildFlag.texture.key!==key)a.guildFlag.setTexture(key).setDisplaySize(14,16);a.guildFlag.setVisible(!!flag).setPosition(a.label.x-a.label.width/2-10,a.label.y);}
+    a.label.setPosition(a.anchor.x+leadX,a.anchor.y+leadY+30);const flag=appearance?.guild_flag;if(a.guildFlag){const key='guild_flag_'+(flag??1);if(a.guildFlag.texture.key!==key)a.guildFlag.setTexture(key).setDisplaySize(14,16);a.guildFlag.setVisible(!!flag).setPosition(a.label.x-a.label.width/2-10,a.label.y);}
     const depth=a.anchor.y/TILE+.2;a.shadow.setPosition(a.anchor.x+leadX,a.anchor.y+leadY+27);if(a.shadow.depth!==depth-.03)a.shadow.setDepth(depth-.03);
     a.leftFoot.setPosition(a.anchor.x+leadX-7,a.anchor.y+leadY+28+pose.footOffset).setAlpha(pose.leftFoot);if(a.leftFoot.depth!==depth-.02)a.leftFoot.setDepth(depth-.02);
     a.rightFoot.setPosition(a.anchor.x+leadX+7,a.anchor.y+leadY+28-pose.footOffset).setAlpha(pose.rightFoot);if(a.rightFoot.depth!==depth-.02)a.rightFoot.setDepth(depth-.02);
@@ -1372,9 +1405,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const bubble=this.bubbles.get(actorId);if(bubble){if(time>bubble.until){bubble.root.destroy();this.bubbles.delete(actorId);}else bubble.root.setPosition(a.anchor.x,a.anchor.y-48);}
 
    }
+  }
+  private blockedKey?:{dir:string;until:number};
+  private updateMovement(time:number,serverNow:number){
    if(bossCinematicLocked(this.packet.adventure,serverNow)){this.stopClickPath();this.clearMoveInput();return;}
    if(this.packet.adventure?.railTrip)return;
-   if(this.inDungeon&&this.canAttack()&&(this.spaceKey?.isDown||this.input.activePointer.rightButtonDown())){const point=this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y),dx=point.x/TILE-.5-this.player.x,dy=point.y/TILE-.5-this.player.y;const dir=this.spaceKey?.isDown?this.player.dir:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';void this.performAttack(dir as WorldPlayer['dir']);}
+   if(this.inDungeon&&!this.movementKeys?.fresh()&&this.canAttack()&&(this.spaceKey?.isDown||this.input.activePointer.rightButtonDown())){const point=this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y),dx=point.x/TILE-.5-this.player.x,dy=point.y/TILE-.5-this.player.y;const dir=this.spaceKey?.isDown?this.player.dir:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';void this.performAttack(dir as WorldPlayer['dir']);}
    if(this.motionPause||(this.requestBusy&&!this.moveSending)||this.moveQueue.length>=(this.confirmedDungeonWalk?6:3)||time-this.lastMove<this.moveStepMs||this.hud?.overlayMode!=='none'||this.busy||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName??''))return;
    const self=this.actors.get(this.packet.active?.id??''),buffered=this.confirmedDungeonWalk&&this.moveQueue.length>0;
    const stillWalking=!!self?.stepping||!!self?.queue.length;
@@ -1386,12 +1422,15 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
 
    // Don't build six stale keyboard steps while a movement receipt is delayed.
    const backedUp=this.confirmedDungeonWalk&&this.moveQueue.length>=2;
+   const freshKey=this.movementKeys?.fresh();
    const heldDirection=this.touchDir??this.movementKeys?.take(backedUp)??null;
    if(backedUp&&!heldDirection&&this.movementKeys?.direction()){this.stopClickPath();return;}
    let dir=heldDirection;
    if(dir){this.tapTarget=undefined;this.destination=undefined;this.attackTarget=false;}
    else if(this.destination){const dx=this.destination.x-this.walkOrigin.x,dy=this.destination.y-this.walkOrigin.y;if(!dx&&!dy){if(!buffered)this.destination=undefined;}else dir=this.pathStep(this.destination.x,this.destination.y);}
    if(!dir)return;
+   if(heldDirection&&!freshKey&&this.blockedKey?.dir===dir&&time<this.blockedKey.until)return;
+   this.blockedKey=undefined;
    const origin=this.walkOrigin,x=origin.x+(dir==='left'?-1:dir==='right'?1:0),y=origin.y+(dir==='up'?-1:dir==='down'?1:0);
    if(heldDirection&&!this.inDungeon){
     const enter=!this.inHouse&&heldDirection==='up'&&x===3&&y===3;
@@ -1415,6 +1454,11 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     !(p.kind==='rail_board'&&adventure.floor>=2)):undefined;
    const interaction=chest&&bossChestBlocks(chest,x,y)?this.adventureView?.chestAt(x,y):prop?.id;
    if((buffered||stillWalking)&&(enemy||interaction))return;
+   if(!enemy&&!interaction&&this.inDungeon&&(this.blocked(x,y)||this.occupiedByOther(x,y))){
+    if(heldDirection)this.blockedKey={dir:heldDirection,until:time+80};
+    else this.lastMove=time;
+    return;
+   }
    this.lastMove=time;
    if(!this.inHouse&&!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y){this.queueTraining();this.tryTraining();return;}
    if(this.tryHousingCell(x,y))return;
@@ -1424,8 +1468,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const npc=interactionAt(x,y);if(npc){void this.tryInteract(npc);return;}
     if(x===3&&y===9){this.approachAdventureBoard();return;}
    }
-   if(this.blocked(x,y)||this.occupiedByOther(x,y))return;
-   void this.queueMove(x,y);
+   if(!this.inDungeon&&(this.blocked(x,y)||this.occupiedByOther(x,y)))return;
+   void this.queueMove(x,y,!this.touchDir&&heldDirection?heldDirection:undefined,!freshKey);
   }
   interactAdventure(id:string,heldDirection?:string){
    const previous=this.packet.adventure?.snapshot;

@@ -83,8 +83,12 @@ export function mountFloorRoster(canvas:HTMLCanvasElement,inspect:(id:string)=>v
     const b=document.createElement('button'),name=document.createElement('span'),hp=document.createElement('progress');
     b.type='button';
     name.textContent=row.name+(row.floor===state.adventure?.floor?'':` · ${row.floor}F`);
-    hp.max=Math.max(1,row.hpMax);hp.value=Math.max(0,row.hp);
-    hp.setAttribute('aria-label',`HP ${row.hp} / ${row.hpMax}`);
+    if(Number.isFinite(row.hpMax)&&row.hpMax>0&&Number.isFinite(row.hp)){
+     hp.max=row.hpMax;hp.value=Math.max(0,row.hp);
+     hp.setAttribute('aria-label',`HP ${row.hp} / ${row.hpMax}`);
+    }else{
+     hp.hidden=true;
+    }
     b.append(name,hp);
     if(effects[index].length){
      const line=document.createElement('div');line.className='ally-buffs';

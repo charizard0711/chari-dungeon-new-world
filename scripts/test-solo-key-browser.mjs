@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createServer} from 'vite';
+const server=await createServer({server:{hmr:false,host:'localhost',port:5561}});
+let browser;
+try{
+ await server.listen();
+ browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
+ const page=await browser.newPage({viewport:{width:1440,height:900}});
+ const errors=[];
+ page.on('pageerror',e=>{if(!errors.length)console.log(e.stack);errors.push(e.message)});
+ const origin=server.resolvedUrls.local[0];
+ await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+ await page.goto(origin+'dark-floor-check.html?mute=1');
+ await page.waitForFunction(()=>window.__game?.scene.keys.OnlineTownScene?.adventureView&&__game.config.audio.noAudio);
+ await page.waitForTimeout(1200);
+ const result=await page.evaluate(async()=>{
+  const s=window.__game.scene.keys.OnlineTownScene;
+  const a=s.actors.get(s.packet.active.id);
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const frame=()=>new Promise(r=>requestAnimationFrame(r));
+  Object.defineProperty(s,'confirmedDungeonWalk',{get:()=>true});
+  const me=s.packet.active.id;
+  const x=s.player.x,y=s.player.y,base=a.anchor.x;
+  const key=(code,down)=>document.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true,cancelable:true}));
+  const directions=[['KeyW',0,-1],['KeyA',-1,0],['KeyS',0,1],['KeyD',1,0]];
+  const sent=[];
+  const blocked=s.blocked.bind(s);
+  s.packet.roomRoster=[{id:me,name:'Me',floor:5,hp:90,hpMax:90}];
+  s.packet.players=s.packet.players.filter(p=>p.character_id===me);
+  s.packet.adventure.snapshot.enemies=[];
+  s.queueMove=async(nx,ny,key)=>{
+   const tile={x:nx,y:ny};s.keyboardSteps.add(tile);s.moveQueue.push(tile);
+   sent.push([nx-x,ny-y,performance.now()]);
+  };
+  s.blocked=()=>false;
+  s.enemyAt=()=>undefined;
+  s.adventureProps=[];
+  const results=[];
+  for(const [code,dx,dy] of directions){
+   s.lastMove=-Infinity;
+   const at=performance.now(),count=sent.length;
+   key(code,true);key(code,false);
+   for(let i=0;i<12&&sent.length===count;i++)await frame();
+   const observed=performance.now()-at;
+   if(sent.length!==count+1)throw Error(JSON.stringify([code,sent,s.hud.overlayMode,s.busy,s.motionPause,s.player.x,s.player.y]));
+   const [tx,ty]=sent.at(-1);
+   if(tx!==dx||ty!==dy)throw Error('direction');
+   await wait(120);
+   if(s.player.x!==x||s.player.y!==y||a.anchor.x!==base)throw Error('unconfirmed position leaked');
+   const lead=s.stepLead.x*dx+s.stepLead.y*dy;
+   if(lead<=10||lead>42.3)throw Error('solo offset '+lead);
+   results.push({code,frameMs:Math.round(observed),lead:Math.round(lead)});
+   s.moveQueue=[];await wait(270);
+  }
+  s.lastMove=-Infinity;
+  s.blocked=()=>true;
+  key('KeyW',true);await wait(55);key('KeyW',false);
+  if(sent.length!==4)throw Error('wall');
+  s.blocked=()=>false;
+  s.packet.roomRoster.push({id:'ally',name:'Ally',floor:5,hp:70});
+  key('KeyD',true);key('KeyD',false);await wait(140);
+  if(sent.length!==5||s.stepLead.x>9.61||s.soloDungeon)throw Error('party/wall turn '+JSON.stringify(sent));
+  s.moveQueue=[];await wait(260);s.packet.roomRoster.pop();
+  if(!s.soloDungeon)throw Error('solo return');
+  s.lastMove=-Infinity;key('KeyA',true);key('KeyA',false);await frame();await frame();await wait(80);
+  if(!s.moveQueue.length)throw Error(JSON.stringify({sent,results,last:s.lastMove,wall:performance.now(),now:s.time.now,fresh:s.movementKeys.fresh(),paused:s.scene.isActive(),busy:s.busy,overlay:s.hud.overlayMode}));
+  const lead=s.stepLead.x;
+  a.queue.push(s.moveQueue.shift());s.advanceActor(a);
+  if(Math.abs(a.anchor.x-base-lead)>.01||s.stepLead.x!==0)throw Error('handoff discontinuity');
+  await wait(320);
+  if(Math.abs(a.anchor.x-base+48)>.1||a.stepping)throw Error('landing');
+  return results;
+ });
+ console.log(result);assert.deepEqual(errors,[]);
+ console.log('PASS same-frame input, blocked turns, solo/party transitions, rejection and confirmed handoff');
+}finally{await browser?.close();await server.close()}

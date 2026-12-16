@@ -1,3 +1,4 @@
+import {enemyLead} from '../soloMotion';
 import {MAX_DUNGEON_FLOOR, pathLabel} from './deepThemes';
 import {VESPER_ART,RETAINER_ART,VESPER_STRIKE_MS,VESPER_SWING_MS,prepareVesperMotion,applyVesperMotion,drawVesperSlash} from './vesperArt';
 import {mountArenaCombatEffects} from './arenaCombatEffects';
@@ -195,9 +196,18 @@ export function mountAdventureView(scene:any){
  function advanceEnemy(n:any){
   if(n.stepping||n.dead||!n.root.active)return;
   const next=n.queue.shift();if(!next){n.moving=false;n.dir=n.lastFacing;return;}
+  n.lead=undefined;
   n.stepTarget=next;n.stepping=true;n.moving=true;n.strideAt=scene.time.now;
   const dx=(next.x+.5)*T-n.root.x,dy=(next.y+.95)*T-n.root.y;n.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
-  scene.tweens.add({targets:n.root,x:(next.x+.5)*T,y:(next.y+.95)*T,duration:n.stepDuration,ease:'Linear',onComplete:()=>{n.stepping=false;n.stepTarget=undefined;advanceEnemy(n);}});
+  scene.tweens.add({targets:n.root,x:(next.x+.5)*T,y:(next.y+.95)*T,duration:n.stepDuration,ease:'Linear',onComplete:()=>{
+   n.stepping=false;n.stepTarget=undefined;
+   if(scene.soloDungeon&&!n.queue.length&&n.x===next.x&&n.y===next.y&&Math.hypot(dx,dy)<=T*1.2){
+    const vx=Math.round(dx/T),vy=Math.round(dy/T);
+    if(Math.abs(vx)+Math.abs(vy)===1&&!scene.blocked(n.x+vx,n.y+vy))
+     n.lead={vx,vy,at:scene.time.now,x:n.root.x,y:n.root.y};
+   }
+   advanceEnemy(n);
+  }});
  }
  const turnText=scene.add.text(12,58,'',{fontFamily:'Meiryo',fontSize:'14px',color:'#e7f5ff',backgroundColor:'#102536ed',padding:{x:10,y:7}}).setScrollFactor(0).setDepth(2100),intentMarkers=scene.add.graphics().setDepth(38);
  const sync=()=>{const a=scene.packet.adventure;if(!a)return;sideEventArt.sync(scene.sideEvent);const pending=scene.time.now<(scene.combatImpactUntil??0);encounterClock.observe(scene.packet.serverTime??a.snapshot.simAtMs,scene.packet.clockReceivedAt??performance.now(),scene.packet.clockLatencyMs);  if(scene.player.hp<hp){const amount=hp-scene.player.hp;scene.log(`敵の攻撃で${amount}ダメージ。`);enemyEffects.playerHit(amount>=scene.player.hpMax*.25);const actor=scene.actors.get(scene.packet.active?.id),x=actor?.anchor.x??(scene.player.x+.5)*T,y=(actor?.anchor.y??(scene.player.y+.5)*T)-24;scene.combatFeedback?.damage(amount,x,y,true);}hp=scene.player.hp;if(!scene.preview&&lastSnapshot===a.snapshot&&lastPending===pending)return;lastSnapshot=a.snapshot;lastPending=pending;const state={...a.snapshot,enemies:a.snapshot.enemies.filter((e:any)=>belongs(e.x,e.y)).map((e:any)=>pending&&enemies.get(e.id)&&e.hp<enemies.get(e.id)!.hp?{...e,hp:enemies.get(e.id)!.hp}:e)};
@@ -255,16 +265,18 @@ export function mountAdventureView(scene:any){
     n.root.setAlpha(e.hidden?.12:e.key==='m_ghost'&&!e.vulnerable?.4:1);n.lastFacing=e.dir??n.lastFacing;
     const blink=floor===5&&e.id==='dark_lord'?state.darkKingBlink:undefined;
     if(blink&&n.blinkAt!==blink.at&&e.x===blink.toX&&e.y===blink.toY){
-     n.blinkAt=blink.at;
+     n.blinkAt=blink.at;n.lead=undefined;
      scene.tweens.killTweensOf(n.root);
      n.queue=[];n.stepTarget=undefined;n.stepping=false;n.moving=false;
      n.root.setPosition((e.x+.5)*T,(e.y+.95)*T);
      n.x=e.x;n.y=e.y;n.dir=n.lastFacing;
     }
     if(n.x!==e.x||n.y!==e.y){
+     n.lead=undefined;
      const start=n.stepTarget??{x:Math.round(n.root.x/T-.5),y:Math.round(n.root.y/T-.95)};
      const route=Math.abs(start.x-e.x)+Math.abs(start.y-e.y)===1?[{x:e.x,y:e.y}]:townPath(start,e,[],(x,y)=>scene.blocked(x,y));
-     if(route.length&&route.length<=8){n.queue=route;n.stepDuration=enemyMoveDuration(e.moveIntervalMs,route.length);advanceEnemy(n);}
+     if(route.length&&route.length<=8){n.queue=route;n.stepDuration=enemyMoveDuration(e.moveIntervalMs,route.length);
+      if(scene.soloDungeon&&!e.boss&&!e.elite&&route.length>1)n.stepDuration=Math.max(110,n.stepDuration/Math.min(3,route.length));advanceEnemy(n);}
      else if(!n.stepping){n.root.setPosition((e.x+.5)*T,(e.y+.95)*T);n.moving=false;}
      n.x=e.x;n.y=e.y;
     }else if(!n.moving)n.dir=n.lastFacing;
@@ -422,6 +434,15 @@ export function mountAdventureView(scene:any){
  const enemy=enemyIndex.get(id);
  const tall=!!(enemy?.boss||enemy?.elite||enemy?.retainer);
  const visible=!(enemy?.boss&&scene.bossCinematicActive)&&!(id==='dark_lord'&&veil)&&(tall?canSeeBody:canSee)(n.x,n.y)&&enemyVisible(!!enemy?.hidden,allies,state);
+ if(n.lead){
+  const {vx,vy,at,x,y}=n.lead;
+  const age=scene.time.now-at;
+  const safe=scene.soloDungeon&&visible&&!tall&&!mobWarnings.has(id)&&
+   Math.abs(n.x-scene.player.x)+Math.abs(n.y-scene.player.y)>3;
+  const offset=safe?T*enemyLead(age,200):0;
+  n.root.setPosition(x+vx*offset,y+vy*offset);
+  if(!safe||age>=200)n.lead=undefined;
+ }
  if(n.root.visible!==visible)n.root.setVisible(visible);
  if(n.body.input)n.body.input.enabled=visible;
  if(!visible)continue;

@@ -41,6 +41,16 @@ await fresh;
 assert.equal(scene.player.x,6);
 assert.equal(scene.motionSequence,attempt.payload.sequence);
 
+for(const direction of [null,'left']){
+ const previous=requests.length;
+ scene.movementKeys={direction:()=>direction};
+ const step=scene.queueMove(scene.player.x+1,10,'right');
+ await scene.queueMove(scene.player.x+2,10,'right',true);
+ requests.at(-1).resolve(reply(scene.player.x+1,1,100+previous));
+ await step;
+ assert.equal(requests.length,previous+1,'release or turn cancels the unsent held step');
+ assert.equal(scene.moveQueue.length,0);
+}
 const walkSource=(await compile('src/online/adventure/motion.ts')).replaceAll('export ','');
 function mockedWalk(){
  const sent=[],sleeping=[];
