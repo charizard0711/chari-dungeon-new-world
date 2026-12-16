@@ -1,6 +1,17 @@
-import assert from 'node:assert/strict';import {boundedRequest,recordRequest,recentRequestTimings}from '../src/online/requestTiming';
+import assert from 'node:assert/strict';import {firstMetadataOffset,deferredReadDelay,boundedRequest,recordRequest,recentRequestTimings}from '../src/online/requestTiming';
 assert.equal(await boundedRequest(async()=>42,100),42);let aborted=false;
 await assert.rejects(boundedRequest(signal=>{signal.addEventListener('abort',()=>aborted=true);return new Promise(()=>{});},5),/状態を再確認/);assert(aborted);
 await assert.rejects(boundedRequest(async()=>{throw Error('failure');},100),/failure/);
 for(let i=0;i<105;i++)recordRequest('move',i,'ok');const rows=recentRequestTimings();assert.equal(rows.length,100);rows[0].action='changed';assert.equal(recentRequestTimings()[0].action,'move');assert.deepEqual(Object.keys(rows[0]).sort(),['action','at','ms','status']);
 console.log('PASS bounded network wait, abort, errors, 100-entry metadata-only diagnostic ring');
+const roster=['b','d','a','c'].map(id=>({id}));
+assert.deepEqual(roster.map(p=>firstMetadataOffset(roster,p.id,0)),[250,750,0,500]);
+assert.equal(firstMetadataOffset([...roster].reverse(),'a',0),0);
+assert.equal(firstMetadataOffset(undefined,'b',.5),400);
+assert.equal(deferredReadDelay('combat',1,0),160);
+assert.equal(deferredReadDelay('combat',1,1),280);
+assert.equal(deferredReadDelay('poll',1,0),80);
+assert.equal(deferredReadDelay('poll',1,1),180);
+assert.equal(deferredReadDelay('poll',2,0),420);
+assert.equal(deferredReadDelay('combat',40,1),800);
+assert.equal(deferredReadDelay('poll',40,1),3000);

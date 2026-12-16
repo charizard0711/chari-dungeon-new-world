@@ -4,7 +4,11 @@ const helpers=await transpile('src/online/responsiveness.ts');
 const helper=await import('data:text/javascript;base64,'+Buffer.from(helpers).toString('base64'));
 const pulseCode=await transpile('src/online/adventure/realtimePulse.ts');
 const {mergeCombatPulse,reconcileWorldMetadata}=await import('data:text/javascript;base64,'+Buffer.from(pulseCode).toString('base64'));
-const load=async path=>import('data:text/javascript;base64,'+Buffer.from(await transpile(path)).toString('base64'));
+import {build} from 'esbuild';
+const load=async path=>{
+ const result=await build({entryPoints:[path],bundle:true,write:false,platform:'node',format:'esm'});
+ return import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+};
 const {BOSS_CHEST_IDS,bossChestBlocks,CHEST_REACH}=await load('src/online/adventure/chests.ts');
 const {startTapAction,advanceTapAction}=await load('src/online/tapActions.ts');
 const {walkoverDrop}=await load('src/online/groundLoot.ts');
@@ -14,7 +18,7 @@ const fakeAttack=payload=>new Promise(resolve=>attackNetwork.push({payload,resol
 const src=(await transpile('src/online/townScene.ts')).replace(/export /g,'').replaceAll('import.meta','({env:{DEV:true}})');
 const sounds=[],network=[];class Base{constructor(key){this.sys={settings:{key}};}}class Host extends Base{}class Hud extends Base{}
 const host=new Host();const scenes={};host.scene={manager:{keys:{}},get:()=>new Hud(),add:(k,v)=>scenes[k]=v};
-const updateRuntime={BOSS_CHEST_IDS,bossChestBlocks,CHEST_REACH,startTapAction,advanceTapAction,walkoverDrop,adventureBgm:()=>''};
+const updateRuntime={DEEP_THEMES:(await load('src/online/adventure/deepThemes.ts')).DEEP_THEMES,SURVEYOR_ID:'surveyor',MapAssetCache:class{},isElementalFloor:f=>f>=7&&f<=30,MAX_DUNGEON_FLOOR:30,BOSS_CHEST_IDS,bossChestBlocks,CHEST_REACH,startTapAction,advanceTapAction,walkoverDrop,adventureBgm:()=>''};
 const install=new Function('reconcileWorldMetadata','playPanelChanges','bossCinematicLocked','railNow','movementStepMs','TOWN_STEP_MS','Player','predictedWorld','movementAccepted','lootSoundForAction','playTownSound','innInteractionAt','mergeCombatPulse','dungeonAttack','world','dungeonWalk','backgroundRetryDelay',...Object.keys(updateRuntime),src+';return installOnlineScenes;')(reconcileWorldMetadata,()=>{},()=>false,()=>0,(v)=>v??152,150,class {},helper.predictedWorld,helper.movementAccepted,helper.lootSoundForAction,(_s,kind)=>sounds.push(kind),()=>undefined,mergeCombatPulse,fakeAttack,(action,payload)=>new Promise(resolve=>fullNetwork.push({action,payload,resolve})),payload=>new Promise(resolve=>walkNetwork.push({payload,resolve})),()=>320,...Object.values(updateRuntime));install(host,()=>{});
 const scene=scenes.OnlineTownScene;scene.preview=true;scene.registry={get:()=>((action,payload)=>new Promise((resolve,reject)=>network.push({action,payload,resolve,reject})))};scene.syncPlayer=()=>{};scene.drawPlayers=()=>{const p=scene.packet.players[0];scene.player.x=p.x;scene.player.y=p.y;};scene.log=()=>{};scene.tweens={killTweensOf:()=>{}};scene.time={now:0};scene.scene={};
 const state=(x,y=10)=>({active:{id:'self',inventory:{potion:3}},players:[{character_id:'self',x,y,dir:'right'}],messages:[],characters:[],superAccount:false});

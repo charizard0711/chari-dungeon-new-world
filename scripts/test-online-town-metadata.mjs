@@ -40,7 +40,7 @@ try {
   await db.query(`update online_presence set location='town',fountain_heal_seq=12 where user_id=auth.uid()`);
   await db.query(`update online_presence set seen_at=now() where character_id=$1`, [neighbor]);
   await db.query(`update online_presence set location='dungeon' where character_id=$1`, [other]);
-  await db.query(`update online_characters set hp=71,gold=1234,adventure_xp=43,
+  await db.query(`update online_characters set hp=71,gold=1234,adventure_xp=43,xp_progress=3,
    inventory=inventory || '{"potion":3}',character_skill_ready='{"panel":700}' where id=$1`, [host]);
   await db.query(`insert into online_friendships(requester,recipient) values ($1,$2),($1,$3)`,
     [users[1], users[0], users[2]]);

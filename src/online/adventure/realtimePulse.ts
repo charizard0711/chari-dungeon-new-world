@@ -1,3 +1,4 @@
+import type {RoomFrames} from './roomFrames';
 import {online}from '../api';
 import {boundedRequest,recordRequest}from '../requestTiming';
 import type {WorldState}from '../worldApi';
@@ -5,15 +6,19 @@ import type {AdventureSnapshot}from './types';
 export interface CombatPulse{bossWarpRevision?:number;attackCooldownMs?:number;moveStepMs?:number;}
 export interface CombatPulse{sideEvent?:WorldState['sideEvent'];}
 export interface CombatPulse{roomRoster?:WorldState['roomRoster'];level?:number;exp?:number;invulnerableUntil?:number;invisibleUntil?:number;exploration?:import('./types').ExplorationMap;gold?:number;railTrip?:any;railUnlocked?:boolean;railGates?:Record<string,boolean>;drops?:WorldState['drops'];skillStepsRemaining?:number;spiritSkillStepsRemaining?:number;timeStopTurns?:number;deferred?:boolean;roomId:string;floor:number;characterId:string;hp:number;x:number;y:number;snapshot:AdventureSnapshot;serverTime:number;clockReceivedAt:number;clockLatencyMs:number;positions:{character_id:string;x:number;y:number;dir:'up'|'down'|'left'|'right';railTrip?:any;invisibleUntil?:number}[];}
-export async function combatPulse():Promise<CombatPulse>{
+export async function combatPulse(frames?:RoomFrames):Promise<CombatPulse>{
  if(!online)throw Error('接続できません。');
  const client=online,start=performance.now();
  try{
-  const {data,error}=await boundedRequest(signal=>client.rpc('online_combat_pulse').abortSignal(signal),2000);
+  const {data,error}=await boundedRequest(signal=>(frames&&!frames.legacy
+   ?client.rpc('online_room_frame',{known:frames.known}):client.rpc('online_combat_pulse')).abortSignal(signal),2000);
+  if(frames&&!frames.legacy&&error?.code==='PGRST202'){frames.legacy=true;return combatPulse();}
   if(error)throw Error(error.message);
   const received=performance.now();
-  if(!data?.deferred)recordRequest('combat_pulse',received-start,'ok');
-  return {...data,clockReceivedAt:received,clockLatencyMs:Math.min(250,(received-start)/2)};
+  const restored=frames?frames.restore(data):data;
+  if(!restored)throw Error('戦闘状態を再取得します。');
+  recordRequest('combat_pulse',received-start,data?.deferred?'deferred':'ok');
+  return {...restored,clockReceivedAt:received,clockLatencyMs:Math.min(250,(received-start)/2)};
  }catch(error){
   recordRequest('combat_pulse',performance.now()-start,(error as Error).name==='RequestTimeout'?'timeout':'error');
   throw error;

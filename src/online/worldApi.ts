@@ -34,7 +34,7 @@ async function requestWorld<T extends object>(action: string, payload: Record<st
   const started=performance.now();
   const timeout=action==='poll'?2200:8000;
   try{const client=online;const {data,error}=await boundedRequest(signal=>client.rpc('online_world',{action,payload:action==='poll'?{...payload,allow_deferred:true}:payload}).abortSignal(signal),timeout);
-  if(error)throw Error(error.message);if(data?.pollDeferred){const deferred=new Error('');deferred.name='DeferredPoll';throw deferred;}const received=performance.now();recordRequest(action,received-started,'ok');return {...data,clockReceivedAt:received,clockLatencyMs:Math.min(250,(received-started)/2)} as T;
+  if(error)throw Error(error.message);if(data?.pollDeferred){recordRequest(action,performance.now()-started,'deferred');const deferred=new Error('');deferred.name='DeferredPoll';throw deferred;}const received=performance.now();recordRequest(action,received-started,'ok');return {...data,clockReceivedAt:received,clockLatencyMs:Math.min(250,(received-started)/2)} as T;
   }catch(error){if((error as Error).name!=='DeferredPoll')recordRequest(action,performance.now()-started,(error as Error).name==='RequestTimeout'?'timeout':'error');throw error;}
 }
 
@@ -71,7 +71,7 @@ export async function townMetadata(): Promise<WorldState | { worldChanged: true 
 }
 
 export function dungeonAttack(payload: Record<string, unknown>) {
-  return requestWorld<WorldState | CompactAttackResponse>('attack', { ...payload, compactAttack: true });
+  return requestWorld<WorldState | CompactAttackResponse>('attack', { ...payload, compactAttack: true, roomFrame: true });
 }
 
 export async function lobbyCharacters():Promise<WorldState>{

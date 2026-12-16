@@ -421,7 +421,15 @@ export function mountAdventureView(scene:any){
  if(n.dead)continue;
  const enemy=enemyIndex.get(id);
  const tall=!!(enemy?.boss||enemy?.elite||enemy?.retainer);
- const visible=!(enemy?.boss&&scene.bossCinematicActive)&&!(id==='dark_lord'&&veil)&&(tall?canSeeBody:canSee)(n.x,n.y)&&enemyVisible(!!enemy?.hidden,allies,state);n.root.setAlpha(lightVisible?1:enemy?.key==='m_ghost'&&!enemy?.vulnerable?.4:1);n.root.setVisible(visible).setDepth(n.root.y/T-.1);if(n.body.input)n.body.input.enabled=visible;if(!visible)continue;if(enemy&&n.label.text!==enemy.name)n.label.setText(enemy.name);const direction=DIRECTION[n.dir as keyof typeof DIRECTION]??0;
+ const visible=!(enemy?.boss&&scene.bossCinematicActive)&&!(id==='dark_lord'&&veil)&&(tall?canSeeBody:canSee)(n.x,n.y)&&enemyVisible(!!enemy?.hidden,allies,state);
+ if(n.root.visible!==visible)n.root.setVisible(visible);
+ if(n.body.input)n.body.input.enabled=visible;
+ if(!visible)continue;
+ // Phaser queues a display-list sort even when setDepth receives the same value.
+ const depth=n.root.y/T-.1;
+ if(n.root.depth!==depth)n.root.setDepth(depth);
+ n.root.setAlpha(lightVisible?1:enemy?.key==='m_ghost'&&!enemy?.vulnerable?.4:1);
+ if(enemy&&n.label.text!==enemy.name)n.label.setText(enemy.name);const direction=DIRECTION[n.dir as keyof typeof DIRECTION]??0;
  if(n.art&&enemy){
   const cue=mobWarnings.get(id);
   const healing=enemy.key==='snow_healer'?state.snowHealing:undefined;

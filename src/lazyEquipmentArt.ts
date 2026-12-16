@@ -4,7 +4,22 @@ import {expansionEquipmentKey} from './townEquipment';
 let game:Phaser.Game|undefined;
 const pending=new Set<string>();
 const failedUntil=new Map<string,number>();
-export function configureLazyEquipmentArt(value:Phaser.Game){game=value;pending.clear();failedUntil.clear();}
+// A loader may finish after its scene has shut down. Those images have no
+// consumer and otherwise remain in TextureManager until the tab closes.
+let serial=0;
+const inFlight=new Set<string>();
+function discardOrphan(key:string){
+ if(!key.startsWith('lazy_')||inFlight.has(key))return;
+ const owner=game;
+ queueMicrotask(()=>{
+  if(owner&&owner===game&&!inFlight.has(key)&&owner.textures.exists(key))owner.textures.remove(key);
+ });
+}
+export function configureLazyEquipmentArt(value:Phaser.Game){
+ game?.textures.off('addtexture',discardOrphan);
+ game=value;pending.clear();inFlight.clear();failedUntil.clear();
+ game.textures.on('addtexture',discardOrphan);
+}
 /** Swap a fully loaded texture atomically, preserving atlas frames and sprite sizes. */
 export function requestEquipmentArt(key:string):string {
  if(!game||pending.has(key)||(failedUntil.get(key)??0)>Date.now())return key;
@@ -19,11 +34,15 @@ export function requestEquipmentArt(key:string):string {
  const starred=key.startsWith('star_w_')||key.startsWith('sheath_star_');
  if(!entry&&!starred)return key;
  const folder=expansionEquipmentKey(key.replace(/^sheath_/, '').replace(/^star_/,''))?'online/equipment-v2':key.startsWith('sheath_')?'katana-sheaths-v1':'star-weapons-v1';
- const path=arcadiaArt(key)??entry?.path??`assets/${folder}/${key}.webp`,kind=entry?.kind==='spritesheet'?'spritesheet':'image',temporary=`lazy_${key}`;
- pending.add(key);
- const stopped=()=>{pending.delete(key);scene.load.off('loaderror',failed);scene.load.off(`filecomplete-${kind}-${temporary}`,complete);};
- const failed=(file:any)=>{if(file.key!==temporary)return;scene.events.off('shutdown',stopped);pending.delete(key);failedUntil.set(key,Date.now()+10000);scene.load.off('loaderror',failed);scene.load.off(`filecomplete-${kind}-${temporary}`,complete);};
+ const path=arcadiaArt(key)??entry?.path??`assets/${folder}/${key}.webp`,kind=entry?.kind==='spritesheet'?'spritesheet':'image',temporary=`lazy_${++serial}_${key}`;
+ pending.add(key);inFlight.add(temporary);
+ const stopped=()=>{
+  inFlight.delete(temporary);
+  if(game?.textures.exists(temporary))game.textures.remove(temporary);
+  pending.delete(key);scene.load.off('loaderror',failed);scene.load.off(`filecomplete-${kind}-${temporary}`,complete);};
+ const failed=(file:any)=>{if(file.key!==temporary)return;scene.events.off('shutdown',stopped);inFlight.delete(temporary);pending.delete(key);failedUntil.set(key,Date.now()+10000);scene.load.off('loaderror',failed);scene.load.off(`filecomplete-${kind}-${temporary}`,complete);};
  const complete=()=>{
+  inFlight.delete(temporary);failedUntil.delete(key);
   scene.events.off('shutdown',stopped);scene.load.off('loaderror',failed);
   if(!game?.textures.exists(temporary)){pending.delete(key);return;}
   const images:Phaser.GameObjects.Image[]=[];

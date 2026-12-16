@@ -10,10 +10,12 @@ export async function dungeonWalk(
  const client=online,start=performance.now();
  let uncertain=false;
  for(;;){
+  const attemptStart=performance.now();
   try{
    const {data,error}=await boundedRequest(signal=>client.rpc('online_dungeon_walk',{payload}).abortSignal(signal),2500);
    if(error)throw Error(error.message);
    if(data?.deferred){
+    recordRequest('dungeon_walk',performance.now()-attemptStart,'deferred');
     // A busy response rules out writes by this attempt only. A previous timed-out
     // attempt may have committed, so keep recovering its original receipt.
     if(!uncertain&&shouldPause?.())return;

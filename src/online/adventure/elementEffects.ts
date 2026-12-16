@@ -25,11 +25,11 @@ type Impact={element:Element;x:number;y:number;angle:number;size:number;at:numbe
 const headings:Record<string,number>={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2};
 const ttl=330;
 export function mountElementImpacts(scene:Phaser.Scene){
- const g=scene.add.graphics().setDepth(119),hits:Impact[]=[],lastSound=new Map<Element,number>();
+ const g=scene.add.graphics().setDepth(119),hits:Impact[]=[],free:Impact[]=[],lastSound=new Map<Element,number>();
  const draw=(time:number)=>{
   if(!hits.length)return;
   g.clear();
-  while(hits.length&&time-hits[0].at>=ttl)hits.shift();
+  while(hits.length&&time-hits[0].at>=ttl)free.push(hits.shift()!);
   for(const hit of hits){
    const {element,x,y,angle,size}=hit,p=Math.max(0,(time-hit.at)/ttl),fade=(1-p)**1.5;
    const color=ELEMENT_INFO[element].color,shine=shades[element];
@@ -76,10 +76,14 @@ export function mountElementImpacts(scene:Phaser.Scene){
   const v=scene.cameras.main.worldView;
   if(v&&(x<v.x-72||x>v.right+72||y<v.y-72||y>v.bottom+72))return;
   const time=scene.time.now;
-  if(hits.length>=36)hits.shift();
-  hits.push({element,x,y,size,angle:headings[dir??'right']??0,at:time});
+  const reused=hits.length>=36?hits.shift():free.pop();
+  const angle=headings[dir??'right']??0;
+  if(reused){
+   reused.element=element;reused.x=x;reused.y=y;reused.size=size;reused.angle=angle;reused.at=time;
+   hits.push(reused);
+  }else hits.push({element,x,y,size,angle,at:time});
   if(!withSound||time-(lastSound.get(element)??-Infinity)<95)return;
   const volume=actionSoundVolume(scene);
   if(volume>0&&scene.cache.audio.exists(cue(element))){lastSound.set(element,time);scene.sound.play(cue(element),{volume:volume*.68,rate:element==='wind'?.82:1});}
- },destroy(){scene.events.off('update',draw);g.destroy();hits.length=0;}};
+ },destroy(){scene.events.off('update',draw);g.destroy();free.length=hits.length=0;lastSound.clear();}};
 }

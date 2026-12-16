@@ -10,7 +10,7 @@ const maps = await Promise.all(names.map(async (name, index) => {
   return JSON.parse(await readFile(file, 'utf8'));
 }));
 const dungeon = (floor, position, area = `floor-${floor}`) => ({ area, floor, position });
-const summit = await Promise.all(['21-steam', '30-prism'].map(async id => {
+const summit = await Promise.all(["7-wind","8-light","9-water","10-twin","11-spore","12-sand","13-wreck","14-gear","15-tempest","16-root","17-rose","18-mirror","19-rift","20-scales","21-steam","22-aurora","23-torrent","24-cinder","25-chime","26-abyss","27-solar","28-blizzard","29-umbra","30-prism"].map(async id => {
   const file = new URL('../src/online/adventure/floor' + id + '.json', import.meta.url);
   const {floor, spawn} = JSON.parse(await readFile(file, 'utf8'));
   return dungeon(floor, spawn);
@@ -32,7 +32,7 @@ const furniture = [
 const itinerary = [
   firstFloor, boss, firstFloor,
   ...maps.slice(1).map((map, index) => dungeon(index + 2, map.spawn)),
-  ...summit, town, inn, town, ...houses.flatMap(h => [h, town]),
+  dungeon(6, JSON.parse(await readFile(new URL("../src/online/adventure/floor6-sakura.json",import.meta.url),"utf8")).spawn), ...summit, town, inn, town, ...houses.flatMap(h => [h, town]),
 ];
 const resident = {
   ...Object.fromEntries(Array.from({length: 12}, (_, i) => ['house' + i, ['town']])),
@@ -105,6 +105,7 @@ try {
         .reduce((sum, source) => sum + source.width * source.height, 0);
       return {
         area,
+        temporary: Object.keys(scene.textures.list).filter(k=>k.startsWith("lazy_")).length,
         keys: textureKeys.filter(key => scene.textures.exists(key)),
         sharedReused: shared.every((key, index) => scene.textures.get(key) === sharedAssets[index]),
         missingImages: missingImages(scene.children.list),
@@ -208,9 +209,10 @@ try {
       assert.equal(report.objects, previous.objects, `${report.area} does not accumulate game objects`);
     } else firstVisit.set(report.area, report);
   }
+  assert.equal(title.temporary,0,"no pending equipment textures after shutdown");
   assert.equal(reports.at(-1).textures, reports.at(-1 - itinerary.length).textures,
     'returning to town after another round does not accumulate textures');
-  console.log('PASS: repeated town, all three house tiers, furniture updates, inn, dungeon floors including 21 and 30 and Vesper transitions plus title reentry');
+  console.log('PASS: repeated town, all three house tiers, furniture updates, inn, dungeon floors 1 through 30 and Vesper transitions plus title reentry');
 } finally {
   await browser.close();
 }

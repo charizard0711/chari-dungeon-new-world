@@ -6,8 +6,10 @@ import {innBlocked,innInteractionAt,mountInnInterior} from './inn';
 import {MapAssetCache} from './mapAssets';
 import {preloadNpcVoices,installNpcVoice,playNpcVoice} from './npcVoices';
 import {mountFloorRoster} from './floorHud';
+import {createSessionPoll} from './sessionPoll';
+import {installInputCleanup} from './inputCleanup';
 import {mountPerformanceTrace} from './performanceTrace';
-import {backgroundRetryDelay} from './requestTiming';
+import {firstMetadataOffset,deferredReadDelay,backgroundRetryDelay} from './requestTiming';
 import {combatSyncInterval,worldSyncInterval} from './syncCadence';
 import {mergeTownLive,townLive} from './townLive';
 import {actionSoundVolume} from './actionAudio';
@@ -18,6 +20,7 @@ import {playSpiritSkillEffect,spiritSkillImpactMs} from './adventure/spiritSkill
 import {preloadPlayerEffects,mountPlayerEffects} from './adventure/playerEffects';
 import {preloadEnemyEffects}from './adventure/enemyEffects';
 import {dungeonWalk}from './adventure/motion';
+import {RoomFrames} from './adventure/roomFrames';
 import {combatPulse,mergeCombatPulse,reconcileWorldMetadata,type CombatPulse}from './adventure/realtimePulse';
 import {quickSlots} from './quickSlots';
 import {mountRedesignedModals} from './redesignedModals';
@@ -286,6 +289,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   actors=new Map<string,{aura?:ReturnType<typeof createCelestialAura>;guildFlag?:any;body:any;anchor:any;shadow:any;leftFoot:any;rightFoot:any;label:any;x:number;y:number;dir:WorldPlayer['dir'];movingUntil:number;animation:PlayerAnimation;lastSnapshotAt:number;distance:number;weight:number;lastPoseTime:number;previousX:number;previousY:number;attackUntil:number;attackStarted:number;attackWindup:number;projectileLaunched:boolean;attackPoint?:{x:number;y:number};culled?:boolean;appearance?:WorldPlayer;weaponKey?:string|null;shieldKey?:string|null;renderer:EquipmentRenderer;weapon:Weapon|null;shield:Shield|null;stepMs?:number;queue:TownTile[];stepTarget?:TownTile;stepping:boolean;lastFacing:WorldPlayer['dir'];fall?:ActorFall;fallArt?:ReturnType<typeof mountActorFallArt>;knockbackAt?:number}>();
   combatFeedback?:ReturnType<typeof mountCombatFeedback>;
   criticalImpact?:ReturnType<typeof mountCriticalImpact>;
+  private anticipation?:{dir:WorldPlayer['dir'];at:number};
+  private stepLead={x:0,y:0};
+  private sessionPoll?:ReturnType<typeof createSessionPoll>;
   combatImpactUntil=0;attackVisualUntil=0;bubbles=new Map<string,{root:any;until:number}>();lastBubbleId:number|undefined;lastHitId:number|undefined;trainingBarrel:any;attackTarget=false;lastAttackAttempt=-1000;spaceKey:any;
   cursorTile:any;groundLoot?:ReturnType<typeof mountGroundLootView>;autoPickupIgnored=new Set<string>();
   entryLoading?:TownLoading;chatAfterId=0;
@@ -350,6 +356,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   create(){
    this.pendingBossWarp=undefined;
    this.heldAdventureInteraction=undefined;
+   installInputCleanup(this);
    this.npcSprites.clear();
    this.nextNpcPoseAt=0;
    const reducedMotion=this.game.canvas.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches??false;
@@ -360,7 +367,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const criticalImpact=mountCriticalImpact(this as Phaser.Scene);
    this.criticalImpact=criticalImpact;
    this.events.once('shutdown',()=>{playerEffects.destroy();elements.destroy();combatFeedback.destroy();criticalImpact.destroy();});
-   prepareEmoteArt(this);installEmoteVoice(this);this.musicName='';if(this.inDungeon&&this.packet.adventure?.floor===1)Audio.preloadBgm('boss');
+   prepareEmoteArt(this);installEmoteVoice(this);this.musicName='';if(this.inDungeon&&this.packet.adventure?.floor===1){
+    const release=Audio.preloadBgm('boss');
+    if(release)this.events.once('shutdown',release);
+   }
    this.busy=true;this.entryLoading?.update(.98,this.inDungeon?'遺跡と冒険者を準備中…':'町と冒険者を準備中…');
    const loading=this.game.canvas.ownerDocument.getElementById('loading-screen');if(loading)loading.style.display='none';
    this.cameras.main.setZoom(1);
@@ -413,9 +423,26 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const entryLoading=this.entryLoading;this.events.once('shutdown',()=>entryLoading?.destroy());void this.rigReady.then(()=>{if(!this.scene.isActive()||this.entryLoading!==entryLoading)return;this.game.events.once('postrender',()=>{if(!this.scene.isActive())return;entryLoading?.finish(()=>{this.busy=false;});if(this.deathReady){const ready=this.deathReady;this.deathReady=undefined;this.deathReveal=false;ready();}else if(!entryLoading)this.busy=false;});});
    const generation=this.generation;
    this.combatPulseBusy=false;
+   this.anticipation=undefined;this.stepLead={x:0,y:0};
    this.lastWorldSnapshotAt=performance.now();
-   let pollAfter=0,pulseAfter=0,pollFailures=0,pulseFailures=0;
-   let supportsTownLive=true,supportsTownMetadata=true;
+   const frames=new RoomFrames();
+   // Offset the first timers, not the actual combat cadence.
+   const offset=firstMetadataOffset(this.packet.roomRoster,this.packet.active?.id);
+   let pollAfter=this.inDungeon?performance.now()+3000+offset:0;
+   let pulseAfter=performance.now()+Math.random()*240,pollFailures=0,pulseFailures=0;
+   const applyPulse=(pulse:CombatPulse)=>{
+    if(this.noticeBossWarp(pulse))return;
+    const merged=mergeCombatPulse(this.confirmedPacket??this.packet,pulse);
+    if(!merged)return;
+    playPanelChanges(this as Phaser.Scene,this.confirmedPacket,merged);
+    this.confirmedPacket=merged;
+    if(bossCinematicLocked(merged.adventure,railNow(this))||(merged.adventure?.snapshot.deaths?.[merged.active!.id]??0)>this.deathRevision)this.moveQueue=[];
+    this.packet=merged;
+    this.syncPlayer();this.drawPlayers();
+   };
+   let supportsTownLive=true,supportsTownMetadata=true,pollStarted=0;
+   let pollDeferrals=0,pulseDeferrals=0;
+   const sessionPoll=this.sessionPoll=createSessionPoll();
    this.pollTimer=setInterval(async()=>{
     if(this.pendingBossWarp){void this.refreshBossWarp();return;}
     const now=performance.now();
@@ -427,7 +454,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     if(this.deathPlaying||this.preview||this.moveSending||this.requestBusy||this.pollBusy||
        this.combatPulseBusy||!this.scene.isActive()||document.hidden||now<pollAfter||
        elapsed<(liveTown?650:this.inDungeon?3000:800))return;
-    this.pollBusy=true;
+    this.pollBusy=true;pollStarted=now;
     const revision=this.requestRevision;
     pollAfter=now+interval;
     try{
@@ -439,13 +466,17 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       if(live===undefined){supportsTownLive=false;pollAfter=0;return;}
       response=mergeTownLive(current,live);
      }else if(town&&supportsTownMetadata){
-      const metadata=await townMetadata();
+      const metadata=await sessionPoll(current,true)??await townMetadata();
       if(generation!==this.generation||revision!==this.requestRevision||this.requestBusy)return;
       if(metadata===undefined){supportsTownMetadata=false;pollAfter=0;return;}
       response='worldChanged' in metadata?await world('poll'):metadata;
+     }else if(this.inDungeon){
+      response=await sessionPoll(current,false,undefined,pollDeferrals>0);
+      if(generation!==this.generation||revision!==this.requestRevision||this.requestBusy)return;
+      response??=await world('poll');
      }else response=await world('poll');
      if(generation!==this.generation)return;
-     pollFailures=0;
+     pollFailures=0;pollDeferrals=0;
      if(!response||revision!==this.requestRevision||this.requestBusy)return;
      if(!liveOnly&&(town||this.inDungeon))this.lastWorldSnapshotAt=performance.now();
      if(this.applyBossWarpPacket(response))return;
@@ -456,37 +487,37 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      this.packet=this.confirmedDungeonWalk?state:predictedWorld(state,this.moveQueue);
      this.syncPlayer();this.drawPlayers();
     }catch(error){
-     if(generation!==this.generation||(error as Error).name==='DeferredPoll')return;
+     if(generation!==this.generation)return;
+     if((error as Error).name==='DeferredPoll'){
+      if(this.inDungeon)pollAfter=performance.now()+deferredReadDelay('poll',++pollDeferrals);
+      const pulse=(error as {pulse?:CombatPulse}).pulse;
+      if(pulse&&revision===this.requestRevision&&!this.requestBusy&&!this.moveSending&&!this.moveQueue.length)applyPulse(pulse);
+      return;
+     }
      pollAfter=performance.now()+backgroundRetryDelay(++pollFailures,interval,8000);
      if(pollFailures===2)this.log('通信が混み合っています。同期を再試行します。');
     }finally{if(generation===this.generation)this.pollBusy=false;}
    },100);
    this.combatPulseTimer=setInterval(async()=>{
     if(!this.inDungeon||this.preview||this.deathPlaying||this.pendingBossWarp||this.requestBusy||this.moveSending||
-       this.moveQueue.length>0||this.pollBusy||this.combatPulseBusy||document.hidden||
+       this.moveQueue.length>0||(this.pollBusy&&performance.now()-pollStarted<160)||this.combatPulseBusy||document.hidden||
        !this.scene.isActive()||performance.now()-this.lastMotionReplyAt<140||performance.now()<pulseAfter)return;
     const revision=this.requestRevision;
     pulseAfter=performance.now()+combatSyncInterval(this.packet.adventure);
     this.combatPulseBusy=true;
     try{
-     const pulse=await combatPulse();
+     const pulse=await combatPulse(frames);
      if(generation!==this.generation)return;
      pulseFailures=0;
-     if(pulse.deferred){pulseAfter=performance.now()+320;return;}
+     if(pulse.deferred){pulseAfter=performance.now()+deferredReadDelay('combat',++pulseDeferrals);return;}
+     pulseDeferrals=0;
      if(revision!==this.requestRevision||this.requestBusy)return;
-     if(this.noticeBossWarp(pulse))return;
-     const merged=mergeCombatPulse(this.confirmedPacket??this.packet,pulse);
-     if(!merged)return;
-     playPanelChanges(this as Phaser.Scene,this.confirmedPacket,merged);
-     this.confirmedPacket=merged;
-     if(bossCinematicLocked(merged.adventure,railNow(this))||(merged.adventure?.snapshot.deaths?.[merged.active!.id]??0)>this.deathRevision)this.moveQueue=[];
-     this.packet=merged;
-     this.syncPlayer();this.drawPlayers();
+     applyPulse(pulse);
     }catch{
      if(generation===this.generation)pulseAfter=performance.now()+backgroundRetryDelay(++pulseFailures,320,2400);
     }finally{if(generation===this.generation)this.combatPulseBusy=false;}
    },80);
-   this.events.once('shutdown',()=>{this.generation++;clearInterval(this.pollTimer);clearInterval(this.combatPulseTimer);this.chat?.destroy();this.chat=undefined;this.scene.stop('OnlineUIScene');if(!this.transitioning){this.mapAssets.release(this);void Audio.playBgm('title');if(!this.preview)void world('leave').catch(()=>{});}});
+   this.events.once('shutdown',()=>{this.generation++;this.sessionPoll=undefined;clearInterval(this.pollTimer);clearInterval(this.combatPulseTimer);this.chat?.destroy();this.chat=undefined;this.scene.stop('OnlineUIScene');if(!this.transitioning){this.mapAssets.release(this);void Audio.playBgm('title');if(!this.preview)void world('leave').catch(()=>{});}});
   }
   private tapBench(x:number,y:number){
    if(this.inHouse||this.inDungeon||!plazaObjects.some(o=>o.key==='bench'&&x>=o.x&&x<o.x+o.w&&y===o.y))return false;
@@ -782,10 +813,16 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const y=this.player.y+(dir==='up'?-1:dir==='down'?1:0);
     if(!skill&&sameSideTile(target,x,y)&&!this.enemyAt(x,y)&&!this.moveSending){
      await this.strikeSideEvent(x,y,dir);
-    }else await this.action(skill?'skill':'attack',{dir});
+    }else{
+     const actor=this.actors.get(this.packet.active?.id??'');
+     if(this.confirmedDungeonWalk&&!skill&&!this.moveSending&&!this.bossPlanning&&actor&&!actor.stepping&&this.time.now>=actor.attackUntil){
+      this.anticipation={dir,at:this.time.now};
+     }
+     await this.action(skill?'skill':'attack',{dir});
+    }
     if(skill)this.skillArmed=false;
    }catch(e){this.log((e as Error).message);}
-   finally{this.attackPending=false;}
+   finally{this.attackPending=false;this.anticipation=undefined;}
   }
   private handleSkillKey(event:KeyboardEvent){
    if(event.defaultPrevented||event.repeat||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||this.hud?.overlayMode!=='none')return;
@@ -861,10 +898,14 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     actor.body.setData('attackRate',timing.rate);
     actor.body.setData('weaponSkill',hit.action_kind==='skill');
     actor.body.setData('motionImpact',type==='bow'||type==='handgun'?windup:timing.impact);
-    actor.attackStarted=this.time.now;
-    actor.attackUntil=this.time.now+timing.duration;
+    const lead=local&&this.anticipation?.dir===hit.dir&&hit.action_kind!=='skill'
+     ?Math.min(Math.max(0,windup-1),this.time.now-this.anticipation.at):0;
+    if(local)this.anticipation=undefined;
+    actor.attackStarted=this.time.now-lead;
+    actor.attackUntil=actor.attackStarted+timing.duration;
     actor.projectileLaunched=hit.action_kind==='skill';
-    actor.animation.play('atkWindup',this.time.now);
+    actor.animation.play('atkWindup',actor.attackStarted);
+    windup-=lead;
     const skill=hit.action_kind==='skill'&&type?weaponSkill(type):undefined;
     if(skill&&weapon&&type){
      const plan=planSkill(type,origin,hit.dir,{
@@ -897,7 +938,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(hit.hit_target===false||hit.damage===0)return;
    const critical=hit.critical===true&&hit.action_kind==='attack';
    const impact=this.inDungeon?(hitTiles?.[0]??actor?.attackPoint??{x:hit.origin_x??this.player.x,y:hit.origin_y??this.player.y}):TRAINING_TARGET;
-   const delay=actor?skillImpact||timing.impact:0;
+   const delay=actor?skillImpact||Math.max(0,timing.impact-(local?Math.max(0,this.time.now-actor.attackStarted):0)):0;
    // A fresh volley must not keep the preceding enemy HP display frozen.
    if(this.inDungeon&&!this.combatImpactUntil)this.combatImpactUntil=this.time.now+delay;
    this.time.delayedCall(delay,()=>{
@@ -1032,7 +1073,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const floor=this.packet.adventure?.floor??0;
    // A full attack reply occasionally refreshes the roster even during uninterrupted fire.
    const withFreshMetadata=performance.now()-this.lastWorldSnapshotAt<4500;
-   const response=action==='attack'&&this.inDungeon&&floor>=2&&floor<=MAX_DUNGEON_FLOOR&&withFreshMetadata?
+   const response=action==='attack'&&this.inDungeon&&floor===1&&!withFreshMetadata&&typeof payload.dir==='string'?
+    await this.sessionPoll?.(this.confirmedPacket??this.packet,false,payload.dir)??await world(action,payload):
+    action==='attack'&&this.inDungeon&&floor>=1&&floor<=MAX_DUNGEON_FLOOR&&withFreshMetadata?
     await dungeonAttack(payload):await world(action,payload);
    if(gen===this.generation){
     if('compactAttack' in response){
@@ -1210,7 +1253,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     a.previousX=a.anchor.x;a.previousY=a.anchor.y;a.lastPoseTime=time;a.distance+=moved;
     const stamping=time<a.movingUntil;if(stamping)a.distance+=dt*TILE/(a.stepMs??this.moveStepMs);const walking=moved>.02||stamping||a.stepping||a.queue.length>0;a.weight+=(Number(walking)-a.weight)*Math.min(1,dt/65);
     const attacking=time<a.attackUntil;if(attacking){if(time-a.attackStarted>=a.attackWindup&&a.animation.action!=='attack')a.animation.play('atk',time);}else a.animation.play(walking?'walk1':'idle',time);const pose=townWalkPose(a.distance,a.weight,a.dir);
-    const frame=attacking?a.animation.sample(time):walking?pose.frame:a.animation.sample(time);
+    // Show the local wind-up while awaiting confirmation. Never predict hits,
+    // projectiles, sounds or cooldowns. A rejected action simply drops the pose.
+    const prepare=!remote&&!attacking&&!walking?this.anticipation:undefined;
+    const facing=prepare?.dir??a.dir;
+    const frame=prepare?(time-prepare.at<32?'atkWindup':'atkWindup2')
+     :attacking?a.animation.sample(time):walking?pose.frame:a.animation.sample(time);
     const strikeElapsed=time-a.attackStarted-a.attackWindup;
     const type=a.weapon?.weaponType,ranged=type==='bow'||type==='handgun';
     const verticalGreatsword=type==='greatsword'&&(a.dir==='up'||a.dir==='down');
@@ -1225,14 +1273,26 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       ?volleyPhase(age/Number(a.body.getData('attackRate')??1))
       :age<impact?.51*age/impact:.51+.49*(age-impact)/(duration-impact);
     }
+    if(prepare)attackPhase=Math.min(.14,Math.max(0,time-prepare.at)*.003);
     const lungeMs=(type==='greatsword'?130:116*.45)*Number(a.body.getData('attackRate')??1);
     const lunge=attacking&&!ranged&&!verticalGreatsword&&strikeElapsed>=0&&strikeElapsed<lungeMs*2
      ?15*(1-Math.pow(1-Math.min(strikeElapsed,2*lungeMs-strikeElapsed)/lungeMs,2)):0;
-    a.body.setPosition(a.anchor.x+(attacking?(a.dir==='left'?-lunge:a.dir==='right'?lunge:0):pose.sway),a.anchor.y+(attacking?(a.dir==='up'?-lunge:a.dir==='down'?lunge:0):pose.bob)).setAngle(attacking?0:pose.angle).setFrame(playerFrameIndex(a.dir,frame));
+    // Up to a fifth of a tile of visual anticipation. Keep the actual anchor,
+    // camera path and collision coordinates on the server-confirmed route.
+    let leadX=0,leadY=0;
+    if(!remote){
+     const step=this.confirmedDungeonWalk&&!a.stepping&&!a.queue.length&&!attacking&&!prepare?this.moveQueue[0]:undefined;
+     const dx=step?step.x-this.player.x:0,dy=step?step.y-this.player.y:0;
+     const scale=Math.abs(dx)+Math.abs(dy)===1?TILE*.2:0;
+     const mix=1-Math.exp(-dt/40);
+     leadX=this.stepLead.x+=(dx*scale-this.stepLead.x)*mix;
+     leadY=this.stepLead.y+=(dy*scale-this.stepLead.y)*mix;
+    }
+    a.body.setPosition(a.anchor.x+leadX+(attacking?(a.dir==='left'?-lunge:a.dir==='right'?lunge:0):pose.sway),a.anchor.y+leadY+(attacking?(a.dir==='up'?-lunge:a.dir==='down'?lunge:0):pose.bob)).setAngle(attacking?0:pose.angle).setFrame(playerFrameIndex(facing,frame));
     a.label.setPosition(a.anchor.x,a.anchor.y+30);const flag=appearance?.guild_flag;if(a.guildFlag){const key='guild_flag_'+(flag??1);if(a.guildFlag.texture.key!==key)a.guildFlag.setTexture(key).setDisplaySize(14,16);a.guildFlag.setVisible(!!flag).setPosition(a.label.x-a.label.width/2-10,a.label.y);}
-    const depth=a.anchor.y/TILE+.2;a.shadow.setPosition(a.anchor.x,a.anchor.y+27);if(a.shadow.depth!==depth-.03)a.shadow.setDepth(depth-.03);
-    a.leftFoot.setPosition(a.anchor.x-7,a.anchor.y+28+pose.footOffset).setAlpha(pose.leftFoot);if(a.leftFoot.depth!==depth-.02)a.leftFoot.setDepth(depth-.02);
-    a.rightFoot.setPosition(a.anchor.x+7,a.anchor.y+28-pose.footOffset).setAlpha(pose.rightFoot);if(a.rightFoot.depth!==depth-.02)a.rightFoot.setDepth(depth-.02);
+    const depth=a.anchor.y/TILE+.2;a.shadow.setPosition(a.anchor.x+leadX,a.anchor.y+leadY+27);if(a.shadow.depth!==depth-.03)a.shadow.setDepth(depth-.03);
+    a.leftFoot.setPosition(a.anchor.x+leadX-7,a.anchor.y+leadY+28+pose.footOffset).setAlpha(pose.leftFoot);if(a.leftFoot.depth!==depth-.02)a.leftFoot.setDepth(depth-.02);
+    a.rightFoot.setPosition(a.anchor.x+leadX+7,a.anchor.y+leadY+28-pose.footOffset).setAlpha(pose.rightFoot);if(a.rightFoot.depth!==depth-.02)a.rightFoot.setDepth(depth-.02);
     const local=actorId===this.packet.active?.id?this.packet.active:undefined,gear=local?.gear;
     a.body.setData('walkPhase',pose.phase);if(a.body.depth!==depth)a.body.setDepth(depth);a.body.setData('hairColor',local?.hair_color??appearance?.hair_color??'brown');
     const armorKey=gear?(gear.armor?gear.armor_key:null):appearance?.armor;
@@ -1259,7 +1319,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     }
     const gender=local?.gender??appearance?.gender??'male';
     a.renderer.characterRig.charged=remote?!!appearance?.charged:(gear?.forgeAtk??0)>=10;
-    a.renderer.update(a.body,a.weapon,a.shield,a.dir,frame,gender,attacking?Math.max(0,time-a.animation.since):0,true,attackPhase);const hidden=(appearance?.invisibleUntil??(actorId===this.packet.active?.id?this.packet.active?.invisibleUntil:0)??0)>railNow(this),alpha=hidden?.3:1;for(const layer of [a.body,a.renderer.weapon,a.renderer.offhand,a.renderer.scabbard,a.renderer.waistFitting,a.renderer.sparkles])layer?.setAlpha(alpha);
+    a.renderer.update(a.body,a.weapon,a.shield,facing,frame,gender,attacking?Math.max(0,time-a.animation.since):0,true,attackPhase);const hidden=(appearance?.invisibleUntil??(actorId===this.packet.active?.id?this.packet.active?.invisibleUntil:0)??0)>railNow(this),alpha=hidden?.3:1;for(const layer of [a.body,a.renderer.weapon,a.renderer.offhand,a.renderer.scabbard,a.renderer.waistFitting,a.renderer.sparkles])layer?.setAlpha(alpha);
     // Use the resolved costume so even rapid swaps and remote updates change
     // the hood and the mist on the same frame, after the new art has loaded.
     const tint=a.renderer.characterRig.auraColor;

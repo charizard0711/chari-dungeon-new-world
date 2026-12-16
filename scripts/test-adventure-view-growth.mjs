@@ -1,10 +1,81 @@
-import assert from 'node:assert/strict';import fs from 'node:fs/promises';import ts from 'typescript';
-const compiled=ts.transpileModule(await fs.readFile(process.argv[2]??'src/online/adventure/view.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2020}}).outputText.replace(/^import .*;\r?$/gm,'').replace('export function','function');
-const live=new Set();class Obj{active=true;visible=true;constructor(children=[]){this.list=children;live.add(this);}setDepth(){return this;}setName(){return this;}setBackgroundColor(){return this;}setViewport(){return this;}setBounds(){return this;}setOrigin(){return this;}setDisplaySize(){return this;}setPosition(){return this;}setAlpha(){return this;}setTexture(){return this;}setInteractive(){return this;}on(){return this;}setVisible(){return this;}setAngle(){return this;}setX(){return this;}setTint(){return this;}clearTint(){return this;}clear(){return this;}fillStyle(){return this;}lineStyle(){return this;}fillRect(){return this;}strokeRect(){return this;}setScrollFactor(){return this;}setText(){return this;}destroy(){if(!this.active)return;this.active=false;for(const c of this.list)c.destroy();live.delete(this);}}
-const inert=()=>({update(){},destroy(){},area(){},attack(){}}),C={width:110,height:85,rows:[],gates:[],traps:[],railway:{northMinY:-18}};
-const deps={VESPER_ART:'vesper_greatsword',VESPER_STRIKE_MS:170,VESPER_SWING_MS:570,prepareVesperMotion(){},applyVesperMotion(){},drawVesperSlash(){},enemyAttackElement:()=>undefined,Audio:{playSe(){}},actionSoundVolume:()=>0,mountEnemyEffects:inert,bossTurnLabel:()=>'',bossStage:()=>false,bossStairsVisible:()=>false,inStage:()=>true,stationDecorVisible:()=>false,railPose:()=>({x:0,y:0}),RAIL_CELLS:new Set(),railNow:()=>0,prepareRailArt(){},mountRailStations:inert,drawMazeGround(){},mountMazeMechanics:inert,isTap:()=>false,isPrimaryAction:()=>false,startTapAction(){},EncounterClock:class{observe(){}now(){return 0;}},telegraphLabel:()=>'',enemyMoveDuration:()=>150,partyCanSee:()=>true,partySightRadius:()=>Infinity,partyHasLight:()=>false,enemyVisible:()=>true,terrainVisibility:()=>()=>true,northStationFloor:()=>false,C,ADVENTURE_AREAS:[],ADVENTURE_PROPS:[],adventureAreaAt:()=>undefined,SCENERY:[],terrainFrame:()=>0,BRIDGES:[],MAP_X:0,MAP_Y:0,MAP_W:800,MAP_H:600,townPath:()=>[]};
-const mount=new Function(...Object.keys(deps),compiled+';return mountAdventureView;')(...Object.values(deps));
-const initial={enemies:[],telegraphs:[],keys:[],opened:[],stairs:false,webs:[],trapDisabled:true};const scene={packet:{active:{id:'self'},adventure:{floor:1,snapshot:initial}},player:{hp:100,hpMax:100},time:{now:0},cameras:{main:new Obj()},actors:new Map(),add:{graphics:()=>new Obj(),text:()=>new Obj(),image:()=>new Obj(),ellipse:()=>new Obj(),container:(_x,_y,children)=>new Obj(children)},tweens:{killTweensOf(){},add(){}},log(){},scale:{width:1200}};
-const view=mount(scene);const base=live.size;const enemy=i=>({id:'transient-'+i,key:'m_jelly',name:'Test',hp:100,max:100,x:20,y:20,attackBeat:0});
-let peak=0;for(let i=0;i<5000;i++){scene.packet.adventure.snapshot={...initial,enemies:[enemy(i)]};view.sync();peak=Math.max(peak,live.size);scene.packet.adventure.snapshot={...initial,enemies:[]};view.sync();assert.equal(live.size,base,'removed enemy resources must be released');}
-for(let i=0;i<5000;i++){scene.packet.adventure.snapshot={...initial,webs:[{x:i%10,y:20}]};view.sync();assert.equal(live.size,base+1);}scene.packet.adventure.snapshot={...initial};view.sync();assert.equal(live.size,base);view.destroy();console.log(JSON.stringify({pass:true,enemySpawnDespawnCycles:5000,trapReplacementCycles:5000,baselineObjects:base,peakObjects:peak,remainingEnemyOrTrapObjects:0}));
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createServer} from 'vite';
+
+// Exercise the actual scene and loader so new presentation dependencies are covered too.
+const server=await createServer({server:{host:'localhost',port:5598,hmr:false}});
+let browser;
+try{
+ await server.listen();
+ browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
+ const page=await browser.newPage({viewport:{width:1440,height:900}});
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ const origin=server.resolvedUrls.local[0];
+ await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+ await page.goto(origin+'rig-check.html?mute=1&mobile=0');
+ await page.waitForFunction(()=>{
+  const s=window.__game?.scene.keys.OnlineTownScene;
+  return s?.preview&&s.sys.isActive()&&!s.busy&&s.actors.has('qa')&&s.game.config.audio.noAudio;
+ });
+ const result=await page.evaluate(async()=>{
+  const s=window.__game.scene.keys.OnlineTownScene;
+  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  const state=structuredClone(s.packet);
+  state.active.location='dungeon';
+  Object.assign(state.players[0],{x:49,y:77});
+  state.adventure={id:'stress',inside:true,floor:1,status:'active',name:'QA',creator:true,x:49,y:77,members:[],
+   snapshot:{enemies:[],telegraphs:[],keys:[],opened:[],discovered:[],tick:0,seq:0,events:[],messages:[],effectPanels:[],webs:[],stairs:false,trapDisabled:true}};
+  s.packet=state;s.drawPlayers();
+  const deadline=performance.now()+30000;
+  while(!s.adventureView||s.busy){
+   if(performance.now()>deadline)throw Error('floor one failed to load');
+   await frame();
+  }
+  await frame();await frame();
+  const snap=s.packet.adventure.snapshot;
+  const view=s.adventureView;
+  const count=()=>s.children.length;
+  const base=count();
+  let peak=0;
+  for(let i=0;i<5000;i++){
+   snap.enemies=[{id:'transient-'+i,key:'m_jelly',name:'Test',hp:100,max:100,x:49,y:76,attackBeat:0}];
+   view.sync();
+   peak=Math.max(peak,count());
+   snap.enemies=[];view.sync();
+   if(count()!==base)throw Error('enemy objects were not released at '+i);
+  }
+  for(let i=0;i<5000;i++){
+   snap.webs=[{x:48+i%3,y:77}];view.sync();
+   if(count()!==base+1)throw Error('trap replacement failed at '+i);
+  }
+  snap.webs=[];view.sync();
+  const remaining=count()-base;
+  const {mountGroundLootView}=await import('/src/online/groundLootView.ts');
+  const drops=mountGroundLootView(s,()=> 'w_iron_dagger',()=>{});
+  const x=Math.floor(s.cameras.main.worldView.centerX/48),y=Math.floor(s.cameras.main.worldView.centerY/48);
+  for(let i=0;i<1000;i++)drops.update(i,i,[{id:'loot'+i,x,y,kind:'w_iron_dagger',expiresAt:i+2}]);
+  const dropObjects=count()-base;
+  drops.update(1100,1100,[]);
+  drops.destroy();
+  const afterLoot=count()-base;
+  for(let i=0;i<1000;i++){
+   s.combatFeedback.damage(i,x*48,y*48);
+   s.combatFeedback.projectile('w_iron_dagger',x*48,y*48,x*48+48,y*48,1,250,false);
+  }
+  await new Promise(r=>setTimeout(r,1200));
+  const pooled=s.children.list.filter(o=>['online-shot','online-damage-number'].includes(o.name));
+  return {base,peak,remaining,dropObjects,afterLoot,pooled:pooled.length,visible:pooled.filter(o=>o.visible).length,
+   dead:s.input._list.filter(o=>!o.scene).length};
+ });
+ console.log(result);
+ assert.deepEqual(errors,[]);
+ assert(result.peak>result.base);
+ assert.equal(result.remaining,0);
+ assert.equal(result.dropObjects,3);
+ assert.equal(result.afterLoot,0);
+ assert.equal(result.pooled,36);
+ assert.equal(result.visible,0);
+ assert.equal(result.dead,0);
+ console.log('PASS 5000 enemy and 5000 trap cycles, 1000 drops, damage numbers and projectiles');
+}finally{await browser?.close();await server.close();}

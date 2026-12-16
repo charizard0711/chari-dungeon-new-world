@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
-import ts from 'typescript';
+import {build} from 'esbuild';
 
 const source=readFileSync('src/online/adventure/mobAttackAudio.ts','utf8');
 const wired=source.replace("import {actionSoundVolume} from '../actionAudio';",
  'const actionSoundVolume=(scene)=>scene.game.config.audio.noAudio||scene.sound.mute?0:scene.volume;');
 assert.notEqual(wired,source);
-const module=ts.transpileModule(wired,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.ESNext}}).outputText;
+const module=(await build({
+ stdin:{contents:wired,loader:'ts',resolveDir:'src/online/adventure'},
+ bundle:true,platform:'node',format:'esm',write:false,
+})).outputFiles[0].text;
 const {mountMobAttackAudio,preloadMobAttackAudio,mobAttackProfile,playDarkKingSplitAudio}=
  await import('data:text/javascript;base64,'+Buffer.from(module).toString('base64'));
 
