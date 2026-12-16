@@ -415,7 +415,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.events.once('shutdown',()=>keyboard?.off('keydown',this.handleSkillKey,this));
    this.movementKeys=installMovementKeys(this);this.events.once('shutdown',()=>this.movementKeys?.destroy());this.cursors=this.input.keyboard?.createCursorKeys();this.spaceKey=this.input.keyboard?.addKey('SPACE');
    this.input.on('pointerdown',(p:any)=>{if(this.busy||this.housingModal||this.hud?.overlayMode!=='none'||p.x<MAP_X||p.y<MAP_Y||p.x>MAP_X+MAP_W||p.y>MAP_Y+MAP_H)return;if(this.hud?.isSkillPointer(p.x,p.y))return;const point=this.cameras.main.getWorldPoint(p.x,p.y);const x=Math.floor(point.x/TILE),y=Math.floor(point.y/TILE);if(isPrimaryAction(p)&&this.tapBench(x,y))return;const chest=(isPrimaryAction(p)||p.rightButtonDown())&&this.adventureView?.chestAt(x,y);if(chest){this.tapAdventure(chest);return;}if(this.inInn){const cell=this.innInteractionAt(x,y);const doorway=point.x>=6.55*TILE&&point.x<8.45*TILE&&point.y>=9.25*TILE&&point.y<10*TILE;if(doorway||(cell==='patron'&&this.tryInnCell(x,y))){if(doorway)this.tryInnCell(7,9);return;}}if(isTap(p)){this.tapTarget=undefined;const target=this.packet.players.find(a=>a.character_id!==this.packet.active?.id&&a.x===x&&a.y===y);if(target&&!this.inDungeon&&!this.inHouse){startTapAction(this,{x,y,reach:3,run:()=>void this.hud?.townUI?.inspectPlayer(target.character_id)});return;}if(this.enemyAt(x,y)){this.tapEnemy(x,y);return;}const npc=!this.inDungeon&&!this.inHouse?interactionAt(x,y):undefined;if(npc){this.tapNpc(npc);return;}if(this.skillArmed){const dx=x-this.player.x,dy=y-this.player.y;void this.performAttack(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');return;}}if(!isTap(p)&&isPrimaryAction(p)){const target=this.packet.players.find(a=>a.character_id!==this.packet.active?.id&&a.x===x&&a.y===y);if(target&&!this.inDungeon&&!this.inHouse){startTapAction(this,{x,y,reach:3,run:()=>void this.hud?.townUI?.inspectPlayer(target.character_id)});return;}const npc=!this.inDungeon&&!this.inHouse?(this.hoverInteraction?.id!=='inn'?this.hoverInteraction??interactionAt(x,y):interactionAt(x,y)):undefined;if(npc){this.tapNpc(npc);return;}if(this.inDungeon&&this.adventureHover){this.tapAdventure(this.adventureHover);return;}}if(p.rightButtonDown()){const housing=this.hoverHousing??(!this.inDungeon&&!this.inHouse?houseAtDoor(x,y)?.id:undefined);if(housing){this.approachHouse(housing);return;}if(this.inDungeon&&this.adventureHover){this.interactAdventure(this.adventureHover);return;}const target=this.inDungeon||this.inHouse?undefined:this.hoverInteraction?.id!=='inn'?this.hoverInteraction??interactionAt(x,y):interactionAt(x,y);if(target){this.tryInteract(target);return;}this.stopClickPath();const dx=x-this.player.x,dy=y-this.player.y;const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):dy?(dy>0?'down':'up'):this.player.dir;void this.performAttack(dir);return;}this.tapTarget=undefined;this.warehousePending=false;if(!this.inHouse&&!this.inDungeon&&x===WAREHOUSE_DOOR.x&&y===WAREHOUSE_DOOR.y){this.approachWarehouse();return;}if(x===this.player.x&&y===this.player.y){this.stopClickPath();if(!this.requestBusy)void this.action('wait').catch(e=>this.log(e.message));return;}if(this.inHouse||this.inDungeon||x!==TRAINING_TARGET.x||y!==TRAINING_TARGET.y)this.attackTarget=false;if(!this.blocked(x,y)&&!this.enemyAt(x,y)&&!this.occupiedByOther(x,y))this.destination={x,y};else if(this.occupiedByOther(x,y))this.log('そこにはほかの冒険者がいます。');});
-   this.cameraFollow=this.inInn&&!IS_MOBILE?undefined:onlineCameraFollow(this.cameras.main,this.inDungeon,this.inHouse);this.scene.launch('OnlineUIScene');this.hud=this.scene.get('OnlineUIScene');
+   this.cameraFollow=this.inInn&&!IS_MOBILE?undefined:onlineCameraFollow(this.cameras.main,this.inDungeon,this.inHouse,this.stepLead);this.scene.launch('OnlineUIScene');this.hud=this.scene.get('OnlineUIScene');
    this.housingUI=mountHousingUI(this);this.events.once('shutdown',()=>this.housingUI?.destroy());
    this.chat=mountTownChat(this as Phaser.Scene,async (message,channel)=>{await this.action(channel==='chat'?'chat':'channel_chat',{message,channel});});this.chat.updateChannels(this.packet);if(this.inHouse){const label=this.inInn?'酒場':'家';const input=this.chat.root.querySelector('input');if(input){input.placeholder=label+'の中にメッセージ';input.setAttribute('aria-label',input.placeholder);}this.chat.root.setAttribute('aria-label',label+'のログとチャット');}const stopTextInput=installTownTextInput(this);this.events.once('shutdown',stopTextInput);
    this.log(this.inInn?'冒険者の宿の酒場に入りました。南の扉から町へ戻れます。':this.inHouse?`${this.packet.house!.ownerName}の家に入りました。クリスタルで家具と入室を管理できます。南の扉で町へ戻れます。`:this.inDungeon?'冒険を再開しました。Qで武器、Rでパネル、Tで卵スキル。':'はじまりの町に入場しました。落ちたアイテムはそのマスに乗ると拾えます。');
@@ -438,7 +438,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const entryLoading=this.entryLoading;this.events.once('shutdown',()=>entryLoading?.destroy());void this.rigReady.then(()=>{if(!this.scene.isActive()||this.entryLoading!==entryLoading)return;this.game.events.once('postrender',()=>{if(!this.scene.isActive())return;entryLoading?.finish(()=>{this.busy=false;});if(this.deathReady){const ready=this.deathReady;this.deathReady=undefined;this.deathReveal=false;ready();}else if(!entryLoading)this.busy=false;});});
    const generation=this.generation;
    this.combatPulseBusy=false;
-   this.anticipation=undefined;this.stepLead={x:0,y:0};
+   this.anticipation=undefined;this.stepLead.x=this.stepLead.y=0;
    this.lastWorldSnapshotAt=performance.now();
    const frames=new RoomFrames();
    // Offset the first timers, not the actual combat cadence.
@@ -1296,9 +1296,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     a.body.setData('seated',false);a.shadow.setScale(1);a.leftFoot.setVisible(true);a.rightFoot.setVisible(true);
     const appearance=a.appearance;
     if(renderRailActor(this,a,appearance)){a.aura?.hide();continue;}
-    const dx=a.anchor.x-a.previousX,dy=a.anchor.y-a.previousY,moved=Math.hypot(dx,dy),dt=Math.max(0,Math.min(100,time-a.lastPoseTime));
-    a.previousX=a.anchor.x;a.previousY=a.anchor.y;a.lastPoseTime=time;a.distance+=moved;
-    const stamping=time<a.movingUntil;if(stamping)a.distance+=dt*TILE/(a.stepMs??this.moveStepMs);const walking=moved>.02||stamping||a.stepping||a.queue.length>0;a.weight+=(Number(walking)-a.weight)*Math.min(1,dt/65);
+    const visualX=a.anchor.x+(remote?0:this.stepLead.x),visualY=a.anchor.y+(remote?0:this.stepLead.y);
+    const dx=visualX-a.previousX,dy=visualY-a.previousY,moved=Math.hypot(dx,dy),dt=Math.max(0,Math.min(100,time-a.lastPoseTime));
+    a.previousX=visualX;a.previousY=visualY;a.lastPoseTime=time;a.distance+=moved;
+    const stamping=time<a.movingUntil;if(stamping&&moved<=.02)a.distance+=dt*TILE/(a.stepMs??this.moveStepMs);const walking=moved>.02||stamping||a.stepping||a.queue.length>0;a.weight+=(Number(walking)-a.weight)*Math.min(1,dt/65);
     const attacking=time<a.attackUntil;if(attacking){if(time-a.attackStarted>=a.attackWindup&&a.animation.action!=='attack')a.animation.play('atk',time);}else a.animation.play(walking?'walk1':'idle',time);const pose=townWalkPose(a.distance,a.weight,a.dir);
     // Show the local wind-up while awaiting confirmation. Never predict hits,
     // projectiles, sounds or cooldowns. A rejected action simply drops the pose.
@@ -1324,8 +1325,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const lungeMs=(type==='greatsword'?130:116*.45)*Number(a.body.getData('attackRate')??1);
     const lunge=attacking&&!ranged&&!verticalGreatsword&&strikeElapsed>=0&&strikeElapsed<lungeMs*2
      ?15*(1-Math.pow(1-Math.min(strikeElapsed,2*lungeMs-strikeElapsed)/lungeMs,2)):0;
-    // Advance the display only while awaiting confirmation. Keep the actual anchor,
-    // camera path and collision coordinates on the server-confirmed route.
+    // Camera and sprite share this offset. Collision and actions use the confirmed tile.
     let leadX=0,leadY=0;
     if(!remote){
      const step=this.confirmedDungeonWalk&&!a.stepping&&!a.queue.length&&!attacking&&!prepare?this.moveQueue[0]:undefined;
