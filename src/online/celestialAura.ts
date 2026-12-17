@@ -1,19 +1,36 @@
 import type Phaser from 'phaser';
 import {baseEquipmentKey, isEquipmentVariant} from '../equipmentVariants';
+import {gear} from './moonlit/gear.js';
 
-export type CelestialAuraColor = 'crimson' | 'jade' | 'aqua' | 'ember';
+export type CelestialAuraColor = 'crimson' | 'jade' | 'aqua' | 'ember' | 'violet';
 
-// Keep the finish of the equipped *instance*. The base texture is shared by
-// normal and starred equipment and cannot tell us which fabric is visible.
+// Use the garment's actual cloth dye, independently of trim and weapon color.
+const robes=new Map(gear.armor.filter(a=>a.grade==='SSS').map(a=>[a.key,a]));
 export function celestialAuraColor(key?:string|null, starred=isEquipmentVariant(key)):CelestialAuraColor|undefined {
-  switch(baseEquipmentKey(key).replace(/^armor_/,'')){
-    case 'weave_heavy_sss':return starred?'ember':'aqua';
-    case 'weave_light_sss':return starred?'aqua':'jade';
-    case 'weave_wa_sss':return starred?'jade':'ember';
-    case 'weave_special_sss':return starred?'ember':'crimson';
-    case 'crimson': return starred ? 'jade' : 'crimson';
-    case 'aqua': return starred ? 'ember' : 'aqua';
+  const item=robes.get('armor_'+baseEquipmentKey(key).replace(/^armor_/,''));
+  if(!item)return;
+  const dye=(starred?item.starColors:item.colors)[0];
+  const rgb=parseInt(dye.slice(1),16),r=rgb>>16,g=(rgb>>8)&255,b=rgb&255;
+  if(g>r&&g>b)return 'jade';
+  if(b>r&&b>g)return r>g?'violet':'aqua';
+  return b>g?'crimson':'ember';
+}
+
+// Reuse all 48 frames, including the additive light at the feet. Build once
+// per scene on demand, preserving white highlights and the alpha channel.
+function violetSheet(image:HTMLImageElement){
+  const canvas=document.createElement('canvas');
+  canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})!;
+  ctx.drawImage(image,0,0);
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
+  for(let i=0;i<d.length;i+=4){
+    const peak=d[i],low=d[i+1];
+    d[i]=low+.61*(peak-low);
+    d[i+2]=peak;
   }
+  ctx.putImageData(pixels,0,0);
+  return canvas;
 }
 
 const WIDTH=112, HEIGHT=208, COUNT=48;
@@ -41,10 +58,10 @@ function requestSheet(scene:Phaser.Scene,color:CelestialAuraColor){
   const entry:MistSheet={key,loaded:false,retryAt:0};
   sheets.set(color,entry);
   const image=new Image();
-  image.src='online/moonlit/mist-v1/'+color+'.webp';
+  image.src='online/moonlit/mist-v1/'+(color==='violet'?'crimson':color)+'.webp';
   image.decode().then(()=>{
     if(sheets.get(color)!==entry)return;
-    const texture=scene.textures.addImage(key,image);
+    const texture=color==='violet'?scene.textures.addCanvas(key,violetSheet(image)):scene.textures.addImage(key,image);
     if(!texture)throw Error('Failed to register '+key);
     // The cloud is behind the cloak. Only the low wisps and reflected light
     // cross the actor's boots. Keep both in the same texture for batching.
@@ -80,8 +97,8 @@ export function createCelestialAura(scene:Phaser.Scene){
       if(!sheet.loaded){hide();return;}
       const next=reduced?0:(Math.floor(time*24/1000)+offset)%COUNT;
       if(last===-1){
-        back.setTexture(sheet.key,next).setScale(.91,.85);
-        front.setTexture(sheet.key,next+COUNT).setScale(.91,.85);
+        back.setTexture(sheet.key,next).setScale(.48,.85);
+        front.setTexture(sheet.key,next+COUNT).setScale(.45,.85);
       }else if(last!==next){
         back.setFrame(next);front.setFrame(next+COUNT);
       }

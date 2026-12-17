@@ -8,7 +8,7 @@ import {celestialAuraColor} from '../src/online/celestialAura';
 import {gear} from '../src/online/moonlit/gear.js';
 import {existsSync} from 'node:fs';
 
-const finishes = {armor_weave_heavy_sss:['aqua','ember'],armor_weave_light_sss:['jade','aqua'],armor_weave_wa_sss:['ember','jade'],armor_weave_special_sss:['crimson','ember'],armor_crimson:['crimson','jade'],armor_aqua:['aqua','ember']} as const;
+const finishes = {armor_weave_heavy_sss:['aqua','ember'],armor_weave_light_sss:['jade','aqua'],armor_weave_wa_sss:['crimson','jade'],armor_weave_special_sss:['violet','ember'],armor_crimson:['crimson','jade'],armor_aqua:['aqua','ember']} as const;
 for (const item of gear.armor) {
   const pair=finishes[item.key as keyof typeof finishes];
   assert.equal(!!pair,item.grade==='SSS',item.key);
@@ -18,7 +18,7 @@ for (const item of gear.armor) {
       assert.equal(celestialAuraColor((star?'star_':'')+name),expected);
       assert.equal(celestialAuraColor(name,star),expected);
     }
-    if(expected) assert(existsSync(new URL('../public/online/moonlit/mist-v1/'+expected+'.webp',import.meta.url)));
+    if(expected) assert(existsSync(new URL('../public/online/moonlit/mist-v1/'+(expected==='violet'?'crimson':expected)+'.webp',import.meta.url)));
   }
 }
 assert.equal(celestialAuraColor(null),undefined);
