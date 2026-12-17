@@ -25,6 +25,14 @@ try{
    const suffix=name==='pumpkin'?'pumpkin_witch':name;
    return {...hero,armor:prefix+'armor_'+name,boots:prefix+'boots_'+suffix,gloves:prefix+'gloves_'+suffix};
   }
+  // The throat shadow must keep its skin tone even with saturated hair dyes.
+  const neck=make(240,320);
+  for(const hair of ['brown','gold','silver','black','blue','red']){
+   neck.clearRect(0,0,240,320);
+   renderActor(neck,120,318,300,await outfit(moonLook({...hero,hair})),'down','idle',0,0,false);
+   const [r,g,b,a]=neck.getImageData(120,75,1,1).data;
+   if(a<240||r<=g||g<=b)throw Error('Unexpected neck tint: '+hair);
+  }
   const preview=make(1120,724);
   preview.fillStyle='#0e1a2c';preview.fillRect(0,0,1120,724);
   const rows=['素体','軽装','重装','SSS'];

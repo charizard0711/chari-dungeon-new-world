@@ -145,6 +145,24 @@ function registration(sheet,id,im,rect,m){
  }
  return lru(registered,tag,{label,shade,d,mix,edge,portrait},32);
 }
+// The painted shadow under the chin is as red as the source hair.
+// Keep the throat out of the dye mask, in face-relative sheet coordinates.
+function exposedNeck(sheet,id,x,y){
+ if(sheet==='fnorth')return false;
+ if(sheet==='feast'){
+   const nape=[-19,-24,-25,-22,-21,-20,-19,-21,-25,-21,-21,-23,-26,-22,-23,-21][id];
+   return y>=13&&x>=nape-Math.max(0,y-16)*.55;
+ }
+ if(sheet==='frest'&&id>=8){
+   if(id===11||id===15)return x>=14&&y>=-23;
+   if(id===12||id===14)return y>=12&&x>=-10;
+   return x+y>=17&&x>=-9;
+ }
+ if(y>=9&&Math.abs(x)<=7)return true;
+ const shift=sheet==='lady'?(id===11?6:id===8||id===9?-3:0):0;
+ const radius=sheet==='frest'?14:11;
+ return y>=16&&Math.abs(x-shift)<=radius+Math.max(0,y-18)*.6;
+}
 export function fabric(suit,sheet,id,rect,m){
  const {tag,plain,pal}=suit.dye;
  if(plain)return null;
@@ -240,7 +258,9 @@ export function fabric(suit,sheet,id,rect,m){
      if((boots&&(p===6||p===10))||(gloves&&(p===5||p===9)))continue;
      const r=skin[j],green=skin[j+1],b=skin[j+2];
      const dy=rect[1]+Math.floor(i/w)-m[5];
-     if(suit.bare&&hair&&dy<45&&Math.abs(rect[0]+i%w-m[4])<(suit.female?118:40)&&r>green*1.46&&b>green*.68){
+     const dx=rect[0]+i%w-m[4];
+     if(suit.bare&&hair&&dy<45&&Math.abs(dx)<(suit.female?118:40)&&r>green*1.46&&b>green*.68&&
+        !(suit.female&&exposedNeck(sheet,id,dx,dy))){
        const k=((r*72+green*125+b*59)>>8)*3;
        out[j]=hair[k];out[j+1]=hair[k+1];out[j+2]=hair[k+2];
      }else{out[j]=r;out[j+1]=green;out[j+2]=b;}
