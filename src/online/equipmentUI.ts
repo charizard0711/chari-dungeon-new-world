@@ -90,7 +90,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  setLinks.append(node('i'),node('i'),node('i'),summary);
  const shine=node('div');shine.className='town-star-overlay';shine.setAttribute('aria-hidden','true');
  const modal=node('section');modal.className='town-window';modal.hidden=true;modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','false');modal.setAttribute('aria-label','所持品');
- const header=node('header'),title=node('h2','所持品'),gold=node('span');gold.className='town-gold';const closeButton=node('button','×');closeButton.type='button';closeButton.setAttribute('aria-label','閉じる');closeButton.onclick=close;const friendSetting=node('button','アイコン設定');friendSetting.type='button';friendSetting.className='zero-friend-icon-setting';friendSetting.hidden=true;friendSetting.onclick=()=>openFriendIcon();header.append(title,gold,friendSetting,closeButton);
+ const header=node('header'),title=node('h2','所持品'),gold=node('span');gold.className='town-gold';const closeButton=node('button','×');closeButton.type='button';closeButton.dataset.lessonClose='';closeButton.setAttribute('aria-label','閉じる');closeButton.onclick=close;const friendSetting=node('button','アイコン設定');friendSetting.type='button';friendSetting.className='zero-friend-icon-setting';friendSetting.hidden=true;friendSetting.onclick=()=>openFriendIcon();header.append(title,gold,friendSetting,closeButton);
  const tabs=node('nav');tabs.className='town-tabs';tabs.setAttribute('aria-label','所持品の種類');
  const inventoryControls=node('div');inventoryControls.className='town-inventory-controls';
  const search=node('input');search.type='search';search.placeholder='アイテム名で検索';search.setAttribute('aria-label',search.placeholder);search.enterKeyHint='search';search.autocomplete='off';
@@ -492,7 +492,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const descriptionText=e.definition.description.split('\n').slice(1).filter(line=>!w?.passive||!line.startsWith(w.passive.name+'：')).join('\n');if(descriptionText)detail.append(node('p',descriptionText));
   if(e.category==='weapon'&&gs.player.weapon){const compare=node('p',`装備中：${gs.player.weapon.name}\n攻撃力 ${gs.player.weapon.atkMin}–${gs.player.weapon.atkMax}`);compare.className='comparison';detail.append(compare);}
   if(e.price!==undefined)detail.append(node('p',`価格 ${e.price} G`));
-  const actions=node('div');actions.className='town-detail-actions';const button=(text:string,fn:()=>void,disabled=false)=>{const b=node('button',text);b.type='button';b.disabled=pending||disabled;b.onclick=fn;actions.append(b);return b;};
+  const actions=node('div');actions.className='town-detail-actions';const button=(text:string,fn:()=>void,disabled=false)=>{const b=node('button',text);b.type='button';b.disabled=pending||disabled;if(text==='装備する')b.dataset.lessonEquip=e.key;b.onclick=fn;actions.append(b);return b;};
   if(mode==='shop'&&shopTab==='buy'){
    const consumableKey=e.category==='item'?e.definition.key:undefined;
    const capacityMessage=carriedCapacityMessage(character(),consumableKey);
