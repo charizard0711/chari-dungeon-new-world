@@ -104,7 +104,10 @@ export function frame(suit,dir,action,t){
  const m=marks[sheet][cel],rect=bounds[sheet][cel];
  const scale=300/(bounds[sheet][0][3]-4);
  const [ax,ay,bx,by,hx,hy,cx,cy,mx,my]=m;
- const at=(x,y)=>[(x-mx)*scale,(y-my)*scale];
+ // Keep the painted grip, pendant and shield in the same local space as the fitted outfit.
+ // A prone pose extends along X. Preserve its length as it rolls to the floor.
+ const breadth=!suit.female||rest&&cel>=9 ? 1 : suit.hood ? .93 : .89;
+ const at=(x,y)=>[(x-mx)*scale*breadth,(y-my)*scale];
  const head=at(hx,hy),chest=at(cx,cy);
  let hand=at(ax,ay),offHand=at(bx,by);
  // All four rear sheets register the left fist first, even when the
@@ -129,7 +132,7 @@ export function frame(suit,dir,action,t){
  const dy=Math.sin(angle)*fraction;
  if(target!=='bow'&&dy>.2)size=Math.min(size,Math.max(size*.60,(18-hand[1])/dy));
  const length=size*fraction;
- return {hand,offHand,head,chest,angle,offAngle,scale,length,size,cel,sheet,rect,m,rest};
+ return {hand,offHand,head,chest,angle,offAngle,scale,breadth,length,size,cel,sheet,rect,m,rest};
 }
 function mount(c,im,x,y,width,height,rot=0,flip=false){
  c.save();c.translate(x,y);if(rot)c.rotate(rot);if(flip)c.scale(-1,1);
@@ -191,11 +194,13 @@ function fullCel(c,suit,dir,q,info){
  const [,,,,,,,,mx,my]=m;
  const rgba=fabric(suit,sheet,cel,rect,m);
  const x=(sx-mx)*scale,y=(sy-my)*scale;
- const show=!rest,away=dir==='up'&&show,profile=dir==='right'&&show;
+ const show=!rest&&info.action!=='chant',away=dir==='up'&&show,profile=dir==='right'&&show;
  const coat=suit.hood,dual=suit.weapon.dual;
  // Hands are painted into the character. Redraw just the glove over the handle
  // using the very same pixels. No separate limb ever rotates across the face.
  function body(){
+   c.save();
+   c.scale(q.breadth,1);
    // The outline clips only the painted costume. Held gear, attack trails,
    // pumpkin heads and the off hand stay on their own layers.
    if(!coat&&!suit.bare&&suit.dye.boots){
@@ -205,6 +210,7 @@ function fullCel(c,suit,dir,q,info){
    if(rgba)c.drawImage(rgba,x,y,w*scale,h*scale);
    else c.drawImage(suit.atlas[sheet],sx,sy,w,h,x,y,w*scale,h*scale);
    if(!coat&&!suit.bare&&suit.dye.boots)c.restore();
+   c.restore();
  }
  function hook(point,a){
     c.save();c.beginPath();c.ellipse(...point,10.3,12.6,a,0,Math.PI*2);c.clip();body();c.restore();

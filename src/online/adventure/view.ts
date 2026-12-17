@@ -21,7 +21,7 @@ import {isTap,isPrimaryAction,startTapAction} from '../tapActions';
 import {EncounterClock,telegraphLabel,enemyMoveDuration} from './encounterClock';
 import {partyCanSee,partySightRadius,partyHasLight,enemyVisible,terrainVisibility,eclipseLightAt} from './visibility';
 import {mazeStageGround,northStationFloor,ADVENTURE_CONFIG as C,ADVENTURE_AREAS,ADVENTURE_PROPS,adventureAreaAt} from './layout';
-import {SCENERY,terrainFrame,BRIDGES} from './scenery';
+import {SCENERY,terrainFrame,BRIDGES,insideRect} from './scenery';
 import {MAP_X,MAP_Y,MAP_W,MAP_H} from '../../layout';
 import {townPath} from '../gridPath';
 import {SNOW_FLOOR,inSnowArena,snowBarrier,snowTile} from './snowLayout';
@@ -95,7 +95,9 @@ export function mountAdventureView(scene:any){
   if(volume>0&&scene.cache.audio.exists('boss_last_groan'))scene.sound.play('boss_last_groan',{volume:.85*volume});
  }):undefined;
  const ground=(x:number,y:number)=>stage?elementalTile(floor,x,y)!=='#':floor===2?snowTile(x,y)!=='#':floor===3?magmaGround(x,y):floor===4?stormGround(x,y):floor===5?darkGround(x,y):floor===6?sakuraGround(x,y):mazeStageGround(arena,x,y)||!arena&&northStationFloor(x,y);
- const sightWall=(x:number,y:number)=>sideEventArt.sightBlocked(x,y)||(stage?elementalBarrier(floor,x,y,scene.packet.adventure.snapshot):floor===2?snowBarrier(x,y,scene.packet.adventure.snapshot):floor===3?magmaBarrier(x,y,scene.packet.adventure.snapshot):floor===4?stormBarrier(x,y,scene.packet.adventure.snapshot):floor===5?darkBarrier(x,y,scene.packet.adventure.snapshot):floor===6?sakuraBarrier(x,y,scene.packet.adventure.snapshot):!ground(x,y)||floor===1&&C.gates.some(g=>x>=g.x&&x<g.x+g.w&&y>=g.y&&y<g.y+g.h&&(g.key==='both'?!['amber','violet'].every(k=>scene.packet.adventure.snapshot.keys.includes(k)):!scene.packet.adventure.snapshot.keys.includes(g.key))));
+ const closedCrossing=(x:number,y:number)=>scene.packet.adventure.snapshot.bridge?.phase!=='up'&&
+  floor===2&&snowTile(x,y)==='B';
+ const sightWall=(x:number,y:number)=>sideEventArt.sightBlocked(x,y)||closedCrossing(x,y)||(stage?elementalBarrier(floor,x,y,scene.packet.adventure.snapshot):floor===2?snowBarrier(x,y,scene.packet.adventure.snapshot):floor===3?magmaBarrier(x,y,scene.packet.adventure.snapshot):floor===4?stormBarrier(x,y,scene.packet.adventure.snapshot):floor===5?darkBarrier(x,y,scene.packet.adventure.snapshot):floor===6?sakuraBarrier(x,y,scene.packet.adventure.snapshot):!ground(x,y)||floor===1&&C.gates.some(g=>x>=g.x&&x<g.x+g.w&&y>=g.y&&y<g.y+g.h&&(g.key==='both'?!['amber','violet'].every(k=>scene.packet.adventure.snapshot.keys.includes(k)):!scene.packet.adventure.snapshot.keys.includes(g.key))));
  const fog=scene.add.graphics().setDepth(PARTY_FOG_DEPTH).setName('party-sight-fog'),flow=scene.add.graphics().setDepth(32);let sightSignature='',visibilitySignature='';const sightCache=new Map<number,boolean>();let sourceEnemies:any;let enemyIndex=new Map<string,any>();
  const overhang=mountBossOverhang(scene,fog);
  let tileCovered=(x:number,y:number)=>false;
@@ -124,13 +126,16 @@ export function mountAdventureView(scene:any){
  const introPose=mechanisms?.introPose??snow?.introPose??floorCombat?.introPose;
  const bossIntro=mountBossIntroPresentation(scene,stage?stage.boss.name:floor===1?'結晶門の守護者 ヴェスパー':
   (floor===2?SNOW_FLOOR:floor===3?MAGMA_FLOOR:floor===4?STORM_FLOOR:floor===5?DARK_FLOOR:SAKURA_FLOOR).boss.name);
+ let treasureSign:ReturnType<typeof mountDungeonSign>|undefined;
  const floorPanels=floor>=3?mountEffectPanels(scene):undefined;
  if(!arena&&floor!==6)prepareRailArt(scene);
  if(floor===1){
   for(const b of BRIDGES.filter(b=>belongs(b.x,b.y)))scene.add.image((b.x+b.w/2)*T,(b.y+b.h/2)*T,'adventure_bridges_v3',b.vertical?0:1).setDisplaySize((b.w+(b.vertical?.55:0))*T,(b.h+(b.vertical?0:.55))*T).setDepth(-1.9);
   for(const a of ADVENTURE_AREAS.filter(a=>belongs(a.x+a.w/2,a.y+a.h/2))){
    const name=a.label?`${a.label}  ${a.name}`:a.name;
-   mountDungeonSign(scene,(a.x+a.w/2)*T,(a.y+a.h-1.1)*T,name).setVisible(true);
+   const sign=mountDungeonSign(scene,(a.x+a.w/2)*T,(a.y+a.h-1.1)*T,name);
+   if(a.id==='coop')treasureSign=sign;
+   sign.setVisible(a.id!=='coop');
   }
   for(const p of SCENERY.filter(p=>belongs(p.x,p.y)))scene.add.image((p.x+.5)*T,(p.y+1)*T,ATLAS[p.atlas],p.frame).setOrigin(.5,1).setDisplaySize(p.w*T,p.h*T).setDepth(p.ground?-1.8:p.y+.65);
   for(const g of C.gates.filter(g=>belongs(g.x,g.y))){const p=g.visual;gates.set(g.id,scene.add.image((p.x+.5)*T,(p.y+1)*T,'adventure_props',2).setOrigin(.5,1).setDisplaySize(p.w*T,p.h*T).setDepth(p.y+.7));}
@@ -325,7 +330,9 @@ export function mountAdventureView(scene:any){
  eclipseHint?.setVisible(!!eclipse&&scene.hud?.overlayMode==='none');
  if(eclipse)eclipseHint?.setText('黒蝕まで '+telegraphLabel(eclipse.resolvesAt!,now)+'　篝火を灯し、光の輪へ');
  const radius=riding?Infinity:partySightRadius(state);
- const sig=JSON.stringify([clip,opening,riding,radius,state.lightTurns,state.keys,state.snowGateOpen,state.magmaGateOpen,
+ // Light and shared vision must not reveal the sealed treasure room.
+ const sealedRoom=floor===1&&state.bridge?.phase!=='up'&&!insideRect(scene.player.x,scene.player.y,C.cooperative.room);
+ const sig=JSON.stringify([clip,opening,riding,radius,state.bridge?.phase,sealedRoom,state.lightTurns,state.keys,state.snowGateOpen,state.magmaGateOpen,
   state.stormGateOpen,state.darkGateOpen,state.sakuraGateOpen,state.elementGateOpen,state.elementAlt,state.iceWalls,sideEventArt.sightKey,state.bossEncounter?.phase,allies.map((p:any)=>[p.x,p.y]),
   eclipse?.id??eclipse?.resolvesAt,eclipse?warningSignature:undefined]);
  if(sig!==visibilitySignature){
@@ -333,6 +340,7 @@ export function mountAdventureView(scene:any){
   for(const tile of eclipse?.safeTiles??[])eclipseSafeKeys.add(tile.y*w+tile.x);
  }
  const tileSight=(x:number,y:number)=>{
+  if(sealedRoom&&insideRect(x,y,C.cooperative.room))return false;
   if(!belongs(x,y)||x<0||x>=w||y<0||y>=h)return false;
   const key=y*w+x,cached=sightCache.get(key);
   if(cached!==undefined)return cached;
@@ -343,6 +351,11 @@ export function mountAdventureView(scene:any){
  const eclipseSight=(x:number,y:number)=>!eclipse||!inDarkArena(x,y)||eclipseSafeKeys.has(y*w+x)
   ||eclipseLightAt(x,y,allies,DARK_FLOOR.braziers);
  const canSee=(x:number,y:number)=>canSeeNormal(x,y)&&eclipseSight(x,y);
+ if(treasureSign){
+  const {room,chest}=C.cooperative;
+  treasureSign.setVisible(canSee(Math.floor(room.x+room.w/2),room.y+room.h-1));
+  props.get('coop_gold')?.setVisible(canSee(chest.x,chest.y));
+ }
  sideEventArt.update(canSee,now);
  if(surveyorTile)surveyorSpeech?.update(canSee(surveyorTile.x,surveyorTile.y),scene.player);
  // Tall sprites can enter the view before their feet; use the same wall and Eclipse sight checks.
@@ -369,7 +382,7 @@ export function mountAdventureView(scene:any){
    perimeter?(x,y)=>!perimeter.wall(x,y)&&sight(x,y):sight,visibleGround,clip,!!perimeter);
   const terrainCanSee=terrainSight(canSee);
   const normalTerrain=eclipse?terrainSight(canSeeNormal):undefined;
-  const shadow=(x:number,y:number)=>terrainCanSee(x,y)||stationVisible(x,y)?0:normalTerrain?.(x,y)?1:2;
+  const shadow=(x:number,y:number)=>sealedRoom&&insideRect(x,y,C.cooperative.room)?2:terrainCanSee(x,y)||stationVisible(x,y)?0:normalTerrain?.(x,y)?1:2;
   fog.clear();
   const left=Math.max(0,clip.x),right=Math.min(w,clip.r+1),top=Math.max(0,clip.y),bottom=Math.min(h,clip.b+1);
   tileCovered=(x,y)=>x>=left&&x<right&&y>=top&&y<bottom&&shadow(x,y)>0;

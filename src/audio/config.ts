@@ -177,6 +177,7 @@ export const SE_DEFS = {
   weaponBreak: { key: 'se_weapon_break', path: 'assets/audio/se_weapon_break.wav', volume: 0.65 },
   shieldBreak: { key: 'se_shield_break', path: 'assets/audio/se_shield_break.wav', volume: 0.65 },
   break:   { key: 'se_break',   path: 'assets/audio/se_break.mp3',   volume: 0.65 }, // 装備破損
+  crystalTouch: { key: 'se_crystal_touch', path: '', volume: 0.62 }, // Synthesized on touch
   seal:    { key: 'se_seal',    path: 'assets/audio/se_seal.mp3',    volume: 0.55 }, // 封印・魔法
   deny:    { key: 'se_deny',    path: 'assets/audio/se_deny.mp3',    volume: 0.4 }   // 不可・ブロック
 } satisfies Record<string, AudioDef>;

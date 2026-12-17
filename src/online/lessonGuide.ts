@@ -12,8 +12,8 @@ export function mountLessonGuide(gs:any,replay:()=>void){
  let next=0,prev='',inBag=false;
  const canvas=gs.game.canvas as HTMLCanvasElement;
  const find=(s:string)=>document.querySelector<HTMLElement>(s);
- return {destroy(){root.remove()},update(stage:number,message:string,blade:boolean,coat:boolean){
-  const mode=gs.hud?.overlayMode, key=[stage,message,mode,blade,coat].join('|');
+ return {destroy(){root.remove()},update(stage:number,message:string,blade:boolean,coat:boolean,skill:'weapon'|'panel'|undefined,facingUp:boolean){
+  const mode=gs.hud?.overlayMode, key=[stage,message,mode,blade,coat,skill,facingUp].join('|');
   if(key===prev&&performance.now()<next)return;
   prev=key;next=performance.now()+75;
   const rect=canvas.getBoundingClientRect(),dx=rect.width/GAME_W,dy=rect.height/GAME_H;
@@ -21,7 +21,12 @@ export function mountLessonGuide(gs:any,replay:()=>void){
   if(!bag)inBag=false;
   let target:DOMRect|undefined;
   let text=message;
-  if(stage===3&&mode==='none'){
+  if(skill&&mode==='none'){
+   const button=find('.town-skill-socket[data-skill-socket="'+skill+'"]');
+   if(button?.offsetWidth)target=button.getBoundingClientRect();
+   text=skill==='panel'?'R キーか、光っている「回復」を押そう'
+    :facingUp?'Q キーか、光っている「扇斬り」を押そう':'上を向いてから Q で「扇斬り」を使おう';
+  }else if(stage===3&&mode==='none'){
    text='光っている「持ち物」を開こう';
    target=new DOMRect(rect.left+(IS_MOBILE?12:1044)*dx,rect.top+(IS_MOBILE?802:420)*dy,(IS_MOBILE?42:108)*dx,(IS_MOBILE?32:41)*dy);
   }else if(stage===3&&bag){

@@ -49,7 +49,7 @@ export function mountMazeMechanics(scene:any){
   bridgeView.update(bridge.phase,(x,y)=>!arena&&canSee(x,y));
   bridgePanel.update(!arena&&canSee(switchTile.x,switchTile.y),bridge.phase==='rising'||bridge.phase==='up');
   startPanel.update(arena&&phase==='waiting'&&canSee(bossPad.x,bossPad.y));
-  cinematic.update(canSeeBody);panels.update();
+  cinematic.update(canSeeBody);panels.update(canSee);
   const opening=phase==='opening'?Math.min(1,(now-boss.at)/1600):phase==='returning'?1-Math.min(1,(now-boss.at)/1600):['battle','cleared'].includes(phase)?1:0;
   scenery?.update(opening,phase==='cleared',canSee);
   const returnY=5+Math.max(0,Math.min(1,1-(now-boss.at)/1800))*5;

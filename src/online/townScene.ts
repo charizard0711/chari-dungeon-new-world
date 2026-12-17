@@ -283,6 +283,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    return adventureBlocked(x,y,{...adventure.snapshot,floor:adventure.floor,railGates:adventure.railGates},opened);
   }
   enemyAt(x:number,y:number){
+   if(this.lessonView?.kingAt(x,y))return this.packet.adventure!.snapshot.enemies[0];
    if(this.inHouse)return;
    if(!this.inDungeon)return x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y?true:undefined;
    const adventure=this.packet.adventure;
@@ -440,7 +441,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.groundLoot=groundLoot;
    this.events.once('shutdown',()=>{groundLoot.destroy();this.groundLoot=undefined;});
    this.drawPlayers();
-   const entryLoading=this.entryLoading;this.events.once('shutdown',()=>entryLoading?.destroy());void this.rigReady.then(()=>{if(!this.scene.isActive()||this.entryLoading!==entryLoading)return;this.game.events.once('postrender',()=>{if(!this.scene.isActive())return;entryLoading?.finish(()=>{this.busy=false;});if(this.deathReady){const ready=this.deathReady;this.deathReady=undefined;this.deathReveal=false;ready();}else if(!entryLoading)this.busy=false;});});
+   const entryLoading=this.entryLoading;this.events.once('shutdown',()=>entryLoading?.destroy());void this.rigReady.then(()=>{if(!this.scene.isActive()||this.entryLoading!==entryLoading)return;this.game.events.once('postrender',()=>{if(!this.scene.isActive())return;entryLoading?.finish(()=>{this.busy=false;});if(this.deathReady){const ready=this.deathReady;this.deathReady=undefined;ready();}else if(!entryLoading)this.busy=false;});});
    const generation=this.generation;
    this.combatPulseBusy=false;
    this.anticipation=undefined;this.stepLead.x=this.stepLead.y=0;
@@ -684,12 +685,17 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    a.leftFoot.setVisible(false);a.rightFoot.setVisible(false);
   }
   finishActorFall(a:typeof this.actors extends Map<string,infer T>?T:never){
+   if(a.fall?.kind==='death'){
+    a.renderer.hide();
+    a.body.setData('awaitRevivalPose',true);
+   }
    a.fall=undefined;
    a.fallArt?.hide();
    a.body.setVisible(true);
   }
   playDeathReturn(){
    if(actionSoundVolume(this as Phaser.Scene)>0)void Audio.playSe('hurt');
+   this.anticipation=undefined;this.stepLead.x=this.stepLead.y=0;
    this.deathPlaying=true;this.busy=true;this.stopClickPath();this.clearMoveInput();this.moveQueue=[];this.skillArmed=false;
    const id=this.packet.active?.id??'',fallen=this.actors.get(id);
    if(fallen)fallen.fall={kind:'death',at:this.time.now,side:fallen.dir==='left'?-1:1};
@@ -703,8 +709,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     }
     this.deathReveal=true;const self=this.packet.players.find(p=>p.character_id===id),actor=self&&this.actors.get(id);
     if(self&&actor){const x=(self.x+.5)*TILE,y=(self.y+.45)*TILE;this.finishActorFall(actor);actor.anchor.setPosition(x,y);actor.x=self.x;actor.y=self.y;actor.previousX=x;actor.previousY=y;actor.weight=0;actor.attackUntil=0;actor.animation.play('idle',this.time.now);}
-    this.drawPlayers();this.update(this.time.now);this.cameras.main.preRender();this.deathReveal=false;
-   },()=>{this.deathPlaying=false;this.busy=false;this.log('ダンジョンの入口で目を覚ましました。');this.drawPlayers();});
+    this.drawPlayers();this.update(this.time.now);this.cameras.main.preRender();
+   },()=>{this.deathReveal=false;this.deathPlaying=false;this.busy=false;this.log('ダンジョンの入口で目を覚ましました。');this.drawPlayers();});
   }
   drawPlayers(confirmedSteps:readonly TownTile[]=[]){
    if(this.pendingBossWarp)return;
@@ -748,6 +754,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      const body=this.add.image(x,y,playerSheetKey(p.gender,isPlayerArmor(armor)?armor:'leather'),playerFrameIndex(p.dir,'idle')).setDisplaySize(64,64);
      // Dungeon actors cannot be inspected. A hidden rig anchor must not intercept a chest tap.
      if(!this.inDungeon&&!this.inHouse&&p.character_id!==this.packet.active?.id){
+      if(this.deathReveal&&p.character_id===this.packet.active?.id)body.setData('awaitRevivalPose',true);
       body.setInteractive().on('pointerdown',(pointer:any,_x:number,_y:number,event:any)=>{
        if(!(pointer.rightButtonDown()||isPrimaryAction(pointer))||this.busy||this.hud?.overlayMode!=='none')return;
        event?.stopPropagation();
@@ -1179,7 +1186,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const reach=push||action==='gem'?0:action==='interact'&&event.kind==='E'?2:1;
    const target=push&&nodes.weight&&nodes.plateB?
     {x:2*nodes.weight.x-nodes.plateB.x,y:2*nodes.weight.y-nodes.plateB.y}:{x,y};
-   startTapAction(this,{...target,reach,valid:()=>this.sideEvent?.id===event.id,run:()=>{
+   startTapAction(this,{...target,reach,valid:()=>this.sideEvent?.id===event.id&&(action!=='claim'||!this.sideEvent.claimed),run:()=>{
     if(action==='strike'){
      const dir=x!==this.player.x?(x>this.player.x?'right':'left'):(y>this.player.y?'down':'up');
      void this.performAttack(dir,false);
@@ -1457,6 +1464,16 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     (p.kind!=='stairs'||adventure.snapshot.stairs)&&
     !(p.kind==='rail'&&adventure.railGates?.[p.id.endsWith('entry')?'entry':'boss'])&&
     !(p.kind==='rail_board'&&adventure.floor>=2)):undefined;
+   // Event chests are dynamic and never appear in adventureProps. Stop on
+   // the adjoining tile until the server has confirmed the approach.
+   const reward=this.adventureView?.sideEventAt?.(x,y);
+   if(!enemy&&reward?.action==='claim'){
+    if(buffered||stillWalking||this.moveSending)return;
+    this.lastMove=time;
+    this.clearMoveInput();
+    this.tapSideEvent('claim',x,y);
+    return;
+   }
    const interaction=chest&&bossChestBlocks(chest,x,y)?this.adventureView?.chestAt(x,y):prop?.id;
    if((buffered||stillWalking)&&(enemy||interaction))return;
    if(!enemy&&!interaction&&this.inDungeon&&(this.blocked(x,y)||this.occupiedByOther(x,y))){

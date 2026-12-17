@@ -16,10 +16,10 @@ export function markTraining(cid:string,on:boolean){
 }
 export const isSanctuary=(state:WorldState)=>state.adventure?.id===id;
 const progressKey=(cid:string)=>'zero:lesson:3:'+cid;
-type Lesson={stage:number,x:number,y:number,dir:WorldPlayer['dir'],blade:boolean,coat:boolean,hp:number,enemy:number,panel:boolean,warning:number,column:number};
+type Lesson={stage:number,x:number,y:number,dir:WorldPlayer['dir'],blade:boolean,coat:boolean,hp:number,enemy:number,panel:boolean,warning:number,column:number,kingX:number,kingY:number};
 type Training=WorldState&{lesson:Lesson};
 export const objects=[{id:'lessonChest',kind:'chest',x:15,y:21},{id:'lessonExit',kind:'crystal',x:16,y:2}];
-const hints=['W・↑ で光の印へ進もう','スライムへ進み、素手で２回攻撃しよう','左の宝箱に近づいて開けよう','持ち物 → 兵士の直剣・旅人の革装を装備','３体の正面中央に立ち、上向きで Q「扇斬り」','R「回復」でパネルを置き、緑のマスへ','王冠の下を攻撃！ 赤い列から A・D で回避','奥のクリスタルに触れて町へ','はじまりの町へ転送中…'];
+const hints=['W・↑ で光の印へ進もう','スライムへ進み、素手で２回攻撃しよう','左の宝箱に近づいて開けよう','持ち物 → 兵士の直剣・旅人の革装を装備','３体の正面中央に立ち、上向きで Q「扇斬り」','R「回復」でパネルを置き、緑のマスへ','正面・左右から攻撃！ 赤い列の外へ避けよう','奥のクリスタルに触れて町へ','はじまりの町へ転送中…'];
 const cell=(n:number)=>(n+.5)*48;
 function radius(y:number){
  if(y<2||y>30)return -1;
@@ -31,9 +31,14 @@ function radius(y:number){
  if(y>=29)return 3;
  return 1;
 }
+function kingAt(l:Lesson,x:number,y:number){
+ return l.stage===6&&y===l.kingY&&Math.abs(x-l.kingX)<=1;
+}
 export function lessonBlocked(state:Training,x:number,y:number){
  const l=state.lesson;
- if(Math.abs(x-16)>radius(y)||y<[27,26,21,21,17,13,8,2,2][l.stage])return true;
+ if(Math.abs(x-16)>radius(y)||y<[27,26,21,21,17,13,l.kingY,2,2][l.stage])return true;
+ if(kingAt(l,x,y))return true;
+ if(l.stage===5&&!l.panel&&y<14)return true;
  if(y===27&&!l.stage&&x!==16)return true;
  return (x===15&&y===21&&l.stage<=2)||(x===16&&y===2)||!!state.adventure!.snapshot.enemies.find(e=>e.x===x&&e.y===y);
 }
@@ -44,14 +49,14 @@ function rebuild(state:Training){
  c.equipment={weapon:l.stage>=3?[sword]:[],armor:l.stage>=3?['leather']:[],shield:[]};
  c.gear={weapon:l.blade,weapon_key:l.blade?sword:undefined,armor:l.coat,armor_key:l.coat?'leather':undefined};
  a.x=l.x;a.y=l.y;
- const mob=(x:number,y:number,hp:number,max:number,boss=false)=>({id:'mob'+x,key:'slime',x,y,hp,max,atk:5,def:0,boss,name:boss?'苔むしたスライムキング':'スライム'});
- s.enemies=l.stage<=1?[mob(16,25,l.enemy,2)]:l.stage===4?[15,16,17].map(x=>mob(x,16,1,1)):l.stage===6?[mob(16,7,l.enemy,3,true)]:[];
+ const mob=(x:number,y:number,hp:number,max:number,boss=false)=>({id:boss?'lessonKing':'mob'+x,key:'slime',x,y,hp,max,atk:5,def:0,boss,name:boss?'苔むしたスライムキング':'スライム'});
+ s.enemies=l.stage<=1?[mob(16,25,l.enemy,2)]:l.stage===4?[15,16,17].map(x=>mob(x,16,1,1)):l.stage===6?[mob(l.kingX,l.kingY,l.enemy,3,true)]:[];
  s.effectPanels=l.panel?[{id:'lesson',x:16,y:13,kind:'heal',placed:true,ownerId:c.id}]:[];
  s.personalChests={[c.id]:l.stage>=3?['lessonChest']:[]};
  s.version++;
 }
 export function sanctuaryState(hero:OnlineCharacter):Training{
- let lesson:Lesson={stage:0,x:16,y:29,dir:'up',blade:false,coat:false,hp:100,enemy:2,panel:false,warning:0,column:16};
+ let lesson:Lesson={stage:0,x:16,y:29,dir:'up',blade:false,coat:false,hp:100,enemy:2,panel:false,warning:0,column:16,kingX:16,kingY:7};
  try{
   const oldKey='zero:lesson:2:'+hero.id;
   const saved=sessionStorage.getItem(progressKey(hero.id));
@@ -62,7 +67,7 @@ export function sanctuaryState(hero:OnlineCharacter):Training{
    sessionStorage.setItem(progressKey(hero.id),JSON.stringify(v));
    sessionStorage.removeItem(oldKey);
   }
-  if(v&&Number.isInteger(v.stage)&&v.stage>=0&&v.stage<=7&&Number.isInteger(v.y)&&Number.isInteger(v.x)&&Math.abs(v.x-16)<=radius(v.y))lesson=v;
+  if(v&&Number.isInteger(v.stage)&&v.stage>=0&&v.stage<=7&&Number.isInteger(v.y)&&Number.isInteger(v.x)&&Math.abs(v.x-16)<=radius(v.y))lesson={...lesson,...v};
  }catch{}
  const active={id:hero.id,name:hero.name,slot:hero.slot,gender:hero.gender,hair_color:hero.hair_color,level:1,gear:{weapon:false,armor:false},inventory:{},gold:300,hp:100};
  const state={lesson,active,characters:[active],messages:[],superAccount:false,trainingHits:[],
@@ -98,7 +103,28 @@ export function mountSanctuary(gs:any){
   if(!atlas.has(key))atlas.add(key,0,x,y,w,h);
  const crystal=gs.add.image(cell(16),cell(2)+32,'san-actors','crystal').setOrigin(.5,1).setDisplaySize(95,139);
  const box=gs.add.image(cell(15),cell(21)+24,'san-box').setOrigin(.5,1).setDisplaySize(43,43);
- const king=gs.add.image(cell(16),cell(7)+24,'san-actors','king').setOrigin(.5,1).setDisplaySize(231,218);
+ const king=gs.add.image(cell(l.kingX),cell(l.kingY)+24,'san-actors','king').setOrigin(.5,1).setDisplaySize(150,145).setName('sanctuary-king');
+ const shadow=gs.add.ellipse(king.x,king.y-8,128,24,0x311e12,.26).setDepth(-1);
+ let readyAt=0,hopAt=-1000,fromX=l.kingX,fromY=l.kingY,nextHop=0,slamAt=-1000;
+ function moveKing(t:number){
+  if(l.warning||gs.busy||gs.hud?.overlayMode!=='none'||t<nextHop)return;
+  nextHop=t+950;
+  const dx=l.x-l.kingX,dy=l.y-l.kingY;
+  const gap=Math.max(0,Math.abs(dx)-1)+dy;
+  if(gap<=2){
+   if(t>=readyAt){l.warning=Date.now()+1800;l.column=l.x;save()}
+   return;
+  }
+  fromX=l.kingX;fromY=l.kingY;
+  if(dy>1&&l.kingY<9)l.kingY++;
+  else if(Math.abs(dx)>1&&Math.abs(l.kingX+Math.sign(dx)-16)<=2)l.kingX+=Math.sign(dx);
+  hopAt=t;
+  if(fromX!==l.kingX||fromY!==l.kingY){
+   const boss=state.adventure!.snapshot.enemies[0];
+   boss.x=l.kingX;boss.y=l.kingY;
+   state.adventure!.snapshot.version++;save();
+  }
+ }
  const label=(x:number,y:number,t:string)=>gs.add.text(x,y,t,{fontFamily:'Meiryo,sans-serif',fontSize:'14px',fontStyle:'bold',color:'#ffefae',stroke:'#07101b',strokeThickness:4}).setOrigin(.5).setDepth(40);
  const name=label(cell(16),cell(7)-216,'苔むしたスライムキング');
  const slimes=[[16,25],[15,16],[16,16],[17,16]].map(([x,y])=>gs.add.image(cell(x),cell(y),'san-actors','slime').setDisplaySize(47,40));
@@ -121,13 +147,45 @@ export function mountSanctuary(gs:any){
  function commit(){
   save();rebuild(state);gs.packet=state;gs.confirmedPacket=state;gs.syncPlayer();gs.drawPlayers();
  }
+ async function channelCrystal(){
+  const body=gs.actors.get(c.id)?.body;
+  const fx=gs.add.graphics().setDepth(36).setName('sanctuary-channel');
+  const x=cell(l.x),y=cell(l.y)+21;
+  void Audio.playSe('crystalTouch');
+  const start=gs.time.now;
+  let warped=false;
+  await new Promise<void>(resolve=>{
+   const draw=()=>{
+    const p=Math.min(1,(gs.time.now-start)/2050);
+    body?.setData('sanctuaryChant',p);
+    if(!warped&&p>=.76){
+     warped=true;void Audio.playSe('warp');
+     if(!reduced)gs.cameras.main.flash(470,170,246,255);
+    }
+    fx.clear();
+    const power=Math.sin(Math.PI*p),r=22+power*23;
+    if(!reduced)crystal.y=cell(2)+32-30*power;
+    fx.lineStyle(2,0x7efaff,.95).strokeEllipse(x,y,r*2,r);
+    fx.lineStyle(1,0xffeb9f,.9).strokeEllipse(x,y,r*2+10,r+6);
+    if(reduced)return;
+    for(let i=0;i<16;i++){
+     const a=i*Math.PI/8+p*5,k=(p*1.7+i*.381)%1;
+     const u=x+Math.cos(a)*r,v=y+Math.sin(a)*r*.5;
+     fx.fillStyle(i%2?0xc2ffff:0xffeead,.97).fillCircle(u,v,2);
+     fx.lineStyle(2,0x87faff,power*(1-k)).lineBetween(u,v-k*105,u,v-k*105-13);
+    }
+    fx.fillStyle(0xbbffff,power*.17).fillRect(x-r,y-170,r*2,170);
+    fx.fillStyle(0xeeffff,power*.9).fillCircle(x,y-73,3+power*6);
+   };
+   draw();gs.events.on('update',draw);
+   gs.time.delayedCall(2050,()=>{gs.events.off('update',draw);fx.destroy();body?.setData('sanctuaryChant',null);resolve()});
+  });
+ }
  async function exit(choice:'skip'|'finish'){
   if(ended||gs.busy||gs.hud?.overlayMode!=='none')return;
   ended=gs.busy=true;gs.clearMoveInput();gs.stopClickPath();
   if(choice==='finish'){
-   l.stage=8;say();void Audio.playSe('warp');
-   gs.cameras.main.flash(650,150,240,255);
-   await new Promise(r=>gs.time.delayedCall(2200,r));
+   l.stage=8;say();await channelCrystal();
   }
   try{
    const reply=await online!.rpc('online_sanctuary',{cid:c.id,choice});
@@ -144,10 +202,10 @@ export function mountSanctuary(gs:any){
  skip.on('pointerdown',(_:unknown,_x:number,_y:number,event:any)=>{event.stopPropagation();void exit('skip')});
  function advance(){
   l.stage++;until=0;if(l.stage!==1){gs.stopClickPath();gs.clearMoveInput()}
-  if(l.stage===6)l.enemy=3;
+  if(l.stage===6){l.enemy=3;readyAt=gs.time.now+3500;nextHop=gs.time.now+550;}
  }
  function strike(dir:WorldPlayer['dir'],skill:boolean){
-  if(l.warning)return;
+  if(l.warning){hint('赤い列の外へ避けよう');return;}
   l.dir=dir;
   const dx=dir==='left'?-1:dir==='right'?1:0,dy=dir==='up'?-1:dir==='down'?1:0;
   const near=gs.enemyAt(l.x+dx,l.y+dy);
@@ -209,12 +267,15 @@ export function mountSanctuary(gs:any){
  function sync(){
   const t=gs.time.now;
   if(!gs.busy&&last!==l.stage){last=l.stage;gs.log(hints[last]);say()}
+  if(l.stage===6)moveKing(t);
   if(l.warning&&Date.now()>=l.warning){
+   slamAt=t;nextHop=t+750;readyAt=t+3200;
    const hit=l.x===l.column;l.warning=0;
    if(hit){l.hp=Math.max(1,l.hp-24);gs.cameras.main.shake(160,.004);void Audio.playSe('hurt')}
-   hint(hit?'次は赤い列の外へ！':'回避成功！ 中央に戻って攻撃');commit();return;
+   hint(hit?'次は赤い列の外へ！':'回避成功！ 正面か横から攻撃');commit();return;
   }
-  guide.update(l.stage,l.warning?'赤い列の外へ移動！':t<until?reported:l.panel?'緑の回復パネルを踏もう':hints[l.stage],l.blade,l.coat);
+  const skill=l.stage===4&&l.x===16&&l.y===17?'weapon':l.stage===5&&!l.panel&&l.x===16&&l.y===14?'panel':undefined;
+  guide.update(l.stage,l.warning?'赤い列の外へ移動！':t<until?reported:l.panel?'緑の回復パネルを踏もう':hints[l.stage],l.blade,l.coat,skill,l.dir==='up');
   skip.setVisible(!ended&&gs.hud?.overlayMode==='none');
   water(t);
   marks.clear();panels.update();
@@ -227,21 +288,29 @@ export function mountSanctuary(gs:any){
    }
   }
   box.setTexture(l.stage>=3?'san-opened':'san-box');
-  crystal.y=cell(2)+32+Math.sin(t/350)*4;
+  if(l.stage!==8)crystal.y=cell(2)+32+Math.sin(t/350)*4;
   slimes.forEach((s,i)=>{s.visible=i===0?l.stage<=1:l.stage===4;s.y=cell(i?16:25)-Math.max(0,Math.sin(t/170+i))*8});
-  king.visible=name.visible=l.stage===6;
+  king.visible=name.visible=shadow.visible=l.stage===6;
   const offset=gs.cameras.main.followOffset;
-  offset.y+=((king.visible?78:0)-offset.y)*(1-Math.exp(-gs.game.loop.delta/140));
+  offset.y+=((king.visible?42:0)-offset.y)*(1-Math.exp(-gs.game.loop.delta/140));
   if(king.visible){
-   king.setFrame(l.warning?'rage':'king');king.y=cell(7)+24+Math.sin(t/250)*5;
-   marks.fillStyle(0x331a26).fillRect(cell(16)-80,cell(7)-205,160,7).fillStyle(0xfa3264).fillRect(cell(16)-79,cell(7)-204,158*l.enemy/3,5);
+   const progress=Math.min(1,(t-hopAt)/420),rise=reduced?0:4*progress*(1-progress);
+   const charge=l.warning?Math.max(0,1-(l.warning-Date.now())/1800):0;
+   const squash=reduced?0:charge*.19+.14*Math.max(0,1-(t-slamAt)/210)-rise*.075+Math.sin(t/190)*.022;
+   const x=cell(fromX+(l.kingX-fromX)*progress),ground=cell(fromY+(l.kingY-fromY)*progress)+24;
+   shadow.setPosition(x,ground-8).setScale(1-rise*.24);
+   king.setFrame(l.warning?'rage':'king').setDisplaySize(150*(1+squash*.6),145*(1-squash))
+    .setPosition(x,ground-rise*29).setFlipX(l.x<l.kingX);
+   const top=ground-142-rise*29;
+   name.setPosition(x,top-14);
+   marks.fillStyle(0x331a26).fillRect(x-70,top,140,7).fillStyle(0xfa3264).fillRect(x-69,top+1,138*l.enemy/3,5);
   }
-  if(l.warning)for(let y=8;y<=12;y++)marks.fillStyle(0xf52849,.43+.13*Math.sin(t/65)).fillRect(l.column*48+1,y*48+1,46,46);
+  if(l.warning)for(let y=l.kingY;y<=30;y++)if(Math.abs(l.column-16)<=radius(y))marks.fillStyle(0xf52849,.43+.13*Math.sin(t/65)).fillRect(l.column*48+1,y*48+1,46,46);
   if(l.stage===0)pulse(16,27,t);
   if(l.stage===4)pulse(16,17,t);
   if(l.stage===5&&!l.panel)pulse(16,14,t);
   if(l.stage===7)pulse(16,2,t);
  }
- return {sync,update:sync,action,chestAt:(x:number,y:number)=>objects.find(o=>o.x===x&&o.y===y&&(o===objects[0]?l.stage===2:l.stage===7))?.id,
+ return {sync,update:sync,action,kingAt:(x:number,y:number)=>kingAt(l,x,y),chestAt:(x:number,y:number)=>objects.find(o=>o.x===x&&o.y===y&&(o===objects[0]?l.stage===2:l.stage===7))?.id,
   showActor:()=>{},destroy(){guide.destroy();panels.destroy();voice.pause();voice.removeAttribute('src')}};
 }

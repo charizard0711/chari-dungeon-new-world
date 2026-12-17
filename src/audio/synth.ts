@@ -479,6 +479,18 @@ const SE_SPECS: Partial<Record<SeName, { len: number; segs: SeSeg[] }>> = {
       { type: 'square', f0: 160, f1: 90, t: 0.02, d: 0.15, vol: 0.2 }
     ]
   },
+  crystalTouch: {
+    len: 1.58, segs: [
+      {type:'sine', f0:1046.5,t:0,d:.69,vol:.19},
+      {type:'sine', f0:2816,t:0,d:.095,vol:.054},
+      {type:'sine', f0:1568,t:.09,d:.64,vol:.124},
+      {type:'sine', f0:2093,t:.19,d:.5,vol:.092},
+      {type:'sine', f0:2637,t:.31,d:.33,vol:.05},
+      {type:'sine', f0:784,t:.4,d:.83,vol:.072},
+      {type:'sine', f0:1568,t:.61,d:.55,vol:.047},
+      {type:'sine', f0:2093,t:.83,d:.52,vol:.03}
+    ]
+  },
   seal: {
     len: 0.5, segs: [
       { type: 'triangle', f0: 220, t: 0, d: 0.4, vol: 0.25 },

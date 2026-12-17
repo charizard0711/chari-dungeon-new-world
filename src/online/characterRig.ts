@@ -146,10 +146,22 @@ export class CharacterRig {
       this.retryAt=0;
       this.select({gender,hair,armor,weapon:w,shield:s,gloves,boots,necklace},dir);
    }
-   if(!this.suit){body.setCrop();this.image.setVisible(false);return false;}
+   if(!this.suit){
+    this.image.setVisible(false);
+    // During revival keep the legacy sprite hidden until the outfit resolves.
+    if(body.getData('awaitRevivalPose')&&!this.retryAt){body.setCrop(0,0,0,0);return true;}
+    body.setCrop();return false;
+   }
+   if(body.getData('awaitRevivalPose'))body.setData('awaitRevivalPose',false);
    body.setCrop(0,0,0,0);
    if(!this.image.visible)this.onReady(true,true);
    if(!enabled||!body.visible){this.image.setVisible(false);return true;}
+   const chant=body.getData('sanctuaryChant');
+   if(typeof chant==='number'){
+    this.draw('up','chant',chant,body.x,body.y+body.displayHeight*.41,body.depth,body.displayWidth);
+    this.image.setAlpha(body.alpha);
+    return true;
+   }
    const action=playerAction(frame);
    const fight=action==='attack'||action==='windup';
    const seat=body.getData('seated');

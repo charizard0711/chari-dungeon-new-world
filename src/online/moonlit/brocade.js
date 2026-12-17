@@ -1,3 +1,5 @@
+import {paintRelaxedHands} from './femaleContours.js';
+import {refineFemaleBase} from './legProfile.js';
 import {clipMale} from './simpleMale.js';
 import {clipFemale} from './simpleFemale.js';
 import {bounds} from './bounds.js';
@@ -146,7 +148,8 @@ function registration(sheet,id,im,rect,m){
 export function fabric(suit,sheet,id,rect,m){
  const {tag,plain,pal}=suit.dye;
  if(plain)return null;
- const key=tag+'_'+sheet+id;
+ const relaxed=suit.female&&suit.bare&&!suit.held&&!suit.guard&&!suit.dye.gloves&&id===0&&(sheet==='lady'||sheet==='fnorth');
+ const key=tag+'_'+sheet+id+(relaxed?'_open':'');
  const hit=finished.get(key);
  if(hit){finished.delete(key);finished.set(key,hit);return hit;}
  const [,,w,h]=rect;
@@ -209,6 +212,7 @@ export function fabric(suit,sheet,id,rect,m){
  if(suit.base){
    g.drawImage(suit.base[sheet],rect[0],rect[1],w,h,0,0,w,h);
    const skin=g.getImageData(0,0,w,h).data;
+   if(suit.female&&(suit.bare||!boots))refineFemaleBase(skin,sheet,id,rect,m,boots,suit.bare);
    if(!suit.bare&&!boots){
      // Clip the cape before adding bare feet, so the boots' old outline
      // cannot crop the toes in a lunge.
@@ -252,6 +256,7 @@ export function fabric(suit,sheet,id,rect,m){
    }
  }
  g.putImageData(data,0,0);
+ if(relaxed)paintRelaxedHands(g,rect,m,sheet);
  usedPixels+=w*h;
  while(usedPixels>maxPixels&&finished.size){
    const oldest=finished.keys().next().value;

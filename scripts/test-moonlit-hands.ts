@@ -10,7 +10,7 @@ for (const up of ['north', 'fnorth', 'coatnorth', 'mistnorth']) {
     for (const held of [weapon.measure, weapon.starMeasure]) {
       assert(held, weapon.key);
       for (const guard of weapon.twoHanded ? [false] : [false, true]) {
-        const suit = {names: {up}, hood: up==='coatnorth'||up==='mistnorth', weapon, held, guard};
+        const suit = {names: {up}, female: up==='fnorth'||up==='mistnorth', hood: up==='coatnorth'||up==='mistnorth', weapon, held, guard};
         const label = [up, weapon.key, guard ? 'shield' : 'free'].join('/');
         const idle = frame(suit, 'up', 'idle', 0);
         for (const action of ['walk', 'attack', 'skill'] as const) {

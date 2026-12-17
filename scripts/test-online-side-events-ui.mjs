@@ -148,7 +148,7 @@ try {
     if (texture !== 'side-event-art-wall-open') {
       assert.ok(await absent('side-event-reward'), 'the first two hits keep the chest hidden');
       assert.ok(await wallBlocked());
-      await page.waitForTimeout(380);
+      await page.waitForFunction(()=>window.__game.scene.keys.OnlineTownScene.canAttack(),null,{timeout:3000});
     }
   }
   assert.equal(calls.filter(([name, args]) => name === 'online_side_events' && args.action === 'strike').length, 3);
@@ -172,7 +172,12 @@ try {
   await assertArt(page, 'side-event-reward', 'online_chest_rare');
   const bag = () => db.query('select inventory,equipment,instances from online_characters where id=$1', [characterId]);
   const before = (await bag()).rows[0];
-  await clickCell(page, reward);
+  if(process.argv.includes('--keys')){
+    const key=reward.x!==x?(reward.x>x?'d':'a'):(reward.y>y?'s':'w');
+    await page.keyboard.down(key);
+    try{await assertArt(page,'side-event-reward','online_chest_rare-open')}
+    finally{await page.keyboard.up(key)}
+  }else await clickCell(page, reward);
   await assertArt(page, 'side-event-reward', 'online_chest_rare-open');
   assert.equal(calls.filter(([name, args]) => name === 'online_side_events' && args.action === 'claim').length, 1);
   const after = (await bag()).rows[0];
@@ -183,6 +188,35 @@ try {
   });
   assert.deepEqual(inventoryInUi, after);
   assert.equal((await rpc('poll')).sideEvent.claimed, true);
+
+  if (process.argv.includes('--keys')) {
+    const crossing = await pollAt(characterId, { x: 93, y: 37 });
+    const snapshot = crossing.adventure.snapshot;
+    snapshot.bridge = { phase: 'down', at: Date.now() };
+    snapshot.effectPanels = [{ id: 'bank', kind: 'attack_up', x: 98, y: 36 }];
+    await updateScene(page, crossing);
+    for (const phase of ['down', 'rising', 'up', 'down']) {
+      await page.evaluate(phase => {
+        window.__game.scene.keys.OnlineTownScene.packet.adventure.snapshot.bridge.phase = phase;
+      }, phase);
+      await page.waitForTimeout(180);
+      assert.equal(await page.evaluate(() => window.__game.scene.keys.OnlineTownScene.children.getByName('effect-panel-bank')?.visible), phase === 'up', phase);
+    }
+    await page.evaluate(() => {
+      const s = window.__game.scene.keys.OnlineTownScene;
+      const me = s.packet.players.find(p => p.character_id === s.packet.active.id);
+      me.x = s.packet.adventure.x = 91;
+      s.playDeathReturn();
+    });
+    await page.waitForSelector('.online-death-transition[data-phase="opening"]');
+    assert.equal(await page.evaluate(() => {
+      const s = window.__game.scene.keys.OnlineTownScene;
+      const a = s.actors.get(s.packet.active.id), image = a.renderer.characterRig.image;
+      return !a.fall && image.visible && Math.abs(image.x - 91.5 * 48) < 3 &&
+        a.body.isCropped && a.body._crop.width === 0;
+    }), true, 'only the current outfit is visible at respawn');
+    await page.waitForFunction(() => !window.__game.scene.keys.OnlineTownScene.deathPlaying);
+  }
 
   const surveyor = { x: 76, y: 73 }, surveyorSide = { x: 77, y: 73 }, away = { x: 78, y: 74 };
   const surveyorScene = await pollAt(characterId, surveyorSide);

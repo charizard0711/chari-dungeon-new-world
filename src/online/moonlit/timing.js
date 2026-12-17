@@ -61,7 +61,10 @@ export function keyframe(type,act,t,dir,cross=false,guard=false){
  const back=dir==='up',side=dir==='right',f=back||side?2:3;
  const rows=back?(cross?northShot:north[type]):(cross?shot:table[type]);
  let cel=0,angle=rows[0][f],off=side?27:back?-70:59,rest=false;
- if(act==='walk'){
+ if(act==='chant'){
+    // Lift the hands together and hold above the head until teleport.
+    cel=t<.1?0:t<.22?7:t<.34?14:9;
+ }else if(act==='walk'){
     // Exactly two heel strikes in a cycle. The standing cel spreads both
     // feet and would read as a sudden stop when inserted between steps.
     const beat=Math.floor(t*6)%6;
