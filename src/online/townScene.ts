@@ -422,7 +422,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.cameraFollow=this.inInn&&!IS_MOBILE?undefined:onlineCameraFollow(this.cameras.main,this.inDungeon&&!this.lessonView,this.inHouse,this.stepLead);this.scene.launch('OnlineUIScene');this.hud=this.scene.get('OnlineUIScene');
    this.housingUI=mountHousingUI(this);this.events.once('shutdown',()=>this.housingUI?.destroy());
    this.chat=mountTownChat(this as Phaser.Scene,async (message,channel)=>{await this.action(channel==='chat'?'chat':'channel_chat',{message,channel});});this.chat.updateChannels(this.packet);if(this.inHouse){const label=this.inInn?'酒場':'家';const input=this.chat.root.querySelector('input');if(input){input.placeholder=label+'の中にメッセージ';input.setAttribute('aria-label',input.placeholder);}this.chat.root.setAttribute('aria-label',label+'のログとチャット');}const stopTextInput=installTownTextInput(this);this.events.once('shutdown',stopTextInput);
-   this.log(this.lessonView?'始まりの聖域　案内音声：ElevenLabs · Kuon':this.inInn?'冒険者の宿の酒場に入りました。南の扉から町へ戻れます。':this.inHouse?`${this.packet.house!.ownerName}の家に入りました。クリスタルで家具と入室を管理できます。南の扉で町へ戻れます。`:this.inDungeon?'冒険を再開しました。Qで武器、Rでパネル、Tで卵スキル。':'はじまりの町に入場しました。落ちたアイテムはそのマスに乗ると拾えます。');
+   this.log(this.lessonView?'始まりの聖域　案内音声：ElevenLabs · Kuon':this.inInn?'冒険者の宿の酒場に入りました。南の扉から町へ戻れます。':this.inHouse?`${this.packet.house!.ownerName}の家に入りました。クリスタルで家具と入室を管理できます。南の扉で町へ戻れます。`:this.inDungeon?'冒険を再開しました。Qで武器、Rでパネルスキル。':'はじまりの町に入場しました。落ちたアイテムはそのマスに乗ると拾えます。');
    const groundLoot=mountGroundLootView(this,item=>this.groundItemInfo(item).texture,(item,pointer,event)=>{
     if(!isPrimaryAction(pointer)||this.busy||this.housingModal||this.hud?.overlayMode!=='none')return;
     event?.stopPropagation();
@@ -870,7 +870,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const doc=this.game.canvas.ownerDocument;
    const clear=()=>{this.queuedSkill=undefined;};
    const down=(event:KeyboardEvent)=>{
-    if(!['KeyQ','KeyE','KeyR','KeyT'].includes(event.code)||event.defaultPrevented||event.repeat||
+    if(!['KeyQ','KeyE','KeyR'].includes(event.code)||event.defaultPrevented||event.repeat||
        event.isComposing||event.ctrlKey||event.metaKey||event.altKey||!this.allowSkillInput())return;
     event.preventDefault();
     if(event.code==='KeyE'){this.log('ランダムスキルは準備中です。');return;}
@@ -910,7 +910,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.queuedSkill=undefined;
    if(press.code==='KeyQ')this.castWeaponSkill();
    else if(press.code==='KeyR')void this.usePanelSkill();
-   else void this.useEggSkill();
+
   }
   castWeaponSkill(){
    this.queuedSkill=undefined;
@@ -926,16 +926,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(seconds>0){this.log(`パネルスキルはあと${seconds}秒で使えます。`);return;}
    await this.runDockSkill('cast_panel_skill',{kind});
   }
-  async useEggSkill(){
-   this.queuedSkill=undefined;
-   if(this.busy||this.hud?.overlayMode!=='none')return;
-   if(!getSpiritEgg(this.packet.active?.spiritElement)){this.log('卵を刻印すると卵スキルが使えます。');return;}
-   if(!this.inDungeon){this.log('卵スキルはダンジョン内で使えます。');return;}
-   const steps=this.packet.active?.spiritSkillStepsRemaining??0;
-   if(steps>0){this.log(`卵スキルはあと${steps}マスで使えます。`);return;}
-   await this.runDockSkill('cast_character_skill',{key:'spirit'});
-  }
-  private async runDockSkill(action:'cast_panel_skill'|'cast_character_skill',payload:{kind:PanelSkillKind}|{key:'spirit'}){
+  private async runDockSkill(action:'cast_panel_skill',payload:{kind:PanelSkillKind}){
    try{await this.action(action,payload);}
    catch(error){this.log((error as Error).message);playTownSound(this as Phaser.Scene,'deny');}
   }
@@ -1131,19 +1122,6 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     else if(action==='use_item'&&payload.kind==='warp'){if(!this.packet.adventure?.inside)throw Error('ダンジョン内で使ってください。');if(!(c.inventory.warp>0))throw Error('リコールベルを持っていません。');const end=this.packet.adventure.floor===1?{x:49,y:77}:this.packet.adventure.floor===2?SNOW_FLOOR.spawn:this.packet.adventure.floor===3?MAGMA_FLOOR.spawn:this.packet.adventure.floor===4?STORM_FLOOR.spawn:this.packet.adventure.floor===5?DARK_FLOOR.spawn:isElementalFloor(this.packet.adventure.floor)?elementalFloor(this.packet.adventure.floor).spawn:SAKURA_FLOOR.spawn;if(me.x!==end.x||me.y!==end.y){c.inventory.warp--;me.x=this.packet.adventure.x=end.x;me.y=this.packet.adventure.y=end.y;}}
     else if(action==='appearance_hair'){c.hair_color=String(payload.hair_color);me.hair_color=c.hair_color;}
     else if(action==='chat'){this.packet.messages.push({id:Math.max(0,...this.packet.messages.map(m=>Number(m.id)))+1,name:c.name,message:String(payload.message),character_id:c.id});this.packet.messages=this.packet.messages.slice(-50);}
-    else if(action==='cast_character_skill'&&payload.key==='spirit'){
-     const element=c.spiritElement;
-     if(!this.inDungeon||!element)throw Error('精霊のスキルはダンジョンで使えます。');
-     if((c.spiritSkillStepsRemaining??0)>0)throw Error('精霊のスキルをチャージ中です。');
-     const tiles=spiritSkillTiles(element,me,me.dir).filter(tile=>!this.blocked(tile.x,tile.y));
-     if(!tiles.length)throw Error('攻撃できるマスがありません。');
-     const damage=this.player.atkMax*SPIRIT_SKILL_POWER;
-     const targets=tiles.filter(tile=>!!this.enemyAt(tile.x,tile.y)).map(tile=>({...tile,damage}));
-     c.spiritSkillStepsRemaining=SPIRIT_SKILL_STEPS;
-     this.packet.trainingHits??=[];
-     const id=Math.max(0,...this.packet.trainingHits.map(hit=>hit.id))+1;
-     this.packet.trainingHits.push({id,character_id:c.id,damage:damage*targets.length,dir:me.dir,action_kind:'spirit_skill',skill_type:element,origin_x:me.x,origin_y:me.y,hit_tiles:tiles,spirit_hits:targets,hit_target:targets.length>0});
-    }
     else if(action==='attack'||action==='skill'){c.invisibleUntil=0;me.invisibleUntil=0;const weapon=this.player.weapon,type=weapon?.weaponType,skill=weaponSkill(type);if(action==='skill'&&(!skill||this.skillStepsRemaining>0))throw Error('スキルのチャージが必要です。');me.dir=payload.dir as WorldPlayer['dir'];if(action==='skill'){c.skillStepsRemaining=100;if(type==='dagger')c.timeStopTurns=5;}const plan=type?planSkill(type,me,me.dir,{blocked:(x,y)=>this.blocked(x,y)&&!(!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y),enemyAt:(x,y)=>this.enemyAt(x,y)??null,canHit:()=>true}):{targets:[]};this.packet.trainingHits??=[];this.packet.trainingHits.push({id:Math.max(0,...this.packet.trainingHits.map(h=>h.id))+1,character_id:c.id,damage:plan.targets.length?18:0,dir:me.dir,weapon_key:weapon?.key??null,action_kind:action==='skill'?'skill':'attack',skill_type:action==='skill'?type:null,origin_x:me.x,origin_y:me.y,hit_target:!!plan.targets.length});}
     else if(action==='train'){if(Math.abs(me.x-TRAINING_TARGET.x)+Math.abs(me.y-TRAINING_TARGET.y)>3)throw Error('練習樽の近くまで移動してください。');this.packet.trainingHits??=[];this.packet.trainingHits.push({id:Math.max(0,...this.packet.trainingHits.map(h=>h.id))+1,character_id:c.id,weapon_key:this.player.weapon?(this.player.weapon.starred?'star_':'')+this.player.weapon.key:null,damage:Math.round((this.player.atkMin+this.player.atkMax)/2),dir:me.x<TRAINING_TARGET.x?'right':me.x>TRAINING_TARGET.x?'left':me.y<TRAINING_TARGET.y?'down':'up'});}
     else if(action==='drop_equipment'||action==='drop_weapon'){const index=Number(payload.index),key=String(payload.key);c.equipment??={weapon:['w_iron_dagger'],armor:['leather'],shield:[]};const slot=(payload.slot??'weapon') as 'weapon'|'armor'|'shield';if(c.equipment[slot][index]!==key)throw Error('その武器は持っていません。');c.equipment[slot].splice(index,1);if((c.gear[`${slot}_key`]??(slot==='weapon'?'w_iron_dagger':slot==='armor'?'leather':null))===key){c.gear[slot]=false;if(slot==='weapon')c.hp=Math.min(c.hp,100);}this.packet.drops=[...(this.packet.drops??[]),{id:crypto.randomUUID(),kind:slot==='armor'?'armor_'+key:key,category:slot,x:me.x,y:me.y}];}

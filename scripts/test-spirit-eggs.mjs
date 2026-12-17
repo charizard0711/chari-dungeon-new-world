@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { makeHousingDb } from './housing-test-db.mjs';
 
-const { db, login, rpc } = await makeHousingDb();
+const { db, login, rpc } = await makeHousingDb({before:'202612170004'}); // Historical imprint contract
 const users = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333'];
 const characters = [];
 const rooms = [];

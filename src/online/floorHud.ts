@@ -59,8 +59,8 @@ export function mountFloorRoster(canvas:HTMLCanvasElement,inspect:(id:string)=>v
    const effects=members.map(row=>{
     const icons:[string,string,string?][]=[];
     const add=(label:string,symbol:string,url?:string)=>icons.push([label,symbol,url]);
-    const egg=getSpiritEgg(row.spiritElement);
-    if(egg)add(egg.label,'◆',egg.asset);
+    for(const el of row.eggBuffs?.split(',')??[]){const egg=getSpiritEgg(el);
+    if(egg)add(egg.name,'◆',egg.asset);}
     if((row.invulnerableUntil??0)>now)add('無敵','✦');
     if((row.invisibleUntil??0)>now)add('透明','◌');
     const s=a.snapshot,id=row.id;

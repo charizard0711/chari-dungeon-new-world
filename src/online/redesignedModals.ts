@@ -7,8 +7,7 @@ import {ITEM_CATALOG} from '../itemCatalog';
 import {equipmentIconTexture,equipmentIconFlipX} from '../artRefresh';
 import {requestEquipmentArt} from '../lazyEquipmentArt';
 import {getLanguage,setLanguage,LANGUAGES,LANGUAGE_NAMES,translate} from '../i18n';
-import {getSpiritEgg,SPIRIT_EGGS,SPIRIT_ELEMENTS,SPIRIT_EGG_DROP_PERCENT} from './spiritEggs';
-import {SPIRIT_SKILLS,SPIRIT_SKILL_POWER,SPIRIT_SKILL_STEPS} from './spiritSkills';
+import {carriedEggs,getSpiritEgg,SPIRIT_EGGS,SPIRIT_ELEMENTS,SPIRIT_EGG_DROP_PERCENT} from './spiritEggs';
 import {spiritDamageEffects,spiritEggImage,spiritEggPicture} from './spiritEggUI';
 import {WEAPON_PASSIVES,weaponPassiveDetails} from './weaponPassives';
 import {onlineEquipmentDescription} from './equipmentDefence';
@@ -56,7 +55,7 @@ export function mountRedesignedModals(h:any){
  function art(key:string,flip=false){const image=el('img');image.alt='';image.draggable=false;const textureKey=key.startsWith('m_')?key:equipmentIconTexture(key,h);image.dataset.texture=textureKey;image.dataset.equipmentKey=key;if(flip)image.style.transform='scaleX(-1)';const fill=()=>{if(!h.textures.exists(textureKey))return;let url=renderedArt.get(textureKey);if(!url){const texture=h.textures.get(textureKey),f=texture.get(),canvas=document.createElement('canvas');canvas.width=f.cutWidth;canvas.height=f.cutHeight;canvas.getContext('2d')!.drawImage(texture.source[f.sourceIndex].image,f.cutX,f.cutY,f.cutWidth,f.cutHeight,0,0,f.cutWidth,f.cutHeight);url=canvas.toDataURL();renderedArt.set(textureKey,url);}image.src=url;};fill();if(!image.src)requestEquipmentArt(textureKey);return image;}
  function spiritCodex(box:HTMLElement,toolbar:HTMLElement){
   toolbar.append(el('span',`全${SPIRIT_ELEMENTS.length}種`));box.append(toolbar);
-  const current=getSpiritEgg(h.gs.packet.active?.spiritElement);
+  const carried=carriedEggs(h.gs.packet.active?.inventory),current=carried[0];
   const selectedEgg=getSpiritEgg(selected)??current??SPIRIT_EGGS[SPIRIT_ELEMENTS[0]];
   selected=selectedEgg.element;
   const body=el('div','','redesign-codex-body spirit-codex-body'),grid=el('div','','redesign-codex-grid'),detail=el('article','','redesign-codex-detail spirit-codex-detail');
@@ -68,16 +67,12 @@ export function mountRedesignedModals(h:any){
    },'redesign-codex-card spirit-egg-icon');
    card.dataset.spiritElement=element;
    card.setAttribute('aria-pressed',String(selected===element));
-   const caption=element===current?.element?'刻印中':egg.floor?`第${egg.floor}層`:'入手先未実装';
+   const caption=carried.includes(egg)?'発動中':egg.floor?`第${egg.floor}層`:'入手先未実装';
    card.append(spiritEggImage(egg),el('strong',egg.name),el('small',caption));grid.append(card);
   }
   const origin=selectedEgg.floor?`第${selectedEgg.floor}層のエリアボス（${SPIRIT_EGG_DROP_PERCENT}%）`:'入手先は未実装です。';
-  const skill=SPIRIT_SKILLS[selectedEgg.element];
   detail.append(el('h3',selectedEgg.name),spiritEggPicture(selectedEgg),spiritDamageEffects(selectedEgg),
-   el('h4','精霊技 · '+skill.name),el('p',skill.range+'\n'+skill.description),
-   el('p',`威力は攻撃力の上限×${SPIRIT_SKILL_POWER}を基準に計算`),
-   el('p',`ダンジョン内で使用可能。再使用まで ${SPIRIT_SKILL_STEPS} マス移動。`),
-   el('h4','入手先'),el('p',origin,'spirit-codex-origin'));
+   el('p','持ち物にある間は自動発動。同属性は重複せず、耐性と弱点が重なると等倍になります。'),el('h4','入手先'),el('p',origin,'spirit-codex-origin'));
   body.append(grid,detail);box.append(body);
  }
  function codex(){

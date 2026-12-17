@@ -184,7 +184,7 @@
  --slot-label-size:8.5px;--slot-icon-size:32px;--key-top:24px;--panel-art-size:calc(29px*var(--skill-sx,1));
  position:absolute;
  left:calc(476px*var(--skill-sx,1));top:calc(594px*var(--skill-sy,1));width:calc(263px*var(--skill-sx,1));
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(5px*var(--skill-sx,1));pointer-events:auto;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(5px*var(--skill-sx,1));pointer-events:auto;
 }
 .town-skill-dock[hidden]{display:none}
 .town-skill-socket{

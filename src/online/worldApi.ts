@@ -91,5 +91,5 @@ export interface ChannelMessage{id:number;channel:'guild'|'party';group_id:strin
 export interface WorldState{party?:PartyState|null;partyInvites?:PartyInvite[];channelMessages?:ChannelMessage[];}
 
 export interface MapPin{characterId:string;name:string;scope:"party"|"room";floor:number;x:number;y:number;}
-export interface RoomHudMember{invulnerableUntil?:number;invisibleUntil?:number;spiritElement?:string;id:string;name:string;hp:number;hpMax:number;floor:number;}
+export interface RoomHudMember{eggBuffs?:string|null;invulnerableUntil?:number;invisibleUntil?:number;spiritElement?:string;id:string;name:string;hp:number;hpMax:number;floor:number;}
 export interface WorldState{mapPins?:MapPin[];roomRoster?:RoomHudMember[];}

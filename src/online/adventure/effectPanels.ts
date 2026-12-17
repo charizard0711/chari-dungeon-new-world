@@ -2,7 +2,7 @@ import {MAX_DUNGEON_FLOOR} from './deepThemes';
 import {GAME_W,GAME_H,MAP_X,MAP_Y,IS_MOBILE}from '../../layout';
 import './effectPanels.css';
 import {drawPanelGloss} from './panelGloss';
-import {getSpiritEgg} from '../spiritEggs';
+import {carriedEggs,eggBuffText} from '../spiritEggs';
 import {paintParalysis,PARALYSIS_EFFECT_MS} from './paralysisArt';
 import type {AdventureState} from './types';
 export const panelIcons=new WeakMap<HTMLCanvasElement,Record<string,string>>();
@@ -62,11 +62,11 @@ export function mountEffectPanels(scene:any){
    if(animate&&visible&&!spent)drawPanelGloss(gloss,p.x*48,p.y*48,time,(p.x*17+p.y*7)%31/31);
   }
   for(const [id,o]of images)if(!seen.has(id)){o.destroy();images.delete(id);}
-  const imprint=getSpiritEgg(scene.packet.active?.spiritElement);
-  const buffs=s.panelBuffs?.[cid]??{},stun=s.panelParalysis?.[cid]??0,fountain=s.fountainBuffs?.[cid]??1,light=s.lightTurns?.[cid]??0,next=JSON.stringify([buffs,stun,fountain,light,speedLeft,Math.max(0,invisible),invincibility,imprint?.element]);
+  const eggs=carriedEggs(scene.packet.active?.inventory);
+  const buffs=s.panelBuffs?.[cid]??{},stun=s.panelParalysis?.[cid]??0,fountain=s.fountainBuffs?.[cid]??1,light=s.lightTurns?.[cid]??0,next=JSON.stringify([buffs,stun,fountain,light,speedLeft,Math.max(0,invisible),invincibility,eggs.map(e=>e.element)]);
   root.hidden=scene.hud?.overlayMode!=='none'||!!scene.bossCinematicActive;
   if(next!==signature){signature=next;for(const b of root.querySelectorAll('button'))b.remove();tooltip.hidden=true;const add=(label:string,image?:string,symbol?:string)=>{const button=document.createElement('button');button.type='button';button.setAttribute('aria-label',label);if(image){const img=document.createElement('img');img.src=image;img.alt='';button.append(img);}else button.textContent=symbol??'';button.onmouseenter=()=>show(label);button.onfocus=()=>show(label);button.onmouseleave=()=>tooltip.hidden=true;button.onblur=()=>tooltip.hidden=true;button.onclick=e=>{e.stopPropagation();show(label);};root.insertBefore(button,tooltip);return button;};
-   if(imprint)add(`精霊の刻印 · ${imprint.label}。${imprint.description.replace('\n','、')}`,imprint.asset).classList.add('spirit-egg-icon');
+   for(const egg of eggs)add(eggBuffText(egg,eggs),egg.asset).classList.add('spirit-egg-icon');
    if(fountain>1)add(`泉の祝福：攻撃・防御×${fountain}。パネルとは別に乗算。フロアクリアまで。`,`assets/terrain/objects/${s.fountainKind==='gold'?'gold':s.fountainKind==='silver'?'silver':'healing'}-fountain-pixel.png`);
    for(const kind of ['attack_up','defense_up','attack_down','defense_down'])if(buffs[kind])add(names[kind],urls[kind]);
    if(speedLeft>0)add(`移動速度＋30％：残り${speedLeft}秒`,urls.speed_up);

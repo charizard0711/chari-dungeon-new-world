@@ -23,7 +23,7 @@ function spiritEgg(element: SpiritElement, weakness: SpiritElement, floor: numbe
     element, label, name: `${label}の精霊の卵`, itemKey: `spirit-egg-${element}`,
     textureKey: `icon_spirit-egg-${element}`, asset: `assets/items/spirit-eggs/${element}.webp`,
     weakness, floor,
-    description: `${label}属性の被ダメージを90%軽減\n${ELEMENT_LABELS[weakness]}属性の被ダメージが3倍`,
+    description: `${label}属性の被ダメージが0.8倍\n${ELEMENT_LABELS[weakness]}属性の被ダメージが1.2倍`,
   };
 }
 
@@ -45,4 +45,13 @@ export function getSpiritEgg(element: unknown): SpiritEgg | undefined {
 
 export function spiritEggElement(itemKey: string): SpiritElement | undefined {
   return itemKey.startsWith('spirit-egg-') ? getSpiritEgg(itemKey.slice('spirit-egg-'.length))?.element : undefined;
+}
+
+export function carriedEggs(inventory?:Record<string,number>){
+ return SPIRIT_ELEMENTS.map(key=>SPIRIT_EGGS[key]).filter(egg=>(inventory?.[egg.itemKey]??0)>0);
+}
+export function eggBuffText(egg:SpiritEgg,eggs:SpiritEgg[]){
+ const resist=eggs.some(other=>other.weakness===egg.element)?'等倍（相殺）':'×0.8';
+ const weak=eggs.some(other=>other.element===egg.weakness)?'等倍（相殺）':'×1.2';
+ return `${egg.name} · 所持中の被ダメージ　${egg.label} ${resist} ／ ${ELEMENT_LABELS[egg.weakness]} ${weak}`;
 }

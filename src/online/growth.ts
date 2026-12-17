@@ -13,7 +13,7 @@ const rows=[
  ['DEX','器用さ','攻撃速度',.3,'#ffbe70'],
  ['VIT','体力','最大HP',3,'#72e3ad'],
  ['DEF','防御力','被ダメージ',-.2,'#78cfff'],
- ['INT','知力','武器・卵スキルのダメージ',.7,'#d2acff'],
+ ['INT','知力','武器スキルのダメージ',.7,'#d2acff'],
  ['LUK','幸運','通常攻撃のクリティカル率',.15,'#ffda70'],
 ] as const;
 const effect=(i:number,n:number)=> (rows[i][3]<0?'−':'+')+Number(Math.abs(rows[i][3]*n).toFixed(2))+(i===2?'':i===5?'ポイント':'%');

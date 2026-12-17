@@ -70,7 +70,7 @@ export const ITEM_CATALOG: readonly CatalogEntry[] = [
   })),
   ...Object.values(SPIRIT_EGGS).map((egg): CatalogEntry => ({
     key: egg.itemKey, category: 'item', name: egg.name, textureKey: egg.textureKey,
-    summary: `${egg.label}属性の刻印`, description: egg.description
+    summary: `${egg.label}属性・所持で発動`, description: egg.description
   }))
 ];
 

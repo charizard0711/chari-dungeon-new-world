@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { makeHousingDb } from './housing-test-db.mjs';
 
-const { db, login, rpc } = await makeHousingDb();
+const { db, login, rpc } = await makeHousingDb({before:'202612170004'}); // Historical imprint contract
 const uid = '11111111-1111-4111-8111-111111111111';
 const query = async (sql, args = []) => (await db.query(sql, args)).rows[0]?.value;
 const floors = [null, 'snow', 'magma', 'storm', 'dark'];

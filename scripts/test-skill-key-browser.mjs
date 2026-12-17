@@ -40,7 +40,14 @@ try{
   await page.keyboard.press('r');
   await page.evaluate(()=>{const input=document.createElement('input');document.body.append(input);input.focus();gs.requestBusy=false});
   await page.keyboard.press('t');await page.waitForTimeout(150);
-  assert.deepEqual(await page.evaluate(()=>casts),['skill','cast_panel_skill','egg']);
+  assert.deepEqual(await page.evaluate(()=>casts),['skill','cast_panel_skill']);
+  await page.evaluate(()=>{gs.packet.active.inventory['spirit-egg-fire']=2});
+  const icon=page.locator('.spirit-egg-icon').first();
+  await icon.waitFor({timeout:4000});
+  assert.match(await icon.getAttribute('aria-label'),/0\.8.*1\.2/);
+  await icon.hover();
+  await page.evaluate(()=>{gs.packet.active.inventory['spirit-egg-fire']=0});
+  await icon.waitFor({state:'detached',timeout:3000});
   assert.deepEqual(errors,[]);
-  console.log('PASS Q after attack, R during RPC, T after capture loss, repeat and chat guards');
+  console.log('PASS Q after attack, R during RPC, T removed, egg HUD, repeat and chat guards');
 }finally{await browser?.close();await server.close()}
