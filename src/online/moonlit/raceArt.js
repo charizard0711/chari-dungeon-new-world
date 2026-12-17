@@ -61,6 +61,7 @@ export async function raceArt(look,portrait){
   }
   return [d,portraits.get(key)];
  })));
+ if(race.id==='drake'&&!art.up)art.up=sprite(await sheet('up'),'up',look,race);
  return {...art,id:race.id,female:look.gender==='female',starter:look.bare&&!look.boots&&!look.gloves};
 }
 export function standing(c,art,dir){
@@ -74,9 +75,18 @@ export function raceFeatures(c,art,dir,q,behind){
  c.save();
  if(behind){
   if(!q.rest&&id==='drake'){
-   const side=dir==='right';
-   const sx=side?34:36;
-   c.drawImage(image,sx,image.height-187,side?70:61,155,q.chest[0]-85,-133,51,112);
+   // Trace the full curl from the rear painting, including the tapered tip.
+   // Coordinates use a 180px-wide reference and the top of each row.
+   const female=art.female,side=dir==='right';
+
+   const tail=new Path2D(female
+    ? 'M94 146 Q83 158 76 167 L54 180 L56 183 L40 192 L43 195 Q22 218 44 248 Q54 266 82 268 Q106 267 113 278 Q110 262 92 263 Q48 263 49 235 Q49 211 75 196 Q103 178 102 146 Z'
+    : 'M88 147 L78 165 L61 174 L64 177 L44 183 L49 187 L33 198 L38 199 Q18 223 35 256 Q43 278 80 269 Q100 265 107 282 Q106 260 85 263 Q45 272 47 246 Q46 222 77 202 Q104 179 102 144 Z');
+   c.save();
+   c.translate(q.chest[0]-(side?106:94),q.chest[1]+39-147);
+   c.clip(tail);
+   c.drawImage(art.up.image,0,0,art.up.image.width*.6,art.up.image.height*.6);
+   c.restore();
   }
   if(!q.rest&&id==='prism'){
    for(const sign of [-1,1]){
@@ -87,9 +97,9 @@ export function raceFeatures(c,art,dir,q,behind){
  }else{
   c.translate(hx,hy);
   if(q.rest&&q.cel>=9&&q.cel!==12)c.rotate([-.4,-.9,-1.52][(q.cel-9)%4]);
-  c.scale(.87,.87);
-  const radius=id==='shade'?122:art.female&&id!=='prism'?92:66;
-  c.beginPath();c.moveTo(-radius,-76);c.lineTo(62,-76);c.lineTo(62,4);
+  c.scale(.78,.80);
+  const radius=id==='shade'?122:id==='lunar'?102:art.female&&id!=='prism'?92:66;
+  c.beginPath();c.moveTo(-radius,-105);c.lineTo(id==='lunar'?102:62,-105);c.lineTo(62,4);
   c.lineTo(24,24);c.lineTo(15,30);c.lineTo(-15,30);c.lineTo(-42,17);c.lineTo(-radius,21);c.closePath();c.clip();
   c.drawImage(image,-x,-y);
  }

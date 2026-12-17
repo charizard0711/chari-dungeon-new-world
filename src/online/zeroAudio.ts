@@ -1,3 +1,4 @@
+import {voiceMarker} from './emotes';
 import type Phaser from 'phaser';
 import {actionSoundVolume} from './actionAudio';
 import markers from './sfxMarkers.json';
@@ -88,10 +89,15 @@ export function attackVoice(scene:Phaser.Scene,gender:string|undefined,skill:boo
  const now=scene.time.now;
  if(now<(skill?state.skillAt:state.voiceAt)||scene.sound.locked||state.sounds.size>=5)return;
  // A skill can follow a normal cry as soon as the longest sample finishes.
- state.skillAt=now+800;
+ state.skillAt=now+(skill?1100:800);
  state.voiceAt=now+1450+Math.random()*850;
- const key=gender==='female'?'female':'male';
- zeroCue(scene,skill?(key+'4') as keyof typeof markers:variant(state,key,3),.76,true);
+ const id=skill?'skill':variant(state,'hit',3) as 'hit1'|'hit2'|'hit3';
+ const {key,marker}=voiceMarker((scene as any).packet?.active??{gender},id,actionSoundVolume(scene)*.85);
+ if(!scene.cache.audio.exists(key))return;
+ const cry=scene.sound.add(key);
+ const dispose=()=>{state.sounds.delete(cry);cry.destroy()};
+ state.sounds.add(cry);cry.once('complete',dispose);
+ if(!cry.addMarker(marker)||!cry.play(marker.name))dispose();
 }
 export function swingCue(scene:Phaser.Scene,type:string|undefined,local:boolean){
  const state=states.get(scene);

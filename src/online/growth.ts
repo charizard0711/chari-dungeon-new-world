@@ -13,10 +13,10 @@ const rows=[
  ['DEX','器用さ','攻撃速度',.3,'#ffbe70'],
  ['VIT','体力','最大HP',3,'#72e3ad'],
  ['DEF','防御力','被ダメージ',-.2,'#78cfff'],
- ['INT','知力','武器スキルのダメージ',.7,'#d2acff'],
- ['LUK','幸運','通常攻撃のクリティカル率',.15,'#ffda70'],
+ ['INT','知力','武器スキル威力',.7,'#d2acff'],
+ ['LUK','幸運','通常クリティカル率',.15,'#ffda70'],
 ] as const;
-const effect=(i:number,n:number)=> (rows[i][3]<0?'−':'+')+Number(Math.abs(rows[i][3]*n).toFixed(2))+(i===2?'':i===5?'ポイント':'%');
+const effect=(i:number,n:number)=> n===0?(i===2?'0':'0%'): (rows[i][3]<0?'−':'+')+Number(Math.abs(rows[i][3]*n).toFixed(2))+(i===2?'':i===5?'pt':'%');
 export function growthButton(root:HTMLElement,open:()=>void){
  const btn=document.createElement('button');
  btn.type='button';btn.className='growth-button';btn.onclick=open;
@@ -39,41 +39,46 @@ export function mountGrowth(body:HTMLElement,c:OnlineCharacter,save:(action:stri
  if(!previous){body.textContent='ステータスを取得できません。町に入り直してください。';return;}
  const points=previous.slice();
  body.innerHTML=`<div class="growth-board">
- <div class="growth-top"><strong></strong><span>レベルごとに3pt　10レベルごとに追加で5pt</span><b></b></div>
+ <div class="growth-top"><strong></strong> Lv.${lv} <small>最大HP +${lv-1}</small><span title="レベルごとに3pt、10レベルごとに追加5pt">残り <b></b> pt <small>/ ${budget}</small></span></div>
+ <div class="growth-units">能力値　／　各上限 100<span>振り分け単位</span><button type="button" aria-pressed="true">1 pt</button><button type="button" aria-pressed="false">10 pt</button></div>
  <div class="growth-grid"></div>
- <div class="growth-actions"><button type="button">振り直す · 1,000G</button><span role="status"></span><button type="button">変更を戻す</button><button type="button">割り振りを確定</button></div></div>`;
+ <div class="growth-actions"><button type="button">振り直す · 1,000G</button><span role="status"></span><button type="button">元に戻す</button><button type="button">振り分け確定</button></div></div>`;
  const title=body.querySelector('strong')!,left=body.querySelector('b')!,grid=body.querySelector('.growth-grid')!;
- title.textContent=c.name+'　Lv.'+lv+'　最大HP +'+(lv-1);
- const [reset,undo,apply]=Array.from(body.querySelectorAll('button'));
+ title.textContent=c.name;
+ let unit=1;
+ const icons=['M3 21l5-5m-4-4 8 8m-5-5L18 3h3v4L10 18','M3 11 12 2m-7 14L18 3m-9 17L21 8m-6 13 6-6M13 3h6v6','M12 21 3 12C-2 4 7 0 12 7 17 0 26 4 21 12L12 21M3 12h6l2-3 2 6 2-3h6','M12 2 3 6v5q0 7 9 11 9-4 9-11V6L12 2v16M7 10h10','M3 8 8 3h8l5 5-9 14L3 8h18M12 3 8 8l4 14 4-14-4-5','M12 12C-2 14 3 2 8 5Q12 0 12 12C10-2 22 3 19 8Q24 12 12 12C26 10 21 22 16 19Q12 24 12 12L4 21'];
+ const units=Array.from(body.querySelectorAll('.growth-units button'));
+ units.forEach((b,i)=>b.addEventListener('click',()=>{unit=i?10:1;units.forEach(u=>u.setAttribute('aria-pressed',String(b===u)));refresh()}));
+ const [reset,undo,apply]=Array.from(body.querySelectorAll<HTMLButtonElement>('.growth-actions button'));
  const message=body.querySelector<HTMLElement>('[role=status]')!;
  let busy=false,confirm=false;
  const controls=rows.map(([code,label,desc,,color],i)=>{
   const card=document.createElement('section');
   card.style.setProperty('--tone',color);
-  card.innerHTML=`<div><strong>${code}</strong> ${label} <b></b></div><progress max="100"></progress><div>${desc} <em></em></div><small>1pt　${effect(i,1)}</small><nav></nav>`;
-  const buttons=[-10,-1,1,10].map(n=>{
+  card.innerHTML=`<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[i]}"/></svg><strong>${code}</strong>${label}</div><progress aria-label="${label}" max="100"></progress><div><b></b><small> /100</small></div><div>${desc} <em></em></div><nav></nav>`;
+  const buttons=[-1,1].map(n=>{
    const button=document.createElement('button');
-   button.type='button';button.textContent=(n>0?'+':'')+n;
+   button.type='button';button.textContent=n>0?'＋':'−';
    button.setAttribute('aria-label',code+' '+button.textContent);
-   button.onclick=()=>{points[i]+=Math.max(previous[i]-points[i],Math.min(n,100-points[i],budget-sum(points)));confirm=false;refresh();};
+   button.onclick=()=>{points[i]+=Math.max(previous[i]-points[i],Math.min(n*unit,100-points[i],budget-sum(points)));confirm=false;refresh();};
    card.querySelector('nav')!.append(button);return button;
   });
   grid.append(card);
   return (available:number)=>{
-   card.querySelector('b')!.textContent=points[i]+' / 100';
+   card.querySelector('b')!.textContent=String(points[i]);
    card.querySelector('em')!.textContent=effect(i,points[i]);
    card.querySelector('progress')!.value=points[i];
-   buttons.forEach((b,j)=>b.disabled=busy||(j<2?points[i]===previous[i]:points[i]>=100||available<=0));
+   buttons.forEach((b,j)=>b.disabled=busy||(j===0?points[i]===previous[i]:points[i]>=100||available<=0));
   };
  });
  function refresh(){
   const available=budget-sum(points);
-  left.textContent='未使用 '+available+' / '+budget+' pt';
+  left.textContent=String(available);
   controls.forEach(fn=>fn(available));
   undo.disabled=apply.disabled=busy||sum(previous!)===sum(points);
   reset.disabled=busy||!sum(previous!)||c.location!=='town'||(c.gold??0)<1000;
-  reset.textContent=confirm?'1,000Gで確定':'振り直す · 1,000G';
-  message.textContent=busy?'保存中…':confirm?'全能力を初期化します。もう一度押すと確定。':c.location!=='town'?'振り直しは町で可能です。':'各能力の上限は100です。';
+  reset.textContent=confirm?'1,000Gで確定':'↻ 振り直し　1,000 G';
+  message.textContent=busy?'保存中…':confirm?'全能力を初期化します。もう一度押すと確定。':c.location!=='town'?'振り直しは町で可能です。':'';
  }
  async function submit(action:string){
   if(busy)return;

@@ -811,7 +811,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     newestMessage=Math.max(newestMessage,id);
     if(messageCursor===undefined||id<=messageCursor||id<=this.chatAfterId||!message.character_id||!this.actors.has(message.character_id))continue;
     this.showBubble(message.character_id,message.message);
-    speakEmote(this,message.message);
+    speakEmote(this,message.message,this.emoteSpeaker(message.character_id));
    }
    this.lastBubbleId=newestMessage;
 
@@ -834,7 +834,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.lastHitId=newestHit;
    for(let i=fresh.length-1;i>=0;i--)this.showTrainingHit(fresh[i]);
   }
-  showBubble(id:string,message:string){this.bubbles.get(id)?.root.destroy();const emote=emoteFromMessage(message);if(emote&&this.textures.exists('online_emotes_v1')){const sticker=this.add.image(0,0,'online_emotes_v1','emote-'+emoteFrame(emote.id)).setOrigin(.5,1).setDisplaySize(66,66);const root=this.add.container(0,0,[sticker]).setDepth(120);root.setScale(.65);this.tweens.add({targets:root,scaleX:1,scaleY:1,duration:200,ease:'Back.easeOut'});this.bubbles.set(id,{root,until:this.time.now+4500});return;}message=emoteText(message);const text=this.add.text(0,0,chatBubbleText(message),{fontFamily:'Meiryo',fontSize:'12px',color:'#17241f',wordWrap:{width:164,useAdvancedWrap:true},lineSpacing:3}).setOrigin(.5,1);const w=Math.max(36,text.width+18),h=text.height+14;const bg=this.add.graphics();bg.fillStyle(0xfff9e8,.97).fillRoundedRect(-w/2,-h,w,h,8);bg.lineStyle(1,0x9f8960,.95).strokeRoundedRect(-w/2,-h,w,h,8);bg.fillStyle(0xfff9e8,.97).fillTriangle(-5,0,5,0,0,7);text.setY(-7);const root=this.add.container(0,0,[bg,text]).setDepth(120);this.bubbles.set(id,{root,until:this.time.now+6000});}
+  emoteSpeaker(id:string){
+   return id===this.packet.active?.id?this.packet.active:this.packet.players.find(p=>p.character_id===id)??this.actors.get(id)?.appearance;
+  }
+  showBubble(id:string,message:string){this.bubbles.get(id)?.root.destroy();const emote=emoteFromMessage(message);if(emote&&this.textures.exists('online_emotes_v1')){const sticker=this.add.image(0,0,'online_emotes_v1','emote-'+emoteFrame(emote.id,this.emoteSpeaker(id))).setOrigin(.5,1).setDisplaySize(58,68);const label=this.add.text(0,-2,emote.label,{fontFamily:'Meiryo',fontSize:'11px',color:'#fff',stroke:'#071829',strokeThickness:4}).setOrigin(.5,1);const root=this.add.container(0,0,[sticker,label]).setDepth(120);root.setScale(.65);this.tweens.add({targets:root,scaleX:1,scaleY:1,duration:200,ease:'Back.easeOut'});this.bubbles.set(id,{root,until:this.time.now+4500});return;}message=emoteText(message);const text=this.add.text(0,0,chatBubbleText(message),{fontFamily:'Meiryo',fontSize:'12px',color:'#17241f',wordWrap:{width:164,useAdvancedWrap:true},lineSpacing:3}).setOrigin(.5,1);const w=Math.max(36,text.width+18),h=text.height+14;const bg=this.add.graphics();bg.fillStyle(0xfff9e8,.97).fillRoundedRect(-w/2,-h,w,h,8);bg.lineStyle(1,0x9f8960,.95).strokeRoundedRect(-w/2,-h,w,h,8);bg.fillStyle(0xfff9e8,.97).fillTriangle(-5,0,5,0,0,7);text.setY(-7);const root=this.add.container(0,0,[bg,text]).setDepth(120);this.bubbles.set(id,{root,until:this.time.now+6000});}
   queueTraining(){this.attackTarget=true;this.destination=undefined;}
   tryTraining(){const dx=TRAINING_TARGET.x-this.player.x,dy=TRAINING_TARGET.y-this.player.y;const type=this.player.weapon?.weaponType;const reach=type==='bow'||type==='handgun'?3:type==='lance'?2:1;
    if((dx===0||dy===0)&&Math.abs(dx)+Math.abs(dy)<=reach){if(this.time.now-this.lastAttackAttempt<this.playerAttackMs)return;this.attackTarget=false;this.destination=undefined;this.lastAttackAttempt=this.time.now;void this.action('train').catch(e=>this.log(e.message));return;}

@@ -114,7 +114,9 @@ export function frame(suit,dir,action,t){
  const [ax,ay,bx,by,hx,hy,cx,cy,mx,my]=m;
  // Keep the painted grip, pendant and shield in the same local space as the fitted outfit.
  // A prone pose extends along X. Preserve its length as it rolls to the floor.
- const breadth=!suit.female||rest&&cel>=9 ? 1 : suit.hood ? .93 : .89;
+ const breadth=rest&&cel>=9 ? 1 : suit.art
+   ? (suit.female ? .80 : .84) + (suit.hood ? .035 : 0)
+   : !suit.female ? 1 : suit.hood ? .93 : .89;
  const at=(x,y)=>[(x-mx)*scale*breadth,(y-my)*scale];
  const head=at(hx,hy),chest=at(cx,cy);
  let hand=at(ax,ay),offHand=at(bx,by);

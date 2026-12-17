@@ -192,7 +192,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function makeIcon(e:QuickEntry){
   const b=node('button');b.type='button';b.className='town-icon'+(e.key.startsWith('star_')?' town-starred':'');
   b.style.setProperty('--grade',e.definition.grade?'#'+gradeColor(e.definition.grade).toString(16).padStart(6,'0'):'#8a9d9d');b.title=`${e.definition.name}${e.key.startsWith('star_')?' ★ 色違い':''}`;b.setAttribute('aria-label',b.title);b.dataset.itemKey=e.key;b.dataset.category=e.category;
-  if(e.category==='emote'){const caption=node('span',e.definition.name);caption.className='town-emote-caption';b.append(emoteArt(e.key),caption);return b;}
+  if(e.category==='emote'){const caption=node('span',e.definition.name);caption.className='town-emote-caption';b.append(emoteArt(e.key,character()),caption);return b;}
   const passive=weaponPassiveDetails(e.instance?.passive);
   if(passive){
    b.title+=` · ${passive.rank} · ${passive.name} Lv.${passive.level}`;
