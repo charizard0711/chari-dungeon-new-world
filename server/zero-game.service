@@ -1,0 +1,25 @@
+[Unit]
+Description=Chari Dungeon ZERO game gateway
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=zero_gateway
+Group=zero_gateway
+WorkingDirectory=/opt/zero/server
+EnvironmentFile=/etc/zero/game.env
+Environment=PGHOST=/var/run/postgresql PGDATABASE=zero PGUSER=zero_gateway GAME_ORIGIN=https://charidungeon.com
+ExecStart=/usr/bin/node game.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

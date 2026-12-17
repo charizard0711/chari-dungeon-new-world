@@ -1,0 +1,29 @@
+// Run once as the owner of a new isolated game database.
+import fs from 'node:fs/promises';
+import {Client} from 'pg';
+const db=new Client();
+await db.connect();
+try {
+ await db.query('begin');
+ await db.query(`do $$ begin
+ if to_regclass('public.online_characters') is not null or to_regnamespace('auth') is not null then raise exception 'Requires an empty database';end if;
+ end $$;
+ create schema auth;
+ create table auth.users(id uuid primary key);
+ create function auth.uid()returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create function auth.jwt()returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}')$$;
+ grant usage on schema auth to authenticated;
+ revoke create on schema public from public;`);
+ const dir=new URL('../supabase/migrations/',import.meta.url);
+ const files=(await fs.readdir(dir)).filter(f=>/_(online|town_equipment)_.*\.sql$/.test(f)).sort();
+ for(const file of files){
+   try{await db.query((await fs.readFile(new URL(file,dir),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''))}
+   catch(e){throw Error(file+' '+e.message+' '+(e.detail||''))}
+ }
+ await db.query((await fs.readFile(new URL('./towns.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
+ await db.query(`
+ grant usage on schema auth to zero_gateway;
+ grant insert(id) on auth.users to zero_gateway;`);
+ await db.query('commit');
+ console.log('Installed',files.length,'game migrations');
+} catch(e){await db.query('rollback');console.error(e.message);process.exitCode=1}finally{await db.end()}

@@ -1,3 +1,4 @@
+import {chooseTown} from './townChoice';
 import {mountLessonGuide} from './lessonGuide';
 import {sanctuaryWater} from './sanctuaryWater';
 import {online} from './api';
@@ -192,7 +193,8 @@ export function mountSanctuary(gs:any){
    if(reply.error)throw reply.error;
    markTraining(c.id,false);
    try{sessionStorage.removeItem(progressKey(c.id))}catch{}
-   const town=await world('join',{character_id:c.id});
+   const choiceOfTown=await chooseTown();
+   const town=await world('join',{character_id:c.id,town:choiceOfTown??{mode:'solo'}});
    if(gs.packet.active?.id!==c.id||!gs.scene.isActive())return;
    gs.transitioning=true;gs.scene.restart({state:town});
   }catch{

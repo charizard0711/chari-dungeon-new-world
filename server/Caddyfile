@@ -1,0 +1,9 @@
+game.charidungeon.com {
+ @ws {
+  path /game
+  header Origin https://charidungeon.com
+  header Upgrade websocket
+ }
+ reverse_proxy @ws 127.0.0.1:8787
+ respond 404
+}

@@ -1,3 +1,4 @@
+import {showInvite} from './townChoice';
 import {trackReturn} from './resume';
 import {isSanctuary,mountSanctuary,lessonBlocked,objects} from './firstSteps';
 import {soloRoom,quietSolo,previewStep,routeDuration} from './soloMotion';
@@ -379,7 +380,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.nextNpcPoseAt=0;
    const reducedMotion=this.game.canvas.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches??false;
    this.npcGesturesReady=!this.inDungeon&&!this.inHouse&&!reducedMotion;
-   prepareBoots(this);installNpcVoice(this);prepareGloves(this);mountPerformanceTrace(this);const playerEffects=mountPlayerEffects(this);this.playerHitEffects=playerEffects;const elements=mountElementImpacts(this);this.elementImpacts=elements;
+   prepareBoots(this);installNpcVoice(this);prepareGloves(this);mountPerformanceTrace(this);if(!this.preview&&this.packet.active?.location==='town'&&!isSanctuary(this.packet))showInvite(this);const playerEffects=mountPlayerEffects(this);this.playerHitEffects=playerEffects;const elements=mountElementImpacts(this);this.elementImpacts=elements;
    const combatFeedback=mountCombatFeedback(this as Phaser.Scene);
    this.combatFeedback=combatFeedback;
    const criticalImpact=mountCriticalImpact(this as Phaser.Scene);
@@ -1363,7 +1364,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      const keyboard=step&&this.keyboardSteps.has(step)&&Math.abs(dx)+Math.abs(dy)===1;
      if(keyboard){
       const previous=dx*this.stepLead.x+dy*this.stepLead.y;
-      const safe=this.soloDungeon&&!this.packet.adventure?.railTrip&&!this.bossPlanning&&!this.motionPause&&
+      const safe=(this.soloDungeon||!this.packet.players.some(p=>p.character_id!==this.packet.active?.id&&Math.abs(p.x-step.x)+Math.abs(p.y-step.y)<=1))&&!this.packet.adventure?.railTrip&&!this.bossPlanning&&!this.motionPause&&
        !this.packet.adventure?.snapshot.enemies.some(e=>e.hp>0&&Math.abs(e.x-step.x)+Math.abs(e.y-step.y)<=1);
       const amount=previewStep(previous,dt,TILE,a.stepMs??this.moveStepMs,!!safe);
       leadX=this.stepLead.x=dx*amount;

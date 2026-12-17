@@ -1,3 +1,4 @@
+import {chooseTown} from './townChoice';
 import {mountLobbyMotion} from './titleMotion';
 import {sanctuaryState,markTraining,needsTraining} from './firstSteps';
 import {installFormValidation} from './formValidation';
@@ -67,8 +68,10 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
       }
       markTraining(characterId,false);
     }
+    const town=await chooseTown();
+    if(town===null||disposed)return;
     const entryLoading=mountTownLoading(scene);
-    try{const state=await world('join',{character_id:characterId});if(disposed){entryLoading.destroy();void world('leave');return;}
+    try{const state=await world('join',{character_id:characterId,town});if(disposed){entryLoading.destroy();void world('leave');return;}
     close();scene.scene.start('OnlineTownScene',{state,entryLoading});}catch(error){entryLoading.destroy();throw error;}
   };
   const characters=(state:WorldState)=>{

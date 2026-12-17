@@ -1,0 +1,20 @@
+.zero-town-choice,.zero-town-share{color:#e8f5ff;background:linear-gradient(150deg,#122e47,#061222 65%);border:1px solid #718fa7;border-radius:14px;font:15px/1.6 system-ui;box-shadow:0 10px 60px #0009}
+.zero-town-choice{width:min(610px,90vw);max-height:90vh;box-sizing:border-box;padding:24px;overflow:auto}
+.zero-town-choice::backdrop{background:#020715bd;backdrop-filter:blur(4px)}
+.zero-town-choice header{text-align:center;position:relative}
+.zero-town-choice header span{font-size:11px;letter-spacing:.21em;color:#87ddee}
+.zero-town-choice h2{margin:5px 0 20px;letter-spacing:.16em;font:600 26px serif}
+.zero-town-choice button,.zero-town-choice input{font:inherit;color:inherit;background:#0b2034;border:1px solid #486982;border-radius:7px;padding:9px 13px;cursor:pointer}
+.zero-town-choice button:hover,.zero-town-choice button:focus-visible,.zero-town-share:hover{background:#16415c;border-color:#61d9ee}
+.zero-town-choice header button{position:absolute;right:0;top:0;font-size:21px;padding:0 10px}
+.zero-town-choice .town-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px}
+.zero-town-choice .town-modes button{padding:18px 4px;font-weight:600;border-color:#489bb5}
+.zero-town-choice small{display:block;margin-top:5px;font:12px system-ui;color:#a2c6d8}
+.zero-town-choice form,.zero-town-choice nav{display:flex;align-items:center;gap:8px;margin:16px 0 8px;justify-content:space-between}
+.zero-town-choice input{flex:1;min-width:0;cursor:text}
+.zero-town-choice nav{border-top:1px solid #375269;padding-top:14px;color:#ebd4a5}
+.zero-town-choice nav button{font-size:13px;padding:3px 14px}
+.zero-town-choice section{max-height:180px;overflow:auto;color:#bcd1e0;font-size:14px}
+.zero-town-choice section button{display:block;width:100%;margin:4px auto}
+.zero-town-choice footer{font-size:12px;margin-top:18px;color:#8ba7c1}
+.zero-town-share{position:fixed;top:6%;left:50%;transform:translateX(-50%);padding:3px 14px;z-index:20;font-size:13px;cursor:pointer}
