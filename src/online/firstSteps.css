@@ -1,12 +1,39 @@
-body .online-screen.zero-lobby .first-steps{position:absolute;inset:0;z-index:200;overflow:hidden;background:radial-gradient(ellipse,#17344a99,#05070ffc 80%),url('/assets/new-world/lobby-night-v2.png') center/cover;color:#fff1d6;container-type:size;outline:none}
-body .online-screen.zero-lobby .first-steps canvas{width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation}
-body .online-screen.zero-lobby .first-steps .guide-bar{position:absolute;top:2%;bottom:auto;min-height:0;width:auto;height:44px;padding:0;left:3%;right:3%;display:flex;justify-content:space-between;align-items:center;background:none;pointer-events:none;font:bold clamp(16px,2.5cqh,24px) Meiryo;text-shadow:0 2px 3px #000}
-body .online-screen.zero-lobby .first-steps section{position:absolute;bottom:1%;left:50%;transform:translateX(-50%);width:min(94%,690px);text-align:center;background:#110e14 url('/assets/new-world/dragon-plate-v1.webp') center/100% 100%;padding:1.6cqh 5%;box-sizing:border-box;font:clamp(13px,2cqh,19px)/1.5 Meiryo,sans-serif}
-body .online-screen.zero-lobby .first-steps strong{color:#ffdb87}
-body .online-screen.zero-lobby .first-steps p{margin:.65cqh 0 1.1cqh;color:white}
-body .online-screen.zero-lobby .first-steps small{display:block;margin-top:5px;font-size:10px;color:#c9bcb1}
-body .online-screen.zero-lobby .first-steps button{pointer-events:auto;font:bold clamp(12px,1.85cqh,18px) Meiryo;padding:9px 12px;min-height:40px;border:1px solid #cc9f66;border-radius:6px;background:#20151b;color:#ffe2ae;cursor:pointer}
-body .online-screen.zero-lobby .first-steps button.act{background:linear-gradient(#912e32,#531121);margin-right:8px}
-body .online-screen.zero-lobby .first-steps button:hover{filter:brightness(1.3)}
-body .online-screen.zero-lobby .first-steps button:disabled{opacity:.55}
-@container (max-height:520px){body .online-screen.zero-lobby .first-steps section{width:98%;padding:5px 16px}body .online-screen.zero-lobby .first-steps small{position:absolute;bottom:6px;right:14px}body .online-screen.zero-lobby .first-steps p{margin:0}body .online-screen.zero-lobby .first-steps button{padding:3px;min-height:29px}}
+body .online-screen.zero-lobby .first-steps{
+ position:absolute;inset:0;z-index:200;display:grid;grid-template-rows:minmax(0,1fr) auto;
+ background:#08162a;color:#fff;outline:none;container-type:size;overflow:hidden;
+ font:clamp(13px,1.9cqh,18px)/1.55 "Yu Gothic UI",Meiryo,sans-serif;
+}
+.first-steps canvas{display:block;width:100%;height:100%;min-height:0;touch-action:none;cursor:pointer}
+.first-steps .san-top{position:absolute;inset:2% 2% auto;display:flex;align-items:start;justify-content:space-between;pointer-events:none}
+.first-steps .san-top div,.first-steps .san-bag{background:linear-gradient(140deg,#122e45f7,#05101dfc);border:1px solid #e6c488;border-radius:9px;padding:10px 17px;box-shadow:0 4px 22px #05132366}
+.first-steps .san-top span{font:bold 13px Arial;margin-left:15px}
+.first-steps meter{display:block;width:100%;height:13px}
+.first-steps meter::-webkit-meter-optimum-value{background:linear-gradient(#fa7973,#ca1d39)}
+.first-steps .san-guide{border-top:2px solid #c8aa69;display:flex;justify-content:space-between;gap:10px;align-items:center;background:linear-gradient(115deg,#112c40,#071324);padding:1.7cqh 3%;box-shadow:0 -8px 30px #08142055;z-index:1}
+.first-steps .san-guide strong,.first-steps .san-bag h2{color:#ffe5a7;font-size:1.12em}
+.first-steps .san-guide p,.first-steps .san-bag p{margin:3px 0;color:#f2faff}
+.first-steps .san-guide small{font-size:10px;color:#b5cede}
+.first-steps .san-actions{display:flex;gap:8px;flex:none}
+body .zero-lobby .first-steps button{pointer-events:auto;border-radius:6px;cursor:pointer;border:1px solid #78aece;background:linear-gradient(#214566,#0c1c32);color:white;font:bold 1em Meiryo,sans-serif;padding:10px 14px;min-height:44px}
+body .zero-lobby .first-steps :is(.act,.resume,.dodge){border-color:#ffecc4;background:linear-gradient(#ffe4a0,#efb456);color:#381d06;box-shadow:0 0 12px #f8b95540}
+body .zero-lobby .first-steps button:disabled{opacity:.6;cursor:default}
+.first-steps .san-bag{position:absolute;z-index:3;top:45%;left:50%;transform:translate(-50%,-50%);width:min(360px,92%);max-height:85%;overflow:auto;text-align:center;box-sizing:border-box;box-shadow:0 0 0 150vmax #06122877}
+.first-steps .san-bag h2{margin:6px}
+body .zero-lobby .first-steps button[data-piece]{display:flex;align-items:center;justify-content:space-between;width:100%;gap:5px;margin:10px auto;padding:7px}
+.first-steps .san-bag img{width:42px;height:42px;object-fit:contain}
+.first-steps .san-bag b{color:#ffe497}
+@container (max-width:780px){
+ .first-steps .san-guide{display:grid;grid-template-columns:1fr;padding:10px 14px;gap:3px;font-size:13px}
+ .first-steps .san-actions{justify-content:center}
+ .first-steps .san-top div{padding:7px}
+ body .zero-lobby .first-steps button{font-size:12px;padding:7px}
+}
+@container (max-height:500px){
+ .first-steps .san-guide{display:flex;font-size:12px;padding:4px 10px}
+ .first-steps .san-top div{padding:4px 9px}
+ .first-steps .san-bag{font-size:12px}
+}
+
+body .online-screen.zero-lobby .first-steps button.act:not(:disabled){background:linear-gradient(#ffe4a0,#efb456);color:#381d06;text-shadow:none}
+body .online-screen.zero-lobby .first-steps button.act:disabled{color:#fff}
+body .online-screen.zero-lobby .first-steps [hidden]{display:none!important}

@@ -54,9 +54,25 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
   const enter=async(characterId:string,fresh=false)=>{
     if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用です。本番ではこのキャラクターで町に入場します。';return;}
     const hero=currentCharacters?.characters.find(c=>c.id===characterId);
-    if(hero&&(fresh||needsTraining(characterId))){
-      await firstSteps(root,hero,training.signal);
+    if(hero&&(fresh||needsTraining(characterId)||(hero.level??1)<=1)){
+      const key='sanctuary-result:'+characterId;
+      const save=async(choice:'check'|'finish'|'skip')=>{
+        const {data,error}=await online!.rpc('online_sanctuary',{cid:characterId,choice});
+        if(error)throw new Error('冒険の進行状況を保存できませんでした。もう一度入場してください。');
+        return data===true;
+      };
+      const pending=fresh||await save('check');
       if(disposed)return;
+      if(pending){
+        let cached:string|null=null;
+        try{cached=localStorage.getItem(key)}catch{}
+        const result=cached==='finish'||cached==='skip'?cached:await firstSteps(root,hero,training.signal);
+        if(disposed||result==='abort')return;
+        try{localStorage.setItem(key,result)}catch{}
+        await save(result);
+        if(disposed)return;
+      }
+      try{localStorage.removeItem(key)}catch{}
       markTraining(characterId,false);
     }
     const entryLoading=mountTownLoading(scene);
