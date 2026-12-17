@@ -52,7 +52,7 @@ export function releaseOutfits(){
   clearPaint();
 }
 export function appearanceKey(look:MoonInput) {
-  return [look.gender,look.hair,look.armor,look.weapon,look.shield,look.necklace,look.boots,look.gloves].join('|');
+  return [look.gender,look.race,look.hair,look.armor,look.weapon,look.shield,look.necklace,look.boots,look.gloves].join('|');
 }
 export function prepareOutfit(look:MoonInput, key=appearanceKey(look)){
   const found=recent.get(key);

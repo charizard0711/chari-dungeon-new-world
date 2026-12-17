@@ -69,9 +69,9 @@ export function sanctuaryState(hero:OnlineCharacter):Training{
   }
   if(v&&Number.isInteger(v.stage)&&v.stage>=0&&v.stage<=7&&Number.isInteger(v.y)&&Number.isInteger(v.x)&&Math.abs(v.x-16)<=radius(v.y))lesson={...lesson,...v};
  }catch{}
- const active={id:hero.id,name:hero.name,slot:hero.slot,gender:hero.gender,hair_color:hero.hair_color,level:1,gear:{weapon:false,armor:false},inventory:{},gold:300,hp:100};
+ const active={id:hero.id,name:hero.name,slot:hero.slot,gender:hero.gender,race:hero.race,hair_color:hero.hair_color,level:1,gear:{weapon:false,armor:false},inventory:{},gold:300,hp:100};
  const state={lesson,active,characters:[active],messages:[],superAccount:false,trainingHits:[],
-  players:[{character_id:hero.id,name:hero.name,gender:hero.gender,hair_color:hero.hair_color,x:16,y:29,dir:'up'}],
+  players:[{character_id:hero.id,name:hero.name,gender:hero.gender,race:hero.race,hair_color:hero.hair_color,x:16,y:29,dir:'up'}],
   adventure:{id,inside:true,name:'始まりの聖域',creator:true,status:'active',floor:1,x:16,y:29,members:[],
    snapshot:{version:0,enemies:[],keys:[],opened:[],discovered:[],tick:0,telegraphs:[],events:[],seq:0,stairs:false,trapDisabled:true,messages:[]}}} as Training;
  rebuild(state);return state;
@@ -311,6 +311,7 @@ export function mountSanctuary(gs:any){
   if(l.stage===5&&!l.panel)pulse(16,14,t);
   if(l.stage===7)pulse(16,2,t);
  }
- return {sync,update:sync,action,kingAt:(x:number,y:number)=>kingAt(l,x,y),chestAt:(x:number,y:number)=>objects.find(o=>o.x===x&&o.y===y&&(o===objects[0]?l.stage===2:l.stage===7))?.id,
+ // The king moves. Keep the score tied to the encounter from the healing pad to victory.
+ return {get music(){return l.stage===6?'boss' as const:'floor01' as const},sync,update:sync,action,kingAt:(x:number,y:number)=>kingAt(l,x,y),chestAt:(x:number,y:number)=>objects.find(o=>o.x===x&&o.y===y&&(o===objects[0]?l.stage===2:l.stage===7))?.id,
   showActor:()=>{},destroy(){guide.destroy();panels.destroy();voice.pause();voice.removeAttribute('src')}};
 }

@@ -76,6 +76,9 @@ try{
  await page.keyboard.press('r');await wait(()=>gs.packet.lesson.panel);
  await page.waitForTimeout(400);await shot('panel');assert.equal(await focus.isVisible(),false);
  await walk('w',()=>gs.packet.lesson.stage===6);
+ await wait(()=>gs.musicName==='boss');
+ await walk('s',()=>gs.packet.lesson.y>=16);
+ assert.equal(await page.evaluate(()=>gs.musicName),'boss');
  await wait(()=>gs.packet.lesson.kingY>7);
  await walk('w',()=>gs.packet.lesson.warning>0);
  await shot('boss');
@@ -90,7 +93,9 @@ try{
  await walk('a',()=>gs.packet.lesson.x===14);
  await walk('w',()=>gs.packet.lesson.y===gs.packet.lesson.kingY);
  await wait(()=>gs.packet.lesson.warning===0);
+ assert.equal(await page.evaluate(()=>gs.musicName),'boss');
  await walk('d',()=>gs.packet.lesson.stage===7);
+ await wait(()=>gs.musicName==='floor01');
  await walk('d',()=>gs.packet.lesson.x===16);
  await walk('w',()=>gs.packet.lesson.y===3);
  await shot('exit');

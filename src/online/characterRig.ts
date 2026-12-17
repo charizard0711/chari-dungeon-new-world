@@ -137,14 +137,14 @@ export class CharacterRig {
      body.once('destroy',this.destroy,this);
    }
    const armor=body.getData('wornArmor')??body.getData('variantArmor')??body.texture.key.replace(/^player_(male|female)_/,'');
-   const hair=body.getData('hairColor')??'brown';
+   const race=body.getData('race'),hair=body.getData('hairColor')??'brown';
    const necklace=body.getData('wornNecklace')??body.getData('variantNecklace');
    const gloves=body.getData('wornGloves'),boots=body.getData('wornBoots');
    const w=itemKey(weapon),s=itemKey(shield),last=this.look;
-   if(!last||last.gender!==gender||last.hair!==hair||last.armor!==armor||last.weapon!==w||last.shield!==s||
+   if(!last||last.race!==race||last.gender!==gender||last.hair!==hair||last.armor!==armor||last.weapon!==w||last.shield!==s||
       last.gloves!==gloves||last.boots!==boots||last.necklace!==necklace||this.retryAt&&this.scene.time.now>=this.retryAt){
       this.retryAt=0;
-      this.select({gender,hair,armor,weapon:w,shield:s,gloves,boots,necklace},dir);
+      this.select({gender,race,hair,armor,weapon:w,shield:s,gloves,boots,necklace},dir);
    }
    if(!this.suit){
     this.image.setVisible(false);

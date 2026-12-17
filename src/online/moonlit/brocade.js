@@ -70,7 +70,8 @@ export function thread(look){
    ? star.armor ? [armor.starColors[0],code==='shade'?'#396178':'#8bb7ce','#7bffdf']
      : code==='shade' ? ['#48295c','#593e38','#d9a758'] : []
    : choose(armor,star.armor);
- const [cloth,metal,trim]=colors;
+ const shirt={human:'#243762',drake:'#8e2029',lunar:'#c0c9ea',prism:'#215965',shade:'#402752'}[look.race];
+ const [cloth,metal,trim]=look.starter?[shirt,shirt,'#dcb369']:colors;
  const gem=star.necklace?necklace.starColors[0]:jewel[necklace?.key];
  const pal=[null,cloth,metal,trim,swatches[hair]&&hair!=='red'?swatches[hair]:null,dyed('gloves',gloves),dyed('boots',boots),gem,
      metal,star.gloves?gloves.starColors[2]:!gloves||gloves.cell===3?null:gloves.colors[2],
@@ -145,6 +146,34 @@ function registration(sheet,id,im,rect,m){
  }
  return lru(registered,tag,{label,shade,d,mix,edge,portrait},32);
 }
+// Men's hair and skin share red shadows. Trace the hairline on the base
+// sheet relative to the head marker so dye never follows the jaw or throat.
+const front='M-29 0 Q-27 -37 0 -36 Q27 -37 30 -2 L22 10 14 12 13 1 9 2 7 -6 3 -7 0 -4 0 3 -6 0 -13 1 -15 12 -23 10Z';
+const side='M-30 -2 Q-22 -34 4 -31 Q33 -27 30 -4 L23 3 21 -6 17 -9 13 -8 12 -4 15 1 9 -1 2 5 0 -1 -5 -2 -7 2 -6 8 -18 12 -27 9Z';
+const rear='M-26 -1 Q-26 -29 0 -27 Q27 -28 26 1 Q24 24 0 21 Q-24 24 -26 -1';
+const tilted='M-28 0 Q-28 -33 0 -32 Q27 -31 28 2 L21 9 15 -4 11 -9 4 -6 1 2 4 5 -1 6 -3 17 -14 14 -24 8Z';
+const prone='M-28 0 Q-27 -29 -1 -29 L0 0 8 5 10 20 Q-27 23 -28 0';
+const raised='M-29 1 Q-20 -33 4 -28 Q23 -26 24 -8 L11 -15 9 -4 2 1 -4 2 -3 10 -14 23 -25 15Z';
+const hairlines={
+ south:[front,[0,0,0,2,1,1,1,0,-2,-2,2,5,3,4,1,3],[0,0,-2,0,1,0,2,-1,-1,6,0,2,0,1,1,0]],
+ east:[side,[0,-2,-2,-2,-2,-2,-2,-3,-4,-3,-3,-3,-3,-7,-6,1],[0,0,1,2,0,0,0,0,3,5,4,5,5,8,6,5]],
+ north:[rear,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,-1,0,0,1,0,0,1,3,6,-5,2,1,-1,0,-1]],
+ rest:[[front,front,front,front,raised,front,front,rear,tilted,tilted,
+  'M-32 0 Q-28 -31 0 -29 L19 -13 1 -10 0 1 4 12 -2 21 -22 20Z',prone,raised,side,raised,prone],
+  [-5,-4,-3,-1,-2,-2,-3,4,0,0,0,0,0,2,2,0],[-1,0,1,2,0,8,14,0,0,0,0,0,0,1,2,0]]
+};
+function maleHairMask(g,sheet,id,rect,m){
+ const [line,x,y]=hairlines[sheet];
+ g.clearRect(0,0,rect[2],rect[3]);
+ g.save();
+ g.translate(m[4]-rect[0]+x[id],m[5]-rect[1]+y[id]);
+ g.fillStyle='#fff';
+ if(sheet==='east'&&id===9){g.beginPath();g.ellipse(0,-5,26,18,-.12,0,2*Math.PI);g.clip();}
+ if(sheet==='south'&&id===9){g.beginPath();g.rect(-30,-30,52,44);g.clip();}
+ g.fill(new Path2D(Array.isArray(line)?line[id]:line));
+ g.restore();
+ return g.getImageData(0,0,rect[2],rect[3]).data;
+}
 // The painted shadow under the chin is as red as the source hair.
 // Keep the throat out of the dye mask, in face-relative sheet coordinates.
 function exposedNeck(sheet,id,x,y){
@@ -167,7 +196,7 @@ export function fabric(suit,sheet,id,rect,m){
  const {tag,plain,pal}=suit.dye;
  if(plain)return null;
  const relaxed=suit.female&&suit.bare&&!suit.held&&!suit.guard&&!suit.dye.gloves&&id===0&&(sheet==='lady'||sheet==='fnorth');
- const key=tag+'_'+sheet+id+(relaxed?'_open':'');
+ const key=tag+'_'+(suit.art?.id??'')+'_'+sheet+id+(relaxed?'_open':'');
  const hit=finished.get(key);
  if(hit){finished.delete(key);finished.set(key,hit);return hit;}
  const [,,w,h]=rect;
@@ -196,13 +225,13 @@ export function fabric(suit,sheet,id,rect,m){
  }
  // Project chest embroidery into the moving torso only. Respect gloves,
  // jewelry, boots, exposed skin, hair and the existing animated silhouette.
- if(suit.pattern){
+ if(suit.pattern||suit.starter){
   const [sx,sy]=rect,[ax,ay,bx,by,hx,hy,cx,cy]=m;
   const fitted=/weave_(light|wa|special)_/.test(tag);
   const side=sheet.endsWith('east'),back=sheet.endsWith('north');
   const vx=cx-hx,vy=cy-hy,len=Math.max(1,Math.hypot(vx,vy));
   const sin=vx/len,cos=vy/len,span=side?39:suit.female?65:72;
-  const tex=suit.pattern;
+  const tex=suit.starter?suit.art[side?'right':back?'up':'down'].cloth:suit.pattern;
   for(let y=Math.max(0,cy-sy-118);y<Math.min(h,cy-sy+122);y++){
    for(let x=Math.max(0,cx-sx-120);x<Math.min(w,cx-sx+120);x++){
     const i=y*w+x,p=label[i];
@@ -211,10 +240,10 @@ export function fabric(suit,sheet,id,rect,m){
     if((u-ax)**2+(v-ay)**2<550||(u-bx)**2+(v-by)**2<550)continue;
     const a=((u-cx)*cos-(v-cy)*sin)/span,b=((v-cy)*cos+(u-cx)*sin+29)/136;
     if(Math.abs(a)>=1||b<=0||b>=1)continue;
-    const tx=Math.floor(side?32+a*24:64+a*56),ty=Math.floor(12+112*b);
+    const tx=Math.floor(side&&!suit.starter?32+a*24:64+a*50),ty=Math.floor(12+112*b);
     const j=4*(128*ty+tx),o=i*4;
     const fade=Math.min(1,b*12,(1-b)*8,(1-Math.abs(a))*6);
-    const blend=fade*tex[j+3]/255*(back?.27:side?.65:.94);
+    const blend=fade*tex[j+3]/255*(suit.starter?.98:back?.27:side?.65:.94);
     if(fitted&&!suit.hood&&!side&&b<.32&&Math.abs(a)>.65&&Math.abs(a)>.69+b*.94){
      const shade=1-.65*clamp((Math.abs(a)-.69-b*.94)*12);
      for(let ch=0;ch<3;ch++)out[o+ch]*=shade;
@@ -245,6 +274,7 @@ export function fabric(suit,sheet,id,rect,m){
      for(let j=3;j<out.length;j+=4)out[j]*=mask[j]/255;
    }
    const hair=pal[4],boot=paths(legs[sheet][id],9);
+   const locks=suit.bare&&!suit.female&&hair?maleHairMask(g,sheet,id,rect,m):null;
    const [ax,ay,bx,by]=m;
    for(let i=0;i<label.length;i++){
      const p=label[i],j=i*4;
@@ -259,10 +289,13 @@ export function fabric(suit,sheet,id,rect,m){
      const r=skin[j],green=skin[j+1],b=skin[j+2];
      const dy=rect[1]+Math.floor(i/w)-m[5];
      const dx=rect[0]+i%w-m[4];
-     if(suit.bare&&hair&&dy<45&&Math.abs(dx)<(suit.female?118:40)&&r>green*1.46&&b>green*.68&&
-        !(suit.female&&exposedNeck(sheet,id,dx,dy))){
+     if(suit.bare&&hair&&dy<45&&Math.abs(dx)<(suit.female?118:40)&&
+        (suit.female?r>green*1.46&&b>green*.68&&!exposedNeck(sheet,id,dx,dy):locks[j+3]>120)){
        const k=((r*72+green*125+b*59)>>8)*3;
        out[j]=hair[k];out[j+1]=hair[k+1];out[j+2]=hair[k+2];
+     }else if((suit.art?.id==='shade'||suit.art?.id==='prism')&&r>green&&green>b){
+       const violet=suit.art.id==='shade';
+       out[j]=green*(violet?.83:.72);out[j+1]=green*(violet?.7:1.03);out[j+2]=green*(violet?1.02:1.24);
      }else{out[j]=r;out[j+1]=green;out[j+2]=b;}
      out[j+3]=skin[j+3];
    }

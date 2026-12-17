@@ -72,7 +72,7 @@ export function mountCharacterPreview(scene:Phaser.Scene,character:OnlineCharact
   const def = weaponDefinition(baseEquipmentKey(look.weapon));
   const shieldKey = isTwoHanded(def && {weaponType:def.weaponType as WeaponType,dual:def.dual}) ? null : look.shield;
   const portrait = await paintPortrait({
-    gender:character.gender,hair:character.hair_color??'brown',armor:gear.armor?armor:'',weapon:look.weapon,shield:shieldKey,
+    gender:character.gender,race:character.race??'human',hair:character.hair_color??'brown',armor:gear.armor?armor:'',weapon:look.weapon,shield:shieldKey,
     gloves:gear.gloves?gear.gloves_key:null,boots:gear.boots?gear.boots_key:null,
     necklace:gear.necklace?gear.necklace_key:null,
   }).catch(()=>undefined);

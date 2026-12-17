@@ -330,7 +330,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    // Wait only for the local player. Visible teammates stream independently.
    const hero=this.packet.active, gear=hero?.gear;
    this.rigReady=hero&&gear?Promise.allSettled([prepareOutfit({
-    gender:hero.gender,hair:hero.hair_color??'brown',armor:gear.armor?gear.armor_key:'',
+    gender:hero.gender,race:hero.race??'human',hair:hero.hair_color??'brown',armor:gear.armor?gear.armor_key:'',
     weapon:gear.weapon?gear.weapon_key:null,shield:gear.shield?gear.shield_key:null,
     necklace:gear.necklace?gear.necklace_key:null,gloves:gear.gloves?gear.gloves_key:null,boots:gear.boots?gear.boots_key:null,
    })]):Promise.resolve();
@@ -388,7 +388,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const criticalImpact=mountCriticalImpact(this as Phaser.Scene);
    this.criticalImpact=criticalImpact;
    this.events.once('shutdown',()=>{playerEffects.destroy();elements.destroy();combatFeedback.destroy();criticalImpact.destroy();});
-   prepareEmoteArt(this);installEmoteVoice(this);this.musicName='';if(this.inDungeon&&!isSanctuary(this.packet)&&this.packet.adventure?.floor===1){
+   prepareEmoteArt(this);installEmoteVoice(this);this.musicName='';if(this.inDungeon&&this.packet.adventure?.floor===1){
     const release=Audio.preloadBgm('boss');
     if(release)this.events.once('shutdown',release);
    }
@@ -1292,7 +1292,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.updateCursorTile();
    this.groundLoot?.update(time,serverNow,this.packet.drops,this.inDungeon&&this.packet.adventure?.floor===1?bossStage(this.packet.adventure):undefined);
    if(this.chat)this.chat.root.style.visibility=this.hud?.overlayMode==='none'?'visible':'hidden';
-   const music=adventureBgm(this.packet.adventure);if(this.musicName!==music){this.musicName=music;void Audio.playBgm(music);}
+   const music=this.lessonView?.music??adventureBgm(this.packet.adventure);if(this.musicName!==music){this.musicName=music;void Audio.playBgm(music);}
    if(this.hud?.topText)this.hud.topText.setText(this.lessonView?'始まりの聖域':this.inInn?'冒険者の宿 · 酒場':this.inHouse?`${this.packet.house!.ownerName}の家 · ${this.packet.house!.name}`:this.inDungeon?(this.packet.adventure?.floor===2?'第2層 · 白嶺の氷鐘堂':this.packet.adventure?.floor===3?'第3層 · 熔冠の火炉迷宮':this.packet.adventure?.floor===4?'第4層 · 雷雲の天空楼':this.packet.adventure?.floor===5?'第5層 · 黒蝕の王廟':this.packet.adventure?.floor===6?'第6層 · '+SAKURA_FLOOR.name:isElementalFloor(this.packet.adventure?.floor)?'第'+this.packet.adventure.floor+'層 · '+elementalFloor(this.packet.adventure.floor).name:`${this.packet.adventure?.name} · ${this.packet.adventure?.floor}層`):'はじまりの町 · サーバー1');this.adventureView?.update();
    this.showSkillRangePreview(this.skillArmed||!!this.hud?.skillHovered);
    // Resolve input before drawing so even a tap between frames starts on this frame.
@@ -1381,7 +1381,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     a.leftFoot.setPosition(a.anchor.x+leadX-7,a.anchor.y+leadY+28+pose.footOffset).setAlpha(pose.leftFoot);if(a.leftFoot.depth!==depth-.02)a.leftFoot.setDepth(depth-.02);
     a.rightFoot.setPosition(a.anchor.x+leadX+7,a.anchor.y+leadY+28-pose.footOffset).setAlpha(pose.rightFoot);if(a.rightFoot.depth!==depth-.02)a.rightFoot.setDepth(depth-.02);
     const local=actorId===this.packet.active?.id?this.packet.active:undefined,gear=local?.gear;
-    a.body.setData('walkPhase',pose.phase);if(a.body.depth!==depth)a.body.setDepth(depth);a.body.setData('hairColor',local?.hair_color??appearance?.hair_color??'brown');
+    a.body.setData('walkPhase',pose.phase);if(a.body.depth!==depth)a.body.setDepth(depth);a.body.setData('race',local?.race??appearance?.race??'human');a.body.setData('hairColor',local?.hair_color??appearance?.hair_color??'brown');
     const armorKey=gear?(gear.armor?gear.armor_key:null):appearance?.armor;
     const necklaceKey=gear?(gear.necklace?gear.necklace_key:null):appearance?.necklace;
     a.body.setData('wornArmor',armorKey??'');

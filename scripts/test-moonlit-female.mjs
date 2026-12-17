@@ -33,6 +33,21 @@ try{
    const [r,g,b,a]=neck.getImageData(120,75,1,1).data;
    if(a<240||r<=g||g<=b)throw Error('Unexpected neck tint: '+hair);
   }
+  // Compare the bare male jaw and collarbones against the undyed sprite.
+  for(const dir of ['down','right','left','up']){
+   let original;
+   for(const hair of ['red','silver','blue','gold','brown','black']){
+    neck.clearRect(0,0,240,320);
+    renderActor(neck,120,318,300,await outfit(moonLook({gender:'male',hair})),dir,'idle',0,0,false);
+    const skin=neck.getImageData(80,72,80,32).data;
+    if(!original)original=skin;
+    else if(!skin.every((v,i)=>v===original[i]))throw Error('Male collar tint: '+dir+' '+hair);
+    if(dir==='down'&&hair==='silver'){
+     const [r,g,b]=neck.getImageData(120,32,1,1).data;
+     if(b<=r||g<=r)throw Error('Missing silver hair');
+    }
+   }
+  }
   const preview=make(1120,724);
   preview.fillStyle='#0e1a2c';preview.fillRect(0,0,1120,724);
   const rows=['素体','軽装','重装','SSS'];

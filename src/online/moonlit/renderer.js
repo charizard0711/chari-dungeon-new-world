@@ -1,4 +1,6 @@
-export {clearPaint} from './brocade.js';
+import {clearPaint as clearFabric} from './brocade.js';
+import {raceArt,standing,raceFeatures,releaseRaceArt} from './raceArt.js';
+export function clearPaint(){clearFabric();releaseRaceArt()}
 import {decodeSheet} from './assets';
 import {sheets} from './index-art.js';
 import {gear,loadItem,paintStar} from './gear.js';
@@ -77,6 +79,12 @@ async function textile(armor,star){
  return textiles.get(image);
 }
 export async function outfit(look,portraitOnly=false){
+ const art=look.race?await raceArt(look,portraitOnly):null;
+ if(art&&look.bare){
+  look={...look,bare:false,starter:true,
+    boots:look.boots??gear.boots.find(item=>item.key==='boots_leather'),
+    gloves:look.gloves??gear.gloves.find(item=>item.key==='gloves_leather')};
+ }
  const {armor,weapon,shield,necklace,star,gender}=look,def=costume[armor.key.slice(6)];
  const female=gender==='female',hood=armor.grade==='SSS';
  const prefix=hood?(female?'mist':'coat'):(female?'f':'');
@@ -89,7 +97,7 @@ export async function outfit(look,portraitOnly=false){
  const pattern=woven?await textile(armor,star.armor):null;
  const face=woven?thread({...look,armor:gear.armor.find(item=>item.key===(hood?'armor_aqua':'armor_leather')),star:{...star,armor:false}}).pal:null;
  const pumpkin=def===10?await pumpkinHeads(look):null;
- return {names,pattern,face,bare:look.bare,base:skin?Object.fromEntries(all.map((n,i)=>[n,images[all.length+i]])):null,atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread(look),held,guard,pendant,weapon,
+ return {art,starter:!!look.starter,names,pattern,face,bare:look.bare,base:skin?Object.fromEntries(all.map((n,i)=>[n,images[all.length+i]])):null,atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread(look),held,guard,pendant,weapon,
    auraColor:hood?celestialAuraColor(armor.key,star.armor):undefined,
    ends:weapon.type==='bow'&&!weapon.crossbow?bowEnds(held):null,star:!!star.weapon,def,hood,female,pumpkin};
 }
@@ -215,10 +223,12 @@ function fullCel(c,suit,dir,q,info){
  function hook(point,a){
     c.save();c.beginPath();c.ellipse(...point,10.3,12.6,a,0,Math.PI*2);c.clip();body();c.restore();
  }
+ if(suit.art)raceFeatures(c,suit.art,dir,q,true);
  if(away)heldItem(c,info,suit,q);
  if((profile||away)&&dual)heldItem(c,info,suit,q,true);
  if((profile||away)&&suit.guard)guard(c,suit,q,dir);
  body();
+ if(suit.art&&!suit.hood&&!suit.pumpkin)raceFeatures(c,suit.art,dir,q,false);
  if(suit.pumpkin){
     const facing=(rest&&cel>=9||profile)?1:away?2:0;
     const fall=rest?(cel===11||cel===15?-1.52:cel===10||cel===14?-.9:cel===9||cel===13?-.4:0):0;
@@ -257,7 +267,8 @@ export function renderActor(c,x,y,size,suit,direction,action,t,ms,fx=true,charge
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
 
  if(fx&&fight)legendFX(c,info,'back');
- fullCel(c,suit,dir,q,info);
+ if(action==='idle'&&suit.art?.starter&&!suit.held&&!suit.guard&&!suit.pendant)standing(c,suit.art,dir);
+ else fullCel(c,suit,dir,q,info);
  if(fx&&fight)legendFX(c,info,'front');
  c.restore();
  return q;

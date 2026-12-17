@@ -18,6 +18,7 @@ import { emailLanguage } from './emailLanguage';
 import { installOnlineScenes } from './townScene';
 import {installGamePresentation,type TownAudioSettings} from './presentation';
 import {mountCharacterPreview} from './characterPreview';
+import {races,raceOf} from './races';
 import {HAIR_COLORS} from '../motionLab/wardrobe';
 import {mountTownLoading} from './townLoading';
 import { lobbyCharacters, world, type WorldState } from './worldApi';
@@ -95,7 +96,7 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
         pick.className='lobby-portrait-button';pick.dataset.select='true';
         pick.setAttribute('aria-label',character.name+'を選択');
         pick.append(mountCharacterPreview(scene,character));stage.append(pick);
-        const info=node('p',`${character.gender==='male'?'男':'女'}${character.level==null?'':' · Lv.'+character.level}`);
+        const info=node('p',`${raceOf(character.race).name} · ${character.gender==='male'?'男性':'女性'}${character.level==null?'':' · Lv.'+character.level}`);
         const highlight=node('span');highlight.className='lobby-selected-mark';highlight.setAttribute('aria-hidden','true');
         card.append(node('strong',character.name),info,highlight);
         card.addEventListener('click',event=>{if(!(event.target as Element).closest('button'))select(character.id);});
@@ -189,13 +190,28 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
       el.setAttribute('role','group');el.setAttribute('aria-label',title);
     }
     let gender:'male'|'female'='male',color:typeof HAIR_COLORS[number]=HAIR_COLORS[0],facing=0,renderId=0;
+    let race:typeof races[number]=races[0],manualHair=false;
+    const origins=node('div'),originLabel=node('div','種族'),trait=node('span');
+    origins.className='mirror-races';origins.setAttribute('role','group');origins.setAttribute('aria-label','種族');
+    originLabel.append(trait);
+    for(const r of races){
+      const b=node('button',r.name);b.type='button';b.dataset.race=r.id;
+      b.onclick=()=>{
+       race=r;
+       if(!manualHair)color=HAIR_COLORS.find(c=>c.key===r.hair)!;
+       refresh();
+      };
+      origins.append(b);
+    }
     const refresh=()=>{
+      trait.textContent=race.trait;
+      origins.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.race===race.id)));
       const ticket=++renderId;
       heading.textContent=directions[facing];colorName.textContent=color.name;
       choices.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gender===gender)));
       palette.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hair===color.key)));
-      canvas.setAttribute('aria-label',[gender==='male'?'男性':'女性',color.name,directions[facing]].join('・'));
-      void prepareOutfit({gender,hair:color.key}).then(suit=>{
+      canvas.setAttribute('aria-label',[race.name,gender==='male'?'男性':'女性',color.name,directions[facing]].join('・'));
+      void prepareOutfit({gender,race:race.id,hair:color.key}).then(suit=>{
         if(ticket!==renderId||!form.isConnected)return;
         context.clearRect(0,0,canvas.width,canvas.height);
         renderActor(context,160,376,360,suit,views[facing],'idle',0,0,false);
@@ -223,13 +239,13 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     for(const option of HAIR_COLORS){
       const b=node('button');b.type='button';b.dataset.hair=option.key;
       b.setAttribute('aria-label',option.name);b.style.setProperty('--hair','rgb('+option.rgb.join(',')+')');
-      b.onclick=()=>{color=option;refresh();};palette.append(b);
+      b.onclick=()=>{manualHair=true;color=option;refresh();};palette.append(b);
     }
     const submit=node('button','作成して聖域へ　›');submit.type='submit';submit.className='mirror-submit';
-    fields.append(choices,label,hairLabel,palette,node('small','作成時は無料。後から床屋で変更できます（1,000 G）。'),submit);
+    fields.append(originLabel,origins,choices,label,hairLabel,palette,node('small','作成時は無料。後から床屋で変更できます（1,000 G）。'),submit);
     form.append(stage,fields);refresh();
     const validate=installFormValidation(form);
-    form.onsubmit=e=>{e.preventDefault();void run(async()=>{if(!validate())return;if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用のためキャラクターは保存しません。';return;}const updated=await world('create_character',{name:name.value.trim(),gender,hair_color:color.key});const created=updated.characters.find(c=>!state.characters.some(old=>old.id===c.id));if(!created)throw Error('キャラクター一覧を更新してください。');markTraining(created.id,true);
+    form.onsubmit=e=>{e.preventDefault();void run(async()=>{if(!validate())return;if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用のためキャラクターは保存しません。';return;}const updated=await world('create_character',{name:name.value.trim(),gender,race:race.id,hair_color:color.key});const created=updated.characters.find(c=>!state.characters.some(old=>old.id===c.id));if(!created)throw Error('キャラクター一覧を更新してください。');markTraining(created.id,true);
       characters({...updated,characters:updated.characters.map(c=>({...c,level:c.id===created.id?c.level??1:c.level??state.characters.find(old=>old.id===c.id)?.level}))});
       await enter(created.id,true);});};
     content.append(form,notice,button('キャラクター選択へ戻る',()=>characters(state)));

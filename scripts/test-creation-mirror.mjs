@@ -18,6 +18,12 @@ try{
  const form=page.locator('.creation-mirror');
  await form.locator('.mirror-load').waitFor({state:'hidden'});
  const portrait=()=>form.locator('canvas').evaluate(c=>c.toDataURL());
+ for(const race of ['ドレイク','ルナ','プリズム','シェイド','ヒューマン']){
+  const before=await portrait();
+  await click(race);
+  await page.waitForFunction(prev=>document.querySelector('.creation-mirror canvas').toDataURL()!==prev,before);
+  assert.equal(await form.locator('.mirror-races [aria-pressed=true]').textContent(),race);
+ }
  const male=await portrait();
  await click('女性');
  await click('ブロンド');

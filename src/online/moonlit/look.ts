@@ -2,6 +2,7 @@ import {baseEquipmentKey, isEquipmentVariant} from '../../equipmentVariants';
 import {gear, type MoonItem} from './gear.js';
 
 export interface MoonInput {
+  race?:import('../races').Race;
   gender: string;
   hair: string;
   weapon?: string | null;
@@ -56,6 +57,7 @@ export function moonLook(input: MoonInput) {
     else if (armor.key === 'armor_leather') armor = shade;
   }
   return {
+    race: input.race,
     gender: input.gender === 'female' ? 'female' : 'male',
     hair: hairColors.has(input.hair) ? input.hair : 'brown',
     bare: !input.armor, armor, shield, gloves, boots, necklace, star,
