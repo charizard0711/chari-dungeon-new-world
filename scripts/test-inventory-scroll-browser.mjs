@@ -29,6 +29,7 @@ try {
         const active=town.packet.active;
         active.equipment.shield=['s_iron_round'];
         active.equipment.weapon = Array(96).fill('w_iron_dagger');
+        active.equipment.weapon[2]='star_w_hw_emedral';
         active.instances = {...active.instances,weapon:active.equipment.weapon.map((key,index)=>({
           key,id:`inventory-check-${index}`,dur:0,max:0,passive:{code:index===0?'Z':index===1?'V':'A',level:1}
         }))};
@@ -67,6 +68,21 @@ try {
       await legendary.click();
       await detail.getByText('伝説 · 転戦 Lv.1',{exact:true}).waitFor();
       assert.equal(await detail.getByText('合成・分解',{exact:true}).count(),0);
+      await grid.getByRole('button',{name:/エメドラル/}).first().click();
+      await detail.locator('.gear-unique').waitFor({timeout:4000});
+      assert.equal(await detail.locator('.gear-hp b').innerText(),'+50');
+      assert.equal(await detail.evaluate(el=>el.scrollTop),0);
+      const panel=detail.locator('..');
+      const actions=panel.locator('.town-detail-actions');
+      await detail.locator('.gear-stats').waitFor();
+      assert.ok(await detail.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      const viewportBox=await detail.boundingBox(),footerBox=await actions.boundingBox();
+      assert.ok(viewportBox.height>0&&viewportBox.y+viewportBox.height<=footerBox.y+1);
+      await detail.evaluate(el=>el.scrollTop=el.scrollHeight);
+      assert.ok(await detail.evaluate(el=>el.lastElementChild.getBoundingClientRect().bottom<=el.getBoundingClientRect().bottom+1));
+      assert.deepEqual(await actions.boundingBox(),footerBox);
+      await legendary.click();
+      assert.equal(await detail.evaluate(el=>el.scrollTop),0);
       const mythic=grid.getByRole('button',{name:/神話 · 武装覚醒 Lv\.1/});
       assert.equal(await mythic.locator('.town-weapon-passive-badge').evaluate(el=>getComputedStyle(el).color),'rgb(255, 89, 110)');
       assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),mobile?4:13);

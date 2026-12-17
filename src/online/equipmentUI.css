@@ -427,3 +427,39 @@
 .town-equipment-ui.mobile .town-window[data-mode="shop"].selling>.town-inventory-controls{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}
 .town-equipment-ui.mobile .selling .town-inventory-controls input{grid-column:span 2}
 .town-equipment-ui.mobile .selling .town-inventory-controls :is(input,select,button){min-height:34px;font-size:12px;padding:4px}
+
+/* Keep the action row outside the scroll viewport and its scrollbar. */
+.town-scroll-wrapper.gear-pane{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.gear-pane>.town-item-detail,.gear-pane>.town-scroll-track{grid-area:1/1;min-height:0;box-sizing:border-box}
+.gear-pane>.town-detail-actions{grid-row:2;position:static;margin:0 14px 0 0;padding:7px 0 0;flex-wrap:nowrap}
+.gear-pane>.town-detail-actions button{min-width:0;padding:8px 4px}
+.gear-pane>.town-detail-actions button:first-child:not(:disabled){background:linear-gradient(#176489,#0b3e5d);border-color:#70d8ff;color:#fff}
+.town-window .gear-pane .gear-info{padding:11px;gap:7px;font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.gear-pane .gear-info .town-detail-heading>div{min-width:0}
+.gear-pane .gear-info .town-detail-heading h3{color:#f6faff;font-size:18px}
+.gear-info h3 small{font-size:14px;color:var(--grade)}
+.gear-meta,.gear-sub,.gear-hp{display:flex;gap:4px 10px;flex-wrap:wrap;color:#c2d6e5;font-size:12px}
+.gear-meta em{font-style:normal;color:#ffda86}
+.gear-stats{display:grid;grid-template-columns:1fr 1.2fr 1fr;background:#081726;border-block:1px solid #355169;text-align:center;padding:6px 0;color:#bed2df;font-size:12px}
+.gear-stats>div+div{border-left:1px solid #30485e}
+.gear-stats b{display:block;color:#fff;font:bold 18px/1.35 Arial}
+.gear-stats small{font-size:12px;font-weight:400}
+.gear-sub{justify-content:space-evenly}
+.gear-hp{justify-content:space-between;color:#8ef0c6;font-size:13px}
+.gear-effect{padding-top:6px;border-top:1px solid #355169;color:#fff}
+.gear-effect strong,.gear-info .town-weapon-passive strong{font-size:14px}
+.gear-info .gear-unique strong{color:#86e6ff}
+.gear-pane .gear-info p{font-size:13px;line-height:1.5;color:#d4e2ee}
+.gear-pane .gear-info .town-weapon-passive{padding:7px 9px;border-left:3px solid var(--passive-color);color:var(--passive-color)}
+.gear-info .gear-effect b,.gear-info .town-weapon-passive b{color:inherit}
+.mobile .gear-pane>.town-detail-actions{margin-right:10px}
+.gear-pane{container-type:inline-size}
+@container (max-width:245px){
+ .gear-pane .gear-info .town-detail-heading{flex-wrap:wrap}
+ .gear-pane .gear-info .town-detail-heading h3{font-size:15px}
+ .gear-pane .gear-info .gear-stats{display:flex;flex-direction:column;padding:3px 6px}
+ .gear-stats>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+ .gear-stats>div+div{border:0}
+ .gear-stats b{font-size:15px}
+ .gear-pane .gear-info p{font-size:12px}
+}

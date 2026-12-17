@@ -134,6 +134,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   track.onpointerdown=e=>{if(e.target===track)view.scrollTop+=(e.clientY<thumb.getBoundingClientRect().top?-1:1)*view.clientHeight*.8;};thumb.onkeydown=e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)){e.preventDefault();e.stopPropagation();view.scrollTop+=e.key==='Home'?-view.scrollHeight:e.key==='End'?view.scrollHeight:(e.key.includes('Up')?-1:1)*(e.key.startsWith('Page')?view.clientHeight:45);}};scrollSync.push(sync);return wrapper;
  }
  const gridWrapper=scrollWrapper(grid),detailWrapper=scrollWrapper(detail);body.append(gridWrapper,detailWrapper);
+ detailWrapper.classList.add('gear-pane');
  const footer=node('footer','アイテムを選択すると詳細を表示。下の枠へドラッグして登録できます。');footer.setAttribute('role','status');modal.append(header,tabs,inventoryControls,spiritStamp,body,footer);root.append(neck,boots,gloves,shine,setLinks,quick,modal);
  const inventoryToolbar=node('div');inventoryToolbar.className='town-inventory-toolbar';
  const dock=node('section');dock.className='town-inventory-dock';dock.setAttribute('aria-label','ショートカット登録');
@@ -415,24 +416,51 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   detail.append(summary);requestAnimationFrame(()=>scrollSync.forEach(fn=>fn()));
  }
  function renderDetail(e=visibleEntries().find(e=>keyOf(e)===selected)){
-  if(modal.hidden||mode==='gacha'||mode==='guide'||mode==='friends'||mode==='friendIcon'||mode==='guild'||mode==='map'||mode==='inspect')return;detail.replaceChildren();if(selling()&&picking){renderSale();return}if(!e){detail.append(node('p','左のアイテムを選択してください。'));return;}
+  if(modal.hidden||mode==='gacha'||mode==='guide'||mode==='friends'||mode==='friendIcon'||mode==='guild'||mode==='map'||mode==='inspect')return;
+  detailWrapper.querySelector('.town-detail-actions')?.remove();
+  detail.replaceChildren();
+  const current=e?keyOf(e):'';
+  if(detail.dataset.entry!==current)detail.scrollTop=0;
+  detail.dataset.entry=current;
+  detail.classList.toggle('gear-info',!!e&&e.category!=='item'&&!(selling()&&picking));
+  if(selling()&&picking){renderSale();return}if(!e){detail.append(node('p','左のアイテムを選択してください。'));return;}
   if(e.key==='gold'){const icon=makeIcon(e);icon.style.width='78px';icon.style.height='78px';detail.append(icon,node('h3','所持金'),node('p',`${e.count.toLocaleString()} G`),node('p','落とす金額を入力してください。町のほかのプレイヤーも拾えます。'));const control=createAmountControl('落とす金額',e.count,goldDraft,value=>goldDraft=value),amount=control.input;const drop=node('button','お金を落とす');drop.type='button';drop.disabled=pending||e.count<1;drop.onclick=()=>{const value=control.value();if(!Number.isSafeInteger(value)||value<1||value>e.count){say('1Gから所持金までの整数を入力してください。');return;}void run(async()=>{const before=new Set<string>((gs.packet.drops??[]).map((d:{id:string})=>d.id));await gs.action('drop_gold',{amount:value});gs.ignoreOwnDrops(before);say(`${value.toLocaleString()} Gを落としました。`);});};detail.append(control.root,drop);requestAnimationFrame(()=>scrollSync.forEach(fn=>fn()));return;}
   const heading=node('div');heading.className='town-detail-heading';const icon=makeIcon(e);icon.tabIndex=-1;icon.setAttribute('aria-hidden','true');icon.style.pointerEvents='none';const name=node('h3',`${e.definition.name}${e.key.startsWith('star_')?' ★':''}${e.definition.grade&&!e.definition.name.endsWith('['+e.definition.grade+']')?' ['+e.definition.grade+']':''}`);name.style.setProperty('--grade',e.definition.grade?'#'+gradeColor(e.definition.grade).toString(16).padStart(6,'0'):'#d4dfdf');heading.append(icon,name);detail.append(heading);
   const element=spiritEggElement(e.key);
-  detail.append(node('p',`${label[element?'spirit':e.category]}${e.equipped?' · 装備中':''}${e.key.startsWith('star_')?' · 色違い':''}`));
-  if(mode==='inventory'&&e.category==='item')detail.append(node('p','所持 '+e.count.toLocaleString()+' / '+itemStackLimit(e.key).toLocaleString()));
   const w=WEAPON_DEFS.find(w=>w.key===baseKey(e.key));
-  const baseMs=w?Math.round(attackTiming(w.weaponType).cooldown*1.15/(w.key==='w_wind_sss'?1.15:w.key==='w_forged_dual_sword_b'?1.02:1)):0;
-  const stats=w?`攻撃力 ${w.atkMin}–${w.atkMax}\n攻撃速度 ${(1000/baseMs).toFixed(2)}回/秒（間隔 ${baseMs}ms）`:e.definition.description.split('\n')[0];
-  if(isEquipmentVariant(e.key))detail.append(node('p','装備中の最大HP +50'));
-  const statsLine=node('p',floorItemEffects[e.key]??stats);
-  if(w){
-   const {chance,multiplier}=weaponCriticalStats(w.weaponType,e.instance?.passive,w.key);
-   const critical=node('span',`会心率 ${chance}%（${multiplier}倍）`);
-   critical.title='通常攻撃の初撃のみ。追加効果を含む会心率です。';
-   statsLine.append('\n',critical);
+  if(e.category==='item')detail.append(node('p',label[element?'spirit':e.category]));
+  else {
+   const text=node('div'),meta=node('div');
+   meta.className='gear-meta';
+   const kind=w?({longsword:'片手剣',greatsword:'大剣',katana:'刀',dagger:'短剣',lance:'槍',bow:'弓',handgun:'銃',dual_sword:'双剣',twin_daggers:'双短剣'})[w.weaponType]:label[e.category];
+   meta.append(node('span',kind));
+   if(e.definition.element)meta.append(node('span',ELEMENT_INFO[e.definition.element].name+'属性'));
+   if(isEquipmentVariant(e.key))meta.append(node('em','★ 色違い'));
+   if(e.equipped)meta.append(node('span','装備中'));
+   name.textContent=e.definition.name;
+   if(e.definition.grade&&!e.definition.name.endsWith('['+e.definition.grade+']'))name.append(node('small',' '+e.definition.grade));
+   text.append(name,meta);heading.append(text);
   }
-  detail.append(statsLine);
+  if(mode==='inventory'&&e.category==='item')detail.append(node('p','所持 '+e.count.toLocaleString()+' / '+itemStackLimit(e.key).toLocaleString()));
+  if(w){
+   const baseMs=Math.round(attackTiming(w.weaponType).cooldown*1.15/(w.key==='w_wind_sss'?1.15:w.key==='w_forged_dual_sword_b'?1.02:1));
+   const {chance,multiplier}=weaponCriticalStats(w.weaponType,e.instance?.passive,w.key);
+   const row=node('div');row.className='gear-stats';
+   function metric(title:string,value:string,unit=''){
+    const cell=node('div'),number=node('b',value);
+    if(unit)number.append(node('small',' '+unit));
+    cell.append(node('span',title),number);row.append(cell);return cell;
+   }
+   metric('攻撃力',w.atkMin+'–'+w.atkMax);
+   metric('攻撃速度',(1000/baseMs).toFixed(2),'回/秒');
+   metric('会心率',String(chance),'%').title='通常攻撃の初撃のみ。追加効果を含む会心率です。';
+   const sub=node('div');sub.className='gear-sub';
+   sub.append(node('span','攻撃間隔 '+baseMs+' ms'),node('span','会心ダメージ '+multiplier+'倍'));
+   detail.append(row,sub);
+  }else detail.append(node('p',floorItemEffects[e.key]??e.definition.description.split('\n')[0]));
+  if(isEquipmentVariant(e.key)){
+   const hp=node('div','装備中の最大HP');hp.className='gear-hp';hp.append(node('b','+50'));detail.append(hp);
+  }
   const match=setDetails(e.category,e.key,character()?.gear??{});
   if(match){
    const {set,missing}=match;
@@ -444,7 +472,14 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    if(missing.length)block.append(node('small','未装備　'+missing.map(s=>catalogByKey.get(equipmentCatalogKey(s,set[s]))?.name??label[s]).join('・')));
    detail.append(block);
   }
-  if(w)detail.append(node('p','通常攻撃 · '+weaponTraits[w.weaponType]+(w.passive?'\n'+w.passive.name+' · '+w.passive.description:'')));
+  if(w){
+   const effect=(title:string,description:string,unique=false)=>{
+    const section=node('div');section.className='gear-effect'+(unique?' gear-unique':'');
+    section.append(node('strong',title),node('p',description));detail.append(section);
+   };
+   effect('通常攻撃',weaponTraits[w.weaponType]);
+   if(w.passive)effect(w.passive.name,w.passive.description,true);
+  }
   if(e.instance?.plus)detail.append(node('p','強化 +'+e.instance.plus+'　'+(w?'攻撃力':'防御力')+' +'+e.instance.plus));
   const passive=weaponPassiveDetails(e.instance?.passive);
   if(passive){
@@ -453,7 +488,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    const effect=node('p',passive.description);effect.className='town-weapon-passive-effect';block.append(title,effect);
    detail.append(block);
   }
-  if(e.definition.element)detail.append(node('p',`${ELEMENT_INFO[e.definition.element].name}属性`));
+  if(e.category==='item'&&e.definition.element)detail.append(node('p',`${ELEMENT_INFO[e.definition.element].name}属性`));
   const descriptionText=e.definition.description.split('\n').slice(1).filter(line=>!w?.passive||!line.startsWith(w.passive.name+'：')).join('\n');if(descriptionText)detail.append(node('p',descriptionText));
   if(e.category==='weapon'&&gs.player.weapon){const compare=node('p',`装備中：${gs.player.weapon.name}\n攻撃力 ${gs.player.weapon.atkMin}–${gs.player.weapon.atkMax}`);compare.className='comparison';detail.append(compare);}
   if(e.price!==undefined)detail.append(node('p',`価格 ${e.price} G`));
@@ -476,7 +511,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    button(element?'刻印する':e.category==='item'?'使用':e.equipped?'外す':'装備する',()=>void use(e),e.category==='item'&&(element?duplicate:!canUseOrdinaryItem(e.key)));
    button('落とす',()=>void run(async()=>{const before=new Set<string>((gs.packet.drops??[]).map((d:{id:string})=>d.id));if(e.category==='item')await gs.action('drop_item',{kind:e.key});else await gs.action('drop_equipment',{slot:e.category,index:e.index,key:e.key,instanceId:e.instance?.id});gs.ignoreOwnDrops(before);say(`${e.definition.name}を落としました。`);})).classList.add('danger');
   }
-  detail.append(actions);requestAnimationFrame(()=>scrollSync.forEach(fn=>fn()));
+  detailWrapper.append(actions);requestAnimationFrame(()=>scrollSync.forEach(fn=>fn()));
  }
  function updateGachaControls(){
   if(!gachaRollButton)return;
