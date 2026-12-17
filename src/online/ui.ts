@@ -8,6 +8,9 @@ import './online.css';
 import './lobby.css';
 import './authCard.css';
 import './characterSelection.css';
+import './characterCreation.css';
+import {prepareOutfit} from './moonlit/paint';
+import {renderActor} from './moonlit/renderer.js';
 import {openOnlineSettings} from './release';
 import {Audio} from '../audio/manager';
 import { captchaSiteKey, mountCaptcha } from '../ranking/captcha';
@@ -167,15 +170,66 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     if(selected)select(selected);
   };
   const createCharacter=(state:WorldState)=>{
-    shell('キャラクター作成','create');content.append(node('p','男女と冒険者名を決めて、聖域へ出発しましょう。'));
-    const form=node('form');form.setAttribute('aria-label','キャラクター作成');let gender:'male'|'female'='male';
-    const choices=node('div');choices.className='online-character-grid';
-    const genders:HTMLButtonElement[]=[];
-    for(const value of ['male','female'] as const){const choice=button(value==='male'?'男':'女',()=>{gender=value;genders.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gender===value)));});choice.className='online-gender-choice';choice.dataset.gender=value;choice.setAttribute('aria-pressed',String(value===gender));const sprite=mountCharacterPreview(scene,{id:'preview-'+value,slot:1,name:value==='male'?'男':'女',gender:value,hp:100,inventory:{},gear:{weapon:false,armor:false}});choice.prepend(sprite);genders.push(choice);choices.append(choice);}
-    const name=node('input');name.required=true;name.minLength=2;name.maxLength=12;name.setAttribute('autocomplete','nickname');const label=node('label','冒険者名（2〜12文字）');label.append(name);
-    const hair=node('select');hair.setAttribute('aria-label','作成するキャラクターの髪色');for(const color of HAIR_COLORS){const option=node('option',color.name);option.value=color.key;hair.append(option);}const hairLabel=node('label','髪色（作成時は無料／後からの変更は床屋で1,000G）');hairLabel.append(hair);const submit=node('button','作成して聖域へ');submit.type='submit';finishLobbyButton(submit,'作成して聖域へ','cyan');form.append(choices,label,hairLabel,submit);
+    shell('キャラクター作成','create');
+    notice.textContent='';
+    const form=node('form');form.setAttribute('aria-label','キャラクター作成');
+    form.className='creation-mirror';
+    const stage=node('div'),fields=node('div'),turn=node('div'),platform=node('div');
+    stage.className='mirror-stage';fields.className='mirror-fields';
+    turn.className='mirror-turn';platform.className='mirror-platform';
+    const canvas=node('canvas'),context=canvas.getContext('2d')!;
+    canvas.width=320;canvas.height=384;canvas.setAttribute('role','img');
+    const views=['down','right','up','left'] as const;
+    const directions=['正面','右向き','背面','左向き'];
+    const heading=node('span'),colorName=node('span'),load=node('span','読み込み中…');
+    load.className='mirror-load';heading.setAttribute('aria-live','polite');
+    const choices=node('div'),palette=node('div');
+    choices.className='mirror-sex';palette.className='mirror-palette';
+    for(const [el,title] of [[choices,'性別'],[palette,'髪色']] as const){
+      el.setAttribute('role','group');el.setAttribute('aria-label',title);
+    }
+    let gender:'male'|'female'='male',color:typeof HAIR_COLORS[number]=HAIR_COLORS[0],facing=0,renderId=0;
+    const refresh=()=>{
+      const ticket=++renderId;
+      heading.textContent=directions[facing];colorName.textContent=color.name;
+      choices.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gender===gender)));
+      palette.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hair===color.key)));
+      canvas.setAttribute('aria-label',[gender==='male'?'男性':'女性',color.name,directions[facing]].join('・'));
+      void prepareOutfit({gender,hair:color.key}).then(suit=>{
+        if(ticket!==renderId||!form.isConnected)return;
+        context.clearRect(0,0,canvas.width,canvas.height);
+        renderActor(context,160,376,360,suit,views[facing],'idle',0,0,false);
+        load.hidden=true;
+      }).catch(()=>{
+        if(ticket!==renderId)return;
+        context.clearRect(0,0,canvas.width,canvas.height);
+        load.textContent='画像を読み込めません。もう一度選択してください。';load.hidden=false;
+      });
+    };
+    const rotate=(delta:number)=>{facing=(facing+delta+4)%4;refresh();};
+    const arrow=(delta:number)=>{
+      const b=node('button',delta===1?'›':'‹');b.type='button';
+      b.setAttribute('aria-label',delta===1?'右へ回す':'左へ回す');b.onclick=()=>rotate(delta);return b;
+    };
+    turn.append(arrow(-1),heading,arrow(1));
+    platform.append(canvas,load);stage.append(platform,turn);
+    for(const value of ['male','female'] as const){
+      const b=node('button',value==='male'?'男性':'女性');b.type='button';b.dataset.gender=value;
+      b.onclick=()=>{gender=value;refresh();};choices.append(b);
+    }
+    const name=node('input');name.required=true;name.minLength=2;name.maxLength=12;name.setAttribute('autocomplete','nickname');name.placeholder='名前を入力';
+    const label=node('label','冒険者名');label.append(node('small','2〜12文字'),name);
+    const hairLabel=node('div','髪色');hairLabel.append(colorName);
+    for(const option of HAIR_COLORS){
+      const b=node('button');b.type='button';b.dataset.hair=option.key;
+      b.setAttribute('aria-label',option.name);b.style.setProperty('--hair','rgb('+option.rgb.join(',')+')');
+      b.onclick=()=>{color=option;refresh();};palette.append(b);
+    }
+    const submit=node('button','作成して聖域へ　›');submit.type='submit';submit.className='mirror-submit';
+    fields.append(choices,label,hairLabel,palette,node('small','作成時は無料。後から床屋で変更できます（1,000 G）。'),submit);
+    form.append(stage,fields);refresh();
     const validate=installFormValidation(form);
-    form.onsubmit=e=>{e.preventDefault();void run(async()=>{if(!validate())return;if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用のためキャラクターは保存しません。';return;}const updated=await world('create_character',{name:name.value.trim(),gender,hair_color:hair.value});const created=updated.characters.find(c=>!state.characters.some(old=>old.id===c.id));if(!created)throw Error('キャラクター一覧を更新してください。');markTraining(created.id,true);
+    form.onsubmit=e=>{e.preventDefault();void run(async()=>{if(!validate())return;if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用のためキャラクターは保存しません。';return;}const updated=await world('create_character',{name:name.value.trim(),gender,hair_color:color.key});const created=updated.characters.find(c=>!state.characters.some(old=>old.id===c.id));if(!created)throw Error('キャラクター一覧を更新してください。');markTraining(created.id,true);
       characters({...updated,characters:updated.characters.map(c=>({...c,level:c.id===created.id?c.level??1:c.level??state.characters.find(old=>old.id===c.id)?.level}))});
       await enter(created.id,true);});};
     content.append(form,notice,button('キャラクター選択へ戻る',()=>characters(state)));

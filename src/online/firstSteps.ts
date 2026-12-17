@@ -138,7 +138,7 @@ export function mountSanctuary(gs:any){
  function say(){
   voice.pause();
   if(!Audio.seOn||!Audio.seVolume||document.hidden||new URLSearchParams(location.search).get('mute')==='1')return;
-  voice.volume=Math.min(1,Audio.seVolume*1.8);voice.src=root+'kuon-'+l.stage+'.mp3';void voice.play().catch(()=>{});
+  voice.volume=Math.min(1,Audio.seVolume*1.8);voice.src=root+(l.stage===3?'kuon-3-v2.mp3':'kuon-'+l.stage+'.mp3');void voice.play().catch(()=>{});
  }
  function hint(message:string){reported=message;until=gs.time.now+2200;gs.log(message)}
  function save(){
