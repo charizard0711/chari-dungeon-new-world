@@ -1,3 +1,4 @@
+import {portraitMist} from '../celestialAura';
 import {moonLook, type MoonInput} from './look';
 import type {Dir} from '../../types';
 import {outfit, renderActor, clearPaint, type Outfit} from './renderer.js';
@@ -64,14 +65,53 @@ export function prepareOutfit(look:MoonInput, key=appearanceKey(look)){
   return pending;
 }
 
-export async function paintPortrait(look:MoonInput){
-  const clothes=await outfit(moonLook(look),true);
+export async function paintPortrait(look:MoonInput,charged=false){
+  const clothes=await prepareOutfit(look);
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=384;
   const g=canvas.getContext('2d')!;
-  // The raised lance sits over the head. Frame its full tip in the card,
-  // independently of the actor's scale in town and in the dungeon.
   const lance=clothes.weapon.type==='lance';
-  renderActor(g,192,lance?347:334,lance?255:269,clothes,'down','idle',0,0,false);
+  const feet=lance?347:334,size=lance?255:269;
+  let mist:Awaited<ReturnType<typeof portraitMist>>|undefined;
+  const animate=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const moving=clothes.mantleGrade==='SSS'||charged||clothes.weapon.grade==='SSS';
+  const fade=g.createLinearGradient(0,0,0,64);
+  fade.addColorStop(0,'transparent');
+  fade.addColorStop(1,'black');
+  function layer(ms:number,front:boolean){
+    if(!mist)return;
+    g.save();
+    g.translate(192,feet);
+    g.scale(size/57.6,size/57.6);
+    mist(g,ms,front);
+    g.restore();
+  }
+  function draw(ms:number){
+    g.clearRect(0,0,384,384);
+    layer(ms,false);
+    if(mist){
+      g.save();
+      g.globalCompositeOperation='destination-in';
+      g.fillStyle=fade;
+      g.fillRect(0,0,384,64);
+      g.restore();
+    }
+    renderActor(g,192,feet,size,clothes,'down','idle',0,ms,false,charged);
+    layer(ms,true);
+  }
+  let last=0,scheduled=false;
+  function tick(ms:number){
+    if(!canvas.isConnected)return;
+    if(ms-last>=75){draw(ms);last=ms;}
+    requestAnimationFrame(tick);
+  }
+  function start(){
+    if(animate&&!scheduled){scheduled=true;requestAnimationFrame(tick);}
+  }
+  draw(0);
+  if(moving)start();
+  if(clothes.auraColor)void portraitMist(clothes.auraColor).then(layer=>{
+    mist=layer;draw(0);start();
+  }).catch(()=>{/* A missing effect must not hide the equipped character. */});
   return canvas;
 }

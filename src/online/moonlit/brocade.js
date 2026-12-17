@@ -243,7 +243,7 @@ export function fabric(suit,sheet,id,rect,m){
     const tx=Math.floor(side&&!suit.starter?32+a*24:64+a*50),ty=Math.floor(12+112*b);
     const j=4*(128*ty+tx),o=i*4;
     const fade=Math.min(1,b*12,(1-b)*8,(1-Math.abs(a))*6);
-    const blend=fade*tex[j+3]/255*(suit.starter?.98:back?.27:side?.65:.94);
+    const blend=fade*tex[j+3]/255*(suit.starter?.36:back?.27:side?.65:.94);
     if(fitted&&!suit.hood&&!side&&b<.32&&Math.abs(a)>.65&&Math.abs(a)>.69+b*.94){
      const shade=1-.65*clamp((Math.abs(a)-.69-b*.94)*12);
      for(let ch=0;ch<3;ch++)out[o+ch]*=shade;

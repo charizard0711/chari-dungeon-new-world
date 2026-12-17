@@ -13,6 +13,16 @@ export interface MoonInput {
   boots?: string | null;
 }
 
+export function equippedLook(hero:import('../worldApi').OnlineCharacter):MoonInput {
+  const {gear}=hero;
+  return {
+    gender:hero.gender,race:hero.race??'human',hair:hero.hair_color??'brown',
+    armor:gear.armor?gear.armor_key:'',weapon:gear.weapon?gear.weapon_key:null,
+    shield:gear.shield?gear.shield_key:null,necklace:gear.necklace?gear.necklace_key:null,
+    gloves:gear.gloves?gear.gloves_key:null,boots:gear.boots?gear.boots_key:null,
+  };
+}
+
 const items = new Map<string, MoonItem>();
 for (const group of Object.values(gear)) {
   for (const item of group) items.set(item.key, item);

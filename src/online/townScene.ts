@@ -42,6 +42,7 @@ import {installMovementKeys} from './movementKeys';
 import {isTap,isPrimaryAction,startTapAction,advanceTapAction,type TapTarget} from './tapActions';
 import {IMPACT_TYPES,impactPath,playWeaponImpact} from './weaponImpact';
 import {mountCriticalImpact,preloadCriticalImpact} from './criticalImpact';
+import {equippedLook} from './moonlit/look';
 import {prepareOutfit,releaseOutfits} from './moonlit/paint';
 import {plazaObjects} from './gardenPlaza';
 import {baseEquipmentKey,equippedExtraHp,isEquipmentVariant,equipmentCatalogKey} from '../equipmentVariants';
@@ -329,11 +330,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.events.once('shutdown',releaseOutfits);
    // Wait only for the local player. Visible teammates stream independently.
    const hero=this.packet.active, gear=hero?.gear;
-   this.rigReady=hero&&gear?Promise.allSettled([prepareOutfit({
-    gender:hero.gender,race:hero.race??'human',hair:hero.hair_color??'brown',armor:gear.armor?gear.armor_key:'',
-    weapon:gear.weapon?gear.weapon_key:null,shield:gear.shield?gear.shield_key:null,
-    necklace:gear.necklace?gear.necklace_key:null,gloves:gear.gloves?gear.gloves_key:null,boots:gear.boots?gear.boots_key:null,
-   })]):Promise.resolve();
+   this.rigReady=hero&&gear?Promise.allSettled([prepareOutfit(equippedLook(hero))]):Promise.resolve();
    for(const flag of GUILD_FLAGS)if(!this.textures.exists('guild_flag_'+flag.id))this.load.svg('guild_flag_'+flag.id,flag.path,{width:48,height:56});
    this.load.image('ui_nav_guild','assets/online/guild-v1.svg');
    this.load.image('ui_online_map','assets/terrain/objects/room-props/map-table.png');

@@ -171,7 +171,10 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const texture=equipmentIconTexture(key,hud);if(urls.has(texture))return urls.get(texture)!;
   if(!hud.textures.exists(texture))return '';
   const frame=hud.textures.getFrame(texture);if(!frame)return '';const image=frame.source.image as CanvasImageSource;const manifestEntry=(gs.registry.get('assetManifest') as any[]??[]).find(e=>e.key===texture&&e.kind!=='spritesheet');if(manifestEntry&&frame.cutX===0&&frame.cutY===0){const url=new URL(manifestEntry.path,document.baseURI).href;urls.set(texture,url);return url;}if(image instanceof HTMLImageElement&&!image.src.startsWith('blob:')&&frame.cutX===0&&frame.cutY===0&&frame.cutWidth===image.naturalWidth&&frame.cutHeight===image.naturalHeight){urls.set(texture,image.src);return image.src;}
-  const c=document.createElement('canvas');c.width=128;c.height=128;c.getContext('2d')!.drawImage(image,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,0,0,128,128);const url=c.toDataURL();urls.set(texture,url);return url;
+  const c=document.createElement('canvas');
+  const scale=128/Math.max(frame.cutWidth,frame.cutHeight);
+  c.width=Math.max(1,Math.round(frame.cutWidth*scale));c.height=Math.max(1,Math.round(frame.cutHeight*scale));
+  c.getContext('2d')!.drawImage(image,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,0,0,c.width,c.height);const url=c.toDataURL();urls.set(texture,url);return url;
  }
  function definition(slot:string,key:string){
   const item=catalogByKey.get(equipmentCatalogKey(slot,key));

@@ -1,18 +1,27 @@
 // Chest-relative dimensions in the same 300-unit guide as the painted cels.
-export function drawMantle(c, suit, q, profile, ms) {
+export function drawMantle(c, suit, q, profile, ms, action, phase) {
   const part = suit.mantle;
   if (!part || (q.rest && q.cel >= 9)) return;
   const wings = suit.mantleGrade === 'SSS';
   const [x, y] = q.chest;
   const sway = Math.sin(ms * 0.0035 + q.cel * 0.32);
-  const height = 47 - y + 4;
+  const height = 47 - y - 19;
   c.save();
   c.translate(x - (profile ? 26 : 0), y - (wings ? 0 : 47));
   if (wings) {
     const span = profile ? 144 : 276;
     c.translate(profile ? -55 : 0, 0);
-    c.scale(1 + 0.014 * sway, 1 + 0.035 * sway);
-    c.drawImage(part.image, -span * 0.5, -90, span, 190);
+    // Pivot each side around the central jewel. Keep the two inner edges aligned.
+    const walk = action === 'walk';
+    const lift = Math.sin(ms * 0.0026) * 0.063 + (walk ? 0.055 * Math.sin(phase * 2 * Math.PI) : 0);
+    const half = part.image.width / 2;
+    for (const side of [-1, 1]) {
+      c.save();
+      c.transform(1 + lift * 0.24, -side * lift, 0, 1, 0, 0);
+      c.drawImage(part.image, side < 0 ? 0 : half, 0, half, part.image.height,
+        side < 0 ? -span / 2 : 0, -90, span / 2, 190);
+      c.restore();
+    }
   } else {
     const width = ((height * part.image.width) / part.image.height) * (profile ? 0.46 : 1);
     c.transform(1, 0, (profile ? -0.26 : 0) + 0.032 * sway, 1, 0, 0);

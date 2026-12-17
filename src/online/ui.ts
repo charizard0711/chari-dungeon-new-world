@@ -214,7 +214,7 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
       void prepareOutfit({gender,race:race.id,hair:color.key}).then(suit=>{
         if(ticket!==renderId||!form.isConnected)return;
         context.clearRect(0,0,canvas.width,canvas.height);
-        renderActor(context,160,376,360,suit,views[facing],'idle',0,0,false);
+        renderActor(context,160,376,334,suit,views[facing],'idle',0,0,false);
         load.hidden=true;
       }).catch(()=>{
         if(ticket!==renderId)return;

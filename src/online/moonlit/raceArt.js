@@ -62,12 +62,7 @@ export async function raceArt(look,portrait){
   return [d,portraits.get(key)];
  })));
  if(race.id==='drake'&&!art.up)art.up=sprite(await sheet('up'),'up',look,race);
- return {...art,id:race.id,female:look.gender==='female',starter:look.bare&&!look.boots&&!look.gloves};
-}
-export function standing(c,art,dir){
- const {image,x,w,h}=art[dir];
- const scale=298/h;
- c.drawImage(image,-x*scale,-298,w*scale,298);
+ return {...art,id:race.id,female:look.gender==='female'};
 }
 export function raceFeatures(c,art,dir,q,behind){
  const {image,x,y}=art[dir],id=art.id;

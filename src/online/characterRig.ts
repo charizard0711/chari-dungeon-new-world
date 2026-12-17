@@ -59,6 +59,7 @@ const itemKey=(item:Weapon|Shield|null)=>item?(item.starred?'star_':'')+item.key
 export class CharacterRig {
  charged=false;
  private lastCharge=-1;
+ private readonly animateWings=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  readonly image:Phaser.GameObjects.Image;
  private texture:Phaser.Textures.CanvasTexture;
  private bound?:Phaser.GameObjects.Image;
@@ -105,8 +106,11 @@ export class CharacterRig {
    // Stagger only other players' continuous effects in crowded scenes.
    // Movement, facing, state changes and the local attack clock stay immediate.
    const slice=Math.floor((this.scene.time.now+this.offset)/40);
+   const wings=this.animateWings&&suit.mantleGrade==='SSS'&&(motion==='idle'||motion==='walk');
    const charge=(this.charged||suit.weapon.grade==='SSS')&&motion!=='fall'&&motion!=='sit'?Math.floor(slice/2):-1;
-   if(this.lastCharge!==charge||this.lastMotion!==motion||this.lastDir!==dir||
+   const wingRate=this.crowded?4:2;
+   const flap=wings&&Math.floor(slice/wingRate)!==Math.floor(this.lastSlice/wingRate);
+   if(flap||this.lastCharge!==charge||this.lastMotion!==motion||this.lastDir!==dir||
       this.lastStep!==step&&(!this.crowded||!combat||slice!==this.lastSlice)){
      this.lastSlice=slice;
      // Only the larger blade and lance trails need extra room. Resize once

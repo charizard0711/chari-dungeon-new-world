@@ -38,6 +38,26 @@ const keyFor=(color:CelestialAuraColor)=>'moonlit-mist-v1-'+color;
 type MistSheet={key:string;loaded:boolean;retryAt:number};
 const byScene=new WeakMap<Phaser.Scene, Map<CelestialAuraColor,MistSheet>>();
 
+async function loadMist(color:CelestialAuraColor){
+  const image=new Image();
+  image.src='online/moonlit/mist-v1/'+(color==='violet'?'crimson':color)+'.webp';
+  await image.decode();
+  return color==='violet'?violetSheet(image):image;
+}
+
+export async function portraitMist(color:CelestialAuraColor){
+  const sheet=await loadMist(color);
+  return (g:CanvasRenderingContext2D,ms:number,front:boolean)=>{
+    const frame=Math.floor(ms*24/1000)%COUNT;
+    const w=WIDTH*(front?.45:.48),h=front?64:144;
+    g.save();
+    if(front){g.globalCompositeOperation='lighter';g.globalAlpha=.74;}
+    g.drawImage(sheet,frame%8*WIDTH,Math.floor(frame/8)*HEIGHT+(front?144:0),WIDTH,h,
+      -w/2,-(front?50:126)*.85,w,h*.85);
+    g.restore();
+  };
+}
+
 function requestSheet(scene:Phaser.Scene,color:CelestialAuraColor){
   let sheets=byScene.get(scene);
   if(!sheets){
@@ -57,11 +77,9 @@ function requestSheet(scene:Phaser.Scene,color:CelestialAuraColor){
   const key=keyFor(color);
   const entry:MistSheet={key,loaded:false,retryAt:0};
   sheets.set(color,entry);
-  const image=new Image();
-  image.src='online/moonlit/mist-v1/'+(color==='violet'?'crimson':color)+'.webp';
-  image.decode().then(()=>{
+  loadMist(color).then(image=>{
     if(sheets.get(color)!==entry)return;
-    const texture=color==='violet'?scene.textures.addCanvas(key,violetSheet(image)):scene.textures.addImage(key,image);
+    const texture=image instanceof HTMLCanvasElement?scene.textures.addCanvas(key,image):scene.textures.addImage(key,image);
     if(!texture)throw Error('Failed to register '+key);
     // The cloud is behind the cloak. Only the low wisps and reflected light
     // cross the actor's boots. Keep both in the same texture for batching.

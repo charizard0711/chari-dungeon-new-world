@@ -123,7 +123,10 @@ export function ensureEquipmentVariantTexture(scene:Phaser.Scene,key:string){
  const canvas=document.createElement('canvas');
  canvas.width=128;canvas.height=128;
  const g=canvas.getContext('2d')!;
- g.drawImage(source,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,0,0,128,128);
+ const scale=128/Math.max(frame.cutWidth,frame.cutHeight);
+ const w=frame.cutWidth*scale,h=frame.cutHeight*scale;
+ g.imageSmoothingQuality='high';
+ g.drawImage(source,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,(128-w)/2,(128-h)/2,w,h);
  const pixels=g.getImageData(0,0,128,128);paintVariant(pixels,slot,key);g.putImageData(pixels,0,0);
  scene.textures.addCanvas(key,canvas);
 }

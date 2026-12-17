@@ -1,6 +1,6 @@
 import {drawMantle} from './mantle.js';
 import {clearPaint as clearFabric} from './brocade.js';
-import {raceArt,standing,raceFeatures,releaseRaceArt} from './raceArt.js';
+import {raceArt,raceFeatures,releaseRaceArt} from './raceArt.js';
 export function clearPaint(){clearFabric();releaseRaceArt()}
 import {decodeSheet} from './assets';
 import {sheets} from './index-art.js';
@@ -245,7 +245,7 @@ function fullCel(c,suit,dir,q,info){
  function hook(point,a){
     c.save();c.beginPath();c.ellipse(...point,10.3,12.6,a,0,Math.PI*2);c.clip();body();c.restore();
  }
- if(!away)drawMantle(c,suit,q,profile,info.ms);
+ if(!away)drawMantle(c,suit,q,profile,info.ms,info.action,info.t);
  if(suit.art)raceFeatures(c,suit.art,dir,q,true);
  if(away)heldItem(c,info,suit,q);
  if((profile||away)&&dual)heldItem(c,info,suit,q,true);
@@ -262,7 +262,7 @@ function fullCel(c,suit,dir,q,info){
     const fall=rest?(cel===11||cel===15?-1.52:cel===10||cel===14?-.9:cel===9||cel===13?-.4:0):0;
     mount(c,suit.pumpkin[facing],q.head[0],q.head[1]-6,77,81,fall);
  }
- if(away)drawMantle(c,suit,q,false,info.ms);
+ if(away)drawMantle(c,suit,q,false,info.ms,info.action,info.t);
  if(!show)return;
  const both=cel>=9&&cel<=11&&!dual&&!suit.guard;
  if(!away){
@@ -292,8 +292,8 @@ export function renderActor(c,x,y,size,suit,direction,action,t,ms,fx=true,charge
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
 
  if(fx&&fight)legendFX(c,info,'back');
- if(action==='idle'&&suit.art?.starter&&!suit.held&&!suit.guard&&!suit.mantle)standing(c,suit.art,dir);
- else fullCel(c,suit,dir,q,info);
+ // The mirror, lobby and in-world idle use the same fitted cel as movement.
+ fullCel(c,suit,dir,q,info);
  if(fx&&fight)legendFX(c,info,'front');
  c.restore();
  return q;
