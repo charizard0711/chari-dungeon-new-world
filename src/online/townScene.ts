@@ -416,9 +416,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    }
    this.skillPreview=this.add.graphics().setDepth(33);
    this.input.mouse?.disableContextMenu();
-   const keyboard=this.input.keyboard;
-   keyboard?.on('keydown',this.handleSkillKey,this);
-   this.events.once('shutdown',()=>keyboard?.off('keydown',this.handleSkillKey,this));
+   this.installSkillKeys();
    this.movementKeys=installMovementKeys(this);this.events.once('shutdown',()=>this.movementKeys?.destroy());this.cursors=this.input.keyboard?.createCursorKeys();this.spaceKey=this.input.keyboard?.addKey('SPACE');
    this.input.on('pointerdown',(p:any)=>{if(this.busy||this.housingModal||this.hud?.overlayMode!=='none'||p.x<MAP_X||p.y<MAP_Y||p.x>MAP_X+MAP_W||p.y>MAP_Y+MAP_H)return;if(this.hud?.isSkillPointer(p.x,p.y))return;const point=this.cameras.main.getWorldPoint(p.x,p.y);const x=Math.floor(point.x/TILE),y=Math.floor(point.y/TILE);if(isPrimaryAction(p)&&this.tapBench(x,y))return;const chest=(isPrimaryAction(p)||p.rightButtonDown())&&this.adventureView?.chestAt(x,y);if(chest){this.tapAdventure(chest);return;}if(this.inInn){const cell=this.innInteractionAt(x,y);const doorway=point.x>=6.55*TILE&&point.x<8.45*TILE&&point.y>=9.25*TILE&&point.y<10*TILE;if(doorway||(cell==='patron'&&this.tryInnCell(x,y))){if(doorway)this.tryInnCell(7,9);return;}}if(isTap(p)){this.tapTarget=undefined;const target=this.packet.players.find(a=>a.character_id!==this.packet.active?.id&&a.x===x&&a.y===y);if(target&&!this.inDungeon&&!this.inHouse){startTapAction(this,{x,y,reach:3,run:()=>void this.hud?.townUI?.inspectPlayer(target.character_id)});return;}if(this.enemyAt(x,y)){this.tapEnemy(x,y);return;}const npc=!this.inDungeon&&!this.inHouse?interactionAt(x,y):undefined;if(npc){this.tapNpc(npc);return;}if(this.skillArmed){const dx=x-this.player.x,dy=y-this.player.y;void this.performAttack(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');return;}}if(!isTap(p)&&isPrimaryAction(p)){const target=this.packet.players.find(a=>a.character_id!==this.packet.active?.id&&a.x===x&&a.y===y);if(target&&!this.inDungeon&&!this.inHouse){startTapAction(this,{x,y,reach:3,run:()=>void this.hud?.townUI?.inspectPlayer(target.character_id)});return;}const npc=!this.inDungeon&&!this.inHouse?(this.hoverInteraction?.id!=='inn'?this.hoverInteraction??interactionAt(x,y):interactionAt(x,y)):undefined;if(npc){this.tapNpc(npc);return;}if(this.inDungeon&&this.adventureHover){this.tapAdventure(this.adventureHover);return;}}if(p.rightButtonDown()){const housing=this.hoverHousing??(!this.inDungeon&&!this.inHouse?houseAtDoor(x,y)?.id:undefined);if(housing){this.approachHouse(housing);return;}if(this.inDungeon&&this.adventureHover){this.interactAdventure(this.adventureHover);return;}const target=this.inDungeon||this.inHouse?undefined:this.hoverInteraction?.id!=='inn'?this.hoverInteraction??interactionAt(x,y):interactionAt(x,y);if(target){this.tryInteract(target);return;}this.stopClickPath();const dx=x-this.player.x,dy=y-this.player.y;const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):dy?(dy>0?'down':'up'):this.player.dir;void this.performAttack(dir);return;}this.tapTarget=undefined;this.warehousePending=false;if(!this.inHouse&&!this.inDungeon&&x===WAREHOUSE_DOOR.x&&y===WAREHOUSE_DOOR.y){this.approachWarehouse();return;}if(x===this.player.x&&y===this.player.y){this.stopClickPath();if(!this.requestBusy)void this.action('wait').catch(e=>this.log(e.message));return;}if(this.inHouse||this.inDungeon||x!==TRAINING_TARGET.x||y!==TRAINING_TARGET.y)this.attackTarget=false;if(!this.blocked(x,y)&&!this.enemyAt(x,y)&&!this.occupiedByOther(x,y))this.destination={x,y};else if(this.occupiedByOther(x,y))this.log('そこにはほかの冒険者がいます。');});
    this.cameraFollow=this.inInn&&!IS_MOBILE?undefined:onlineCameraFollow(this.cameras.main,this.inDungeon&&!this.lessonView,this.inHouse,this.stepLead);this.scene.launch('OnlineUIScene');this.hud=this.scene.get('OnlineUIScene');
@@ -867,25 +865,61 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    }catch(e){this.log((e as Error).message);}
    finally{this.attackPending=false;this.anticipation=undefined;}
   }
-  private handleSkillKey(event:KeyboardEvent){
-   if(event.defaultPrevented||event.repeat||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||this.hud?.overlayMode!=='none')return;
-   const focus=document.activeElement;
-   if(focus?.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
-   switch(event.code){
-    case 'KeyQ': this.castWeaponSkill(); break;
-    case 'KeyE': if(!this.busy)this.log('ランダムスキルは準備中です。'); break;
-    case 'KeyR': void this.usePanelSkill(); break;
-    case 'KeyT': void this.useEggSkill(); break;
-    default:return;
-   }
-   event.preventDefault();
+  private queuedSkill?:{code:string;until:number};
+  private installSkillKeys(){
+   const doc=this.game.canvas.ownerDocument;
+   const clear=()=>{this.queuedSkill=undefined;};
+   const down=(event:KeyboardEvent)=>{
+    if(!['KeyQ','KeyE','KeyR','KeyT'].includes(event.code)||event.defaultPrevented||event.repeat||
+       event.isComposing||event.ctrlKey||event.metaKey||event.altKey||!this.allowSkillInput())return;
+    event.preventDefault();
+    if(event.code==='KeyE'){this.log('ランダムスキルは準備中です。');return;}
+    if(event.code==='KeyQ'&&this.skillStepsRemaining>0){
+     this.log(`武器スキルはあと${this.skillStepsRemaining}歩で使えます。`);return;
+    }
+    // Keep only the latest press for at most one attack recovery. Never
+    // wait out a skill cooldown or replay a request already sent.
+    this.queuedSkill={code:event.code,until:performance.now()+(event.code==='KeyQ'?Math.min(850,this.playerAttackMs+150):350)};
+    this.flushSkillKey();
+   };
+   doc.addEventListener('keydown',down);
+   doc.addEventListener('focusin',clear);
+   doc.addEventListener('visibilitychange',clear);
+   window.addEventListener('blur',clear);
+   this.events.once('shutdown',()=>{
+    clear();
+    doc.removeEventListener('keydown',down);
+    doc.removeEventListener('focusin',clear);
+    doc.removeEventListener('visibilitychange',clear);
+    window.removeEventListener('blur',clear);
+   });
+  }
+  private allowSkillInput(){
+   const doc=this.game.canvas.ownerDocument;
+   return this.scene.isActive()&&!doc.hidden&&!this.busy&&!this.housingModal&&!this.deathPlaying&&
+    !this.pendingBossWarp&&!this.transitioning&&!this.packet.adventure?.railTrip&&
+    !bossCinematicLocked(this.packet.adventure,railNow(this))&&this.hud?.overlayMode==='none'&&
+    !doc.activeElement?.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
+  }
+  private flushSkillKey(){
+   const press=this.queuedSkill;
+   if(!press)return;
+   if(performance.now()>press.until||!this.allowSkillInput()){this.queuedSkill=undefined;return;}
+   if(this.requestBusy||this.motionPause||this.attackPending||
+      (press.code==='KeyQ'&&this.time.now<this.attackVisualUntil))return;
+   this.queuedSkill=undefined;
+   if(press.code==='KeyQ')this.castWeaponSkill();
+   else if(press.code==='KeyR')void this.usePanelSkill();
+   else void this.useEggSkill();
   }
   castWeaponSkill(){
+   this.queuedSkill=undefined;
    if(!this.canAttack()||!this.player.weapon||!weaponSkill(this.player.weapon.weaponType))return;
    if(this.skillStepsRemaining>0){this.log(`武器スキルはあと${this.skillStepsRemaining}歩で使えます。`);return;}
    void this.performAttack(this.player.dir,true);
   }
   async usePanelSkill(kind=readPanelSkill(this.packet.active?.id,this.packet.active?.level)){
+   this.queuedSkill=undefined;
    if(this.busy||this.hud?.overlayMode!=='none')return;
    if(!this.inDungeon){this.log('パネルスキルはダンジョン内で使えます。');return;}
    const seconds=Math.ceil(((this.packet.active?.panelSkillReadyAt??0)-railNow(this))/1000);
@@ -893,6 +927,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    await this.runDockSkill('cast_panel_skill',{kind});
   }
   async useEggSkill(){
+   this.queuedSkill=undefined;
    if(this.busy||this.hud?.overlayMode!=='none')return;
    if(!getSpiritEgg(this.packet.active?.spiritElement)){this.log('卵を刻印すると卵スキルが使えます。');return;}
    if(!this.inDungeon){this.log('卵スキルはダンジョン内で使えます。');return;}
@@ -1245,6 +1280,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   tapNpc(n:TownInteraction){startTapAction(this,{x:n.x,y:n.y,reach:2,run:()=>void this.tryInteract(n)});}
   tapEnemy(x:number,y:number){const type=this.player.weapon?.weaponType,reach=type==='bow'||type==='handgun'?3:type==='lance'?2:1;startTapAction(this,{x,y,reach,aligned:true,valid:()=>!!this.enemyAt(x,y),run:()=>{const dx=x-this.player.x,dy=y-this.player.y;void this.performAttack(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');}});}
   update(time:number){
+   this.flushSkillKey();
    if(this.hud?.overlayMode!=='none')this.movementKeys?.clear();
    const held=this.heldAdventureInteraction;
    if(held&&((this.touchDir??this.movementKeys?.direction())!==held.direction||
