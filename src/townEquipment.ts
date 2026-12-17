@@ -1,12 +1,19 @@
 import type {EquipmentGrade,Element,WeaponType} from './types';
 export const NECKLACE_DEFS = [
- {key:'n_amber',name:'琥珀の首飾り',grade:'D',defBonus:1},
- {key:'n_jade',name:'翡翠の首飾り',grade:'C',defBonus:2},
- {key:'n_sapphire',name:'蒼玉の首飾り',grade:'B',defBonus:3},
- {key:'n_amethyst',name:'紫晶の首飾り',grade:'A',defBonus:5},
- {key:'n_ruby',name:'紅翼の首飾り',grade:'S',defBonus:7},
- {key:'n_opal',name:'聖環の首飾り',grade:'SS',defBonus:9},
- {key:'n_celestial',name:'星虹の首飾り',grade:'SSS',defBonus:12}
+ {key:'n_amber',name:'旅人のマント',grade:'D',defBonus:1},
+ {key:'n_ash',name:'灰風のマント',grade:'D',defBonus:1},
+ {key:'n_jade',name:'翡翠のマント',grade:'C',defBonus:2},
+ {key:'n_wine',name:'紅葉のマント',grade:'C',defBonus:2},
+ {key:'n_sapphire',name:'蒼剣のマント',grade:'B',defBonus:3},
+ {key:'n_stag',name:'森王のマント',grade:'B',defBonus:3},
+ {key:'n_amethyst',name:'紫晶のマント',grade:'A',defBonus:5},
+ {key:'n_wolf',name:'銀狼のマント',grade:'A',defBonus:5},
+ {key:'n_ruby',name:'不死鳥のマント',grade:'S',defBonus:7},
+ {key:'n_moon',name:'月夜のマント',grade:'S',defBonus:7},
+ {key:'n_opal',name:'日輪のマント',grade:'SS',defBonus:9},
+ {key:'n_emperor',name:'紫竜帝のマント',grade:'SS',defBonus:9},
+ {key:'n_celestial',name:'天使の羽',grade:'SSS',defBonus:12},
+ {key:'n_fallen',name:'堕天使の羽',grade:'SSS',defBonus:12}
 ] as const;
 export type Necklace = {key:string;name:string;grade:EquipmentGrade;defBonus:number};
 export const NEW_ELEMENTS = ['light','dark'] as const;
@@ -21,7 +28,7 @@ export function addLightDarkShields<T extends {key:string;name:string;element?:E
  return [...prototypes.values()].flatMap(d=>NEW_ELEMENTS.map(element=>({...d,key:`s_${element}_${d.grade.toLowerCase()}`,name:`${element==='light'?'黎光':'宵闇'}の護盾 [${d.grade}]`,element,exclusiveLoot:false,passive:{...d.passive,key:'element_guard',name:element==='light'?'光明障壁':'暗影障壁',description:`${element==='light'?'光':'闇'}属性の攻撃に強い`}})));
 }
 export const expansionEquipmentKey=(key:string)=>/^(?:w|s)_(?:light|dark)_/.test(key.replace(/^star_/,''));
-export const expansionArt=(key:string)=>/^w_dark_handgun_[cbs]$/.test(key.replace(/^star_/,''))?`assets/online/dark-gun-v4/${key.startsWith('star_')?'star':'normal'}.png`:`assets/online/equipment-v2/${key.replace(/^star_/,'')}.webp`;
+export const expansionArt=(key:string)=>/^(star_)?n_/.test(key)?'assets/online/mantles-v1/'+key.replace(/^star_/,'')+'.webp':/^w_dark_handgun_[cbs]$/.test(key.replace(/^star_/,''))?`assets/online/dark-gun-v4/${key.startsWith('star_')?'star':'normal'}.png`:`assets/online/equipment-v2/${key.replace(/^star_/,'')}.webp`;
 
 import {wovenSets} from './armorSets';
 export const ORIGINAL_BOOTS=[{"key": "boots_leather", "name": "旅人の革靴", "grade": "D", "defBonus": 1}, {"key": "boots_chain", "name": "鎖編みのブーツ", "grade": "C", "defBonus": 2}, {"key": "boots_plate", "name": "騎士の鋼靴", "grade": "B", "defBonus": 3}, {"key": "boots_arcane", "name": "秘術のブーツ", "grade": "A", "defBonus": 4}, {"key": "boots_dragon", "name": "竜鱗の重靴", "grade": "S", "defBonus": 6}, {"key": "boots_dawn", "name": "暁白の聖靴", "grade": "SS", "defBonus": 8}, {"key": "boots_aqua", "name": "蒼白の天聖靴", "grade": "SSS", "defBonus": 10}, {"key": "boots_crimson", "name": "紅黒の天聖靴", "grade": "SSS", "defBonus": 10}, {"key": "boots_pumpkin_knight", "name": "かぼちゃ騎士の靴", "grade": "A", "defBonus": 4}, {"key": "boots_pumpkin_witch", "name": "かぼちゃ魔女の靴", "grade": "A", "defBonus": 4}] as const;

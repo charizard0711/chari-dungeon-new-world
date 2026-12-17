@@ -10,7 +10,7 @@ import { SPIRIT_EGGS } from './online/spiritEggs';
 export const ITEM_CATALOG_CODE = '19960711';
 export const CATALOG_TABS = [
   { key: 'all', label: 'すべて' }, { key: 'weapon', label: '武器' },
-  { key: 'shield', label: '盾' }, { key: 'armor', label: '服' }, {key:'necklace',label:'首飾り'}, {key:'boots',label:'靴'}, {key:'gloves',label:'手袋'}, { key: 'item', label: '道具' }
+  { key: 'shield', label: '盾' }, { key: 'armor', label: '服' }, {key:'necklace',label:'マント'}, {key:'boots',label:'靴'}, {key:'gloves',label:'手袋'}, { key: 'item', label: '道具' }
 ] as const;
 export type CatalogCategory = typeof CATALOG_TABS[number]['key'];
 export interface CatalogClaimResult {
@@ -37,7 +37,7 @@ const affinity = (element?: Element) => element ? `${ELEMENT_INFO[element].name}
 export const ITEM_CATALOG: readonly CatalogEntry[] = [
   ...GLOVES_DEFS.map(g=>({key:g.key,category:"gloves" as const,name:g.name,textureKey:g.key,grade:g.grade,summary:`${g.grade} / 手袋`,description:`攻撃速度 +${Math.round(EQUIPMENT_HASTE[g.grade]*100)}%\n装備するとキャラクターの見た目に反映されます。`})),
   ...BOOTS_DEFS.map(b=>({key:b.key,category:'boots' as const,name:b.name,textureKey:b.key,grade:b.grade,summary:`${b.grade} / 靴`,description:`移動速度 +${Math.round(EQUIPMENT_HASTE[b.grade]*100)}%\n装備するとキャラクターの見た目に反映されます。`})),
-  ...NECKLACE_DEFS.map(n=>({key:n.key,category:'necklace' as const,name:n.name,textureKey:n.key,grade:n.grade,summary:`${n.grade} / ネックレス`,description:`スキル威力 ×${NECKLACE_SKILL[n.grade]}`})),
+  ...NECKLACE_DEFS.map(n=>({key:n.key,category:'necklace' as const,name:n.name,textureKey:n.key,grade:n.grade,summary:`${n.grade} / マント`,description:`スキル威力 ×${NECKLACE_SKILL[n.grade]}`})),
   ...WEAPON_DEFS.map((weapon): CatalogEntry => ({
     key: weapon.key, category: 'weapon', name: weapon.name, textureKey: weapon.key,
     grade: weapon.grade, element: weapon.element,

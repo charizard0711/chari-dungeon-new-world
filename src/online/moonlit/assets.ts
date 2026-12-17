@@ -19,6 +19,7 @@ function gearPath(file: string): string {
   const arcadia=arcadiaArt(file.replace(/\.webp$/, ''));
   if(arcadia)return arcadia.slice('assets/'.length);
   if(/^(armor|boots|gloves)_weave_/.test(file))return 'online/wardrobe-v1/'+file;
+  if (file.startsWith('n_')) return 'online/mantles-v1/' + file;
   if (special[file]) return special[file];
   if (file.startsWith('armor_')) return 'ui/generated/' + file.replace('_', '-');
   if (file.endsWith('-held.png')) {

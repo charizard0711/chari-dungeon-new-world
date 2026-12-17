@@ -85,7 +85,7 @@ export function mountRedesignedModals(h:any){
   const equipment=mode==='equipmentcatalog',found=(key:string)=>equipment?h.gs.discoveredEquipment.has(key):h.gs.discovered.has(key);
   const all=equipment?ITEM_CATALOG.filter(e=>e.category!=='item'):MONSTER_DEFS;
   const count=all.filter(e=>found(e.key)).length;toolbar.append(el('span',`${translate('発見')} ${count} / ${all.length}`));box.append(toolbar);
-  if(equipment){const filters=el('nav','','redesign-filters');for(const [key,label]of [['all','すべて'],['weapon','武器'],['armor','服'],['shield','盾'],['necklace','ネックレス'],['gloves','手袋'],['boots','靴']]){const b=button(label,()=>{filter=key;page=0;selected='';codex();});b.setAttribute('aria-pressed',String(filter===key));filters.append(b);}box.append(filters);}
+  if(equipment){const filters=el('nav','','redesign-filters');for(const [key,label]of [['all','すべて'],['weapon','武器'],['armor','服'],['shield','盾'],['necklace','マント'],['gloves','手袋'],['boots','靴']]){const b=button(label,()=>{filter=key;page=0;selected='';codex();});b.setAttribute('aria-pressed',String(filter===key));filters.append(b);}box.append(filters);}
   const equipmentArt=(entry:{key:string;textureKey:string})=>h.gs.discoveredEquipment.has('star_'+entry.key)?'star_'+entry.textureKey:entry.textureKey;
   const entries:any[]=equipment?all.filter((e:any)=>filter==='all'||e.category===filter):all;
   const pageSize=8,pages=Math.max(1,Math.ceil(entries.length/pageSize));page=Math.max(0,Math.min(page,pages-1));const visible=entries.slice(page*pageSize,(page+1)*pageSize);

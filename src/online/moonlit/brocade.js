@@ -1,3 +1,4 @@
+import {fitBack} from './mantle.js';
 import {paintRelaxedHands} from './femaleContours.js';
 import {refineFemaleBase} from './legProfile.js';
 import {clipMale} from './simpleMale.js';
@@ -28,7 +29,6 @@ function paths(a,pad=0){
 // indices separately, so style changes never have to move a single body part.
 const clamp=x=>Math.max(0,Math.min(1,x));
 const swatches={red:'#b55543',silver:'#d5e3ee',black:'#303148',gold:'#f4c66b',blue:'#467fd0',brown:'#935937'};
-const jewel={n_amber:'#ffb026',n_jade:'#45ffb2',n_sapphire:'#428cff',n_ruby:'#ff254b',n_celestial:'#ffe182',n_opal:'#8dfff8'};
 const ramps=new Map(),registered=new Map(),finished=new Map();
 // A synchronized crowd uses several painted poses per player. Bound by
 // actual pixels instead of evicting the first swing during the next one.
@@ -60,7 +60,7 @@ function ramp(hex){
 }
 function choose(item,star){return star?item.starColors:item.colors}
 export function thread(look){
- const {armor,hair,gloves,boots,necklace,star}=look;
+ const {armor,hair,gloves,boots,star}=look;
  const code=armor.key.slice(6);
  const dark=code==='shade'||code==='eclipse';
  const dyed=(slot,item)=>!item?null:star[slot]||item.key!==slot+'_arcane'?choose(item,star[slot])[0]:null;
@@ -72,7 +72,7 @@ export function thread(look){
    : choose(armor,star.armor);
  const shirt={human:'#243762',drake:'#8e2029',lunar:'#c0c9ea',prism:'#215965',shade:'#402752'}[look.race];
  const [cloth,metal,trim]=look.starter?[shirt,shirt,'#dcb369']:colors;
- const gem=star.necklace?necklace.starColors[0]:jewel[necklace?.key];
+ const gem=null;
  const pal=[null,cloth,metal,trim,swatches[hair]&&hair!=='red'?swatches[hair]:null,dyed('gloves',gloves),dyed('boots',boots),gem,
      metal,star.gloves?gloves.starColors[2]:!gloves||gloves.cell===3?null:gloves.colors[2],
      star.boots?boots.starColors[2]:!boots||boots.cell===3?null:boots.colors[2]];
@@ -194,7 +194,7 @@ function exposedNeck(sheet,id,x,y){
 }
 export function fabric(suit,sheet,id,rect,m){
  const {tag,plain,pal}=suit.dye;
- if(plain)return null;
+ if(plain&&!sheet.endsWith('north'))return null;
  const relaxed=suit.female&&suit.bare&&!suit.held&&!suit.guard&&!suit.dye.gloves&&id===0&&(sheet==='lady'||sheet==='fnorth');
  const key=tag+'_'+(suit.art?.id??'')+'_'+sheet+id+(relaxed?'_open':'');
  const hit=finished.get(key);
@@ -256,11 +256,11 @@ export function fabric(suit,sheet,id,rect,m){
  // Use the painted underlayer for an empty torso, retaining only worn
  // extremities. For armored poses retain the registered silhouette at cuffs.
  const {boots,gloves}=suit.dye;
- if(suit.base){
+ if(suit.base?.[sheet]){
    g.drawImage(suit.base[sheet],rect[0],rect[1],w,h,0,0,w,h);
    const skin=g.getImageData(0,0,w,h).data;
    if(suit.female&&(suit.bare||!boots))refineFemaleBase(skin,sheet,id,rect,m,boots,suit.bare);
-   if(!suit.bare&&!boots){
+   if(!suit.bare&&(!boots||sheet.endsWith('north'))){
      // Clip the cape before adding bare feet, so the boots' old outline
      // cannot crop the toes in a lunge.
      g.clearRect(0,0,w,h);
@@ -273,6 +273,7 @@ export function fabric(suit,sheet,id,rect,m){
      const mask=g.getImageData(0,0,w,h).data;
      for(let j=3;j<out.length;j+=4)out[j]*=mask[j]/255;
    }
+   if(!suit.bare&&sheet.endsWith('north'))fitBack(out,skin,w,h,rect,m,pal,300/(bounds[sheet][0][3]-4),suit.female,gloves,id,boots?paths(legs[sheet][id],2):null);
    const hair=pal[4],boot=paths(legs[sheet][id],9);
    const locks=suit.bare&&!suit.female&&hair?maleHairMask(g,sheet,id,rect,m):null;
    const [ax,ay,bx,by]=m;

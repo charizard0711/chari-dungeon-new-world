@@ -45,7 +45,7 @@ import {PANEL_SKILL_COOLDOWN_MS,PANEL_SKILL_KINDS,PANEL_SKILL_OPTIONS,readPanelS
 export type Entry={key:string;category:EquipmentSlot|'item';index:number;instance?:EquipmentInstance;count:number;definition:CatalogEntry;equipped:boolean;price?:number};
 type QuickEntry=Omit<Entry,'category'>&{category:EquipmentSlot|'item'|'emote'};
 const slots:EquipmentSlot[]=['weapon','armor','shield','necklace','boots','gloves'];
-const label:Record<string,string>={all:'すべて',equip:'装備',item:'消耗品',spirit:'精霊の卵',weapon:'武器',armor:'服',shield:'盾',necklace:'ネックレス',boots:'靴',gloves:'手袋'};
+const label:Record<string,string>={all:'すべて',equip:'装備',item:'消耗品',spirit:'精霊の卵',weapon:'武器',armor:'服',shield:'盾',necklace:'マント',boots:'靴',gloves:'手袋'};
 const node=<K extends keyof HTMLElementTagNameMap>(tag:K,text='')=>{const e=document.createElement(tag);e.textContent=text;return e;};
 const keyOf=(e:{instance?:EquipmentInstance;category:string;key:string})=>e.instance?.id??`${e.category}:${e.key}`;
 const baseKey=baseEquipmentKey;
@@ -78,7 +78,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  const skillDock=node('div');skillDock.className='town-skill-dock';skillDock.setAttribute('aria-label','装備中のスキル');
  const skillLayer=node('div');skillLayer.className='town-skill-layer'+(IS_MOBILE?' mobile':'');skillLayer.append(skillDock);document.body.append(skillLayer);
  const quick=node('div');quick.className='town-quickbar';quick.setAttribute('aria-label',IS_MOBILE?'クイックアイテム 5枠':'クイックアイテム 12枠');
- const neck=node('button');neck.className='town-necklace-slot';neck.title='ネックレスを変更';neck.onclick=()=>open('inventory','necklace');
+ const neck=node('button');neck.className='town-necklace-slot';neck.title='マントを変更';neck.onclick=()=>open('inventory','necklace');
  const gloves=node('button');gloves.className='town-necklace-slot town-gloves-slot';gloves.title='手袋を変更';gloves.onclick=()=>open('inventory','gloves');
  const boots=node('button');boots.className='town-necklace-slot town-boots-slot';boots.title='靴を変更';boots.onclick=()=>open('inventory','boots');
  installRubySlots();
@@ -268,7 +268,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
     :'HP +'+set.hp+'　防御 +'+set.defence);
   }else summary.textContent='服・靴・手袋でセット発動';
   const c=character(),n=c?.gear.necklace?NECKLACE_DEFS.find(n=>n.key===baseKey(c.gear.necklace_key??'')):undefined;neck.replaceChildren();
-  if(n){const img=node('img');img.alt=n.name;const url=iconURL(c?.gear.necklace_key??n.key);if(url)img.src=url;neck.append(img);neck.title=`${n.name} [${n.grade}] スキル威力 ×${NECKLACE_SKILL[n.grade]}`;}else neck.title='ネックレス 未装備';neck.append(node('span','ネックレス'));
+  if(n){const img=node('img');img.alt=n.name;const url=iconURL(c?.gear.necklace_key??n.key);if(url)img.src=url;neck.append(img);neck.title=`${n.name} [${n.grade}] スキル威力 ×${NECKLACE_SKILL[n.grade]}`;}else neck.title='マント 未装備';neck.append(node('span','マント'));
   const b=c?.gear.boots?BOOTS_DEFS.find(b=>b.key===baseKey(c.gear.boots_key??'')):undefined;boots.replaceChildren();if(b){const img=node('img');img.alt=b.name;const url=iconURL(c?.gear.boots_key??b.key);if(url)img.src=url;boots.append(img);}boots.title=b?`${b.name} [${b.grade}] 移動速度 +${Math.round(EQUIPMENT_HASTE[b.grade]*100)}%`:'靴 未装備';boots.append(node('span','靴'));const glove=c?.gear.gloves?GLOVES_DEFS.find(g=>g.key===baseKey(c.gear.gloves_key??'')):undefined;gloves.replaceChildren();if(glove){const img=node('img');img.alt=glove.name;const url=iconURL(c?.gear.gloves_key??glove.key);if(url)img.src=url;gloves.append(img);}gloves.title=glove?`${glove.name} 攻撃速度 +${Math.round(EQUIPMENT_HASTE[glove.grade]*100)}%`:'手袋 未装備';gloves.append(node('span','手袋'));for(const [element,key]of [[neck,c?.gear.necklace_key],[boots,c?.gear.boots_key],[gloves,c?.gear.gloves_key]] as const){const variant=isEquipmentVariant(key)&&!!element.querySelector('img');element.classList.toggle('town-slot-variant',variant);if(variant)element.title+=' ★ 最大HP +50';}shine.hidden=!gs.player.weapon?.starred;
  }
  function shopEntries():Entry[]{return (gs.packet.shopCatalog??[]).flatMap((s:{key:string;price:number})=>{
@@ -510,7 +510,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function renderGacha(){
   if(gacha){updateGachaControls();return;}
   tabs.replaceChildren();body.className='town-gacha-body';body.replaceChildren();gachaRattle=createGachaRattle(gs);gacha=createGachaPresentation(phase=>{gachaRattle?.phase(phase);const audio=gs.registry.get('onlineAudio');if(!audio?.seOn||gs.sound.mute||gs.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1')return;if(phase==='variant'){if(audio.seVolume>0)variantChime(Math.min(1,audio.seVolume));return;}const key=phase==='drop'?'online_charia_drop':phase==='opening'?'online_charia_jingle':'';if(key&&gs.cache.audio.exists(key))gs.sound.play(key,{volume:Math.min(1,audio.seVolume)*.45});});
-  const info=node('div');info.className='town-gacha-info';info.append(node('h3','運命をひらく、魔法のガチャ'),node('p','1回 1,000G\n武器・服・盾・手袋・靴・ネックレスのいずれかを獲得します。\nD 35% / C 25% / B 18% / A 12% / S 6% / SS 3% / SSS 1%\n装備は1%の確率で色違いになります。'));
+  const info=node('div');info.className='town-gacha-info';info.append(node('h3','運命をひらく、魔法のガチャ'),node('p','1回 1,000G\n武器・服・盾・手袋・靴・マントのいずれかを獲得します。\nD 35% / C 25% / B 18% / A 12% / S 6% / SS 3% / SSS 1%\n装備は1%の確率で色違いになります。'));
   gachaRollButton=node('button','ガチャを回す 1,000G');gachaRollButton.type='button';
   gachaRollButton.onclick=async()=>{if(pending||gs.requestBusy||gacha?.running)return;if(carriedCapacityMessage(character())){updateGachaControls();return;}const presentation=gacha!;gachaResult!.textContent='';const playing=presentation.play(async()=>{const before=new Set(entries().map(keyOf));await gs.action('gacha');const key=gs.packet.reward;reward=entries().find(e=>!before.has(keyOf(e))&&(baseKey(e.key)===baseKey(key??'')||e.definition.key===baseKey(key??'')));if(!reward)throw Error('所持品を更新して獲得アイテムを確認してください。');return{name:reward.definition.name+(isEquipmentVariant(reward.key)?' ★':''),grade:reward.definition.grade??'D',starred:isEquipmentVariant(reward.key),normalIconUrl:isEquipmentVariant(reward.key)?iconURL(reward.definition.textureKey):undefined,icon:makeIcon(reward)};});updateGachaControls();
    try{const result=await playing;if(result&&active){say(`${result.name}を獲得しました。`);gachaResult!.textContent=result.name+'を獲得！';}}

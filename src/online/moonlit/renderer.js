@@ -1,3 +1,4 @@
+import {drawMantle} from './mantle.js';
 import {clearPaint as clearFabric} from './brocade.js';
 import {raceArt,standing,raceFeatures,releaseRaceArt} from './raceArt.js';
 export function clearPaint(){clearFabric();releaseRaceArt()}
@@ -78,6 +79,20 @@ async function textile(armor,star){
  }
  return textiles.get(image);
 }
+// Only the hood and collar of the legendary sheets belong to the armor.
+async function hoodPieces(look,portraitOnly){
+ const female=look.gender==='female';
+ const dye=thread(look);
+ return Promise.all((portraitOnly?['south']:['south','north','east']).map(async direction=>{
+   const sheet=(female&&direction!=='north'?'mist':'coat')+direction,im=await atlas(sheet),m=marks[sheet][0],rect=bounds[sheet][0];
+   const cel=fabric({atlas:{[sheet]:im},hood:true,dye,female,bare:false},sheet,0,rect,m);
+   const cv=document.createElement('canvas');cv.width=108;cv.height=90;
+   const ctx=cv.getContext('2d');
+   ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(102,0);ctx.lineTo(102,66);ctx.lineTo(54,87);ctx.lineTo(6,66);ctx.closePath();ctx.clip();
+   ctx.drawImage(cel||im,54-m[4]+(cel?rect[0]:0),46-m[5]+(cel?rect[1]:0));
+   return cv;
+ }));
+}
 export async function outfit(look,portraitOnly=false){
  const art=look.race?await raceArt(look,portraitOnly):null;
  if(art&&look.bare){
@@ -87,17 +102,18 @@ export async function outfit(look,portraitOnly=false){
  }
  const {armor,weapon,shield,necklace,star,gender}=look,def=costume[armor.key.slice(6)];
  const female=gender==='female',hood=armor.grade==='SSS';
- const prefix=hood?(female?'mist':'coat'):(female?'f':'');
- const names={up:prefix+'north',down:!hood&&female?'lady':prefix+'south',right:prefix+'east',rest:prefix+'rest'};
+ const prefix=female?'f':'';
+ const names={up:prefix+'north',down:female?'lady':prefix+'south',right:prefix+'east',rest:prefix+'rest'};
  const all=portraitOnly?[names.down]:Object.values(names);
- const skin=!hood&&(look.bare||!look.boots||!look.gloves);
+
  const bareOnly=look.bare&&!look.gloves&&!look.boots;
- const [held,guard,pendant,...images]=await Promise.all([look.unarmed?null:loadItem(weapon,star.weapon),loadItem(weapon.twoHanded?null:shield,star.shield),loadItem(necklace,star.necklace),...all.map(n=>bareOnly?null:atlas(n)),...(skin?all.map(n=>atlas("base-"+n)):[])]);
+ const [held,guard,mantle,...images]=await Promise.all([look.unarmed?null:loadItem(weapon,star.weapon),loadItem(weapon.twoHanded?null:shield,star.shield),loadItem(necklace,star.necklace),...all.map(n=>bareOnly?null:atlas(n)),...all.map(n=>look.bare||!look.boots||!look.gloves||n.endsWith("north")?atlas("base-"+n):null)]);
  const woven=armor.key.startsWith('armor_weave_');
  const pattern=woven?await textile(armor,star.armor):null;
  const face=woven?thread({...look,armor:gear.armor.find(item=>item.key===(hood?'armor_aqua':'armor_leather')),star:{...star,armor:false}}).pal:null;
  const pumpkin=def===10?await pumpkinHeads(look):null;
- return {art,starter:!!look.starter,names,pattern,face,bare:look.bare,base:skin?Object.fromEntries(all.map((n,i)=>[n,images[all.length+i]])):null,atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread(look),held,guard,pendant,weapon,
+ const hoods=hood?await hoodPieces(look,portraitOnly):null;
+ return {hoods,art,starter:!!look.starter,names,pattern,face,bare:look.bare,base:Object.fromEntries(all.map((n,i)=>[n,images[all.length+i]])),atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread(look),held,guard,mantle,mantleGrade:necklace?.grade,weapon,
    auraColor:hood?celestialAuraColor(armor.key,star.armor):undefined,
    ends:weapon.type==='bow'&&!weapon.crossbow?bowEnds(held):null,star:!!star.weapon,def,hood,female,pumpkin};
 }
@@ -112,7 +128,7 @@ export function frame(suit,dir,action,t){
  const m=marks[sheet][cel],rect=bounds[sheet][cel];
  const scale=300/(bounds[sheet][0][3]-4);
  const [ax,ay,bx,by,hx,hy,cx,cy,mx,my]=m;
- // Keep the painted grip, pendant and shield in the same local space as the fitted outfit.
+ // Keep the painted grip, mantle and shield in the same local space as the fitted outfit.
  // A prone pose extends along X. Preserve its length as it rolls to the floor.
  const breadth=rest&&cel>=9 ? 1 : suit.art
    ? (suit.female ? .80 : .84) + (suit.hood ? .035 : 0)
@@ -205,41 +221,48 @@ function fullCel(c,suit,dir,q,info){
  const rgba=fabric(suit,sheet,cel,rect,m);
  const x=(sx-mx)*scale,y=(sy-my)*scale;
  const show=!rest&&info.action!=='chant',away=dir==='up'&&show,profile=dir==='right'&&show;
- const coat=suit.hood,dual=suit.weapon.dual;
+ const dual=suit.weapon.dual;
  // Hands are painted into the character. Redraw just the glove over the handle
  // using the very same pixels. No separate limb ever rotates across the face.
  function body(){
    c.save();
    c.scale(q.breadth,1);
+   if(suit.hood&&suit.female&&!rest){
+     const hx=q.head[0]/q.breadth,hy=q.head[1];
+     c.beginPath();c.rect(-400,hy+44,800,500);c.moveTo(hx+42,hy+24);c.ellipse(hx,hy+24,42,28,0,0,Math.PI*2);c.clip();
+   }
    // The outline clips only the painted costume. Held gear, attack trails,
    // pumpkin heads and the off hand stay on their own layers.
-   if(!coat&&!suit.bare&&suit.dye.boots){
+   if(!suit.bare&&suit.dye.boots&&!sheet.endsWith("north")){
      c.save();
      (suit.female?clipFemale:clipMale)(c,sheet,cel);
    }
    if(rgba)c.drawImage(rgba,x,y,w*scale,h*scale);
    else c.drawImage(suit.atlas[sheet],sx,sy,w,h,x,y,w*scale,h*scale);
-   if(!coat&&!suit.bare&&suit.dye.boots)c.restore();
+   if(!suit.bare&&suit.dye.boots&&!sheet.endsWith("north"))c.restore();
    c.restore();
  }
  function hook(point,a){
     c.save();c.beginPath();c.ellipse(...point,10.3,12.6,a,0,Math.PI*2);c.clip();body();c.restore();
  }
+ if(!away)drawMantle(c,suit,q,profile,info.ms);
  if(suit.art)raceFeatures(c,suit.art,dir,q,true);
  if(away)heldItem(c,info,suit,q);
  if((profile||away)&&dual)heldItem(c,info,suit,q,true);
  if((profile||away)&&suit.guard)guard(c,suit,q,dir);
  body();
  if(suit.art&&!suit.hood&&!suit.pumpkin)raceFeatures(c,suit.art,dir,q,false);
+ if(suit.hoods){
+   const falling=rest&&cel>=9;
+   const angle=falling?(cel===11||cel===15?-1.52:cel===10||cel===14?-.9:cel===9||cel===13?-.4:0):0;
+   mount(c,suit.hoods[away?1:profile||falling?2:0]||suit.hoods[0],q.head[0],q.head[1]+10,114,96,angle);
+ }
  if(suit.pumpkin){
     const facing=(rest&&cel>=9||profile)?1:away?2:0;
     const fall=rest?(cel===11||cel===15?-1.52:cel===10||cel===14?-.9:cel===9||cel===13?-.4:0):0;
     mount(c,suit.pumpkin[facing],q.head[0],q.head[1]-6,77,81,fall);
  }
- if(!away&&suit.pendant&&(!rest||cel<5)&&cel!==10&&cel!==11&&(coat||suit.dye.pal[7])){
-    const g=suit.pendant.image;
-    mount(c,g,q.chest[0]-(profile?4:0),q.chest[1]-2,profile?16:28,29);
- }
+ if(away)drawMantle(c,suit,q,false,info.ms);
  if(!show)return;
  const both=cel>=9&&cel<=11&&!dual&&!suit.guard;
  if(!away){
@@ -269,7 +292,7 @@ export function renderActor(c,x,y,size,suit,direction,action,t,ms,fx=true,charge
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
 
  if(fx&&fight)legendFX(c,info,'back');
- if(action==='idle'&&suit.art?.starter&&!suit.held&&!suit.guard&&!suit.pendant)standing(c,suit.art,dir);
+ if(action==='idle'&&suit.art?.starter&&!suit.held&&!suit.guard&&!suit.mantle)standing(c,suit.art,dir);
  else fullCel(c,suit,dir,q,info);
  if(fx&&fight)legendFX(c,info,'front');
  c.restore();

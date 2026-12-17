@@ -297,7 +297,7 @@ export const ITEM_DEFS: Record<ItemKind, Omit<Item, 'kind'>> = {
   floorkey:{ name: 'フロアキー', desc: '豪華な宝物庫の金扉を開ける。1回で1個消費' , textureKey: 'i_floorkey' },
   seal:    { name: '封印の魔導書', desc: '周囲の敵を数ターン止める', textureKey: 'i_seal' },
   stone:   { name: '武器強化スクロール', desc: '武器を最大+15まで強化。1段階ごとに攻撃力+1。+10から金雷をまとう。成功率90%から10ポイントずつ低下（最低10%）。失敗時は1段階低下（最低+0）。', textureKey: 'i_stone' },
-  shieldstone: { name: '防具強化スクロール', desc: '服・盾・ネックレス・靴・手袋を最大+15まで強化。1段階ごとに防御力+1。成功率90%から10ポイントずつ低下（最低10%）。失敗時は1段階低下（最低+0）。', textureKey: 'i_shieldstone' },
+  shieldstone: { name: '防具強化スクロール', desc: '服・盾・マント・靴・手袋を最大+15まで強化。1段階ごとに防御力+1。成功率90%から10ポイントずつ低下（最低10%）。失敗時は1段階低下（最低+0）。', textureKey: 'i_shieldstone' },
   slime_scroll: { name: 'スライム変身スクロール', desc: '30ターンの間スライムへ変身。装備効果を引き継ぎ、攻撃力+5%・防御力+1', textureKey: 'i_slime_scroll' },
   boss5_scroll: { name: '封印王アウレリウス変身スクロール', desc: '30ターンの間「封印王アウレリウス」へ変身。装備効果を引き継ぎ、攻撃力+10%・防御力+3', textureKey: 'i_boss5_scroll' },
   invis:   { name: '透明ポーション', desc: '20ターンの間、敵から完全に見えなくなる', textureKey: 'i_invis' },

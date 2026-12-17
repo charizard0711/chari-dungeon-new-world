@@ -58,6 +58,7 @@ const gloveFinishes:Record<string,FinishKey>={
  dawn:'violet',aqua:'ember',crimson:'jade',pumpkin_knight:'ivory',pumpkin_witch:'amber',
 };
 const accessoryFinishes:Record<string,FinishKey>={
+ n_ash:'royal',n_wine:'violet',n_stag:'teal',n_wolf:'ivory',n_moon:'ember',n_emperor:'jade',n_fallen:'sapphire',
  n_amber:'sapphire',n_jade:'royal',n_sapphire:'amber',n_amethyst:'jade',
  n_ruby:'teal',n_opal:'violet',n_celestial:'ember',
  s_iron_round:'ember',s_mirror_silver:'sapphire',s_thorn_guard:'orchid',s_chrono_guard:'jade',s_seraph_guard:'royal',
