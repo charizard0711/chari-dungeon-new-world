@@ -770,7 +770,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      a={guildFlag:this.add.image(x,y,'guild_flag_1').setDisplaySize(14,16).setDepth(95).setVisible(false),renderer,body,anchor,shadow,leftFoot,rightFoot,label,x:p.x,y:p.y,dir:p.dir,movingUntil:0,animation:new PlayerAnimation(),lastSnapshotAt:this.time.now,distance:0,weight:0,lastPoseTime:this.time.now,previousX:x,previousY:y,attackUntil:0,attackStarted:0,attackWindup:58,projectileLaunched:false,weapon:null,shield:null,queue:[],stepping:false,lastFacing:p.dir};
      this.actors.set(p.character_id,a);
     }
-    a.stepMs=movementStepMs(p.moveStepMs,this.speedPanelActive(p.character_id));
+    a.stepMs=p.character_id===this.packet.active?.id?this.moveStepMs:movementStepMs(p.moveStepMs,this.speedPanelActive(p.character_id));
     const first=p.character_id===this.packet.active?.id?confirmedSteps[0]:undefined,last=confirmedSteps[confirmedSteps.length-1];
     const hasRoute=first&&last?.x===p.x&&last.y===p.y&&Math.abs(first.x-a.x)+Math.abs(first.y-a.y)===1;
     if(!p.railTrip&&a.body.getData('railRider')){
@@ -1045,14 +1045,18 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   occupiedByOther(x:number,y:number){return !this.inDungeon&&this.packet.players.some(p=>p.character_id!==this.packet.active?.id&&p.x===x&&p.y===y);}
   moveActor(a:any,p:{x:number;y:number;dir:WorldPlayer['dir']}){if(this.inDungeon&&Math.abs(a.x-p.x)+Math.abs(a.y-p.y)>4){this.tweens.killTweensOf(a.anchor);a.anchor.setPosition((p.x+.5)*TILE,(p.y+.45)*TILE);a.previousX=a.anchor.x;a.previousY=a.anchor.y;a.queue=[];a.stepping=false;a.stepTarget=undefined;a.x=p.x;a.y=p.y;a.dir=p.dir;a.lastFacing=p.dir;return;}const start=a.stepTarget??{x:Math.round(a.anchor.x/TILE-.5),y:Math.round(a.anchor.y/TILE-.45)};a.queue=townPath(start,p,this.inDungeon?[]:this.packet.players.filter(other=>this.actors.get(other.character_id)!==a),(x,y)=>this.blocked(x,y));a.x=p.x;a.y=p.y;a.lastFacing=p.dir;this.advanceActor(a);}
   advanceActor(a:any){if(a.stepping||!a.queue.length)return;const tile=a.queue.shift()!;a.stepTarget=tile;a.stepping=true;
-   const local=this.actors.get(this.packet.active?.id??'')===a&&this.confirmedDungeonWalk;
-   if(local){
+   const local=this.actors.get(this.packet.active?.id??'')===a;
+   if(local&&this.confirmedDungeonWalk){
     const ox=(tile.x+.5)*TILE-a.anchor.x,oy=(tile.y+.45)*TILE-a.anchor.y;
     if(ox*this.stepLead.x+oy*this.stepLead.y>0&&Math.abs(ox*this.stepLead.y-oy*this.stepLead.x)<.01)
      a.anchor.setPosition(a.anchor.x+this.stepLead.x,a.anchor.y+this.stepLead.y);
     this.stepLead.x=this.stepLead.y=0;
    }
-   const dx=(tile.x+.5)*TILE-a.anchor.x,dy=(tile.y+.45)*TILE-a.anchor.y;a.dir=Math.abs(dx)>.1?(dx>0?'right':'left'):(dy>0?'down':'up');a.animation.play('walk1',this.time.now);this.tweens.add({targets:a.anchor,x:(tile.x+.5)*TILE,y:(tile.y+.45)*TILE,duration:local?routeDuration(a.stepMs??this.moveStepMs,Math.hypot(dx,dy),TILE,a.queue.length):a.stepMs??this.moveStepMs,ease:'Linear',onComplete:()=>{a.stepping=false;a.stepTarget=undefined;if(this.actors.get(this.packet.active?.id??'')===a)playTownSound(this as Phaser.Scene,'step');if(a.queue.length)this.advanceActor(a);else a.dir=a.lastFacing;}});}
+   const dx=(tile.x+.5)*TILE-a.anchor.x,dy=(tile.y+.45)*TILE-a.anchor.y;a.dir=Math.abs(dx)>.1?(dx>0?'right':'left'):(dy>0?'down':'up');a.animation.play('walk1',this.time.now);
+   const ms=a.stepMs??this.moveStepMs;
+   const duration=local&&(this.confirmedDungeonWalk||!this.inDungeon)
+    ?routeDuration(ms,Math.hypot(dx,dy),TILE,a.queue.length):ms;
+   this.tweens.add({targets:a.anchor,x:(tile.x+.5)*TILE,y:(tile.y+.45)*TILE,duration,ease:'Linear',onComplete:()=>{a.stepping=false;a.stepTarget=undefined;if(this.actors.get(this.packet.active?.id??'')===a)playTownSound(this as Phaser.Scene,'step');if(a.queue.length)this.advanceActor(a);else a.dir=a.lastFacing;}});}
   groundItemInfo(item:{kind:string;category?:string;amount?:number}){
    if(item.kind==='gold')return {name:`${item.amount??0} G`,texture:'coin'};
    const entry=ITEM_CATALOG.find(e=>e.key===baseEquipmentKey(item.kind));
@@ -1426,7 +1430,11 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(this.motionPause||(this.requestBusy&&!this.moveSending)||this.moveQueue.length>=(this.confirmedDungeonWalk?6:3)||time-this.lastMove<this.moveStepMs||this.hud?.overlayMode!=='none'||this.busy||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName??''))return;
    const self=this.actors.get(this.packet.active?.id??''),buffered=this.confirmedDungeonWalk&&this.moveQueue.length>0;
    const stillWalking=!!self?.stepping||!!self?.queue.length;
-   if(this.confirmedDungeonWalk?(self?.queue.length??0)>2:stillWalking)return;
+   // Once the normal step interval has elapsed, buffer one town tile behind
+   // the current tween. Never build up repeated input while turning or stopping.
+   if(this.confirmedDungeonWalk){
+    if((self?.queue.length??0)>2)return;
+   }else if(stillWalking&&(this.inDungeon||this.inHouse||self?.queue.length||this.warehousePending||this.attackTarget||this.spaceKey?.isDown))return;
    if(!this.inDungeon&&!this.moveSending&&!this.requestBusy&&this.warehousePending&&this.player.x===WAREHOUSE_DOOR.x&&this.player.y===WAREHOUSE_DOOR.y+1){this.warehousePending=false;this.approachWarehouse();return;}
    if(!this.inDungeon&&this.spaceKey?.isDown)this.queueTraining();if(!this.inDungeon&&this.attackTarget)this.tryTraining();if((this.requestBusy&&!this.moveSending)||this.attackTarget&&!this.destination||time<(this.actors.get(this.packet.active?.id??'')?.attackStarted??-1000)+80)return;
    const loot=walkoverDrop(this.packet.drops??[],this.player,this.autoPickupIgnored,serverNow);if(loot){if(this.moveSending||stillWalking)return;this.pickupDrop(loot);return;}
@@ -1448,7 +1456,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const enter=!this.inHouse&&heldDirection==='up'&&x===3&&y===3;
     const exit=this.inInn&&heldDirection==='down'&&(innInteractionAt(x,y)==='exit'||innInteractionAt(origin.x,origin.y)==='exit');
     if(enter||exit){
-     if(this.moveSending||this.requestBusy)return;
+     if(stillWalking||this.moveSending||this.requestBusy)return;
      this.lastMove=time;this.stopClickPath();this.clearMoveInput();
      void this.action(enter?'inn_enter':'inn_exit').catch(e=>this.log(e.message));
      return;

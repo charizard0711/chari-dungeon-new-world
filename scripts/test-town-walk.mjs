@@ -17,8 +17,8 @@ console.log('PASS: slightly faster 152ms steps, 600ms continuous eight-pose gait
 
 const bubbleCode=ts.transpileModule(await fs.readFile('src/online/chatBubble.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;const {chatBubbleText}=await import(`data:text/javascript;base64,${Buffer.from(bubbleCode).toString('base64')}`);assert.equal(chatBubbleText('  hello\n town  '),'hello town');assert.equal(chatBubbleText('あ'.repeat(50)),'あ'.repeat(32)+'…');assert.equal(chatBubbleText('😀'.repeat(33)),'😀'.repeat(32)+'…');console.log('PASS: chat bubble whitespace, Japanese truncation and emoji-safe code points');
 
-const layoutCode=ts.transpileModule((await fs.readFile('src/online/housingCatalog.ts','utf8'))+'\n'+(await fs.readFile('src/online/townLayout.ts','utf8')).replace(/^import .*;\r?$/gm,''),{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;
-const layoutUrl=`data:text/javascript;base64,${Buffer.from(layoutCode).toString('base64')}`;
-const pathCode=ts.transpileModule(await fs.readFile('src/online/gridPath.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText.replace('./townLayout',layoutUrl);
-const {townPath}=await import(`data:text/javascript;base64,${Buffer.from(pathCode).toString('base64')}`),{townBlocked}=await import(layoutUrl);
+// Resolve the current map and its dependencies just as the application does.
+const {build}=await import('esbuild');
+const bundle=await build({stdin:{contents:"export {townPath} from './gridPath'; export {townBlocked} from './townLayout';",resolveDir:'src/online'},bundle:true,format:'esm',write:false});
+const {townPath,townBlocked}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 const start={x:12,y:14},end={x:12,y:6},busy=[{x:12,y:13},{x:11,y:13}];let previous=start;const route=townPath(start,end,busy);assert.ok(route.length);for(const cell of route){assert.equal(Math.abs(cell.x-previous.x)+Math.abs(cell.y-previous.y),1);assert.equal(townBlocked(cell.x,cell.y),false);assert.equal(busy.some(p=>p.x===cell.x&&p.y===cell.y),false);previous=cell;}assert.deepEqual(previous,end);assert.deepEqual(townPath(start,busy[0],busy),[]);assert.deepEqual(townPath(start,start),[]);console.log('PASS: cardinal single-cell routes, prop/player avoidance, occupied destination and stationary route');
