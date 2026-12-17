@@ -490,12 +490,29 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   if(gachaSkip)gachaSkip.hidden=!rolling;
   closeButton.disabled=rolling;
  }
+ function variantChime(volume:number){
+  if(!('context' in gs.sound))return;
+  const manager=gs.sound as Phaser.Sound.WebAudioSoundManager;
+  const ctx=manager.context;
+  if(ctx?.state!=='running'||!manager.destination)return;
+  const start=ctx.currentTime;
+  [523.25,659.26,783.99,1046.5,1318.51,1567.98].forEach((hz,i)=>{
+   const tone=ctx.createOscillator(), gain=ctx.createGain(), at=start+i*.052;
+   tone.frequency.value=hz;
+   gain.gain.setValueAtTime(0,at);
+   gain.gain.linearRampToValueAtTime(volume*.071,at+.009);
+   gain.gain.exponentialRampToValueAtTime(.00001,at+.92);
+   tone.connect(gain);gain.connect(manager.destination);
+   tone.onended=()=>{tone.disconnect();gain.disconnect();};
+   tone.start(at);tone.stop(at+.93);
+  });
+ }
  function renderGacha(){
   if(gacha){updateGachaControls();return;}
-  tabs.replaceChildren();body.className='town-gacha-body';body.replaceChildren();gachaRattle=createGachaRattle(gs);gacha=createGachaPresentation(phase=>{gachaRattle?.phase(phase);const audio=gs.registry.get('onlineAudio');if(!audio?.seOn||gs.sound.mute||gs.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1')return;const key=phase==='drop'?'online_charia_drop':phase==='opening'?'online_charia_jingle':'';if(key&&gs.cache.audio.exists(key))gs.sound.play(key,{volume:Math.min(1,audio.seVolume)*.45});});
+  tabs.replaceChildren();body.className='town-gacha-body';body.replaceChildren();gachaRattle=createGachaRattle(gs);gacha=createGachaPresentation(phase=>{gachaRattle?.phase(phase);const audio=gs.registry.get('onlineAudio');if(!audio?.seOn||gs.sound.mute||gs.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1')return;if(phase==='variant'){if(audio.seVolume>0)variantChime(Math.min(1,audio.seVolume));return;}const key=phase==='drop'?'online_charia_drop':phase==='opening'?'online_charia_jingle':'';if(key&&gs.cache.audio.exists(key))gs.sound.play(key,{volume:Math.min(1,audio.seVolume)*.45});});
   const info=node('div');info.className='town-gacha-info';info.append(node('h3','運命をひらく、魔法のガチャ'),node('p','1回 1,000G\n武器・服・盾・手袋・靴・ネックレスのいずれかを獲得します。\nD 35% / C 25% / B 18% / A 12% / S 6% / SS 3% / SSS 1%\n装備は1%の確率で色違いになります。'));
   gachaRollButton=node('button','ガチャを回す 1,000G');gachaRollButton.type='button';
-  gachaRollButton.onclick=async()=>{if(pending||gs.requestBusy||gacha?.running)return;if(carriedCapacityMessage(character())){updateGachaControls();return;}const presentation=gacha!;gachaResult!.textContent='';const playing=presentation.play(async()=>{const before=new Set(entries().map(keyOf));await gs.action('gacha');const key=gs.packet.reward;reward=entries().find(e=>!before.has(keyOf(e))&&(baseKey(e.key)===baseKey(key??'')||e.definition.key===baseKey(key??'')));if(!reward)throw Error('所持品を更新して獲得アイテムを確認してください。');return{name:reward.definition.name+(isEquipmentVariant(reward.key)?' ★':''),grade:reward.definition.grade??'D',starred:reward.key.startsWith('star_'),icon:makeIcon(reward)};});updateGachaControls();
+  gachaRollButton.onclick=async()=>{if(pending||gs.requestBusy||gacha?.running)return;if(carriedCapacityMessage(character())){updateGachaControls();return;}const presentation=gacha!;gachaResult!.textContent='';const playing=presentation.play(async()=>{const before=new Set(entries().map(keyOf));await gs.action('gacha');const key=gs.packet.reward;reward=entries().find(e=>!before.has(keyOf(e))&&(baseKey(e.key)===baseKey(key??'')||e.definition.key===baseKey(key??'')));if(!reward)throw Error('所持品を更新して獲得アイテムを確認してください。');return{name:reward.definition.name+(isEquipmentVariant(reward.key)?' ★':''),grade:reward.definition.grade??'D',starred:isEquipmentVariant(reward.key),normalIconUrl:isEquipmentVariant(reward.key)?iconURL(reward.definition.textureKey):undefined,icon:makeIcon(reward)};});updateGachaControls();
    try{const result=await playing;if(result&&active){say(`${result.name}を獲得しました。`);gachaResult!.textContent=result.name+'を獲得！';}}
    catch(error){if(active)say((error as Error).message);}
    finally{if(active){signature='';refresh();updateGachaControls();}}

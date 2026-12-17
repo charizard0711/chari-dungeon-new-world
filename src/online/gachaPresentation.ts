@@ -5,8 +5,10 @@ export interface GachaPrize {
   name: string;
   grade: EquipmentGrade;
   starred: boolean;
+  normalIconUrl?: string;
   icon: HTMLElement;
 }
+export const shiftTime = 2.1;
 const machine = 'assets/online/gacha-cinema-v1.webp';
 function load(src: string) {
   const image = new Image();
@@ -62,6 +64,13 @@ export function createGachaPresentation(onPhase?: (value: string) => void) {
     if (id === 3) parts.add('sssclosed');
     const ready = Promise.all([
       common,
+      result.starred && result.normalIconUrl
+        ? load(result.normalIconUrl)
+            .then((image) => {
+              art.normal = image;
+            })
+            .catch(() => {})
+        : undefined,
       ...Array.from(parts, async (key) => {
         const file = key.replace(/(closed|top|bottom)$/, '-$1');
         art[key] = await load('assets/online/exploration-v3/capsule-' + file + '.webp');
@@ -83,6 +92,10 @@ export function createGachaPresentation(onPhase?: (value: string) => void) {
     art.machine = machineImage;
     const prizeImage = result.icon.querySelector('img');
     if (prizeImage) art.prize = prizeImage;
+    const shift = !!(art.normal && prizeImage && prizeImage.src !== art.normal.src);
+    if (!shift) delete art.normal;
+    const duration = shift ? shiftTime + 1.45 : 1.25;
+    let shifted = false;
     canvas.width = element.clientWidth < 440 ? 768 : 1024;
     canvas.height = (canvas.width * 9) / 16;
     const draw = module.createRenderer(canvas, art);
@@ -100,7 +113,7 @@ export function createGachaPresentation(onPhase?: (value: string) => void) {
         resolve();
       };
       wake = stop;
-      timer = window.setTimeout(stop, (opening + 2) * 1000);
+      timer = window.setTimeout(stop, (opening + duration + 0.8) * 1000);
       function tick(now: number) {
         const t = (now - start) / 1000;
         if (disposed || skipped || document.hidden) {
@@ -118,13 +131,17 @@ export function createGachaPresentation(onPhase?: (value: string) => void) {
               opened = true;
               phase('opening');
             }
-            draw(id, t, mode, reveal, grade);
+            if (shift && !shifted && t >= opening + shiftTime && prizeImage?.naturalWidth) {
+              shifted = true;
+              phase('variant');
+            }
+            draw(id, t, mode, reveal, grade, shiftTime);
           } catch {
             stop();
             return;
           }
         }
-        if (t >= opening + (art.prize?.naturalWidth ? 1.25 : 0.48)) stop();
+        if (t >= opening + (art.prize?.naturalWidth ? duration : 0.48)) stop();
         else raf = requestAnimationFrame(tick);
       }
       phase(id === 1 ? 'silent' : 'spinning');

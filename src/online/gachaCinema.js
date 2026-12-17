@@ -99,7 +99,7 @@ export function createRenderer(cv, art) {
   }
   const palette = ['#5cceff', '#ffbd48', '#f987f5'],
     rain = ['#fb8099', '#ffae50', '#fff29c', '#54ffcd', '#51d4ff', '#a595ff', '#fb89e5'];
-  function frame(id, clock, mode, reveal, grade) {
+  function frame(id, clock, mode, reveal, grade, shiftTime) {
     let t = clock;
     if (id === 5 && clock >= 1.91) {
       const a = clock - 1.91;
@@ -344,20 +344,67 @@ export function createRenderer(cv, art) {
       );
     // Reuse the actual inventory image, including the rolled color variant.
     if (u > 0 && art.prize?.naturalWidth) {
-      const f = out(u / .68);
-      layer(0, cy, (1-f)*-1.35, .18 + .82*f, out(u/.27), () => {
-        c.shadowColor = col;
-        c.shadowBlur = 26;
-        const img = art.prize;
-        const scale = 335 / Math.max(img.naturalWidth, img.naturalHeight);
-        image('prize',0,0,img.naturalWidth*scale,img.naturalHeight*scale);
-        c.shadowBlur = 0;
-        const b = -134 + 268*clamp((u-.24)/.86);
-        star(b,-b,23,'#ffefac',pulse(reveal+.72,.32));
-      });
-      layer(0,171,0,1,ease((u-.2)/.34),()=>{
-        glow(0,0,300,74,'#04091b',.97);
-        text(grade.toUpperCase(),8,46,'#fff2c5',5);
+      const f = out(u / 0.68);
+      const variant = !!art.normal,
+        age = u - shiftTime;
+      const changed = variant && age >= 0;
+      // Let the ordinary item settle for 800 ms before the charge begins.
+      const charge = variant ? ease((age + 0.62) / 0.62) * (1 - ease(age / 0.16)) : 0;
+      const burst = variant ? pulse(reveal + shiftTime, 0.13) : 0;
+      if (variant && age > -0.62) {
+        layer(0, cy, 0, 1, 1, () => {
+          c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 7; i++) {
+            const angle = (i * T) / 7 + age * 1.4;
+            const radius = 206 + age * 55;
+            layer(0, 0, angle, 1, 0.8 * ease((age + 0.6) / 0.55), () => {
+              ring(radius, rain[i], 3, 0, 0.87);
+              glow(radius, 0, 116, 85, rain[i], 0.55);
+            });
+          }
+          for (let i = 0; i < 66; i++) {
+            const [p, q, z] = dust[i];
+            const r = changed ? (120 + 370 * z) * out(age / 1.18) : (140 + 330 * z) * (1 - charge);
+            const a = p * T + age * (1.4 + q);
+            star(cos(a) * r, sin(a) * r, 3 + 7 * q, rain[i % 7], changed ? 1 - ease(age / 1.45) : charge);
+          }
+        });
+      }
+      layer(
+        6 * charge * sin(u * 104),
+        cy + 3 * charge * cos(u * 88),
+        (1 - f) * -1.35,
+        0.18 + 0.82 * f + 0.12 * burst,
+        out(u / 0.27),
+        () => {
+          c.shadowColor = changed ? '#ffcf55' : col;
+          c.shadowBlur = 26;
+          const key = variant && !changed ? 'normal' : 'prize';
+          const img = art[key];
+          const scale = 335 / Math.max(img.naturalWidth, img.naturalHeight);
+          image(key, 0, 0, img.naturalWidth * scale, img.naturalHeight * scale);
+          c.shadowBlur = 0;
+          const b = -134 + 268 * clamp((u - 0.24) / 0.86);
+          star(b, -b, 23, '#ffefac', pulse(reveal + 0.72, 0.32));
+        },
+      );
+      if (burst > 0.001) {
+        layer(0, cy, 0, 1, burst, () => {
+          c.globalCompositeOperation = 'lighter';
+          glow(0, 0, 485, 370, '#fffbe3', 1);
+          glow(0, 0, 680, 33, '#ffffff', 1);
+          glow(0, 0, 54, 470, '#fffae6', 1);
+        });
+      }
+      layer(0, 171, 0, 1, ease((u - 0.2) / 0.34), () => {
+        glow(0, 0, 300, 74, '#04091b', 0.97);
+        text(grade.toUpperCase(), 8, 46, '#fff2c5', 5);
+        if (changed)
+          layer(0, 59, 0, 1 + 0.38 * (1 - out(age / 0.4)), ease(age / 0.22), () => {
+            c.shadowColor = '#ffad28';
+            c.shadowBlur = 18;
+            text('★ 色違い', 0, 34, '#ffdf7a', 5);
+          });
       });
     }
     if (id === 5 && clock > 1.91 && clock < 3.9) {
