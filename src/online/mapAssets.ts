@@ -191,7 +191,10 @@ const sakura: AssetGroup = {
 
 const inn: AssetGroup = {preload: preloadInn};
 
+import {preloadSanctuary} from './firstSteps';
+const sanctuary:AssetGroup={preload:preloadSanctuary};
 function groupsFor(state: WorldState): readonly AssetGroup[] {
+  if(state.adventure?.id==='sanctuary')return [sanctuary];
   if (state.house) return state.house.id === 'adventurers-inn' ? [inn] : [house,rooms[state.house.tier]??rooms[1]];
   if (!state.adventure?.inside) return [town];
   if(isElementalFloor(state.adventure.floor))return [dungeon, railway, summerRail, elemental[state.adventure.floor-7]];

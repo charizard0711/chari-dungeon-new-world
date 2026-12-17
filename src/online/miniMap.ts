@@ -41,9 +41,9 @@ function drawTerrain(ctx: CanvasRenderingContext2D, world: MiniMapWorld, cell: n
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < columns; x++) {
       const wx = left + x, wy = top + y;
-      if (adventure && !explored(adventure.exploration, wx, wy, floor)) continue;
+      if (adventure && adventure.id!=='sanctuary' && !explored(adventure.exploration, wx, wy, floor)) continue;
       if (world.blocked(wx, wy)) continue;
-      const tone = adventure ? mapFloorColor(wx, wy, floor) : '';
+      const tone = adventure?.id==='sanctuary'?'':adventure ? mapFloorColor(wx, wy, floor) : '';
       tiles[y * columns + x] = bossTones.has(tone) ? 3 : midbossTones.has(tone) ? 2 : 1;
     }
   }
@@ -179,13 +179,13 @@ export function mountMiniMap(scene: Phaser.Scene, openMap: () => void) {
       if (terrainChanged) {
         terrainKey = nextTerrain;
         drawTerrain(terrainCtx, world, cell);
-        floorPill.setVisible(!!adventure);
-        floorLabel.setText(adventure ? `${floor}F` : '');
+        floorPill.setVisible(!!adventure && adventure.id!=='sanctuary');
+        floorLabel.setText(adventure?.id==='sanctuary'?'':adventure ? `${floor}F` : '');
       }
 
       const inView = ({ x, y }: { x: number; y: number }) => (
         Math.abs(x - player.x) * cell < middle.x - 6 && Math.abs(y - player.y) * cell < middle.y - 6 &&
-        (!adventure || explored(adventure.exploration, x, y, floor))
+        (!adventure || adventure.id==='sanctuary' || explored(adventure.exploration, x, y, floor))
       );
       const allies = packet.players.filter(ally => ally.character_id !== selfId && inView(ally));
       const pins = adventure ? (packet.mapPins ?? []).filter(pin => pin.floor === floor && inView(pin)) : [];

@@ -1,5 +1,5 @@
 import {mountLobbyMotion} from './titleMotion';
-import {firstSteps,markTraining,needsTraining} from './firstSteps';
+import {sanctuaryState,markTraining,needsTraining} from './firstSteps';
 import {installFormValidation} from './formValidation';
 import {finishLobbyButton} from './lobbyButtons';
 import type Phaser from 'phaser';
@@ -40,8 +40,8 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
   let revision=0, userId='', state:TownState|undefined;
   let captcha:{destroy():void;reset():void}|undefined, captchaToken:string|undefined;
   const clearCaptcha=()=>{captcha?.destroy();captcha=undefined;captchaToken=undefined;};
-  const training=new AbortController();
-  const close=()=>{if(disposed)return;disposed=true;motion.stop();training.abort();revision++;clearInterval(timer);clearCaptcha();if(joined)void town('leave').catch(()=>{});resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);root.remove();scene.input.enabled=sceneInputEnabled;if(keyboard)keyboard.enabled=enabled??true;scene.events.off('shutdown',close);};
+
+  const close=()=>{if(disposed)return;disposed=true;motion.stop();revision++;clearInterval(timer);clearCaptcha();if(joined)void town('leave').catch(()=>{});resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);root.remove();scene.input.enabled=sceneInputEnabled;if(keyboard)keyboard.enabled=enabled??true;scene.events.off('shutdown',close);};
   scene.events.once('shutdown',close);
   const button=(label:string,fn:()=>void)=>{const b=node('button',label);b.type='button';b.onclick=fn;finishLobbyButton(b,label);return b;};
   const shell=(title:string,mode='auth')=>{clearCaptcha();for(const child of Array.from(root.children))if(child!==motion.video)child.remove();root.dataset.view=mode;
@@ -55,24 +55,12 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用です。本番ではこのキャラクターで町に入場します。';return;}
     const hero=currentCharacters?.characters.find(c=>c.id===characterId);
     if(hero&&(fresh||needsTraining(characterId)||(hero.level??1)<=1)){
-      const key='sanctuary-result:'+characterId;
-      const save=async(choice:'check'|'finish'|'skip')=>{
-        const {data,error}=await online!.rpc('online_sanctuary',{cid:characterId,choice});
-        if(error)throw new Error('冒険の進行状況を保存できませんでした。もう一度入場してください。');
-        return data===true;
-      };
-      const pending=fresh||await save('check');
+      const pending=fresh?{data:true,error:null}:await online!.rpc('online_sanctuary',{cid:characterId,choice:'check'});
       if(disposed)return;
-      if(pending){
-        let cached:string|null=null;
-        try{cached=localStorage.getItem(key)}catch{}
-        const result=cached==='finish'||cached==='skip'?cached:await firstSteps(root,hero,training.signal);
-        if(disposed||result==='abort')return;
-        try{localStorage.setItem(key,result)}catch{}
-        await save(result);
-        if(disposed)return;
+      if(pending.error)throw Error('進行状況を確認できませんでした。再度入場してください。');
+      if(pending.data===true){
+        close();scene.scene.start('OnlineTownScene',{state:sanctuaryState(hero)});return;
       }
-      try{localStorage.removeItem(key)}catch{}
       markTraining(characterId,false);
     }
     const entryLoading=mountTownLoading(scene);

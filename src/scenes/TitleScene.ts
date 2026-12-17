@@ -2,7 +2,9 @@ import {mountTitleMotion} from '../online/titleMotion';
 import Phaser from 'phaser';
 import {Audio} from '../audio/manager';
 import {finishLoading} from '../loadingScreen';
-import {openOnline} from '../online/ui';
+import {resumeOnReload,clearReturn} from '../online/resume';
+import {installOnlineScenes} from '../online/townScene';
+import {openOnline,mountOnlineLobby} from '../online/ui';
 import {openOnlineSettings} from '../online/release';
 import {getLanguage,setLanguage} from '../i18n';
 import type {Language} from '../localeCore';
@@ -15,6 +17,16 @@ import '../online/lobby.css';
 export class TitleScene extends Phaser.Scene {
   constructor(){super('TitleScene');}
   create(){
+    const resume=resumeOnReload();
+    if(!resume){this.showTitle();return}
+    void resume.then(state=>{
+      if(!this.scene.isActive())return;
+      if(!state){clearReturn();this.showTitle();return}
+      installOnlineScenes(this,mountOnlineLobby);
+      finishLoading();this.scene.start('OnlineTownScene',{state});
+    });
+  }
+  private showTitle(){
     Audio.playBgm('title');
     const root=document.createElement('section');root.className='new-world-title zero-lobby';root.setAttribute('aria-label',NEW_WORLD_NAME);
     const fit=()=>{const r=this.game.canvas.getBoundingClientRect();Object.assign(root.style,{left:`${r.left}px`,top:`${r.top}px`,width:`${r.width}px`,height:`${r.height}px`});};
