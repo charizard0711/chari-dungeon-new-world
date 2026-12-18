@@ -119,6 +119,8 @@ const maze: AssetGroup = {
     scene.load.spritesheet('adventure_arch_v2', 'assets/online/adventure-v2/architecture.webp', {frameWidth: 256, frameHeight: 256});
     scene.load.spritesheet('adventure_guardians_v2', 'assets/online/adventure-v2/guardians.webp', {frameWidth: 256, frameHeight: 256});
     scene.load.image('adventure_web', 'assets/online/web-v1/web.png');
+    scene.load.image('spirit_ravine','assets/online/maze-v1/spirit-ravine.webp');
+    scene.load.spritesheet('ravine_slate','assets/online/maze-v1/ravine-slate.webp',{frameWidth:96,frameHeight:96});
     scene.load.spritesheet('maze_floor', 'assets/online/maze-v1/floors.webp', {frameWidth: 128, frameHeight: 128});
     for (const kind of ['healing', 'silver', 'gold']) {
       scene.load.image('maze_fountain_' + kind, `assets/terrain/objects/${kind}-fountain-pixel.png`);

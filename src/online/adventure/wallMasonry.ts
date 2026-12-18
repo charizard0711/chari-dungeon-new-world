@@ -1,3 +1,4 @@
+import {createRuneInlay} from './runeInlay';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
 
 export const WALL_MATERIAL_KEY = 'maze_stone_wall';
@@ -39,12 +40,13 @@ function materialPattern(ctx: CanvasRenderingContext2D, atlas: CanvasImageSource
 
 /** Paint a stationary, world-aligned wall chunk. Each pixel belongs to a single chunk. */
 export function createMasonryPainter(ctx: CanvasRenderingContext2D, atlas: CanvasImageSource,
-  wall: CellTest, ground: CellTest, fountain?: {x: number;y: number}, stone?:string) {
+  wall: CellTest, ground: CellTest, fountain?: {x: number;y: number}, stone?:string, runes=false) {
   const top = materialPattern(ctx, atlas, stone ?? '#778269d9', 0, 288, 96);
   const face = materialPattern(ctx, atlas, stone ?? '#39483fdd', 96, 192, 22, CAP_INSET, TILE - CAP_INSET);
   const lightX = ((fountain?.x ?? 0) + .5) * TILE, lightY = ((fountain?.y ?? 0) + .5) * TILE;
   const lightRadius = TILE * 5;
-  const n = CAP_INSET;
+  const n = runes ? 12 : CAP_INSET;
+  const engrave = runes ? createRuneInlay(wall) : undefined;
 
   function shade(x: number, y: number, w: number, h: number, dx: number, dy: number, near: string, far: string) {
     const gradient = ctx.createLinearGradient(x + Math.max(0, -dx), y + Math.max(0, -dy),
@@ -120,6 +122,11 @@ export function createMasonryPainter(ctx: CanvasRenderingContext2D, atlas: Canva
           const insetX = cx - dx * n, insetY = cy - dy * n;
           slope([cx,cy,insetX,cy,insetX,insetY],cx,cy,-dx*n,0,dx < 0 ? 'west' : 'east');
           slope([cx,cy,cx,insetY,insetX,insetY],cx,cy,0,-dy*n,dy < 0 ? 'north' : 'south',dy > 0);
+        }
+        if (engrave) {
+          ctx.fillStyle = '#0417306b';
+          ctx.fillRect(l,t,TILE,TILE);
+          engrave(ctx,x,y);
         }
         if (reflection) {
           ctx.fillStyle = reflection;

@@ -1,6 +1,27 @@
 import type Phaser from 'phaser';
 import { PARTY_FOG_DEPTH } from './bossPresentation';
 
+import {prepareOutfit} from '../moonlit/paint';
+import {renderActor} from '../moonlit/renderer.js';
+
+const scoutKey='dungeon-surveyor-player';
+async function dressSurveyor(scene:Phaser.Scene,sprite:Phaser.GameObjects.Image){
+ const suit=await prepareOutfit({gender:'female',race:'human',hair:'silver',
+  armor:'armor_leather',boots:'boots_leather',gloves:'gloves_leather'});
+ if(!sprite.active)return;
+ if(!scene.textures.exists(scoutKey)){
+  const sheet=scene.textures.createCanvas(scoutKey,256,128);
+  if(!sheet)return;
+  const g=sheet.getContext();
+  for(let i=0;i<2;i++){
+   renderActor(g,64+128*i,124,104,suit,'down','idle',0,i*900,false);
+   sheet.add(i,0,128*i,0,128,128);
+  }
+  sheet.refresh();
+ }
+ sprite.setTexture(scoutKey,sprite.frame.name).setOrigin(.5,124/128).setDisplaySize(74,74);
+}
+
 export const SURVEYOR_ID = 'surveyor';
 export const SURVEYOR_TEXTURE = 'dungeon_surveyor_v1';
 export const SURVEYOR_FRAME_SIZE = 128;
@@ -11,6 +32,7 @@ export function mountSurveyorSpeech(
   sprite: Phaser.GameObjects.Image,
   tile: { x: number; y: number },
 ) {
+  void dressSurveyor(scene,sprite).catch(error=>console.warn('Surveyor outfit unavailable',error));
   const plate = scene.add.graphics();
   const text = scene.add.text(0, 0, SURVEYOR_LINE, {
     fontFamily: 'Meiryo, sans-serif',

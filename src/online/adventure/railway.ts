@@ -42,16 +42,16 @@ export function mountRailStations(scene:any){
  const stations=stops.map(s=>({id:s.id,x:s.gateX,y:s.gateY,label:s.name}));
  const pads=stops.map(({id,padX:x,padY:y})=>{const p={id,x,y},g=scene.add.graphics().setDepth(-.8),text=scene.add.text((x+.5)*T,(y+.5)*T,'乗車',{fontFamily:'Meiryo',fontSize:'12px',fontStyle:'bold',color:'#efffff',stroke:'#082b36',strokeThickness:3}).setOrigin(.5).setDepth(-.7);objects.push(g,text);return{p,g,text};});
  const gateTexture=scene.textures.get('rail_gate_v5');if(!gateTexture.has('closed')){const img=gateTexture.getSourceImage(),c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d')!;ctx.drawImage(img,0,0);const alpha=ctx.getImageData(0,0,c.width,c.height).data;for(let i=0;i<2;i++){const start=Math.round(i*c.width/2),end=Math.round((i+1)*c.width/2);let l=end,r=start,t=c.height,b=0;for(let y=0;y<c.height;y++)for(let x=start;x<end;x++)if(alpha[(y*c.width+x)*4+3]>160){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}gateTexture.add(i?'open':'closed',0,l,t,r-l+1,b-t+1);}}
- const gateSize=winter?[139,89] as const:[146,90] as const;
+ const gateSize=floor===1?[112,69] as const:winter?[139,89] as const:[146,90] as const;
  const gates=stations.map(s=>{
-  const gate=scene.add.image((s.x+1)*T,(s.y+1)*T,winter?'snow_rail':'rail_gate_v5',winter?'4':'closed')
+  const gate=scene.add.image((s.x+(floor===1?.5:1))*T,(s.y+1)*T,winter?'snow_rail':'rail_gate_v5',winter?'4':'closed')
    .setOrigin(.5,1).setDisplaySize(...gateSize).setDepth(s.y+.9);
   // The snow entrance sign sits beside the return crystal, clear of its art.
   const besideCrystal=winter&&s.id==='entry';
-  const offsetX=besideCrystal?(IS_MOBILE?-.45:-1.5):.5;
-  const offsetY=besideCrystal?.36:.85;
+  const offsetX=floor===1?-2.72:besideCrystal?(IS_MOBILE?-.45:-1.5):.5;
+  const offsetY=floor===1?-.24:besideCrystal?.36:.85;
   const sign=mountDungeonSign(scene,(s.x+offsetX)*T,(s.y-offsetY)*T,s.label,
-   {fare:500,pointer:besideCrystal?'right':'center'});
+   {fare:500,depth:floor===1?1000.6:72,pointer:floor===1||besideCrystal?'right':'center'});
   objects.push(gate,sign);
   return {s,gate,sign,opened:false};
  });
@@ -63,7 +63,7 @@ export function mountRailStations(scene:any){
  for(const g of gates){
   const {s,sign,gate}=g;
   const open=!!a.railGates?.[s.id];
-  const visible=canSee(s.x,s.y)||canSee(s.x+1,s.y);
+  const visible=canSee(s.x,s.y)||(floor!==1&&canSee(s.x+1,s.y));
   gate.setVisible(visible);
   sign.setVisible(visible);
   if(visible)sign.setMessage(open&&floor>=3&&scene.packet.active?.gold<500?'乗車には500Gが必要です':open?'光るパネルを踏んで乗車':a.railUnlocked?(IS_MOBILE?'改札をタップして開く':'改札をクリックして開く'):'ボス戦に参加すると解放');

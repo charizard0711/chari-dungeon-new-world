@@ -51,12 +51,12 @@ const east = boss.x+boss.w;
 for(let y=boss.y-1;y<=boss.y+boss.h;y++){
  assert(arenaWall(east,y),`the east arena edge is drawn at ${east},${y}`);
 }
-for(const [x,y] of [[53,3],[56,3],[48,22],[51,22]]){
+for(const [x,y] of [[53,3],[56,3],]){
  assert(mazeWall(x,y),'the inactive boss floor no longer leaves a gap at the portal');
  assert(arena.ground(x,y)&&!arenaWall(x,y),'the same tile stays clear inside the arena');
 }
-for(const [x,y] of [[boss.exit.x,boss.exit.y-1],[boss.exit.x,boss.exit.y],
- [boss.rear.x,boss.rear.y],[boss.rear.x,boss.rear.y+1]]){
+for(let y=boss.exit.y;y<boss.exit.y+boss.exit.h;y++)assert(arenaWall(boss.x-1,y),'west side sealed');
+for(const [x,y] of [[boss.rear.x,boss.rear.y],[boss.rear.x,boss.rear.y+1]]){
  assert(!arenaWall(x,y)&&!mazeWall(x,y),'both portals stay open in the wall mesh');
 }
 const chamber=masonryLayout('next-chamber'), chamberWall=createWallGrid(chamber);

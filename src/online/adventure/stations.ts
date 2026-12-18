@@ -8,7 +8,16 @@ export function mountStationArchitecture(scene:any){prepareStationArt(scene);con
 const art=(frame:number,x:number,y:number,w:number,h:number,depth:number)=>{const o=scene.add.image(x*T,y*T,'station_modules_v4','part-'+frame).setOrigin(0,1).setDisplaySize(w*T,h*T).setDepth(depth);objects.push(o);return o;};
 for(const s of STATIONS){const floor=scene.make.image({x:0,y:0,key:'station_modules_v4',frame:'floor-'+(s.cream?0:1),add:false}).setOrigin(0).setDisplaySize(T,T),rt=scene.add.renderTexture(s.x*T,s.y*T,s.w*T,s.h*T).setOrigin(0).setDepth(s.y<0?-100:-1.8);objects.push(rt);rt.beginDraw();for(let y=0;y<s.h;y++)for(let x=0;x<s.w;x++){const wx=s.x+x;floor.setFrame('floor-'+((s.cream?wx>=s.platformX&&wx<s.trackX:wx>s.trackX&&wx<=s.platformX+2)?1:s.cream?0:1));rt.batchDraw(floor,x*T,y*T);}rt.endDraw();floor.destroy();
 const line=scene.add.graphics().setDepth(s.y<0?-99:-1.65);objects.push(line);const edge=s.cream?s.trackX:s.trackX+1;line.fillStyle(0xd0a953).fillRect(edge*T-4,s.y*T+T,7,(s.h-2)*T);line.lineStyle(1,0xffe1a0).lineBetween(edge*T-5,(s.y+1)*T,edge*T-5,(s.y+s.h-1)*T);
-for(let x=s.x+1;x<s.x+s.w-1;x+=3){if(Math.abs(x-s.gateX)>2)art(s.cream?2:3,x,s.y+1,3,2,s.y+.95);if(s.id!=='boss'||x+3<=s.gateX||x>s.gateX+1)art(s.cream?2:3,x,s.y+s.h,3,2,s.y+s.h+.8);}
+for(let x=s.x+1;x<s.x+s.w-1;x+=3){
+ const frame=s.cream?2:3;
+ if(s.id==='entry'&&x===s.gateX+3){
+  // Join the east facade to the right-hand ticket post without covering the track.
+  art(frame,s.gateX+1.6,s.y+1,2.5,2,s.y+.95);
+ }else if(Math.abs(x-s.gateX)>2){
+  art(frame,x,s.y+1,s.id==='entry'&&x+3===s.gateX?2.4:3,2,s.y+.95);
+ }
+ if(s.id!=='boss'||x+3<=s.gateX||x>s.gateX+1)art(frame,x,s.y+s.h,3,2,s.y+s.h+.8);
+}
 for(let y=s.y+2;y<s.y+s.h;y+=3){
  art(8,s.x,y,1,3,y+.8);
  if(s.padY<y-3||s.padY>y+1)art(8,s.x+s.w-1,y,1,3,y+.8);

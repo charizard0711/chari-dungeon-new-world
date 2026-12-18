@@ -1,0 +1,64 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第1層｜精霊樹と結晶門の遺跡</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060e17;color:#edf6ff;font:14px system-ui;display:flex;flex-direction:column;height:100dvh}
+header,footer,nav{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}header,footer{padding:12px;background:linear-gradient(#142738,#091624);border-block:1px solid #304659}
+header{justify-content:space-between;padding-inline:4vw}h1{font: bold clamp(16px,2.4vw,23px) serif;margin:0}small{color:#ebcc88;letter-spacing:2px;font:12px system-ui;display:block;margin-bottom:4px}
+button{background:#0d1b2a;color:#afc4d6;border:1px solid #415970;padding:8px 13px;border-radius:5px;cursor:pointer;font:inherit}button.on,button:hover{color:#fff;background:#17415a;border-color:#77e5ff}
+main{position:relative;min-height:0;flex:1;background:radial-gradient(ellipse,#162a3c,transparent 74%)}canvas{width:100%;height:100%;display:block}
+footer{font-size:13px;color:#bed0df}b{color:#ffdc92}#key{color:#8ef0ff}
+</style>
+<header><h1><small>第 1 層　／　マップ試作</small>精霊樹と結晶門の遺跡</h1><nav><button id="old">現行</button><button id="new" class="on">一本道</button><button id="rail">電車を表示</button><button class="on" onclick="location.href='/maze-check.html?mute=1&noAudio=1&route=1'">ゲーム画面へ ›</button></nav></header>
+<main><canvas></canvas></main>
+<footer><span id="key"></span><span id="info"></span></footer>
+<script type="module">
+const $=s=>document.querySelector(s), a=await (await fetch('/src/online/adventure/floor1-maze.json')).json()
+const previous=await (await fetch('/scripts/previews/floor1-before-route.json')).json()
+const [stone,wall,guard,boss,props,chest,tram,mob,gold]=await Promise.all(['online/maze-v1/floors.webp','terrain/ruins-low-v1/1/wall-a.png','online/adventure-v2/guardians.webp','online/vesper-greatsword-v1/poses.png','online/adventure-v2/props.webp','items/chests-centered/treasure-chest-common.png','online/railway-v1/station-tram.png','online/exploration-v3/mobs-a.webp','treasury/gilded-wall.png'].map(async p=>{let i=new Image;i.src='/assets/'+p;await i.decode();return i}))
+const canvas=$('canvas'),ctx=canvas.getContext('2d'),base=document.createElement('canvas'),c=base.getContext('2d')
+let old=false,rail=false,S,X,Y,route=[]
+const px=x=>X+x*S,py=y=>Y+y*S
+function sprite(img,x,y,size,f=0,w=img.width,h=img.height){c.drawImage(img,f*w%img.width,Math.floor(f*w/img.width)*h,w,h,px(x)-size*S/2,py(y)-size*S/2,size*S,size*S)}
+function label(x,y,t,col='#e2efff'){
+ c.font='bold '+Math.min(18,Math.max(11,S*1.74))+'px system-ui';let w=c.measureText(t).width+16,h=Math.max(21,S*3.1)
+ c.beginPath();c.roundRect(px(x)-w/2,py(y)-h/2,w,h,5);c.fillStyle='#081625f5';c.fill();c.strokeStyle=col+'99';c.stroke();c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.fillText(t,px(x),py(y))}
+function render(){
+ const d=devicePixelRatio,W=canvas.clientWidth,H=canvas.clientHeight
+ base.width=canvas.width=W*d;base.height=canvas.height=H*d;c.scale(d,d);ctx.scale(d,d)
+ const [l,r,t,b]=rail?[old?-4:8,117,-26,109]:old?[-4,115,-4,86]:[10,96,-4,85]
+ S=Math.min(W/(r-l),H/(b-t));X=(W-S*(r+l))/2;Y=(H-S*(b+t))/2
+ const cells=new Set(),put=(x,y)=>cells.add(y*200+x)
+ const plan=old?previous:a
+ plan.rows.forEach((row,y)=>{if(rail||y<80)[...row].forEach((v,x)=>{if(v==='.')put(x,y)})})
+ const edge=new Set()
+ for(let k of cells)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){let n=k+i+j*200;if(!cells.has(n))edge.add(n)}
+ for(let k of edge){let x=k%200,y=Math.floor(k/200);sprite(x>=40&&x<=59&&y<=23?gold:wall,x,y,1.04)}
+ for(let k of cells){let x=k%200,y=Math.floor(k/200);sprite(stone,x,y,1.02,(x*7+y*13)%4,128,128)}
+ if(rail){
+ route=a.railway.route
+ c.strokeStyle='#deae63';c.lineWidth=S*.9;c.beginPath();route.forEach(p=>c.lineTo(px(p.x),py(p.y)));c.stroke();c.strokeStyle='#112030';c.lineWidth=S*.45;c.stroke()
+ for(const s of a.railway.stations){sprite(tram,s.platformX-2,s.padY-4,8,0,tram.width/2,tram.height);label(s.platformX-3,s.padY+2,s.name,'#ffdb92')}
+ }
+ if(!old){
+ for(let [x,y,angle] of [[61,77,0],[77,73,-1],[77,53,-1],[67,49,2],[36,49,2],[23,39,-1],[23,26,-1]]){
+ c.save();c.translate(px(x),py(y));c.rotate(angle*Math.PI/2);c.beginPath();c.moveTo(-S,-S);c.lineTo(S,0);c.lineTo(-S,S);c.closePath();c.fillStyle='#9efbff';c.fill();c.strokeStyle='#193347';c.lineWidth=1.5;c.stroke();c.restore()}
+ for(const p of a.props)if(p.kind==="chest")sprite(chest,p.x,p.y,2.4)
+ for(const [x,y,f] of [[75,65,0],[79,63,0],[55,46,12],[23,33,12],[71,49,0]])sprite(mob,x,y,3.8,f,192,192)
+ sprite(props,49,75,6,14,256,256);sprite(props,50,49,7,9,256,256)
+ label(49,68,'出発  灯火の入口','#8ef5ff');label(76,57,'① 物資庫');label(94,71,'昇降橋・宝物室','#ffdc92');label(50,39,'② 泉の大広間')
+ label(23,1,'中ボス  琥珀鍵の石守','#ffcf78');label(50,0,'ボス  ヴェスパー','#ffab9e')
+ label(25,17,'討伐地点から転送','#ffd284')
+ }else{
+ for(let r of previous.areas)label(r.x+r.w/2,r.y-1,r.name)
+ sprite(guard,78,39,9,4,256,256)
+ }
+ sprite(guard,24,12,old?9:12,0,256,256);sprite(boss,50,13,old?11:16,0,299,328)
+ $('#key').textContent=old?'現行の地形　中ボス 2体':'一本道　中ボス 1体'
+ $('#info').textContent=rail?'外周電車　入口中央駅 ⇄ 結晶門・裏口駅　500 G ／ 20秒':old?'琥珀鍵 ＋ 紫鍵':'石守の討伐地点からボス部屋へ一方通行'
+ for(let k of ['old','new','rail'])$('#'+k).classList.toggle('on',k==='rail'?rail:k==='old'?old:!old)
+ ctx.drawImage(base,0,0,W,H)
+}
+$('#old').onclick=()=>{old=true;render()};$('#new').onclick=()=>{old=false;render()};$('#rail').onclick=()=>{rail=!rail;render()}
+new ResizeObserver(render).observe(canvas);render()
+setInterval(()=>{if(!rail||document.hidden)return;ctx.drawImage(base,0,0,canvas.clientWidth,canvas.clientHeight);const p=route[Math.round(Math.abs((performance.now()/20000)%2-1)*(route.length-1))];ctx.drawImage(tram,tram.width/2,0,tram.width/2,tram.height,px(p.x)-4*S,py(p.y)-4*S,8*S,8*S)},50)
+</script></html>

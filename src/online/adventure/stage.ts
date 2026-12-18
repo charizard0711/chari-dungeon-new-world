@@ -4,7 +4,6 @@ import type {AdventureSnapshot} from './types';
 /** Shared server coordinates retain encounter progress; clients mount only their current area. */
 export const BOSS_ROOM={x:41,y:3,right:58,bottom:22};
 export const BOSS_ASCENT_MS=3000;
-export const BOSS_LANTERNS=[{x:44,y:4},{x:55,y:4}];
 export function defeatedBoss(snapshot:AdventureSnapshot|undefined,id:string){
  if(snapshot?.bossEncounter?.phase!=='cleared')return;
  return snapshot.enemies.find(enemy=>enemy.id===id&&enemy.hp===0);
@@ -28,5 +27,7 @@ export function stationDecorVisible(x:number,y:number,players:readonly {x:number
  });
  if(!station)return false;
  const siding=station.id==='entry'?RAIL_ROUTE[0]:RAIL_ROUTE[RAIL_ROUTE.length-1];
- return players.some(p=>stationAt(p.x,p.y)?.id===station.id||Math.abs(p.x-siding.x)<=3&&Math.abs(p.y-siding.y)<=2);
+ // Reveal the station facade together as the player enters the narrow approach.
+ return players.some(p=>station.id==='entry'&&p.x===station.gateX&&p.y>=station.gateY-3&&p.y<=station.gateY
+  ||stationAt(p.x,p.y)?.id===station.id||Math.abs(p.x-siding.x)<=3&&Math.abs(p.y-siding.y)<=2);
 }

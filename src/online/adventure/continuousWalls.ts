@@ -76,7 +76,8 @@ function paintWalls(scene: Phaser.Scene,area:string,layout:ReturnType<typeof pla
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = TERRAIN_CHUNK * TILE;
   const ctx = canvas.getContext('2d')!;
-  const paint = createMasonryPainter(ctx, atlas, wall, ground, fountain, area==='arena'?undefined:tint);
+  const runes=area==='maze'||area==='arena';
+  const paint = createMasonryPainter(ctx, atlas, wall, ground, fountain, runes?'#355265':tint,runes);
 
   streamTerrain(scene, width, height, (cx, cy) => {
     if (!chunks.has(`${cx},${cy}`)) return {destroy() {}};

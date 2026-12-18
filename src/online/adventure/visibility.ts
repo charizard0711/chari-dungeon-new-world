@@ -5,9 +5,32 @@ export function lineOfSight(x0:number,y0:number,x1:number,y1:number,wall:(x:numb
  let x=x0,y=y0,mx=0,my=0;const dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=Math.sign(x1-x0),sy=Math.sign(y1-y0);
  while(mx<dx||my<dy){const decision=(1+2*mx)*dy-(1+2*my)*dx;if(decision===0){const targetWall=x+sx===x1&&y+sy===y1&&wall(x1,y1);if(!targetWall&&(wall(x+sx,y)||wall(x,y+sy)))return false;x+=sx;y+=sy;mx++;my++;}else if(decision<0){x+=sx;mx++;}else{y+=sy;my++;}if(x===x1&&y===y1)return true;if(wall(x,y))return false;}return true;
 }
+/** In the open ruins, a tile can be seen past a single projecting corner.
+ * Trace to both lateral edges, inset by 0.1 tiles to avoid grazing a seam.
+ * Coordinates use tenths of a tile so exact corner ties stay deterministic. */
+export function ruinsLineOfSight(x0:number,y0:number,x1:number,y1:number,wall:(x:number,y:number)=>boolean){
+ if(lineOfSight(x0,y0,x1,y1,wall))return true;
+ const dx=Math.abs(x1-x0),dy=Math.abs(y1-y0);
+ if(!dx||!dy||wall(x1,y1))return false;
+ const sx=Math.sign(x1-x0),sy=Math.sign(y1-y0);
+ for(const offset of [-4,4]){
+  const width=10*dx+offset,height=10*dy-offset;
+  let x=x0,y=y0;
+  while(x!==x1||y!==y1){
+   const nextX=(2*Math.abs(x-x0)+1)*height;
+   const nextY=(2*Math.abs(y-y0)+1)*width;
+   if(nextX===nextY&&(wall(x+sx,y)||wall(x,y+sy)))break;
+   if(nextX<=nextY)x+=sx;
+   if(nextY<=nextX)y+=sy;
+   if(x===x1&&y===y1)return true;
+   if(wall(x,y))break;
+  }
+ }
+ return false;
+}
 /** The viewport clips range; walls alone limit ordinary sight. Lantern light is shared. */
 export function partyHasLight(allies:SightSource[],state:SightState={}){return allies.some(p=>(state.lightTurns?.[p.character_id??'']??0)>0);}
-export function partyCanSee(x:number,y:number,allies:SightSource[],radius=Infinity,wall?:(x:number,y:number)=>boolean,state:SightState={}){return allies.some(p=>Math.max(Math.abs(x-p.x),Math.abs(y-p.y))<=radius&&((state.lightTurns?.[p.character_id??'']??0)>0||!wall||lineOfSight(p.x,p.y,x,y,wall)));}
+export function partyCanSee(x:number,y:number,allies:SightSource[],radius=Infinity,wall?:(x:number,y:number)=>boolean,state:SightState={},trace=lineOfSight){return allies.some(p=>Math.max(Math.abs(x-p.x),Math.abs(y-p.y))<=radius&&((state.lightTurns?.[p.character_id??'']??0)>0||!wall||trace(p.x,p.y,x,y,wall)));}
 export function partySightRadius(_snapshot:unknown){return Infinity;}
 export function enemyVisible(hidden:boolean,allies:SightSource[],state:SightState={}){return !hidden||partyHasLight(allies,state);}
 

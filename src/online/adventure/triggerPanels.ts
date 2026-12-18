@@ -23,7 +23,7 @@ export function prepareFloorMechanisms(scene:Phaser.Scene){
  }
 }
 
-export function mountTriggerPanel(scene:Phaser.Scene,x:number,y:number,kind:'boss'|'bridge'){
+export function mountTriggerPanel(scene:Phaser.Scene,x:number,y:number,kind:'boss'|'bridge',sideLabel=false){
  const px=(x+.5)*TILE,py=(y+.5)*TILE,boss=kind==='boss';
  if(!boss)prepareFloorMechanisms(scene);
  const base=scene.add.image(px,py,boss?BOSS_START:ATLAS,boss?undefined:'9')
@@ -40,6 +40,7 @@ export function mountTriggerPanel(scene:Phaser.Scene,x:number,y:number,kind:'bos
    const visible=show&&scene.cameras.main.worldView.contains(px,py);
    base.setVisible(visible);
    glow.setVisible(visible);
+   if(sideLabel)badge.setPosition(px+70,py+9);
    badge.setVisible(visible);
    if(!visible)return;
    const t=scene.time.now;
