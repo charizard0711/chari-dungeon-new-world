@@ -65,6 +65,10 @@ export async function loadItem(item,star=false){
  if(!item)return null;
  return single(art,item.key+(star?'*':''),async()=>{
    let image;
+   if(item.type==='dual_sword'){
+     image=await asset('regalia-'+(star?'star_':'')+item.key+'.webp');
+     return {image,grip:[62,322],tip:[369,13],angle:-Math.PI/4,length:490,colors:star?item.starColors:item.colors};
+   }
    if(item.dualPics){
      const {file,left,top,width,height}=item.dualPics[star?1:0];
      const src=await asset(file);
@@ -81,7 +85,7 @@ export async function iconURL(item,star=false){
    if(item.slot==='weapon'||!star&&item.cell===undefined&&item.key!=='armor_dawn')return moonAsset('./gear/'+(star?item.starIcon:item.icon));
    const {image}=await loadItem(item,star);
    if(image.src)return image.src;
-   const s=Math.min(1,128/Math.max(image.width,image.height)),g=context(image.width*s,image.height*s);
+   const s=Math.min(1,384/Math.max(image.width,image.height)),g=context(image.width*s,image.height*s);
    g.drawImage(image,0,0,g.canvas.width,g.canvas.height);
    return g.canvas.toDataURL('image/png');
  });

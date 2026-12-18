@@ -16,6 +16,7 @@ const special: Record<string, string> = {
 };
 
 function gearPath(file: string): string {
+  if(file.startsWith('regalia-'))return 'online/regalia-v1/'+file.slice(8);
   const arcadia=arcadiaArt(file.replace(/\.webp$/, ''));
   if(arcadia)return arcadia.slice('assets/'.length);
   if(/^(armor|boots|gloves)_weave_/.test(file))return 'online/wardrobe-v1/'+file;

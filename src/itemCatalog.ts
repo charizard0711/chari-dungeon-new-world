@@ -27,9 +27,9 @@ export interface CatalogEntry {
   summary: string;
   description: string;
 }
-const WEAPON_NAMES: Record<WeaponType, string> = {
+export const WEAPON_NAMES: Record<WeaponType, string> = {
   dagger: '短剣', longsword: '片手剣', lance: '槍', bow: '弓', handgun: '銃',
-  greatsword: '大剣', katana: '刀', dual_sword: '双剣', twin_daggers: '双短剣'
+  greatsword: '大剣', katana: '刀', dual_sword: '二刀流', twin_daggers: '双短剣'
 };
 const affinity = (element?: Element) => element ? `${ELEMENT_INFO[element].name}属性` : '無属性';
 

@@ -116,18 +116,18 @@ export function paintVariant(pixels:ImageData,slot:VariantSlot,key:string){
 export function ensureEquipmentVariantTexture(scene:Phaser.Scene,key:string){
  const slot=isEquipmentVariant(key)?variantSlot(key):undefined;
  if(!slot||scene.textures.exists(key))return;
- const frame=scene.textures.getFrame(baseEquipmentKey(key));
+ const base=baseEquipmentKey(key);
+ const frame=scene.textures.getFrame(scene.textures.exists('hd_'+base)?'hd_'+base:base);
  if(!frame||frame.cutWidth<8||frame.cutHeight<8)return;
  const source=frame.source.image as CanvasImageSource;
  if(source instanceof HTMLImageElement&&source.src.startsWith('data:'))return;
  const canvas=document.createElement('canvas');
- canvas.width=128;canvas.height=128;
+ const side=Math.max(frame.cutWidth,frame.cutHeight);
+ canvas.width=canvas.height=side;
  const g=canvas.getContext('2d')!;
- const scale=128/Math.max(frame.cutWidth,frame.cutHeight);
- const w=frame.cutWidth*scale,h=frame.cutHeight*scale;
- g.imageSmoothingQuality='high';
- g.drawImage(source,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,(128-w)/2,(128-h)/2,w,h);
- const pixels=g.getImageData(0,0,128,128);paintVariant(pixels,slot,key);g.putImageData(pixels,0,0);
+ g.drawImage(source,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,
+   Math.floor((side-frame.cutWidth)/2),Math.floor((side-frame.cutHeight)/2),frame.cutWidth,frame.cutHeight);
+ const pixels=g.getImageData(0,0,side,side);paintVariant(pixels,slot,key);g.putImageData(pixels,0,0);
  scene.textures.addCanvas(key,canvas);
 }
 

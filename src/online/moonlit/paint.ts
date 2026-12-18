@@ -103,7 +103,7 @@ export async function paintPortrait(look:MoonInput,charged=false){
   let last=0,scheduled=false;
   function tick(ms:number){
     if(!canvas.isConnected)return;
-    if(ms-last>=75){draw(ms);last=ms;}
+    if(ms-last>=(clothes.mantleGrade==='SSS'?40:75)){draw(ms);last=ms;}
     requestAnimationFrame(tick);
   }
   function start(){

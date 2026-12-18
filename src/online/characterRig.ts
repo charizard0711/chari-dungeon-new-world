@@ -119,9 +119,9 @@ export class CharacterRig {
    // Stagger only other players' continuous effects in crowded scenes.
    // Movement, facing, state changes and the local attack clock stay immediate.
    const slice=Math.floor((this.scene.time.now+this.offset)/40);
-   const wings=this.animateWings&&suit.mantleGrade==='SSS'&&(motion==='idle'||motion==='walk');
+   const wings=this.animateWings&&suit.mantleGrade==='SSS'&&motion!=='fall';
    const charge=(this.charged||suit.weapon.grade==='SSS')&&motion!=='fall'&&motion!=='sit'?Math.floor(slice/2):-1;
-   const wingRate=this.crowded?4:2;
+   const wingRate=this.crowded?2:1;
    const flap=wings&&Math.floor(slice/wingRate)!==Math.floor(this.lastSlice/wingRate);
    if(flap||this.lastCharge!==charge||this.lastMotion!==motion||this.lastDir!==dir||
       this.lastStep!==step&&(!this.crowded||!combat||slice!==this.lastSlice)){
@@ -129,7 +129,7 @@ export class CharacterRig {
      // Only the larger blade and lance trails need extra room. Resize once
      // on a loadout change, keeping the same foot position and pixel scale.
      if(this.lastMotion===undefined){
-       const width=suit.weapon.type==='greatsword'||suit.weapon.type==='lance'?WIDE:SIZE;
+       const width=suit.weapon.type==='greatsword'||suit.weapon.type==='lance'||suit.weapon.type==='dual_sword'?WIDE:SIZE;
        if(this.texture.width!==width){
          this.texture.setSize(width,SIZE);
          this.image.setSizeToFrame().updateDisplayOrigin();

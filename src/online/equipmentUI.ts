@@ -172,7 +172,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   if(!hud.textures.exists(texture))return '';
   const frame=hud.textures.getFrame(texture);if(!frame)return '';const image=frame.source.image as CanvasImageSource;const manifestEntry=(gs.registry.get('assetManifest') as any[]??[]).find(e=>e.key===texture&&e.kind!=='spritesheet');if(manifestEntry&&frame.cutX===0&&frame.cutY===0){const url=new URL(manifestEntry.path,document.baseURI).href;urls.set(texture,url);return url;}if(image instanceof HTMLImageElement&&!image.src.startsWith('blob:')&&frame.cutX===0&&frame.cutY===0&&frame.cutWidth===image.naturalWidth&&frame.cutHeight===image.naturalHeight){urls.set(texture,image.src);return image.src;}
   const c=document.createElement('canvas');
-  const scale=128/Math.max(frame.cutWidth,frame.cutHeight);
+  const scale=Math.min(1,384/Math.max(frame.cutWidth,frame.cutHeight));
   c.width=Math.max(1,Math.round(frame.cutWidth*scale));c.height=Math.max(1,Math.round(frame.cutHeight*scale));
   c.getContext('2d')!.drawImage(image,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,0,0,c.width,c.height);const url=c.toDataURL();urls.set(texture,url);return url;
  }
@@ -405,7 +405,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   else {
    const text=node('div'),meta=node('div');
    meta.className='gear-meta';
-   const kind=w?({longsword:'片手剣',greatsword:'大剣',katana:'刀',dagger:'短剣',lance:'槍',bow:'弓',handgun:'銃',dual_sword:'双剣',twin_daggers:'双短剣'})[w.weaponType]:label[e.category];
+   const kind=w?({longsword:'片手剣',greatsword:'大剣',katana:'刀',dagger:'短剣',lance:'槍',bow:'弓',handgun:'銃',dual_sword:'二刀流',twin_daggers:'双短剣'})[w.weaponType]:label[e.category];
    meta.append(node('span',kind));
    if(e.definition.element)meta.append(node('span',ELEMENT_INFO[e.definition.element].name+'属性'));
    if(isEquipmentVariant(e.key))meta.append(node('em','★ 色違い'));

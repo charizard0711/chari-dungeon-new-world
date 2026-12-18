@@ -13,11 +13,13 @@ export function drawMantle(c, suit, q, profile, ms, action, phase) {
     c.translate(profile ? -55 : 0, 0);
     // Pivot each side around the central jewel. Keep the two inner edges aligned.
     const walk = action === 'walk';
-    const lift = Math.sin(ms * 0.0026) * 0.063 + (walk ? 0.055 * Math.sin(phase * 2 * Math.PI) : 0);
+    const beat = ms * (walk ? 0.0076 : 0.0062);
+    const lift = 0.235 * Math.sin(beat) + 0.045 * Math.sin(beat * 2 - 0.6);
+    const spread = 0.945 + 0.075 * Math.sin(beat - 0.85);
     const half = part.image.width / 2;
     for (const side of [-1, 1]) {
       c.save();
-      c.transform(1 + lift * 0.24, -side * lift, 0, 1, 0, 0);
+      c.transform(spread, -side * lift, 0, 1, 0, 0);
       c.drawImage(part.image, side < 0 ? 0 : half, 0, half, part.image.height,
         side < 0 ? -span / 2 : 0, -90, span / 2, 190);
       c.restore();

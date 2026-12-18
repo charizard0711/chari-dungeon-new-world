@@ -22,7 +22,7 @@ const marks={...maleMarks,...femaleMarks,...coatMarks,...mistMarks};
 
 const costume={eclipse:0,shade:1,crimson:2,aqua:3,leather:4,chain:5,plate:6,arcane:7,dragon:8,dawn:9,pumpkin:10};
 const heldScale=1.18;
-const sizes={greatsword:194*1.2,lance:275*1.15,katana:169,longsword:151,dagger:96,dual_sword:117,twin_daggers:98,handgun:90,bow:206};
+const sizes={greatsword:194*1.2,lance:275*1.15,katana:169,longsword:151,dagger:96,dual_sword:156,twin_daggers:98,handgun:90,bow:206};
 async function pumpkinHeads(look){
  const {armor,star}=look;
  const parts=await atlas('parts');

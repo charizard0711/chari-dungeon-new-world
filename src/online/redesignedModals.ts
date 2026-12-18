@@ -12,11 +12,12 @@ import {spiritDamageEffects,spiritEggImage,spiritEggPicture} from './spiritEggUI
 import {WEAPON_PASSIVES,weaponPassiveDetails} from './weaponPassives';
 import {onlineEquipmentDescription} from './equipmentDefence';
 import './redesignedModals.css';
+import {superCatalog} from './superCatalog';
 
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>{const e=document.createElement(tag);e.textContent=text;e.className=className;return e;};
 export function mountRedesignedModals(h:any){
  const host=el('div','','redesigned-host'+(IS_MOBILE?' mobile':''));host.hidden=true;document.body.append(host);
- let mode:'settings'|'codex'|'equipmentcatalog'|'spiritcatalog'|'super'|'superEggs'|'superWeapons'='settings',panel:HTMLElement|undefined,previousFocus:HTMLElement|null=null;
+ let mode:'settings'|'codex'|'equipmentcatalog'|'spiritcatalog'|'super'|'superEggs'|'superWeapons'|'itemcatalog'='settings',panel:HTMLElement|undefined,previousFocus:HTMLElement|null=null;
  let page=0,selected='',filter='all',renderedArt=new Map<string,string>(),pending=false,active=true;
  let inputState:{hud:boolean;town:boolean;hudKeys:boolean;townKeys:boolean}|undefined;
  function pause(){if(inputState)return;inputState={hud:h.input.enabled,town:h.gs.input.enabled,hudKeys:h.input.keyboard?.enabled??false,townKeys:h.gs.input.keyboard?.enabled??false};h.input.enabled=false;h.gs.input.enabled=false;if(h.input.keyboard)h.input.keyboard.enabled=false;if(h.gs.input.keyboard)h.gs.input.keyboard.enabled=false;}
@@ -26,7 +27,7 @@ export function mountRedesignedModals(h:any){
  function close(){resume();host.hidden=true;panel?.remove();panel=undefined;h.overlayMode='none';h.gs.clearMoveInput?.();h.townUI?.refresh();if(previousFocus?.isConnected)previousFocus.focus();else h.game.canvas.focus();}
  function button(label:string,run:()=>void,cls=''){const b=el('button',translate(label),cls);b.type='button';b.onclick=()=>{void Audio.playSe('click');run();};return b;}
  function shell(title:string){panel?.remove();panel=el('section','','zero-window redesigned-window');panel.role='dialog';panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);panel.dataset.mode=mode;const header=el('header'),heading=el('h2',translate(title)),exit=button('×',close,'redesign-close');exit.setAttribute('aria-label','閉じる');header.append(heading,exit);panel.append(header);host.append(panel);return panel;}
- function open(next:typeof mode){if(pending)return;pause();previousFocus=document.activeElement as HTMLElement;h.gs.stopClickPath?.();h.gs.clearMoveInput?.();h.overlay?.setVisible(false);mode=next;page=0;selected='';filter='all';host.hidden=false;h.overlayMode=next==='settings'||next==='super'||next==='superEggs'?'modernSettings':'modernCodex';h.townUI?.refresh();render();panel?.querySelector<HTMLButtonElement>('button')?.focus();}
+ function open(next:typeof mode){if(pending)return;pause();previousFocus=document.activeElement as HTMLElement;h.gs.stopClickPath?.();h.gs.clearMoveInput?.();h.overlay?.setVisible(false);mode=next;page=0;selected='';filter='all';host.hidden=false;h.overlayMode=next==='settings'||next==='super'||next==='superEggs'||next==='itemcatalog'?'modernSettings':'modernCodex';h.townUI?.refresh();render();panel?.querySelector<HTMLButtonElement>('button')?.focus();}
  function section(title:string){const box=el('section','','redesign-section');box.append(el('h3',translate(title)));return box;}
  function settings(){
   const box=shell('設定'),body=el('div','','redesign-settings-body'),sound=section('音声'),language=section('言語');
@@ -52,7 +53,17 @@ export function mountRedesignedModals(h:any){
   box.append(body);
   const footer=el('footer','','redesign-footer'),links=el('div','','redesign-links');for(const [label,url]of [['プライバシー','./privacy.html'],['クレジット','./credits.html']]){const a=el('a',translate(label));a.href=url;a.target='_blank';a.rel='noopener';links.append(a);}footer.append(links,button('操作案内',()=>{close();h.showControlsGuide();}),button('タイトルへ',()=>{close();h.gs.scene.stop('OnlineUIScene');h.gs.scene.start('TitleScene');}));box.append(footer);
  }
- function art(key:string,flip=false){const image=el('img');image.alt='';image.draggable=false;const textureKey=key.startsWith('m_')?key:equipmentIconTexture(key,h);image.dataset.texture=textureKey;image.dataset.equipmentKey=key;if(flip)image.style.transform='scaleX(-1)';const fill=()=>{if(!h.textures.exists(textureKey))return;let url=renderedArt.get(textureKey);if(!url){const texture=h.textures.get(textureKey),f=texture.get(),canvas=document.createElement('canvas');canvas.width=f.cutWidth;canvas.height=f.cutHeight;canvas.getContext('2d')!.drawImage(texture.source[f.sourceIndex].image,f.cutX,f.cutY,f.cutWidth,f.cutHeight,0,0,f.cutWidth,f.cutHeight);url=canvas.toDataURL();renderedArt.set(textureKey,url);}image.src=url;};fill();if(!image.src)requestEquipmentArt(textureKey);return image;}
+ function art(key:string,flip=false){const image=el('img');image.alt='';image.draggable=false;const textureKey=key.startsWith('m_')?key:equipmentIconTexture(key,h);image.dataset.texture=textureKey;image.dataset.equipmentKey=key;if(flip)image.style.transform='scaleX(-1)';const fill=()=>{if(!h.textures.exists(textureKey))return;let url=renderedArt.get(textureKey);if(!url){const texture=h.textures.get(textureKey),f=texture.get(),source=texture.source[f.sourceIndex].image;
+   if(source instanceof HTMLImageElement&&/^https?:/.test(source.src)&&f.cutWidth===source.naturalWidth&&f.cutHeight===source.naturalHeight){
+    url=source.src;
+   }else{
+    const canvas=document.createElement('canvas');
+    const scale=Math.min(1,512/Math.max(f.cutWidth,f.cutHeight));canvas.width=Math.round(f.cutWidth*scale);canvas.height=Math.round(f.cutHeight*scale);
+    canvas.getContext('2d')!.drawImage(source,f.cutX,f.cutY,f.cutWidth,f.cutHeight,0,0,canvas.width,canvas.height);
+    url=canvas.toDataURL();
+   }
+   if(renderedArt.size>=96)renderedArt.delete(renderedArt.keys().next().value!);
+   renderedArt.set(textureKey,url);}image.src=url;};fill();if(!image.src)requestEquipmentArt(textureKey);return image;}
  function spiritCodex(box:HTMLElement,toolbar:HTMLElement){
   toolbar.append(el('span',`全${SPIRIT_ELEMENTS.length}種`));box.append(toolbar);
   const carried=carriedEggs(h.gs.packet.active?.inventory),current=carried[0];
@@ -229,7 +240,13 @@ export function mountRedesignedModals(h:any){
   body.append(el('p','所持品に追加する卵を選んでください。','redesign-super-warp-hint'),grid);
   actions.append(status,back,grant);box.append(body,actions);refresh();cards[0].card.focus();
  }
- function render(){if(mode==='settings')settings();else if(mode==='super')superActions();else if(mode==='superEggs')superEggs();else if(mode==='superWeapons')superWeapons();else codex();}
+ function render(){
+  if(mode==='itemcatalog'){
+   if(!h.gs.packet.superAccount||!h.gs.packet.active?.catalogUnlocked){close();return;}
+   superCatalog(shell('全アイテム一覧'),h.gs,art,button,()=>{mode='super';superActions()});
+   return;
+  }
+  if(mode==='settings')settings();else if(mode==='super')superActions();else if(mode==='superEggs')superEggs();else if(mode==='superWeapons')superWeapons();else codex();}
  const textureAdded=(key:string)=>{if(host.hidden)return;renderedArt.delete(key);for(const image of host.querySelectorAll<HTMLImageElement>('img[data-texture]'))if(image.dataset.texture===key){const fresh=art(image.dataset.equipmentKey??key);if(fresh.src){image.src=fresh.src;image.dataset.texture=fresh.dataset.texture;}}};h.textures.on('addtexture',textureAdded);
  host.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===host&&!pending)close();});host.addEventListener('contextmenu',e=>e.preventDefault());
  host.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!pending){e.preventDefault();close();}if(e.key==='Tab'&&panel){const controls=Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled),input,select:not(:disabled),a[href]')),first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});

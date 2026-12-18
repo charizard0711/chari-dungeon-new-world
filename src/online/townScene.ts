@@ -19,7 +19,7 @@ import {combatSyncInterval,worldSyncInterval} from './syncCadence';
 import {mergeTownLive,townLive} from './townLive';
 import {actionSoundVolume} from './actionAudio';
 import {playRecallEffect} from './adventure/recallEffect';
-import {preloadBoots,prepareBoots,preloadGloves,prepareGloves} from './bootsArt';
+import {preloadBoots,prepareBoots,preloadGloves} from './bootsArt';
 import {mountElementImpacts,playSpiritImpactSound,preloadElementImpacts} from './adventure/elementEffects';
 import {playSpiritSkillEffect,spiritSkillImpactMs} from './adventure/spiritSkillEffects';
 import {preloadPlayerEffects,mountPlayerEffects} from './adventure/playerEffects';
@@ -346,6 +346,16 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    preloadBoots(this);
    preloadNpcVoices(this);
    preloadGloves(this);
+   for(const slot of ['leather','chain','plate','arcane','dragon']){
+    const key='hd_armor_'+slot;
+    if(!this.textures.exists(key))this.load.image(key,'assets/online/regalia-v1/armor_'+slot+'.webp');
+   }
+   for(const entry of ITEM_CATALOG.filter(e=>e.key.includes('dual_sword'))){
+    for(const prefix of ['','star_']){
+     const key=prefix+entry.key;
+     if(!this.textures.exists('hd_'+key))this.load.image('hd_'+key,'assets/online/regalia-v1/'+key+'.webp');
+    }
+   }
    this.load.image('online_bullet','assets/online/projectile-v1/bullet.png');
    this.load.on('progress',(progress:number)=>this.entryLoading?.update(.12+progress*.84));
    for(const kind of ['hit','step','equip','jingle','pickup','drop','deny'] as const)if(!this.cache.audio.exists(`online_charia_${kind}`))this.load.audio(`online_charia_${kind}`,`assets/online/${kind==='pickup'||kind==='drop'?'loot':kind==='equip'||kind==='jingle'?'equipment':'charia'}-${kind}-v1.wav`);
@@ -380,7 +390,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.nextNpcPoseAt=0;
    const reducedMotion=this.game.canvas.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches??false;
    this.npcGesturesReady=!this.inDungeon&&!this.inHouse&&!reducedMotion;
-   prepareBoots(this);installNpcVoice(this);prepareGloves(this);mountPerformanceTrace(this);if(!this.preview&&this.packet.active?.location==='town'&&!isSanctuary(this.packet))showInvite(this);const playerEffects=mountPlayerEffects(this);this.playerHitEffects=playerEffects;const elements=mountElementImpacts(this);this.elementImpacts=elements;
+   prepareBoots(this);installNpcVoice(this);mountPerformanceTrace(this);if(!this.preview&&this.packet.active?.location==='town'&&!isSanctuary(this.packet))showInvite(this);const playerEffects=mountPlayerEffects(this);this.playerHitEffects=playerEffects;const elements=mountElementImpacts(this);this.elementImpacts=elements;
    const combatFeedback=mountCombatFeedback(this as Phaser.Scene);
    this.combatFeedback=combatFeedback;
    const criticalImpact=mountCriticalImpact(this as Phaser.Scene);
@@ -1669,7 +1679,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   editCode(value:string){this.codeDigits=value.normalize('NFKC').replace(/\D/g,'').slice(0,10);this.codeMessage='';const text=this.overlay?.getByName('settings-code-digits');text?.setText(this.codeDigits||'コードを入力').setColor(this.codeDigits?'#ffffff':'#63787b');this.overlay?.getByName('settings-code-message')?.setText('');}
   rebuildOverlay(){if(this.packetRefreshing)return;super.rebuildOverlay();for(const child of this.overlay?.list??[])if(typeof child.text==='string'&&child.text.includes('絵を押すと1個取得'))child.setText(child.text.replace('絵を押すと1個取得','絵を押して通常・色違いを選択'));for(const icon of [...(this.overlay?.list??[])])if(icon.type==='Image'&&icon.texture?.key?.includes('star_'))for(const [dx,dy]of [[-.3,-.3],[.3,.25],[.1,-.4],[-.35,.2],[.4,-.1],[-.1,.35]]){const spark=this.add.text(icon.x+icon.displayWidth*dx,icon.y+icon.displayHeight*dy,'✦',{fontFamily:'serif',fontSize:'7px',color:'#ffe69a'}).setOrigin(.5);this.overlay.add(spark);this.tweens.add({targets:spark,alpha:.15,scale:.5,duration:700,delay:dx<0?0:350,yoyo:true,repeat:-1});spark.once('destroy',()=>this.tweens.killTweensOf(spark));}if(this.overlayMode==='equip')for(const child of this.overlay?.list??[])if(child.text==='装備・売却')child.setText('装備・ドロップ');}
   rowButton(x:number,y:number,w:number,label:string,highlight:boolean,onClick:()=>void,enabled=true,palette?:any){if(label==='特殊個体')label='色違い ★';if(w===112&&label.startsWith('売却 '))label='1個落とす';if((w===94||w===72)&&(/^(売却 \d+G|装備中)$/.test(label))){label='落とす';enabled=!this.gs.requestBusy;}return super.rowButton(x,y,w,label,highlight,onClick,enabled,{fill:0x28414a,dim:0x19252f,hover:0x334b57,accent:highlight?0x83dce0:0x7c93a1,text:'#e8eff4'});}
-  setOverlay(mode:string){if(['settings','codex','equipmentcatalog'].includes(mode)&&this.modernModals){this.townUI?.close();this.hideTooltip();this.modernModals.open(mode as 'settings'|'codex'|'equipmentcatalog');return;}if(this.modernModals?.visible)this.modernModals.close();if(['inv','equip','pick','shop','gacha','repair'].includes(mode)&&this.townUI){this.hideTooltip();this.townUI.open(mode==='shop'||mode==='gacha'?mode:'inventory',mode==='pick'?['weapon','armor','shield'][this.pickSlot]:undefined);return;}if(mode==='quests')return;this.townUI?.close();if(mode==='itemcatalog'&&(!this.gs.packet.superAccount||!this.gs.packet.active?.catalogUnlocked)){this.gs.log('設定の「専用操作」からアイテム取得を開いてください。');return;}super.setOverlay(mode);this.townUI?.refresh();}
+  setOverlay(mode:string){if(['settings','codex','equipmentcatalog','itemcatalog'].includes(mode)&&this.modernModals){this.townUI?.close();this.hideTooltip();this.modernModals.open(mode as 'settings'|'codex'|'equipmentcatalog'|'itemcatalog');return;}if(this.modernModals?.visible)this.modernModals.close();if(['inv','equip','pick','shop','gacha','repair'].includes(mode)&&this.townUI){this.hideTooltip();this.townUI.open(mode==='shop'||mode==='gacha'?mode:'inventory',mode==='pick'?['weapon','armor','shield'][this.pickSlot]:undefined);return;}if(mode==='quests')return;this.townUI?.close();if(mode==='itemcatalog'&&(!this.gs.packet.superAccount||!this.gs.packet.active?.catalogUnlocked)){this.gs.log('設定の「専用操作」からアイテム取得を開いてください。');return;}super.setOverlay(mode);this.townUI?.refresh();}
   buildSettingsOverlay(x:number,y:number,w:number,h:number){super.buildSettingsOverlay(x,y,w,h);const row=this.overlay.getByName('settings-return-title');if(row){const hit=row.getByName('row-hit');hit?.removeAllListeners('pointerdown');hit?.on('pointerdown',()=>{this.gs.scene.stop('OnlineUIScene');this.gs.scene.start('TitleScene');});}}
  }
  host.scene.add('OnlineLobbyScene',new Lobby());host.scene.add('OnlineTownScene',new Town());const hud=new TownHud();hud.sys.settings.key='OnlineUIScene';host.scene.add('OnlineUIScene',hud);

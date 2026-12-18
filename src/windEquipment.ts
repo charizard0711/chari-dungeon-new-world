@@ -28,4 +28,4 @@ export const WIND_SHIELDS: ShieldDef[] = tiers.map(({grade,floor,rarity,shield:[
 }));
 
 export const windEquipmentKey=(key:string)=>/^[ws]_wind_(?:d|c|b|a|s|ss|sss)$/.test(key);
-export const windEquipmentArt=(key:string)=>'assets/online/wind-equipment-v1/'+key+'.webp';
+export const windEquipmentArt=(key:string)=>'assets/online/'+(key.startsWith('held_')?'wind-equipment-v1/':'regalia-v1/')+key+'.webp';
