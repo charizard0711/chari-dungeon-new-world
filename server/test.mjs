@@ -62,5 +62,13 @@ try{
  const attacks=await Promise.all(party.map(u=>u.call('online_session_attack',{direction:'up',known:null})));
  assert(attacks.every(x=>x?.active&&x?.adventure?.inside));
  console.log('PASS concurrent dungeon attack replies');
+ await db.query('update online_profiles set super_account=true where user_id=$1',[a.uid]);
+ await db.query('update online_adventure_members set floor=2,x=35,y=64 where room_id=$1',[room]);
+ await db.query("update online_presence set seen_at=now()-interval '2 minutes' where user_id=any($1::uuid[])",[party.slice(1).map(u=>u.uid)]);
+ await a.world('boss_test_warp');
+ const arrivals=await Promise.all(party.map(u=>u.world('poll')));
+ assert(arrivals.every(s=>s.adventure.floor===2&&s.adventure.bossWarpRevision===1));
+ assert.equal(new Set(arrivals.map(s=>s.players.find(p=>p.character_id===s.active.id)).map(p=>p.x+','+p.y)).size,4);
+ console.log('PASS floor 2 group warp with three connected idle guests');
  timing.sort((a,b)=>a-b);console.log('walks',timing.length,'deferred',busy.length,'p95 ms',Math.round(timing[Math.floor(timing.length*.95)]),'max',Math.round(timing.at(-1)));
 }finally{await app.close();await db.end()}

@@ -76,8 +76,8 @@ export async function paintPortrait(look:MoonInput,charged=false){
   const animate=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const moving=clothes.mantleGrade==='SSS'||charged||clothes.weapon.grade==='SSS';
   const fade=g.createLinearGradient(0,0,0,64);
-  fade.addColorStop(0,'transparent');
-  fade.addColorStop(1,'black');
+  fade.addColorStop(0,'black');
+  fade.addColorStop(1,'transparent');
   function layer(ms:number,front:boolean){
     if(!mist)return;
     g.save();
@@ -91,7 +91,8 @@ export async function paintPortrait(look:MoonInput,charged=false){
     layer(ms,false);
     if(mist){
       g.save();
-      g.globalCompositeOperation='destination-in';
+      // Erase only at the top edge. destination-in also cleared the aura below the strip.
+      g.globalCompositeOperation='destination-out';
       g.fillStyle=fade;
       g.fillRect(0,0,384,64);
       g.restore();

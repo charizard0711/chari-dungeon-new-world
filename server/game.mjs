@@ -75,6 +75,12 @@ export async function start({port=8787,origin,authenticate=verify}){
      await c.query(statement.get('zero_lobby'),[mode,target??'']);
     }
     await c.query('select zero_touch()');
+    if(name==='online_world'&&args.action==='boss_test_warp'){
+     // Hidden tabs pause game polls but still answer WebSocket pings.
+     // Only use identities established by the gateway, never RPC payloads.
+     const connected=[...sockets.clients].filter(s=>s.readyState===1&&s.expiresAt>Date.now()).map(s=>s.accountId);
+     await c.query("select set_config('zero.warp_connected',$1,true)",[JSON.stringify(connected)]);
+    }
     const {rows}=await c.query(statement.get(name),payload(name,args));
     await c.query('commit');
     const data=rows[0].result;
@@ -103,7 +109,7 @@ export async function start({port=8787,origin,authenticate=verify}){
      expires=Number(profile.expires)*1000;
      if(!Number.isFinite(expires)||expires<=Date.now())throw Error('expired');
      await db.query('insert into auth.users(id) values($1) on conflict do nothing',[profile.id]);
-     user=profile;clearTimeout(timeout);send({ready:true});
+     user=profile;ws.accountId=user.id;ws.expiresAt=expires;clearTimeout(timeout);send({ready:true});
     }catch{ws.close(4001)}
     return;
    }
