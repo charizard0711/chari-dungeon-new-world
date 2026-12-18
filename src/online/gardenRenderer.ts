@@ -24,7 +24,7 @@ export function mountGarden(scene:Phaser.Scene){
   for(const [label,key] of [['訓練用の樽','aq-props'],['魔法のガチャ','online_gacha_machine'],['冒険者マーケット','aq-landmarks']])plaza.set(label,scene.add.image(0,0,key));
   drawAqua(scene,plaza);
   for(const [label,key,x] of [['倉庫','online_warehouse_open',22],['南門の床屋','barber',7],['星くじ売り場','lottery',17],['闇の鍛冶屋','forge',2]] as const){
-   plaza.set(label,scene.add.image((x+.5)*48,18.6*48,key).setOrigin(.5,1).setDisplaySize(key==='online_warehouse_open'?133:88,93).setDepth(9));
+   plaza.set(label,scene.add.image((x+.5)*T,21.96*T,key).setOrigin(.5,1).setDisplaySize((key==='online_warehouse_open'?4.8:3.15)*T,3.54*T).setDepth(21.8));
   }
   const innDoor=scene.add.zone(3.55*T,8*T,62,75).setOrigin(.5,1).setDepth(7.82);
   return {houseSprites:new Map<string,Phaser.GameObjects.Image>(),plaza,innDoor};

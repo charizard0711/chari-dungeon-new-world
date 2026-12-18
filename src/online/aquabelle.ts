@@ -3,9 +3,10 @@ export const aqua=!!(import.meta as any).env?.VITE_ZERO_GAME_WS || (import.meta 
 const T=48;
 // World coordinates stay on the same 48 px grid as the normal town.
 function surface(x:number,y:number){
- if(x<0||x>=25||y<3||y>19)return 'edge';
- if(y>=17&&x>=12&&x<=13)return 'stone';
- if(y>=17)return 'edge';
+ if(x<0||x>=25||y<3||y>27)return 'edge';
+ if(y>=26)return x>=12&&x<=13?'stone':'edge';
+ if(y>=18&&y<=21&&((x>=1&&x<=3)||(x>=6&&x<=8)||(x>=16&&x<=18)||(x>=20&&x<=24)))return 'grass';
+ if(y>=24&&(x<3||x>=22))return 'grass';
  if(y===11&&(x===9||x===16))return 'water';
  if(y===13&&(x<=3||x===8||x===9||x>=22))return 'grass';
  if(y===14&&(x===7||x===8||x===9||x===22||x===23))return 'grass';
@@ -16,11 +17,11 @@ function surface(x:number,y:number){
  if(y>=12&&x>=12&&x<=13)return 'south';
  return 'water';
 }
-const fixtures=new Set(['1,8','2,8','23,9','24,9','10,14','15,14','17,14','5,14','22,14','1,10','5,8','10,8','12,9','13,9','4,15','17,15','20,14','21,14','18,14','2,14','3,14','4,14','9,8','16,8','9,11','16,11','0,10','24,10','0,8','24,8','1,14','23,14','24,14']);
+const fixtures=new Set(['1,8','2,8','23,9','24,9','10,14','15,14','17,14','5,14','22,14','1,10','5,8','10,8','12,9','13,9','1,14','11,19','14,19','11,20','14,20','10,24','15,24','17,15','20,14','21,14','18,14','19,14','5,24','19,24','2,14','3,14','4,14','9,8','16,8','9,11','16,11','0,10','24,10','0,8','24,8','23,14','24,14']);
 export function lagoonBlocked(x:number,y:number){
  const tile=surface(x,y);
  if(tile==='grass'||tile==='edge'||tile==='water'||fixtures.has(x+','+y))return true;
- if(y<8||y>17)return true;
+ if(y<8||y>25)return true;
  if(y===8&&x>=20)return true;
  return false;
 }
@@ -32,7 +33,7 @@ export function drawAqua(s:Phaser.Scene,plaza:Map<string,Phaser.GameObjects.Imag
  const boxes=[[5,10,310,305],[318,35,305,279],[629,39,313,272],[946,60,299,252],[25,343,267,267],[317,343,306,272],[652,339,263,278],[947,344,297,261],[4,631,309,293],[319,701,298,181],[635,682,296,212],[1046,632,100,299],[56,983,202,241],[330,1010,279,192],[699,942,173,300],[945,974,303,241]];
  if(!atlas.has('p0'))boxes.forEach(([x,y,w,h],i)=>atlas.add('p'+i,0,x,y,w,h));
 const cam=s.cameras.main;
- cam.setZoom(1).setBounds(-3*T,2*T,31*T,18*T);
+ cam.setZoom(1).setBounds(-3*T,2*T,31*T,26*T);
  const floor=s.textures.get('aq-floor'),land=s.textures.get('aq-landmarks');
  if(!land.has('gate')){
  land.add('gate',0,6,67,640,549);land.add('market',0,653,42,589,574);
@@ -44,10 +45,10 @@ const cam=s.cameras.main;
  for(let i=0;i<16;i++)floor.add('grass'+i,0,2+i%4*155,629+Math.floor(i/4)*155,155,155);
  floor.add('deck',0,630,631,617,617);
  }
- const map=s.add.renderTexture(-3*T,2*T,31*T,18*T).setOrigin(0).setDepth(-100);
+ const map=s.add.renderTexture(-3*T,2*T,31*T,26*T).setOrigin(0).setDepth(-100);
  const stamp=s.make.image({key:'aq-floor',add:false}).setOrigin(0);
  const g=s.add.graphics().setDepth(-97),sparks:number[][]=[];
- for(let y=2;y<=19;y++)for(let x=-3;x<28;x++){
+ for(let y=2;y<=27;y++)for(let x=-3;x<28;x++){
  const tile=surface(x,y),wet=tile==='water',across=tile==='across';
  const key=tile==='grass'||tile==='edge'?'grass'+((x+4)%4+y%4*4):wet?'w'+(x%4+y%4*4):tile==='stone'?'s'+(x%6+y%6*6):'deck';
  stamp.setTexture('aq-floor',key).setDisplaySize(T+.25,T+.25).setAngle(across?90:0);
@@ -75,20 +76,45 @@ const banks=s.textures.get('aq-banks');
  const detail=(id:number,x:number,y:number,w:number,h:number,z=y-.1)=>s.add.image(x*T,y*T,'aq-banks','b'+id).setOrigin(.5,1).setDisplaySize(w*T,h*T).setDepth(z);
  // Plant the forest beyond the playable banks, with two layers of canopy.
  for(let i=0;i<22;i++)prop(8,-3+i*1.57,5.94+.36*Math.sin(i*4),3.1,3.32,-75);
- for(const side of [-1,1])for(let i=0;i<9;i++){
+ for(const side of [-1,1])for(let i=0;i<14;i++){
  const x=12.5+side*(13.3+.45*Math.sin(i*9));
  prop(8,x,5+i*1.76,3.49,3.24,-65+i);
  detail(12,x-side*.88,5.6+i*1.79,1.21,3.1,-53+i);
  }
+ // Keep the canopy south of the storefronts and their walkable forecourt.
  for(let i=0;i<17;i++){
- const x=-2+i*1.85;if(x>10.7&&x<15)continue;
- prop(8,x,19.85+Math.cos(i*4)*.39,2.89,3.18,19);
- detail(13,x,18.1,1.41,1.23,18);
+  const x=-2+i*1.85;if(x>10.7&&x<15)continue;
+  prop(8,x,28.54+Math.cos(i*4)*.22,2.89,2.81,26);
+  detail(13,x,26.68,1.41,1.15,26.1);
  }
- for(const x of [11,15])detail(14,x,17.74,.92,1.78,17.4);
- for(const x of [10.4,15.6]){prop(8,x,19.52,3.2,3.05,18.2);detail(13,x,19.95,2.3,1.24,19.2)}
- detail(15,13,19.05,2.82,1.56,18.85);
- for(const x of [11.6,14.38])detail(2,x,19.6,1.19,.78,19.4);
+ for(const x of [11,15])detail(14,x,26.15,.92,1.78,25.4);
+ detail(15,13,27.55,2.82,1.56,26.85);
+ for(const x of [11.6,14.38])detail(2,x,27.95,1.19,.78,27.4);
+ for(const x of [1.5,23.5]){
+  prop(8,x,25.96,3.22,2.92,24.8);
+  detail(13,x,25.88,2.8,1.36,25.1);
+ }
+ for(const x of [11.5,14.5]){
+  detail(13,x,20.27,1.21,1.04,19);
+  prop(11,x,20.8,.68,1.9,20.5);
+  prop(10,x,21.02,1.04,.68,20.8);
+ }
+ for(const x of [10.5,15.5])prop(10,x,25,1.13,.86);
+ for(const x of [5.5,19.5])prop(13,x,24.94,1.47,.82);
+ for(const x of [3.5,21.5])detail(13,x,26.18,1.55,1.06);
+ for(const x of [8.5,16.5])prop(11,x,26.5,.71,1.87);
+ for(const x of [2.5,7.5,17.5,22.5]){
+  g.lineStyle(1,0xbc884b,.7).strokeRect((x-1.46)*T,22.08*T,2.92*T,.83*T);
+  g.lineStyle(1,0x98693c,.55).strokeRect((x-1.38)*T,22.16*T,2.76*T,.67*T);
+ }
+ for(const r of [1.53,1.64])g.lineStyle(2,0xbd8642,.76).strokeCircle(13*T,23*T,r*T);
+ for(const x of [2.5,7.5,17.5,22.5]){
+  for(const side of [-1,1]){
+   const edge=x+side*(x===22.5?1.95:1.14);
+   detail(13,edge,19.6,1.13,1.2,18.1);
+   prop(10,edge,21.97,.85,.59,22);
+  }
+ }
  // The lip and splash coordinates share the waterfall dimensions.
  const cascades=[[8.68,6.64,2.45,2.42],[10.58,7.05,1.88,1.78],[15.65,6.64,2.36,2.69],[18.83,7.26,2.35,1.83],[13,7.42,2.4,.93]];
  for(const [x,y,w,h] of cascades)feature('falls',x,y,w,h,-60+y);
@@ -110,12 +136,12 @@ const banks=s.textures.get('aq-banks');
  prop(1,6.29,7.65,2.74,2.92,6.48);
  detail(8,1.61,9,1.55,1.3);
  detail(9,23.85,10,1.28,1.02);
- detail(9,4.87,14.96,1.03,.91);
+ detail(9,5.45,14.96,1.03,.91);
  detail(10,6.52,13.94,2.1,1.69,-26);
  detail(11,17.19,14.57,.81,.56);
  detail(15,3.33,13.71,2.89,1.88,14.94);
  for(const x of [10.86,15.11])detail(14,x,14.9,.79,1.39);
- for(const [x,y,w] of [[1,10.93,1.68],[5.58,11.12,.96],[9.51,11.36,1.43],[16.45,11.65,1.3],[20.57,11.04,1.21],[24.26,11.13,1.71],[7.74,14.8,1.64],[9.38,14.77,1.44],[16.49,17.62,1.58],[22.69,14.93,1.54]])detail(13,x,y,w,w*.74);
+ for(const [x,y,w] of [[1,10.93,1.68],[5.58,11.12,.96],[9.51,11.36,1.43],[16.45,11.65,1.3],[20.57,11.04,1.21],[24.26,11.13,1.71],[7.74,14.8,1.64],[9.38,14.77,1.44],[22.69,14.93,1.54]])detail(13,x,y,w,w*.74);
  plaza.get('冒険者マーケット')!.setTexture('aq-landmarks','market');
  for(const x of [9.5,16.5]){prop(11,x,8.77,.68,1.9);prop(10,x,8.98,1.07,.7);detail(3,x,12.18,.78,.43,-23)}
  for(const x of [1,24]){prop(8,x,8.96,2.12,2.42);detail(12,x,10.93,1.11,2.74)}
@@ -136,13 +162,15 @@ const banks=s.textures.get('aq-banks');
  shop('訓練用の樽',5.54,8.97,1.04,1.25).setTexture('aq-props','p12').setDisplaySize(50,60);
  shop('魔法のガチャ',20.6,14.94,1.95,2.53);
  shop('冒険者マーケット',22.57,8.92,4.48,4.12);
- prop(3,2.83,14.92,3.66,3.12);
+ // Layer the original counter in front of Mira's waist.
+ prop(3,3.5,15,4.1,3.6,14);
+ prop(3,3.5,15,4.1,3.6,14.95).setCrop(0,151,299,101);
 
  prop(13,10.49,8.87,1.16,.77);
  prop(13,18.69,14.7,1.6,.92);
  prop(10,1.01,15.2,1.4,.92);
  prop(10,22.1,15.12,1.1,.76);
- for(const x of [6.4,18.44])prop(10,x,17.66,1.52,.98);
+
  const wheel=prop(4,7.23,7.14,2.33,2.33,7.62).setOrigin(.5);
  detail(7,7.23,8.38,1.32,1.53,7.65);
  const spray=s.add.graphics().setDepth(7.7),fx=s.add.graphics().setDepth(-51),light=s.add.graphics().setDepth(10.25);

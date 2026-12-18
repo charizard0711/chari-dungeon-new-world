@@ -417,8 +417,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.add.text((aqua?13:3.5)*TILE,(aqua?7.68:10)*TILE+3,aqua?'冒険のクリスタル':'冒険の掲示板',{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe3a2',backgroundColor:'#0d2020ba',padding:{x:4,y:2}}).setOrigin(.5).setDepth(90);
    this.warehousePending=false;
    this.cursorTile=this.add.rectangle(0,0,TILE,TILE,0xffffff,.12).setStrokeStyle(1,0xffffff,.3).setDepth(34).setName('cursor-tile').setVisible(false);
-   for(const n of TOWN_INTERACTIONS){if(n.id==='guide'||n.id==='merchant')this.addNpc(n,n.id==='guide'?0:1,n.id==='guide'?64:56);else{const art=(n.id==='inn'?garden.innDoor:garden.plaza.get(n.label)!).setInteractive();art.on('pointerover',()=>this.hoverInteraction=n);art.on('pointerout',()=>this.hoverInteraction=undefined);art.on('pointerdown',(p:any,_x:any,_y:any,e:any)=>{if(p.rightButtonDown()||isPrimaryAction(p)){e?.stopPropagation();if(isPrimaryAction(p))this.tapNpc(n);else this.tryInteract(n);}});}this.add.text((n.x+.5)*TILE,(n.y+1)*TILE+4,n.label,{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe4ae',backgroundColor:'#10231bba',padding:{x:4,y:2}}).setOrigin(.5).setDepth(90);}
-   if(aqua)this.add.text(22.5*TILE,18*TILE,'倉庫',{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe4ae',backgroundColor:'#10231bba'}).setOrigin(.5).setDepth(90);
+   for(const n of TOWN_INTERACTIONS){if(n.id==='guide'||n.id==='merchant')this.addNpc(n,n.id==='guide'?0:1,n.id==='guide'?64:56);else{const art=(n.id==='inn'?garden.innDoor:garden.plaza.get(n.label)!).setInteractive();art.on('pointerover',()=>this.hoverInteraction=n);art.on('pointerout',()=>this.hoverInteraction=undefined);art.on('pointerdown',(p:any,_x:any,_y:any,e:any)=>{if(p.rightButtonDown()||isPrimaryAction(p)){e?.stopPropagation();if(isPrimaryAction(p))this.tapNpc(n);else this.tryInteract(n);}});}this.add.text((n.x+.5)*TILE,(n.y+1)*TILE+(aqua&&(n.y===21||n.id==='merchant')?-24:4),n.label,{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe4ae',backgroundColor:'#10231bba',padding:{x:4,y:2}}).setOrigin(.5).setDepth(90);}
+   if(aqua)this.add.text(22.5*TILE,21.5*TILE,'倉庫',{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe4ae',backgroundColor:'#10231bba'}).setOrigin(.5).setDepth(90);
    if(!aqua)for(const [x,y,label]of [[3,3,'冒険者の宿'],[22,3,'倉庫 · 入口'],[7,3,'住宅案内所']] as const)this.add.text((x+.5)*TILE,(y+1)*TILE+4,label,{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe4ae',backgroundColor:'#10231bba',padding:{x:4,y:2}}).setOrigin(.5).setDepth(90);
    this.trainingBarrel=garden.plaza.get('訓練用の樽')!.setInteractive({useHandCursor:true});
    this.trainingBarrel.on('pointerdown',(pointer:any,_x:any,_y:any,event:any)=>{if(pointer.rightButtonDown())return;event?.stopPropagation();if(isTap(pointer))this.tapEnemy(TRAINING_TARGET.x,TRAINING_TARGET.y);else startTapAction(this,{x:TRAINING_TARGET.x,y:TRAINING_TARGET.y,reach:1,run:()=>{}});});
@@ -565,7 +565,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.events.once('shutdown',()=>{this.generation++;this.sessionPoll=undefined;clearInterval(this.pollTimer);clearInterval(this.combatPulseTimer);this.chat?.destroy();this.chat=undefined;this.scene.stop('OnlineUIScene');if(!this.transitioning){this.mapAssets.release(this);void Audio.playBgm('title');if(!this.preview&&!this.lessonView&&!this.exitedTown)void world('leave').catch(()=>{});}});
   }
   private tapBench(x:number,y:number){
-   if(this.inHouse||this.inDungeon||!plazaObjects.some(o=>o.key==='bench'&&x>=o.x&&x<o.x+o.w&&y===o.y))return false;
+   if(this.inHouse||this.inDungeon||!(aqua?(x===10&&y===8||(x===18||x===19)&&y===14||(x===5||x===19)&&y===24):plazaObjects.some(o=>o.key==='bench'&&x>=o.x&&x<o.x+o.w&&y===o.y)))return false;
    const stand=y+1;
    if(this.bench?.x===x&&this.bench.y===stand){this.bench=undefined;return true;}
    this.bench=undefined;
@@ -589,11 +589,13 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   }
   approachAdventureBoard(){if(this.busy||this.requestBusy||this.moveSending||this.hud?.overlayMode!=='none')return;if(Math.abs(this.player.x-(aqua?13:3))+Math.abs(this.player.y-9)<=3){this.stopClickPath();this.hud?.townUI?.openBoard();}else{this.adventureBoardPending=true;this.destination=aqua?{x:13,y:10}:{x:4,y:10};}}
   addNpc(n:Extract<TownInteraction,{id:'guide'|'merchant'}>,row:number,size:number){
-   const x=(n.x+.5)*TILE,y=(n.y+1)*TILE,depth=n.y+.9;
+   const vendor=aqua&&n.id==='merchant';
+   const x=(n.x+.5)*TILE,y=(n.y+1)*TILE-(vendor?28:0),depth=n.y+.9;
+   if(vendor)size=76;
    const sprite=this.add.image(x,y,'online_npcs_v1',row*4).setOrigin(.5,1).setDisplaySize(size,size).setDepth(depth);
    sprite.setName('town-npc-'+n.id);
    this.npcSprites.set(n.id,{sprite,row});
-   const hitArea=this.add.zone(x,y,size,size).setOrigin(.5,1).setDepth(depth).setInteractive();
+   const hitArea=this.add.zone(x,vendor?15*TILE:y,vendor?4*TILE:size,vendor?3.5*TILE:size).setOrigin(.5,1).setDepth(vendor?15:depth).setInteractive();
    hitArea.on('pointerover',()=>this.hoverInteraction=n);
    hitArea.on('pointerout',()=>this.hoverInteraction=undefined);
    hitArea.on('pointerdown',(pointer:any,_x:any,_y:any,event:any)=>{
@@ -612,7 +614,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    }});return true;
   }
   tryHousingCell(x:number,y:number){if(this.inInn)return this.innInteractionAt(x,y)==='patron'&&this.tryInnCell(x,y);if(this.inHouse){const h=this.packet.house!;if(x===h.width-3&&y===2){this.approachHouse('settings');return true;}if(x===Math.floor(h.width/2)&&y===h.height-1){this.approachHouse('exit');return true;}}else if(!aqua&&!this.inDungeon){if(x===HOUSING_STALL.x&&y===HOUSING_STALL.y){this.approachHouse('sale');return true;}const h=houseAtDoor(x,y);if(h){this.approachHouse(h.id);return true;}}return false;}
-  approachWarehouse(){if(this.busy||this.hud?.overlayMode!=='none'||this.requestBusy)return;if(canInteract(this.player,WAREHOUSE_DOOR)){this.stopClickPath();void this.action('warehouse_enter').then(()=>this.hud?.townUI?.refresh()).catch(e=>this.log(e.message));}else{this.warehousePending=true;this.destination={x:WAREHOUSE_DOOR.x,y:WAREHOUSE_DOOR.y+(aqua?-1:1)};}}
+  approachWarehouse(){if(this.busy||this.hud?.overlayMode!=='none'||this.requestBusy)return;if(canInteract(this.player,WAREHOUSE_DOOR)){this.stopClickPath();void this.action('warehouse_enter').then(()=>this.hud?.townUI?.refresh()).catch(e=>this.log(e.message));}else{this.warehousePending=true;this.destination={x:WAREHOUSE_DOOR.x,y:WAREHOUSE_DOOR.y+1};}}
   async tryInteract(n:TownInteraction){if(this.busy||this.hud?.overlayMode!=='none'||this.requestBusy)return;if(n.id==='warehouse'){this.approachWarehouse();return;}if(!canInteract(this.player,n)){this.log('近づいてクリックしてください。');return;}this.stopClickPath();if(n.id==='inn'){try{await this.action('inn_enter');}catch(e){this.log((e as Error).message);}return;}if(n.id==='forge'){this.hud.townUI?.openForge();return;}if(n.id==='barber'){playNpcVoice(this,'barber');openBarber(this);return;}if(n.id==='market'||n.id==='lottery'){playNpcVoice(this,n.id);openCommerce(this,n.id);return;}if(n.id!=='gacha'){try{await this.action('npc_talk',{id:n.id});}catch(e){this.log((e as Error).message);return;}}playNpcVoice(this,n.id);if(n.id==='guide')this.hud.townUI?.openGuide();else this.hud.townUI?.open(n.id==='gacha'?'gacha':'shop');}
   private inventorySignature='';
   private lastPlayerEquipment?:OnlineCharacter;
@@ -1472,7 +1474,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(this.confirmedDungeonWalk){
     if((self?.queue.length??0)>2)return;
    }else if(stillWalking&&(this.inDungeon||this.inHouse||self?.queue.length||this.warehousePending||this.attackTarget||this.spaceKey?.isDown))return;
-   if(!this.inDungeon&&!this.moveSending&&!this.requestBusy&&this.warehousePending&&this.player.x===WAREHOUSE_DOOR.x&&this.player.y===WAREHOUSE_DOOR.y+(aqua?-1:1)){this.warehousePending=false;this.approachWarehouse();return;}
+   if(!this.inDungeon&&!this.moveSending&&!this.requestBusy&&this.warehousePending&&this.player.x===WAREHOUSE_DOOR.x&&this.player.y===WAREHOUSE_DOOR.y+1){this.warehousePending=false;this.approachWarehouse();return;}
    if(!this.inDungeon&&this.spaceKey?.isDown)this.queueTraining();if(!this.inDungeon&&this.attackTarget)this.tryTraining();if((this.requestBusy&&!this.moveSending)||this.attackTarget&&!this.destination||time<(this.actors.get(this.packet.active?.id??'')?.attackStarted??-1000)+80)return;
    const loot=walkoverDrop(this.packet.drops??[],this.player,this.autoPickupIgnored,serverNow);if(loot){if(this.moveSending||stillWalking)return;this.pickupDrop(loot);return;}
    if(!stillWalking&&this.pickUpSideGem())return;
