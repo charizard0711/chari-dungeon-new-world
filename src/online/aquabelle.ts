@@ -17,7 +17,8 @@ function surface(x:number,y:number){
  if(y>=12&&x>=12&&x<=13)return 'south';
  return 'water';
 }
-const fixtures=new Set(['1,8','2,8','23,9','24,9','10,14','15,14','17,14','5,14','22,14','1,10','5,8','10,8','12,9','13,9','1,14','11,19','14,19','11,20','14,20','10,24','15,24','17,15','20,14','21,14','18,14','19,14','5,24','19,24','2,14','3,14','4,14','9,8','16,8','9,11','16,11','0,10','24,10','0,8','24,8','23,14','24,14']);
+export const aquaBarrel={x:12,y:20} as const;
+const fixtures=new Set(['1,8','2,8','23,9','24,9','10,14','15,14','17,14','5,14','22,14','1,10','10,8','12,9','13,9','1,14',aquaBarrel.x+','+aquaBarrel.y,'10,24','15,24','17,15','20,14','21,14','18,14','19,14','5,24','19,24','2,14','3,14','4,14','9,8','16,8','9,11','16,11','0,10','24,10','0,8','24,8','23,14','24,14']);
 export function lagoonBlocked(x:number,y:number){
  const tile=surface(x,y);
  if(tile==='grass'||tile==='edge'||tile==='water'||fixtures.has(x+','+y))return true;
@@ -94,11 +95,6 @@ const banks=s.textures.get('aq-banks');
   prop(8,x,25.96,3.22,2.92,24.8);
   detail(13,x,25.88,2.8,1.36,25.1);
  }
- for(const x of [11.5,14.5]){
-  detail(13,x,20.27,1.21,1.04,19);
-  prop(11,x,20.8,.68,1.9,20.5);
-  prop(10,x,21.02,1.04,.68,20.8);
- }
  for(const x of [10.5,15.5])prop(10,x,25,1.13,.86);
  for(const x of [5.5,19.5])prop(13,x,24.94,1.47,.82);
  for(const x of [3.5,21.5])detail(13,x,26.18,1.55,1.06);
@@ -159,7 +155,7 @@ const banks=s.textures.get('aq-banks');
  function shop(name:string,x:number,y:number,w:number,h:number){
  return plaza.get(name)!.setOrigin(.5,1).setPosition(x*T,y*T).setVisible(true).setDisplaySize(w*T,h*T).setDepth(y-.16);
  }
- shop('訓練用の樽',5.54,8.97,1.04,1.25).setTexture('aq-props','p12').setDisplaySize(50,60);
+ shop('訓練用の樽',aquaBarrel.x+.5,aquaBarrel.y+1,2,2);
  shop('魔法のガチャ',20.6,14.94,1.95,2.53);
  shop('冒険者マーケット',22.57,8.92,4.48,4.12);
  // Layer the original counter in front of Mira's waist.

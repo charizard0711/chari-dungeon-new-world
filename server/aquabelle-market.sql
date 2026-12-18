@@ -2,11 +2,11 @@ begin;
 -- Aquabelle's south shopping street. Row 1 corresponds to world y=8.
 create or replace function public.online_town_blocked(x integer,y integer) returns boolean language sql immutable as $$
  select coalesce(substr((array[
- '0001100000011111000000000','1111111111110011111111100','0011111111111111111111110',
+ '0001110000011111000000000','1111111111110011111111100','0011111111111111111111110',
  '0000000000111111000000000','0000000000001100000000000','0000000000001100000000000',
  '1000001000011110100000000','1111111111111111101111111','1111111111111111111111111',
- '1111111111111111111111111','1000110001111111000100000','1000110001101101000100000',
- '1000110001101101000100000','1000110001111111000100000','1111111111111111111111111',
+ '1111111111111111111111111','1000110001111111000100000','1000110001111111000100000',
+ '1000110001110111000100000','1000110001111111000100000','1111111111111111111111111',
  '1111111111111111111111111','0001101111011110111011000','0001111111111111111111000'
  ])[y-7],x+1,1)<>'1',true)
 $$;
@@ -14,6 +14,9 @@ do $$
 declare patch record; code text; fn regprocedure;
 begin
  for patch in select * from (values
+ ('online_attack_tiles','nx=5 and ny=8','nx=12 and ny=20'),
+ ('online_world_core','tile_x=5 and tile_y=8','tile_x=12 and tile_y=20'),
+ ('online_world_core','dx:=5-r.x;dy:=8-r.y','dx:=12-r.x;dy:=20-r.y'),
  ('online_free_town_tile','generate_series(8,17)','generate_series(8,25)'),
  ('online_world_equipment','abs(r.x-4)+abs(r.y-15)','abs(r.x-3)+abs(r.y-14)'),
  ('online_sell_batch','abs(r.x-4)+abs(r.y-15)','abs(r.x-3)+abs(r.y-14)'),
@@ -35,6 +38,7 @@ begin
   end if;
  end loop;
 end $$;
--- The bench now occupies both tiles.
+-- Clear newly occupied tiles for existing sessions.
+update public.online_presence set y=21 where location='town' and x=12 and y=20;
 update public.online_presence set y=15 where location='town' and x=19 and y=14;
 commit;

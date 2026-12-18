@@ -16,6 +16,13 @@ try{
  const user=await create(9);
  await user.join('public');
  const place=(x,y)=>db.query('update online_presence set x=$1,y=$2 where user_id=$3',[x,y,user.uid]);
+ await place(5,9);
+ await assert.rejects(user.world('train'),/練習樽/);
+ await place(12,21);
+ await user.world('train');
+ const hit=await db.query('select hit_target,dir from online_training_hits where user_id=$1 order by id desc limit 1',[user.uid]);
+ assert.deepEqual(hit.rows[0],{hit_target:true,dir:'up'});
+ console.log('PASS barrel relocated');
  await place(3,15);
  await user.world('npc_talk',{id:'merchant'});
  await place(22,22);

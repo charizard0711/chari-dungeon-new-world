@@ -422,7 +422,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(!aqua)for(const [x,y,label]of [[3,3,'冒険者の宿'],[22,3,'倉庫 · 入口'],[7,3,'住宅案内所']] as const)this.add.text((x+.5)*TILE,(y+1)*TILE+4,label,{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe4ae',backgroundColor:'#10231bba',padding:{x:4,y:2}}).setOrigin(.5).setDepth(90);
    this.trainingBarrel=garden.plaza.get('訓練用の樽')!.setInteractive({useHandCursor:true});
    this.trainingBarrel.on('pointerdown',(pointer:any,_x:any,_y:any,event:any)=>{if(pointer.rightButtonDown())return;event?.stopPropagation();if(isTap(pointer))this.tapEnemy(TRAINING_TARGET.x,TRAINING_TARGET.y);else startTapAction(this,{x:TRAINING_TARGET.x,y:TRAINING_TARGET.y,reach:1,run:()=>{}});});
-   this.add.text((TRAINING_TARGET.x+.5)*TILE,(TRAINING_TARGET.y+1)*TILE-(aqua?63:82),aqua?'練習樽':'練習樽 · 壊れません',{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe3a4',backgroundColor:'#10231bbb',padding:{x:4,y:3}}).setOrigin(.5,1).setDepth(90);
+   this.add.text((TRAINING_TARGET.x+.5)*TILE,(TRAINING_TARGET.y+1)*TILE-82,aqua?'練習樽':'練習樽 · 壊れません',{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe3a4',backgroundColor:'#10231bbb',padding:{x:4,y:3}}).setOrigin(.5,1).setDepth(90);
    }
    this.skillPreview=this.add.graphics().setDepth(33);
    this.input.mouse?.disableContextMenu();
