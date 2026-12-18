@@ -13,12 +13,14 @@ begin
   select * into r from zero_towns where id=zero_here();
   return jsonb_build_object('id',r.id,'host',r.owner_id=u,'title',r.title,'locked',r.passhash is not null);
  end if;
- if mode not in ('public','join','list','leave') then raise exception '町を選び直してください。';end if;
+ if mode not in ('solo','public','join','list','leave') then raise exception '町を選び直してください。';end if;
  if char_length(label)>24 or label~'[[:cntrl:]]' or char_length(pw)>64 then raise exception '町の名前は24文字、パスワードは64文字までです。';end if;
  if pw<>'' then pw:=encode(sha256(convert_to(pw,'UTF8')),'hex');end if;
  perform pg_advisory_xact_lock(hashtextextended('zero-town-membership',0));
  delete from zero_guests where seen<clock_timestamp()-interval '90 seconds' or (mode='leave' and user_id=u);
- if mode='public' then
+ if mode='solo' then
+  insert into zero_towns(owner_id,kind) values(u,'solo') returning * into r;
+ elsif mode='public' then
   insert into zero_towns(owner_id,kind,title,passhash) values(u,'public',label,case when pw<>'' then crypt(pw,gen_salt('bf',10)) end) returning * into r;
  elsif mode='join' then
   select * into r from zero_towns where id::text=target and kind='public' for update;

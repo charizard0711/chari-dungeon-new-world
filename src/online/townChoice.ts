@@ -2,16 +2,20 @@ import {online} from './api';
 import {dedicated} from './gameSocket';
 import './townChoice.css';
 
-type Choice={mode:'public'|'join';target?:string;title?:string;password?:string};
+type Choice={mode:'solo'|'public'|'join';target?:string;title?:string;password?:string};
 export function chooseTown(parent?:HTMLElement,feedback=''):Promise<Choice|null|undefined>{
  if(!dedicated)return Promise.resolve(undefined);
  return new Promise(resolve=>{
   const step=document.createElement('section');
   step.className='aq-step'+(parent?'':' aq-standalone');
-  step.innerHTML=`<div class="aq-grid"><section>
+  step.innerHTML=`<div class="aq-options">
+   <button type="button" data-town="solo"><span class="aq-scene"></span><strong>ひとりで遊ぶ</strong><span>自分だけの町へ</span><b>すぐに入る　›</b></button>
+   <button type="button" data-town="list"><span class="aq-scene"></span><strong>みんなで遊ぶ</strong><span>公開中の町に参加</span><b>町を探す　›</b></button>
+   <button type="button" data-town="create"><span class="aq-scene"></span><strong>町を作る</strong><span>町名・パスワードは任意</span><b>町を作る　›</b></button>
+  </div><div class="aq-grid" hidden><section hidden>
    <header>公開中の町 <button type="button">↻ 更新</button></header>
    <div class="aq-list" aria-live="polite"></div>
-  </section><form class="aq-create">
+  </section><form class="aq-create" hidden>
    <header>自分の町を作る</header>
    <label>町のタイトル <small>任意</small><input maxlength="24" placeholder="冒険者名の町" autocomplete="off"></label>
    <label>パスワード <small>任意</small><input type="password" maxlength="64" placeholder="空欄なら誰でも入場できます" autocomplete="new-password"></label>
@@ -20,12 +24,24 @@ export function chooseTown(parent?:HTMLElement,feedback=''):Promise<Choice|null|
   <p role="status"></p><button type="button" class="aq-back">‹　キャラクター選択に戻る</button>`;
   (parent??document.body).append(step);
   const status=step.querySelector('p')!;
-  status.textContent=feedback||'各町は4人まで。冒険の募集とマーケットは全ての町で共通です。';
+  const note='どの町でもキャラクターと持ち物は共通です。';
+  status.textContent=feedback||note;
   if(feedback)status.className='aq-error';
   const observer=new MutationObserver(()=>{if(!step.isConnected)finish(null)});
   observer.observe(document.body,{childList:true,subtree:true});
   function finish(value:Choice|null){observer.disconnect();step.remove();resolve(value)}
-  step.querySelector<HTMLButtonElement>('.aq-back')!.onclick=()=>finish(null);
+  const back=step.querySelector<HTMLButtonElement>('.aq-back')!;
+  const options=step.querySelector<HTMLElement>('.aq-options')!;
+  const grid=step.querySelector<HTMLElement>('.aq-grid')!;
+  const rooms=grid.querySelector('section')!;
+  let selected:HTMLButtonElement|undefined;
+  back.onclick=()=>{
+   if(!selected)return finish(null);
+   grid.hidden=true;options.hidden=false;
+   back.textContent='‹　キャラクター選択に戻る';
+   status.textContent=note;
+   selected.focus();selected=undefined;
+  };
   const create=step.querySelector('form')!;
   const [title,pw]=Array.from(create.querySelectorAll('input'));
   pw.oninput=()=>create.querySelector('header')!.textContent=(pw.value?'🔒 ':'')+'自分の町を作る';
@@ -61,6 +77,19 @@ export function chooseTown(parent?:HTMLElement,feedback=''):Promise<Choice|null|
    }catch{list.textContent='一覧を取得できませんでした。更新してください。'}
    finally{refresh.disabled=false}
   };
-  refresh.click();
+  for(const card of options.querySelectorAll<HTMLButtonElement>('button')){
+   card.onclick=()=>{
+    const mode=card.dataset.town;
+    if(mode==='solo')return finish({mode:'solo'});
+    selected=card;
+    options.hidden=true;grid.hidden=false;
+    rooms.hidden=mode!=='list';create.hidden=mode!=='create';
+    status.className='';
+    status.textContent='各町は4人まで。冒険の募集とマーケットは全ての町で共通です。';
+    back.textContent='‹　町の選択に戻る';
+    if(mode==='list'){back.focus();if(!refresh.disabled)refresh.click()}
+    else title.focus();
+   };
+  }
  });
 }

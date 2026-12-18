@@ -35,6 +35,9 @@ try{
   document.body.innerHTML='<section class="zero-lobby" data-view="towns"><main class="lobby-content"><div class="lobby-heading"><h2>町を選択</h2></div></main></section>';
   window.chosen=window.choose(document.querySelector('main'));
  });
+ await page.locator('[data-town=list]').click();
+ await page.locator('.aq-back').click();
+ await page.locator('[data-town=list]').click();
  const locked=page.getByText('アクアベル'+run,{exact:false}).first();
  await locked.waitFor();
  assert.equal(await page.locator('dialog').count(),0);
@@ -43,7 +46,7 @@ try{
  await page.locator('.aq-list input').press('Enter');
  assert.equal(await page.evaluate(async id=>(await window.rpc('join',{character_id:id,town:await window.chosen})).players.length,cid),2);
  await page.evaluate(async()=>{await window.rpc('leave');window.chosen=window.choose(document.querySelector('main'))});
- await locked.waitFor();
+ await page.locator('[data-town=create]').click();
  await page.locator('.aq-create input[type=password]').fill('password');
  assert.match(await page.locator('.aq-create header').innerText(),/🔒/);
  await page.locator('.aq-create input[type=password]').fill('');
@@ -57,5 +60,13 @@ try{
   await window.rpc('poll');
  });
  assert.equal(connections,2);
+ const solo=await create(9);
+ await solo.join('solo');
+ const {id}=await solo.call('zero_lobby',{mode:'current'});
+ assert.ok(id);
+ const rooms=await owner.call('zero_lobby',{mode:'list'});
+ assert.ok(!rooms.some(r=>r.id===id));
+ await assert.rejects(owner.join('join',id),/町が見つかりません/);
+ console.log('PASS solo hidden and direct join denied');
  console.log('PASS browser character create, town picker, public town join');
 }finally{await browser?.close();await vite.close();await app.close();await db.end()}

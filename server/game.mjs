@@ -73,7 +73,7 @@ export async function start({port=8787,origin,authenticate=verify}){
      if(/^house_|^housing_/.test(args.action))throw Error('disabled');
      if(args.action==='join'){
       const {mode,target,title='',password=''}=args.payload?.town??{};
-      if(!['public','join'].includes(mode)||typeof title!=='string'||typeof password!=='string')throw Error('invalid town');
+      if(!['solo','public','join'].includes(mode)||typeof title!=='string'||typeof password!=='string')throw Error('invalid town');
       delete args.payload.town;
       await c.query("select set_config('zero.town_label',$1,true),set_config('zero.town_secret',$2,true)",[title,password]);
       await c.query(statement.get('zero_lobby'),[mode,target??'']);

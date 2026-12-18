@@ -28,9 +28,9 @@ try{
   installOnlineScenes(s,mountOnlineLobby);s.scene.start('OnlineLobbyScene');
  },{token:issueToken(),run});
  await p.locator('.character-enter').click();
- await p.locator('.aq-create').waitFor();
+ await p.locator('[data-town=solo]').waitFor();
  await p.waitForTimeout(700);await p.screenshot({path:'tmp/zero-vps/lobby-aq.png'});
- await p.locator('.aq-create button').click();
+ await p.locator('[data-town=solo]').click();
  await p.waitForFunction(()=>window.__game.scene.keys.OnlineUIScene?.modernModals);
  await p.waitForTimeout(1600);
  await p.screenshot({path:'tmp/zero-vps/aq-actual.png'});
