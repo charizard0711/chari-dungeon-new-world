@@ -146,20 +146,36 @@ const banks=s.textures.get('aq-banks');
  const wheel=prop(4,7.23,7.14,2.33,2.33,7.62).setOrigin(.5);
  detail(7,7.23,8.38,1.32,1.53,7.65);
  const spray=s.add.graphics().setDepth(7.7),fx=s.add.graphics().setDepth(-51),light=s.add.graphics().setDepth(10.25);
- const falls=cascades.map(([x,y,w,h])=>[x,y-h*.81,x,y-.12,w*.81]);
+ // Bake the two shapes once. Reuse textures across town visits and sprites across frames.
+ if(!s.textures.exists('aq-stream')||!s.textures.exists('aq-foam')){
+  const brush=s.make.graphics({},false);
+  if(!s.textures.exists('aq-stream'))brush.fillStyle(0xffffff).fillRoundedRect(0,0,8,36,4).generateTexture('aq-stream',8,36);
+  if(!s.textures.exists('aq-foam'))brush.clear().fillStyle(0xffffff).fillCircle(8,8,8).generateTexture('aq-foam',16,16);
+  brush.destroy();
+ }
+ const falls=cascades.flatMap(([x,y,w,h])=>Array.from({length:46},(_,i)=>{
+  const diameter=2+i%3*.98;
+  return {
+   stream:s.add.image(0,0,'aq-stream').setDepth(-51).setOrigin(0).setTint(0xe1ffff),
+   foam:s.add.image(0,0,'aq-foam').setDepth(-51).setDisplaySize(diameter,diameter),
+   speed:1.25+i%7*.09,phase:i*.618,width:1+i%2,
+   x:X(x+Math.sin(i*87)*w*.81*.47),top:y-h*.81,span:h*.81-.26,
+   base:x,bottom:Y(y-.12)+i%6,spread:w*.81*.46,offset:Math.cos(i*32)
+  };
+ }));
  let elapsed=0,last=-1;
  function tick(_:number,dt:number){
  elapsed+=Math.min(dt,65)*.001;wheel.rotation=elapsed*.53;
  if(elapsed-last<.03)return;last=elapsed;fx.clear();light.clear();spray.clear();
  for(let i=0;i<30;i++){const a=(elapsed*1.7+i*.618)%1;spray.fillStyle(0xdfffff,.85*(1-a)).fillCircle(7.23*T+Math.sin(i*17)*(24+a*15),8.27*T-36*a*(1-a)+i%4,1+i%2)}
  for(const [x,y,p] of sparks){const a=Math.sin(p+elapsed*2.3);if(a>0)fx.fillStyle(0xdbffff,a*.75).fillEllipse(x+4*Math.cos(p+elapsed),y+2*a,9*a,1.4)}
- for(const [sx,sy,bx,by,w] of falls){
- for(let i=0;i<46;i++){
- const t=(elapsed*(1.25+i%7*.09)+i*.618)%1;
- const px=bx+(sx-bx)*(1-t)**2+Math.sin(i*87)*w*.47;
- fx.fillStyle(0xe1ffff,.63*Math.sin(t*Math.PI)).fillRoundedRect(X(px),Y(sy+(by-sy-.14)*(.35*t+.65*t*t)),1+i%2,4+t*7,1);
- fx.fillStyle(0xffffff,.82*(1-t)).fillCircle(X(bx+Math.cos(i*32)*(w*.46+t*.25)),Y(by)-40*t*(1-t)+i%6,1+i%3*.49);
- }}
+ for(const d of falls){
+  const t=(elapsed*d.speed+d.phase)%1;
+  d.stream.setPosition(d.x,Y(d.top+d.span*(.35*t+.65*t*t)))
+   .setDisplaySize(d.width,4+t*7).setAlpha(.63*Math.sin(t*Math.PI));
+  d.foam.setPosition(X(d.base+d.offset*(d.spread+t*.25)),d.bottom-40*t*(1-t))
+   .setAlpha(.82*(1-t));
+ }
  for(let i=0;i<15;i++){const a=(elapsed*.28+i*.61)%1;light.fillStyle(0xcdffff,Math.sin(a*Math.PI)).fillCircle(13*T+Math.sin(i*52+elapsed)*33,9.36*T-92*a,1.6)}
  for(let i=1;i<=7;i++)light.fillStyle(0x32ffff,.032*(1+Math.sin(elapsed*2))).fillCircle(13*T,8.81*T,i*6);
  }
