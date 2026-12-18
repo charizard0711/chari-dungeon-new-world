@@ -1,3 +1,4 @@
+import {dedicated} from './gameSocket';
 import {MAX_DUNGEON_FLOOR} from './adventure/deepThemes';
 import {Audio} from '../audio/manager';
 import {GAME_W,GAME_H,IS_MOBILE} from '../layout';
@@ -51,7 +52,7 @@ export function mountRedesignedModals(h:any){
    body.append(tools);
   }
   box.append(body);
-  const footer=el('footer','','redesign-footer'),links=el('div','','redesign-links');for(const [label,url]of [['プライバシー','./privacy.html'],['クレジット','./credits.html']]){const a=el('a',translate(label));a.href=url;a.target='_blank';a.rel='noopener';links.append(a);}footer.append(links,button('操作案内',()=>{close();h.showControlsGuide();}),button('タイトルへ',()=>{close();h.gs.scene.stop('OnlineUIScene');h.gs.scene.start('TitleScene');}));box.append(footer);
+  const footer=el('footer','','redesign-footer'),links=el('div','','redesign-links');for(const [label,url]of [['プライバシー','./privacy.html'],['クレジット','./credits.html']]){const a=el('a',translate(label));a.href=url;a.target='_blank';a.rel='noopener';links.append(a);}if(dedicated&&!h.gs.lessonView)footer.append(button('キャラクター選択に戻る',()=>{close();void h.gs.exitToRoster();}));footer.append(links,button('操作案内',()=>{close();h.showControlsGuide();}),button('タイトルへ',()=>{close();h.gs.scene.stop('OnlineUIScene');h.gs.scene.start('TitleScene');}));box.append(footer);
  }
  function art(key:string,flip=false){const image=el('img');image.alt='';image.draggable=false;const textureKey=key.startsWith('m_')?key:equipmentIconTexture(key,h);image.dataset.texture=textureKey;image.dataset.equipmentKey=key;if(flip)image.style.transform='scaleX(-1)';const fill=()=>{if(!h.textures.exists(textureKey))return;let url=renderedArt.get(textureKey);if(!url){const texture=h.textures.get(textureKey),f=texture.get(),source=texture.source[f.sourceIndex].image;
    if(source instanceof HTMLImageElement&&/^https?:/.test(source.src)&&f.cutWidth===source.naturalWidth&&f.cutHeight===source.naturalHeight){

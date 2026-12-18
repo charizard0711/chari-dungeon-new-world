@@ -1,20 +1,25 @@
-.zero-town-choice,.zero-town-share{color:#e8f5ff;background:linear-gradient(150deg,#122e47,#061222 65%);border:1px solid #718fa7;border-radius:14px;font:15px/1.6 system-ui;box-shadow:0 10px 60px #0009}
-.zero-town-choice{width:min(610px,90vw);max-height:90vh;box-sizing:border-box;padding:24px;overflow:auto}
-.zero-town-choice::backdrop{background:#020715bd;backdrop-filter:blur(4px)}
-.zero-town-choice header{text-align:center;position:relative}
-.zero-town-choice header span{font-size:11px;letter-spacing:.21em;color:#87ddee}
-.zero-town-choice h2{margin:5px 0 20px;letter-spacing:.16em;font:600 26px serif}
-.zero-town-choice button,.zero-town-choice input{font:inherit;color:inherit;background:#0b2034;border:1px solid #486982;border-radius:7px;padding:9px 13px;cursor:pointer}
-.zero-town-choice button:hover,.zero-town-choice button:focus-visible,.zero-town-share:hover{background:#16415c;border-color:#61d9ee}
-.zero-town-choice header button{position:absolute;right:0;top:0;font-size:21px;padding:0 10px}
-.zero-town-choice .town-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px}
-.zero-town-choice .town-modes button{padding:18px 4px;font-weight:600;border-color:#489bb5}
-.zero-town-choice small{display:block;margin-top:5px;font:12px system-ui;color:#a2c6d8}
-.zero-town-choice form,.zero-town-choice nav{display:flex;align-items:center;gap:8px;margin:16px 0 8px;justify-content:space-between}
-.zero-town-choice input{flex:1;min-width:0;cursor:text}
-.zero-town-choice nav{border-top:1px solid #375269;padding-top:14px;color:#ebd4a5}
-.zero-town-choice nav button{font-size:13px;padding:3px 14px}
-.zero-town-choice section{max-height:180px;overflow:auto;color:#bcd1e0;font-size:14px}
-.zero-town-choice section button{display:block;width:100%;margin:4px auto}
-.zero-town-choice footer{font-size:12px;margin-top:18px;color:#8ba7c1}
-.zero-town-share{position:fixed;top:6%;left:50%;transform:translateX(-50%);padding:3px 14px;z-index:20;font-size:13px;cursor:pointer}
+.zero-lobby[data-view=towns] .lobby-content{overflow:auto}
+.zero-lobby .aq-step .aq-list form{background:none;border:0;box-shadow:none;padding:0;width:auto}
+.zero-lobby .aq-step .aq-create{width:100%;margin:0}
+.zero-lobby .aq-list form input{width:auto;margin:0}
+.aq-step{width:min(850px,95%);margin:16px auto;text-align:center;color:#e5f5ff;font:15px/1.55 Meiryo,sans-serif}
+.aq-step.aq-standalone{position:fixed;inset:0;z-index:99999;margin:0;width:100%;padding:8vh 8vw;overflow:auto;background:radial-gradient(ellipse at top,#183652,#050d18);box-sizing:border-box}
+.aq-step .aq-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;text-align:left}
+.aq-step .aq-grid>section,.aq-step .aq-create{background:linear-gradient(145deg,#142e47f5,#061324f7);border:1px solid #79a6c1;border-radius:14px 2px;box-shadow:inset 0 0 0 5px #061223ad,0 10px 32px #0006;padding:24px;min-width:0}
+.aq-step .aq-grid header{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:bold;border-bottom:1px solid #547791;height:48px;padding-bottom:8px;margin-bottom:10px}
+.aq-step .aq-list{height:clamp(212px,29vh,340px);overflow:auto;scrollbar-color:#5ba8c2 #0c1827;color:#adcbdd}
+.aq-step button,.aq-step input{box-sizing:border-box;border:1px solid #577e97;border-radius:5px;color:#eefbff;background:#091a2c;padding:10px 14px;font:inherit;cursor:pointer}
+.aq-step button:hover,.aq-step :focus-visible{background:#143956;border-color:#7beeff;outline:1px solid #7beeff}
+.aq-step header button{font-size:14px;padding:5px 13px}
+.aq-step .aq-list form{display:flex;flex-wrap:wrap;gap:6px;margin:0 4px 8px 0}
+.aq-step .aq-list button:first-child{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px}
+.aq-step .aq-list span:first-child{overflow-wrap:anywhere}
+.aq-step .aq-list span+span{white-space:nowrap;color:#7ae9ff}
+.aq-step .aq-list small{display:block;margin:3px 0 0}
+.aq-step input{flex:1;min-width:0;cursor:text;background:#05111e}
+.aq-step .aq-create input{display:block;width:100%;margin:6px 0 16px}
+.aq-step small{color:#9eb6c9;margin-left:6px}
+.aq-step .aq-create button{width:100%;background:linear-gradient(110deg,#503884,#155979);border-color:#77ecff;border-radius:24px;box-shadow:0 0 12px #42bde944;font-weight:bold}
+.aq-step p{color:#dcefff;font-size:14px;text-shadow:0 2px 4px black}
+.aq-step .aq-error{color:#ffb69f}
+@media(max-width:700px){.aq-step .aq-grid{grid-template-columns:1fr}.aq-step .aq-list{height:160px}}

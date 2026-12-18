@@ -1,3 +1,4 @@
+import {dedicated} from './gameSocket';
 import {chooseTown} from './townChoice';
 import {mountLobbyMotion} from './titleMotion';
 import {sanctuaryState,markTraining,needsTraining} from './firstSteps';
@@ -68,11 +69,17 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
       }
       markTraining(characterId,false);
     }
-    const town=await chooseTown();
-    if(town===null||disposed)return;
+    let feedback='';
+    for(;;){
+    if(dedicated)shell('町を選択','towns');
+    const current=content;
+    const town=await chooseTown(content,feedback);
+    if(disposed||current!==content)return;
+    if(town===null){if(currentCharacters)characters(currentCharacters);return;}
     const entryLoading=mountTownLoading(scene);
     try{const state=await world('join',{character_id:characterId,town});if(disposed){entryLoading.destroy();void world('leave');return;}
-    close();scene.scene.start('OnlineTownScene',{state,entryLoading});}catch(error){entryLoading.destroy();throw error;}
+    close();scene.scene.start('OnlineTownScene',{state,entryLoading});return;}catch(error){entryLoading.destroy();if(!dedicated||disposed)throw error;feedback=error instanceof Error?error.message:'入場できませんでした。';}
+    }
   };
   const characters=(state:WorldState)=>{
     currentCharacters=state;shell('キャラクター選択','characters');notice.textContent='';content.append(node('p','サーバー1 · はじまりの町　／　キャラクターは2体まで'),notice);
@@ -114,7 +121,7 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     const logout=button('↪ ログアウト',()=>void run(async()=>{await online?.auth.signOut();currentCharacters=undefined;auth();}));
     logout.classList.remove('lobby-art-button');
     logout.classList.add('lobby-logout');
-    const label=selected?'町へ入場':'キャラクター作成';
+    const label=selected?(dedicated?'町を選択':'町へ入場'):'キャラクター作成';
     const enterTown=button('',()=>{const id=selected;if(id)void run(()=>enter(id));else createCharacter(state);});
     enterTown.className='character-enter';
     const gem=node('span','◆');gem.className='character-key';gem.setAttribute('aria-hidden','true');
@@ -261,7 +268,12 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     const retry=button('一覧を再読み込み',servers);
     content.append(notice);
     void lobbyCharacters().then(state=>{
-      if(!disposed&&token===revision)characters(state);
+      if(!disposed&&token===revision){
+        const next=scene.registry.get('sanctuaryTownChoice');
+        scene.registry.remove('sanctuaryTownChoice');
+        characters(state);
+        if(dedicated&&next&&state.characters.some(c=>c.id===next))void run(()=>enter(next));
+      }
     }).catch(()=>{
       if(disposed||token!==revision)return;
       error(new Error('ログインは完了しました。キャラクター一覧を取得できなかったため、再読み込みしてください。'));

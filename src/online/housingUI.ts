@@ -35,6 +35,7 @@ export function mountHousingUI(scene:any){
 }
 export function mountHousingTown(scene:any){
  const garden=mountGarden(scene);
+ if(!garden.houseSprites.size)return garden;
  for(const h of HOUSES){const art=garden.houseSprites.get(h.id)!;art.setInteractive();art.on('pointerover',()=>scene.hoverHousing=h.id);art.on('pointerout',()=>scene.hoverHousing=undefined);art.on('pointerdown',(_p:any,_x:any,_y:any,event:any)=>{event?.stopPropagation();scene.approachHouse(h.id);});scene.add.text((h.doorX+.5)*T,(h.doorY+1)*T+3,`${h.name.split(' · ')[0]} · ${h.price/10000}万G`,{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe6b4',backgroundColor:'#10231bc9',padding:{x:4,y:2}}).setOrigin(.5,0).setDepth(h.doorY+1.1);}
  const booth=garden.plaza.get('住宅案内所')!;booth.setInteractive();booth.on('pointerover',()=>scene.hoverHousing='sale');booth.on('pointerout',()=>scene.hoverHousing=undefined);booth.on('pointerdown',(_p:any,_x:any,_y:any,e:any)=>{e?.stopPropagation();scene.approachHouse('sale');});
  return garden;

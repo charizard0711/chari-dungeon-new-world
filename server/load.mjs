@@ -6,8 +6,8 @@ try{
  for(const count of [1,4,20,50,100]){
   while(users.length<count){
    const i=users.length,u=await create(i);
-   await u.join('solo');
-   await db.query('update online_presence set x=4,y=10 where user_id=$1',[u.uid]);
+   await u.join('public');
+   await db.query('update online_presence set x=13,y=10 where user_id=$1',[u.uid]);
    u.room=i%4?users[i-i%4].room:(await u.world('room_create',{name:'Load'+run+i})).adventure.id;
    if(i%4)await u.world('room_join',{room_id:u.room});
    users.push(u);

@@ -21,6 +21,7 @@ try {
    catch(e){throw Error(file+' '+e.message+' '+(e.detail||''))}
  }
  await db.query((await fs.readFile(new URL('./towns.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
+ await db.query((await fs.readFile(new URL('./aquabelle.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query(`
  grant usage on schema auth to zero_gateway;
  grant insert(id) on auth.users to zero_gateway;`);

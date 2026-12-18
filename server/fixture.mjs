@@ -32,6 +32,6 @@ export async function create(i){
  const world=(action,payload={})=>call('online_world',{action,payload});
  const s=await world('create_character',{name:'Z'+run+i,gender:i%2?'male':'female'});
  const cid=s.characters[0].id;
- const join=(mode,target)=>world('join',{character_id:cid,town:{mode,target}});
+ const join=(mode,target,title,password)=>world('join',{character_id:cid,town:{mode,target,title,password}});
  return {uid,ws,call,world,join,cid};
 }

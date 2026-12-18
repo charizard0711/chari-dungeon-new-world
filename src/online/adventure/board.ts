@@ -1,3 +1,5 @@
+import {dedicated} from '../gameSocket';
+const entrance=dedicated?'冒険のクリスタル':'冒険の掲示板';
 import {DEEP_THEMES} from './deepThemes';
 
 import {loadAdventureBoard,type AdventureBoardState,type BoardGuest,type BoardListing,type OwnAdventure,type RecruitGoal} from './boardApi';
@@ -14,8 +16,8 @@ const node=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>
 
 export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onClose:()=>void,changed:()=>void,read=loadAdventureBoard){
  const panel=node('section','','adventure-board');
- panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-label','冒険の掲示板');
- const header=node('header'),title=node('h2','冒険の掲示板'),close=node('button','×','unified-modal-close');
+ panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-label',entrance);
+ const header=node('header'),title=node('h2',entrance),close=node('button','×','unified-modal-close');
  close.type='button';close.setAttribute('aria-label','閉じる');header.append(title,close);
  const body=node('div','','adventure-board-body'),status=node('footer');
  status.setAttribute('role','status');status.hidden=true;
@@ -109,7 +111,7 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
    if(own)void act(inside?'room_teleport':'room_board_resume',{floor:choice});
    else void act('room_board_create');
   },'board-primary');
-  go.disabled=busy||!!guest;
+  go.disabled=busy||!!guest&&(!dedicated||!!gs.packet.adventure?.inside);
   controls.append(go);
   if(inside)controls.append(button('町へ戻る',()=>void act('room_return')));
   else if(own?.completed&&!guest)controls.append(button('冒険を終了する',()=>void act('room_finish')));
@@ -204,7 +206,7 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
   key.setAttribute('aria-label',`${listing.name}の合言葉`);key.oninput=()=>joinPasswords.set(listing.id,key.value);
   if(listing.locked)form.append(key);
   const join=node('button','助っ人で参加','board-join');join.type='submit';
-  join.disabled=busy||!!gs.packet.adventure?.inside||!!data?.guest;
+  join.disabled=busy||!!gs.packet.adventure?.inside||(!dedicated&&!!data?.guest);
   form.append(join);
   form.onsubmit=e=>{e.preventDefault();void act('room_board_join',{room_id:listing.id,password:key.value});};
   row.append(content,form);return row;
@@ -212,9 +214,9 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
  function render(){
   if(panel.hidden||!active)return;
   const inside=!!gs.packet.adventure?.inside;
-  title.textContent=inside?'入口クリスタル':'冒険の掲示板';
+  title.textContent=inside?'入口クリスタル':entrance;
   const tabs=node('nav','','board-tabs');tabs.setAttribute('aria-label','冒険の種類');
-  for(const [key,label] of [['own','自分の冒険'],['list','参加できる冒険']] as const){
+  for(const [key,label] of [['own','自分の冒険'],['list',dedicated?'ほかの人の冒険（全ての町）':'参加できる冒険']] as const){
    const btn=button(label,()=>reloadPage(()=>tab=key),'board-tab');
    btn.dataset.tab=key;btn.setAttribute('aria-pressed',String(tab===key));tabs.append(btn);
   }

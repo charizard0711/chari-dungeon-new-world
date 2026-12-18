@@ -69,10 +69,21 @@ export async function start({port=8787,origin,authenticate=verify}){
     c=await db.connect();
     await c.query('begin;set local role authenticated');
     await c.query("select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",[user.id,JSON.stringify({sub:user.id,email:user.email,role:'authenticated',is_anonymous:false})]);
-    if(name==='online_world'&&args.action==='join'&&args.payload?.town){
-     const {mode,target}=args.payload.town;
-     if(!['invite','solo','public','join','code'].includes(mode))throw Error('invalid mode');
-     await c.query(statement.get('zero_lobby'),[mode,target??'']);
+    if(name==='online_world'){
+     if(/^house_|^housing_/.test(args.action))throw Error('disabled');
+     if(args.action==='join'){
+      const {mode,target,title='',password=''}=args.payload?.town??{};
+      if(!['public','join'].includes(mode)||typeof title!=='string'||typeof password!=='string')throw Error('invalid town');
+      delete args.payload.town;
+      await c.query("select set_config('zero.town_label',$1,true),set_config('zero.town_secret',$2,true)",[title,password]);
+      await c.query(statement.get('zero_lobby'),[mode,target??'']);
+     }
+     if(args.action==='leave')await c.query(statement.get('zero_lobby'),['leave','']);
+     if(['room_board_resume','room_board_create','room_board_join'].includes(args.action)){
+      const {rows:[{result:board}]}=await c.query(statement.get('online_adventure_board'));
+      if(board.guest&&(args.action!=='room_board_join'||board.guest.id!==args.payload?.room_id))
+       await c.query(statement.get('online_world'),['room_board_leave','{}']);
+     }
     }
     await c.query('select zero_touch()');
     if(name==='online_world'&&args.action==='boss_test_warp'){

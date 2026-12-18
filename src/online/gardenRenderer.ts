@@ -1,3 +1,4 @@
+import {aqua,prepareAqua,drawAqua} from './aquabelle';
 import type Phaser from 'phaser';
 import {houses,props,ground,TILE as T,MIN_X,MIN_Y,MAX_X,MAX_Y} from './gardenMap';
 import {mountTownFountainFlow} from './fountainFlow';
@@ -5,6 +6,7 @@ import {plazaObjects} from './gardenPlaza';
 import {mountShopkeeperIdle} from './shopkeeperIdle';
 const W=(MAX_X-MIN_X+1)*T,H=(MAX_Y-MIN_Y+1)*T;
 export function preloadGarden(scene:Phaser.Scene){
+ if(aqua)prepareAqua(scene);
  scene.load.image('forge','assets/online/dark-forge.webp');
  for(const k of ['estate','barber','lottery','market'])scene.load.image(k,k==='market'?'assets/online/town-services-v1/market.png':`assets/online/moonlit-npcs/${k}.webp`);
  // The plaza workshop and shop still use their original facades.
@@ -17,6 +19,16 @@ export function preloadGarden(scene:Phaser.Scene){
  scene.load.image('coolPaving','assets/online/town-garden-v2/cool-paving-v1.png');
 }
 export function mountGarden(scene:Phaser.Scene){
+ if(aqua){
+  const plaza=new Map<string,Phaser.GameObjects.Image>();
+  for(const [label,key] of [['訓練用の樽','aq-props'],['魔法のガチャ','online_gacha_machine'],['冒険者マーケット','aq-landmarks']])plaza.set(label,scene.add.image(0,0,key));
+  drawAqua(scene,plaza);
+  for(const [label,key,x] of [['倉庫','online_warehouse_open',22],['南門の床屋','barber',7],['星くじ売り場','lottery',17],['闇の鍛冶屋','forge',2]] as const){
+   plaza.set(label,scene.add.image((x+.5)*48,18.6*48,key).setOrigin(.5,1).setDisplaySize(key==='online_warehouse_open'?133:88,93).setDepth(9));
+  }
+  const innDoor=scene.add.zone(3.55*T,8*T,62,75).setOrigin(.5,1).setDepth(7.82);
+  return {houseSprites:new Map<string,Phaser.GameObjects.Image>(),plaza,innDoor};
+ }
  const art=(key:string,x:number,y:number,w:number,h:number,frame?:string|number,origin=1)=>scene.add.image((x+.5)*T,(y+1)*T,key,frame).setOrigin(.5,origin).setDisplaySize(w,h).setDepth(y+.8);
   for(const i of [2,3]){const texture=scene.textures.get('tile'+i),source=texture.getSourceImage();for(let row=0;row<4;row++)for(let col=0;col<4;col++)texture.add(row*4+col,0,col*source.width/4,row*source.height/4,source.width/4,source.height/4);}
   const paving=scene.textures.get('coolPaving'),pavingSource=paving.getSourceImage();
