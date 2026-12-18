@@ -1,5 +1,5 @@
 import {races,raceOf} from '../races';
-import {HAIR_COLORS} from '../../motionLab/wardrobe';
+import {dyeHair} from './hair.js';
 
 // Feet and face anchors in the three independent 1536x1024 paintings.
 const poses={
@@ -48,26 +48,7 @@ function sprite(src,dir,look,race){
  const image=document.createElement('canvas');image.width=w;image.height=h;
  const ctx=image.getContext('2d');
  ctx.drawImage(src,left,top,w,h,0,0,w,h);
- if(look.hair!==race.hair){
-  const rgb=HAIR_COLORS.find(h=>h.key===look.hair)?.rgb;
-  const area=ctx.getImageData(0,0,w,Math.min(h,y+145)),d=area.data;
-  for(let j=0;j<d.length;j+=4){
-   if(!d[j+3])continue;
-   const dx=j/4%w-x,dy=Math.floor(j/4/w)-y;
-   const backLocks=dir==='up'&&(i===1||i===2);
-   const tail=female&&i!==3&&dx<(backLocks?-9:-25)&&dx> -122&&dy<125&&dy>8;
-   if(tail&&dy>33&&dx>-(dir==='right'?39:49)-(dy-33)*.26&&!backLocks)continue;
-   if(!tail&&(dy>22||Math.abs(dx)>(i===4&&dx<0?118:43)))continue;
-   if(i===2&&dy< -28||i===1&&dy< -14&&Math.abs(dx)>23)continue;
-   if(dir!=='up'&&Math.abs(dx-(dir==='right'?16:0))<21&&dy> -8)continue;
-   const r=d[j],g=d[j+1],b=d[j+2],light=(r+g*2+b)/4;
-   if(i===0&&(r<b||g>b*1.6||tail&&b>g)||i===1&&r<g*1.55||i===2&&(b<g*.84||light<75)||i>=3&&b<r)continue;
-   if(tail&&i===0&&light>158||tail&&i===1&&r>185&&g>80)continue;
-   const factor=light/[100,107,196,172,78][i];
-   for(let k=0;k<3;k++)d[j+k]=rgb[k]*factor+Math.max(0,factor-1.15)*32;
-  }
-  ctx.putImageData(area,0,0);
- }
+ if(look.hair!==race.hair)dyeHair(ctx,w,h,x,y,i,female,dir,look.hair);
  return {image,x,y,w,h};
 }
 export async function raceArt(look,portrait){
