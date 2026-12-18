@@ -28,14 +28,9 @@ for (const group of Object.values(gear)) {
   for (const item of group) items.set(item.key, item);
 }
 
-const signatureWeapons = new Set(['w_dark_greatsword_a', 'w_dark_lance_s', 'w_dark_bow_s']);
 const hairColors = new Set(['brown', 'black', 'silver', 'gold', 'red', 'blue']);
 
-// These two paintings are presentation-only outfits, not extra drops. Keep the
-// actual equipped keys on the character for stats, persistence and tooltips.
 const leather = items.get('armor_leather')!;
-const eclipse = {...items.get('armor_arcane')!, key: 'armor_eclipse'};
-const shade = {...leather, key: 'armor_shade'};
 
 /** Shared by character cards, the barber and world actors. Resolve on a change
  * of equipment, not per animation frame. Armor can arrive as 'plate' in a
@@ -61,11 +56,7 @@ export function moonLook(input: MoonInput) {
     necklace: !!necklace && isEquipmentVariant(input.necklace),
   };
 
-  let armor = worn ?? leather;
-  if (worn && held && !shield && !star.armor && signatureWeapons.has(held.key)) {
-    if (armor.key === 'armor_arcane') armor = eclipse;
-    else if (armor.key === 'armor_leather') armor = shade;
-  }
+  const armor = worn ?? leather;
   return {
     race: input.race,
     gender: input.gender === 'female' ? 'female' : 'male',
