@@ -3,16 +3,39 @@ import {HAIR_COLORS} from '../../motionLab/wardrobe';
 
 // Feet and face anchors in the three independent 1536x1024 paintings.
 const poses={
- down:[[0,464,[176,478,775,1065,1380],[56,56,60,57,58]],[501,990,[184,486,777,1074,1388],[576,577,590,575,577]]],
+ down:[[0,505,[195,481,767,1055,1365],[66,66,70,66,66]],[507,1024,[201,485,769,1056,1372],[588,588,592,588,588]]],
  right:[[0,486,[181,481,779,1057,1382],[61,60,68,63,65]],[503,1018,[185,490,780,1064,1390],[585,580,586,586,583]]],
  up:[[0,472,[165,466,769,1067,1398],[53,55,62,55,54]],[504,1000,[175,470,772,1069,1405],[573,572,579,578,577]]]
 };
 const sheets=new Map(),portraits=new Map();
-function sheet(dir){
+function lowerBody(source){
+ const layer=document.createElement('canvas');layer.width=1536;layer.height=1024;
+ const c=layer.getContext('2d');c.drawImage(source,0,0);
+ const patch=c.getImageData(0,706,1536,262), dst=patch.data,src=dst.slice();
+ function ease(x){x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
+ for(const center of [201,486,769,1056,1372]){
+  for(let y=706;y<968;y++){
+   const hip=ease((y-706)/57)*(1-ease((y-797)/76));
+   const leg=ease((y-782)/55)*(1-ease((y-924)/44));
+   for(let x=center-61;x<=center+61;x++){
+    const r=Math.abs(x-center);
+    const shift=(hip*.077*r+leg*.059*(r-27))*ease((62-r)/11)*ease(r/15);
+    const u=x+Math.sign(x-center)*shift,k=Math.floor(u),f=u-k;
+    const j=((y-706)*1536+x)*4,a=j+4*(k-x);
+    const alpha=src[a+3]*(1-f)+src[a+7]*f;
+    for(let n=0;n<3;n++)dst[j+n]=(src[a+n]*src[a+3]*(1-f)+src[a+n+4]*src[a+7]*f)/(alpha||1);
+    dst[j+3]=alpha;
+   }
+  }
+ }
+ c.putImageData(patch,0,706);
+ return layer;
+}
+export function sheet(dir){
  if(!sheets.has(dir)){
   const image=new Image();
-  image.src=import.meta.env.BASE_URL+'online/races/'+dir+'.png';
-  sheets.set(dir,image.decode().then(()=>image).catch(e=>{sheets.delete(dir);throw e;}));
+  image.src=import.meta.env.BASE_URL+'online/races/'+(dir==='down'?'front':dir)+'.png';
+  sheets.set(dir,image.decode().then(()=>dir==='down'?lowerBody(image):image).catch(e=>{sheets.delete(dir);throw e;}));
  }
  return sheets.get(dir);
 }
@@ -45,10 +68,7 @@ function sprite(src,dir,look,race){
   }
   ctx.putImageData(area,0,0);
  }
- const cloth=document.createElement('canvas');cloth.width=cloth.height=128;
- const g=cloth.getContext('2d');
- g.drawImage(image,x-60,y+31,120,175,0,0,128,128);
- return {image,x,y,w,h,cloth:g.getImageData(0,0,128,128).data};
+ return {image,x,y,w,h};
 }
 export async function raceArt(look,portrait){
  const race=raceOf(look.race),directions=portrait?['down']:['down','right','up'];
@@ -61,7 +81,7 @@ export async function raceArt(look,portrait){
   }
   return [d,portraits.get(key)];
  })));
- if(race.id==='drake'&&!art.up)art.up=sprite(await sheet('up'),'up',look,race);
+
  return {...art,id:race.id,female:look.gender==='female'};
 }
 export function raceFeatures(c,art,dir,q,behind){
@@ -92,7 +112,7 @@ export function raceFeatures(c,art,dir,q,behind){
  }else{
   c.translate(hx,hy);
   if(q.rest&&q.cel>=9&&q.cel!==12)c.rotate([-.4,-.9,-1.52][(q.cel-9)%4]);
-  c.scale(.78,.80);
+  c.translate(0,2);c.scale(.643,.653);
   const radius=id==='shade'?122:id==='lunar'?102:art.female&&id!=='prism'?92:66;
   c.beginPath();c.moveTo(-radius,-105);c.lineTo(id==='lunar'?102:62,-105);c.lineTo(62,4);
   c.lineTo(24,24);c.lineTo(15,30);c.lineTo(-15,30);c.lineTo(-42,17);c.lineTo(-radius,21);c.closePath();c.clip();

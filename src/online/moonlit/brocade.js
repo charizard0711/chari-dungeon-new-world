@@ -1,3 +1,4 @@
+import {dressLegs} from './trousers.js';
 import {fitBack} from './mantle.js';
 import {paintRelaxedHands} from './femaleContours.js';
 import {refineFemaleBase} from './legProfile.js';
@@ -8,7 +9,7 @@ import {maleBoots} from './bootsM.js';
 import {femaleBoots} from './bootsF.js';
 import {coatBoots} from './bootsC.js';
 import {mistBoots} from './bootsH.js';
-const legs={...maleBoots,...femaleBoots,...coatBoots,...mistBoots};
+export const legs={...maleBoots,...femaleBoots,...coatBoots,...mistBoots};
 function line(x,y,u,v,r,q){
  const a=u-x,b=v-y,k=1/Math.max(1,a*a+b*b);
  return (i,j)=>{
@@ -70,8 +71,7 @@ export function thread(look){
    ? star.armor ? [armor.starColors[0],code==='shade'?'#396178':'#8bb7ce','#7bffdf']
      : code==='shade' ? ['#48295c','#593e38','#d9a758'] : []
    : choose(armor,star.armor);
- const shirt={human:'#243762',drake:'#8e2029',lunar:'#c0c9ea',prism:'#215965',shade:'#402752'}[look.race];
- const [cloth,metal,trim]=look.starter?[shirt,shirt,'#dcb369']:colors;
+ const [cloth,metal,trim]=colors;
  const gem=null;
  const pal=[null,cloth,metal,trim,swatches[hair]&&hair!=='red'?swatches[hair]:null,dyed('gloves',gloves),dyed('boots',boots),gem,
      metal,star.gloves?gloves.starColors[2]:!gloves||gloves.cell===3?null:gloves.colors[2],
@@ -196,7 +196,7 @@ export function fabric(suit,sheet,id,rect,m){
  const {tag,plain,pal}=suit.dye;
  if(plain&&!sheet.endsWith('north'))return null;
  const relaxed=suit.female&&suit.bare&&!suit.held&&!suit.guard&&!suit.dye.gloves&&id===0&&(sheet==='lady'||sheet==='fnorth');
- const key=tag+'_'+(suit.art?.id??'')+'_'+sheet+id+(relaxed?'_open':'');
+ const key=tag+'_'+(suit.garment?suit.garment.id+':'+suit.garment.rare:'skin')+'_'+(suit.art?.id??'')+'_'+sheet+id+(relaxed?'_open':'');
  const hit=finished.get(key);
  if(hit){finished.delete(key);finished.set(key,hit);return hit;}
  const [,,w,h]=rect;
@@ -223,36 +223,6 @@ export function fabric(suit,sheet,id,rect,m){
    out[j+1]=map[k+1]+retain*(d[j+1]-map[k+1]);
    out[j+2]=map[k+2]+retain*(d[j+2]-map[k+2]);
  }
- // Project chest embroidery into the moving torso only. Respect gloves,
- // jewelry, boots, exposed skin, hair and the existing animated silhouette.
- if(suit.pattern||suit.starter){
-  const [sx,sy]=rect,[ax,ay,bx,by,hx,hy,cx,cy]=m;
-  const fitted=/weave_(light|wa|special)_/.test(tag);
-  const side=sheet.endsWith('east'),back=sheet.endsWith('north');
-  const vx=cx-hx,vy=cy-hy,len=Math.max(1,Math.hypot(vx,vy));
-  const sin=vx/len,cos=vy/len,span=side?39:suit.female?65:72;
-  const tex=suit.starter?suit.art[side?'right':back?'up':'down'].cloth:suit.pattern;
-  for(let y=Math.max(0,cy-sy-118);y<Math.min(h,cy-sy+122);y++){
-   for(let x=Math.max(0,cx-sx-120);x<Math.min(w,cx-sx+120);x++){
-    const i=y*w+x,p=label[i];
-    if(p!==1&&p!==2&&p!==3&&p!==8&&(p!==7||pal[7])||portrait[i])continue;
-    const u=x+sx,v=y+sy;
-    if((u-ax)**2+(v-ay)**2<550||(u-bx)**2+(v-by)**2<550)continue;
-    const a=((u-cx)*cos-(v-cy)*sin)/span,b=((v-cy)*cos+(u-cx)*sin+29)/136;
-    if(Math.abs(a)>=1||b<=0||b>=1)continue;
-    const tx=Math.floor(side&&!suit.starter?32+a*24:64+a*50),ty=Math.floor(12+112*b);
-    const j=4*(128*ty+tx),o=i*4;
-    const fade=Math.min(1,b*12,(1-b)*8,(1-Math.abs(a))*6);
-    const blend=fade*tex[j+3]/255*(suit.starter?.36:back?.27:side?.65:.94);
-    if(fitted&&!suit.hood&&!side&&b<.32&&Math.abs(a)>.65&&Math.abs(a)>.69+b*.94){
-     const shade=1-.65*clamp((Math.abs(a)-.69-b*.94)*12);
-     for(let ch=0;ch<3;ch++)out[o+ch]*=shade;
-    }
-    const light=.83+shade[i]/310;
-    for(let ch=0;ch<3;ch++)out[o+ch]=out[o+ch]*(1-blend)+tex[j+ch]*light*blend;
-   }
-  }
- }
  // Use the painted underlayer for an empty torso, retaining only worn
  // extremities. For armored poses retain the registered silhouette at cuffs.
  const {boots,gloves}=suit.dye;
@@ -274,9 +244,18 @@ export function fabric(suit,sheet,id,rect,m){
      for(let j=3;j<out.length;j+=4)out[j]*=mask[j]/255;
    }
    if(!suit.bare&&sheet.endsWith('north'))fitBack(out,skin,w,h,rect,m,pal,300/(bounds[sheet][0][3]-4),suit.female,gloves,id,boots?paths(legs[sheet][id],2):null);
-   const hair=pal[4],boot=paths(legs[sheet][id],9);
+   const hair=pal[4],boot=paths(legs[sheet][id],suit.greave?0:9);
    const locks=suit.bare&&!suit.female&&hair?maleHairMask(g,sheet,id,rect,m):null;
-   const [ax,ay,bx,by]=m;
+   const [ax,ay,bx,by,hx,hy,,,,my]=m;
+   const lining=suit.garment?.lining;
+   const prone=sheet.endsWith('rest')&&id>=9;
+   const joints=legs[sheet][id];
+   // The last two prone poses put the feet to the right of the pelvis.
+   // The horizontal cutoff must follow the knee, never the bottom of the cel.
+   const proneCuff=prone&&suit.greave&&(id===11||id===15)
+     ?Math.max(joints[0],joints[6]??joints[0])+7:Infinity;
+   const cuff=suit.greave&&!sheet.endsWith('rest')
+      ?Math.max(joints[1],joints[7]??joints[1])+12:my-65;
    for(let i=0;i<label.length;i++){
      const p=label[i],j=i*4;
      if(!suit.bare){
@@ -286,11 +265,33 @@ export function fabric(suit,sheet,id,rect,m){
        if(!hand&&!foot)continue;
        if(!foot&&!skin[j+3]&&p!==5&&p!==9&&p!==6&&p!==10)continue;
      }
-     if((boots&&(p===6||p===10))||(gloves&&(p===5||p===9)))continue;
+     if((boots&&!suit.greave&&(p===6||p===10))||(gloves&&(p===5||p===9)))continue;
      const r=skin[j],green=skin[j+1],b=skin[j+2];
      const dy=rect[1]+Math.floor(i/w)-m[5];
      const dx=rect[0]+i%w-m[4];
-     if(suit.bare&&hair&&dy<45&&Math.abs(dx)<(suit.female?118:40)&&
+     const u=hx+dx,v=hy+dy;
+     if(u>proneCuff){out[j+3]=0;continue;}
+     if(u>proneCuff-33){
+       const near=Math.min((u-joints[0])**2+(v-joints[1])**2,
+         (u-joints[6])**2+(v-joints[7])**2);
+       if(near>460&&u>proneCuff-20){out[j+3]=0;continue;}
+     }
+     // Painted boots and the bare animation have slightly different
+     // stride widths. Extend the boot material to the moving calf outline.
+     if(boots&&!prone&&v>my-85&&skin[j+3]&&
+        (u-ax)**2+(v-ay)**2>420&&(u-bx)**2+(v-by)**2>420){
+       // Only the registered boot should reach the floor, never the
+       // wider toes of the barefoot pose underneath it.
+       if(v>cuff||(!sheet.endsWith("rest")&&!boot(u,v))){out[j+3]=0;continue;}
+       const k=Math.floor(green*.56)*3;
+       const material=pal[6]||ramp('#493634');
+       for(let ch=0;ch<3;ch++)out[j+ch]=material[k+ch];
+     }else if(lining&&!prone&&skin[j+3]&&r>green&&green>b&&
+        (dy>29||Math.abs(dx)>29&&green>74)&&v<my-124&&green>b*1.02&&
+        (u-ax)**2+(v-ay)**2>246&&(u-bx)**2+(v-by)**2>246){
+       const light=.28+green/280+.15*Math.sin((dy+dx*.4)*.45);
+       for(let ch=0;ch<3;ch++)out[j+ch]=lining[ch]*light;
+     }else if(suit.bare&&hair&&dy<45&&Math.abs(dx)<(suit.female?118:40)&&
         (suit.female?r>green*1.46&&b>green*.68&&!exposedNeck(sheet,id,dx,dy):locks[j+3]>120)){
        const k=((r*72+green*125+b*59)>>8)*3;
        out[j]=hair[k];out[j+1]=hair[k+1];out[j+2]=hair[k+2];
@@ -310,6 +311,7 @@ export function fabric(suit,sheet,id,rect,m){
    }
  }
  g.putImageData(data,0,0);
+ if(suit.garment)dressLegs(g,suit,sheet,id,rect,m,legs[sheet][id]);
  if(relaxed)paintRelaxedHands(g,rect,m,sheet);
  usedPixels+=w*h;
  while(usedPixels>maxPixels&&finished.size){

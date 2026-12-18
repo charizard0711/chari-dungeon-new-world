@@ -50,6 +50,18 @@ export function loadCharacterRig(gender:PlayerGender,armor:string,hair='brown'){
 const SIZE=320,WIDE=384,FEET=204,HEIGHT=104;
 // The overhead burst reaches farther above the actor than below it.
 // Borrow the spare rows under the soles without enlarging the texture.
+// One shared portrait-resolution pass. Keep the original texture dimensions,
+// origins and weapon coordinates for Phaser and the combat simulation.
+const SAMPLE=2.5;
+let portraitPass:CanvasRenderingContext2D|undefined;
+function portraitContext(){
+ if(!portraitPass){
+   const canvas=document.createElement('canvas');
+   canvas.width=WIDE*SAMPLE;canvas.height=SIZE*SAMPLE;
+   portraitPass=canvas.getContext('2d')!;
+ }
+ return portraitPass;
+}
 const NORTH_FEET=FEET+52;
 let serial=0;
 const itemKey=(item:Weapon|Shield|null)=>item?(item.starred?'star_':'')+item.key:null;
@@ -65,6 +77,7 @@ export class CharacterRig {
  private bound?:Phaser.GameObjects.Image;
  private look?:MoonInput;
  private suit?:Outfit;
+ private walkFrames=new Map<number,HTMLCanvasElement>();
  private revision=0;
  private lastMotion?:Motion;
  private lastDir?:Dir;
@@ -88,7 +101,7 @@ export class CharacterRig {
    const revision=++this.revision;
    prepareOutfit(look).then(suit=>{
     if(this.disposed||revision!==this.revision)return;
-    this.suit=suit;
+    this.walkFrames.clear();this.suit=suit;
     queueStrikePaint(suit,dir,()=>this.suit===suit&&revision===this.revision&&!!this.bound?.visible);
     this.lastMotion=undefined;
     this.retryAt=0;
@@ -127,7 +140,23 @@ export class CharacterRig {
      const g=this.texture.context;
      g.clearRect(0,0,this.texture.width,SIZE);
      this.lastCharge=charge;
-     renderActor(g,this.texture.width/2,feet,HEIGHT,suit,dir,motion,t,this.scene.time.now,combat,this.charged&&charge>=0);
+     if(this.lastDir!==dir)this.walkFrames.clear();
+     const cacheWalk=motion==='walk'&&!wings&&charge<0&&!suit.mantleGrade;
+     const cached=cacheWalk&&this.walkFrames.get(step);
+     if(cached)g.drawImage(cached,0,0);
+     else{
+       const pass=portraitContext(),width=this.texture.width;
+       pass.clearRect(0,0,width*SAMPLE,SIZE*SAMPLE);
+       renderActor(pass,width*SAMPLE/2,feet*SAMPLE,HEIGHT*SAMPLE,suit,dir,motion,t,this.scene.time.now,combat,this.charged&&charge>=0);
+       g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+       g.drawImage(pass.canvas,0,0,width*SAMPLE,SIZE*SAMPLE,0,0,width,SIZE);
+       if(cacheWalk){
+         const cel=document.createElement('canvas');
+         cel.width=width;cel.height=SIZE;
+         cel.getContext('2d')!.drawImage(g.canvas,0,0);
+         this.walkFrames.set(step,cel);
+       }
+     }
      this.texture.refresh();
      this.lastMotion=motion;this.lastStep=step;this.lastDir=dir;
    }
@@ -199,7 +228,7 @@ export class CharacterRig {
  private syncAlpha(){if(this.bound&&this.image.visible)this.image.setAlpha(this.bound.alpha);}
  destroy(){
    if(this.disposed)return;
-   this.disposed=true;this.suit=undefined;
+   this.walkFrames.clear();this.disposed=true;this.suit=undefined;
    this.scene.events.off('postupdate',this.syncAlpha,this);
    this.scene.events.off('shutdown',this.destroy,this);
    this.bound?.off('destroy',this.destroy,this);
