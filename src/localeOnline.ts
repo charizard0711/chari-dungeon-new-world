@@ -1,6 +1,10 @@
 import type {Language} from './localeCore';
 const labels:Record<string,[string,string,string]>={
  '店舗の追加':['Add shops','상점 추가','添加店铺'],
+ '保存':['Save','저장','保存'],
+ '闇の鍛冶屋':['Dark smithy','어둠의 대장간','暗黑铁匠铺'],
+ '南門の床屋':['South gate barber','남문 이발소','南门理发店'],
+ '星くじ売り場':['Star lottery','별 복권 판매소','星辰彩票铺'],
  '南通りの4区画に店を設置できます。':['Place up to four shops along the south street.','남쪽 거리의 네 구역에 상점을 설치할 수 있습니다.','可在南街的四个地块上设置店铺。'],
  '空き区画':['Empty plot','빈 구역','空地'],
  '区画':['Plot','구역','地块'],
