@@ -19,12 +19,12 @@ export function houseFurniture(width:number,height:number,tier:number){return [
  ];}
 
 export type Furnishing={id:string; key:string; x:number|null; y:number|null};
-export type FurnishedRoom={width:number; height:number; tier:number; furnishings?:Furnishing[]};
+export type FurnishedRoom={width:number; height:number; tier:number; village?:boolean; furnishings?:Furnishing[]};
 export const furnitureByKey = new Map(catalog.map(f=>[f.key,f]));
 export function placedFurniture(house:FurnishedRoom,skip?:string){
  return (house.furnishings??[]).flatMap(f=>{
   const item=furnitureByKey.get(f.key);
-  return item && f.id!==skip && f.x!=null && f.y!=null ? [{...item,id:f.id,x:f.x,y:f.y}] : [];
+  return item && f.id!==skip && f.x!=null && f.y!=null ? [{...item,...(house.village?{w:1,h:1}:{}),id:f.id,x:f.x,y:f.y}] : [];
  });
 }
 function inside(x:number,y:number,f:{x:number;y:number;w:number;h:number}){
@@ -32,11 +32,11 @@ function inside(x:number,y:number,f:{x:number;y:number;w:number;h:number}){
 }
 export function houseBlocked(x:number,y:number,house:FurnishedRoom){
  if(x<1||y<1||x>=house.width-1||y>=house.height-1||
-    houseFurniture(house.width,house.height,house.tier).some(f=>inside(x,y,f)))return true;
+    (!house.village&&houseFurniture(house.width,house.height,house.tier).some(f=>inside(x,y,f))))return true;
  return house.furnishings?.some(f=>{
   if(f.x==null||f.y==null)return false;
   const item=furnitureByKey.get(f.key);
-  return !!item&&x>=f.x&&x<f.x+item.w&&y>=f.y&&y<f.y+item.h;
+  return !!item&&x>=f.x&&x<f.x+(house.village?1:item.w)&&y>=f.y&&y<f.y+(house.village?1:item.h);
  })??false;
 }
 // Mirror the transaction's path check. Only evaluate when the selected grid position changes.

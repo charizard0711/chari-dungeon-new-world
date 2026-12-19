@@ -6,6 +6,7 @@ import {setVillageRace} from './townMode';
 import {races,raceOf} from './races';
 import {cue} from './actionCues';
 import {translate as tr} from '../i18n';
+import {SHOP_LOTS,VILLAGE_SHOPS,type VillageShop} from './villageShops';
 import './village.css';
 
 const facilities={house:'マイハウス',smith:'鍛冶屋',barber:'床屋',warehouse:'個人倉庫',market:'冒険者マーケット'};
@@ -32,7 +33,7 @@ export function mountVillage(gs:any){
   clearTimeout(hide);hide=window.setTimeout(()=>banner.textContent='',3200)
  }
  const error=(e:any)=>notify(e.message||String(e),'#ff8989');
- function theme(){setVillageRace(info?.race??art);if(info){gs.packet.village=info;gs.events.emit('village-refresh',info.levels);gs.events.emit('decor',info.decor)}}
+ function theme(){setVillageRace(info?.race??art);if(info){gs.packet.village=info;gs.events.emit('village-refresh',info.levels);gs.events.emit('village-shops');gs.events.emit('decor',info.decor)}}
  theme();
  if(!info)void online?.rpc('zero_lobby',{mode:'current'}).then(({data}:any)=>{if(live&&data){info=data;theme()}});
  const music=()=>('village_'+raceOf(info?.music??info?.race??art).id) as `village_${ReturnType<typeof raceOf>['id']}`;
@@ -78,7 +79,7 @@ export function mountVillage(gs:any){
     checked=Date.now();
     const {data:current}=await online!.rpc('zero_lobby',{mode:'current'});
     if(live&&!panel.open&&current&&current.id===info?.id){
-     const changed=JSON.stringify([info.levels,info.decor])!==JSON.stringify([current.levels,current.decor]);
+     const changed=JSON.stringify([info.levels,info.decor,info.shops])!==JSON.stringify([current.levels,current.decor,current.shops]);
      info=current;if(changed)theme();
     }
    }
@@ -141,6 +142,21 @@ export function mountVillage(gs:any){
      floor.append(cell);
     }
     main.append(node('p',tr('家具を選んで配置・移動')+'　'+w+' × '+h),floor,menu);
+    return
+   }
+   if(mode==='build'){
+    main.append(node('h3',tr('店舗の追加')),node('p',tr('南通りの4区画に店を設置できます。')));
+    for(const [slot] of SHOP_LOTS.entries()){
+     const row=node('div'),select=node('select'),label=node('label',tr('区画')+' '+(slot+1)),apply=node('button',tr('保存'));
+     select.setAttribute('aria-label',tr('区画')+' '+(slot+1));select.add(new Option(tr('空き区画'),'none'));
+     for(const [kind,shop] of Object.entries(VILLAGE_SHOPS)){
+      const elsewhere=Object.entries(info.shops??{}).some(([i,k])=>Number(i)!==slot&&k===kind);
+      if(!elsewhere)select.add(new Option(tr(shop.label)+(kind==='resident'&&!info.levels.shop?' · 10,000 G':''),kind));
+     }
+     select.value=info.shops?.[slot]??'none';
+     apply.onclick=async()=>{row.inert=true;try{info=await rpc('build_shop',{key:select.value,slot});theme();display(mode);message.textContent=tr('保存しました。')}catch(e){message.textContent=(e as Error).message;row.inert=false}};
+     label.append(select);row.className='village-build-row';row.append(label,apply);main.append(row);
+    }
     return
    }
    if(mode==='visitors'){
@@ -213,7 +229,8 @@ export function mountVillage(gs:any){
     field('ログアウト中も公開','offline','checkbox',info.offline);field('訪問者の施設利用','facilities','checkbox',info.facilities);
    }else{
     const select=node('select');
-    for(const [id,label] of Object.entries(facilities))select.add(new Option(tr(label),id));
+    for(const [id,label] of Object.entries(facilities))if(!['smith','barber'].includes(id)||Object.values(info.shops??{}).includes(id))select.add(new Option(tr(label),id));
+    if(!Array.from(select.options).some(o=>o.value===key))key='house';
     select.value=key;select.onchange=()=>{key=select.value;display(mode)};
     const level=info.levels[key]??1;
     const previews=node('div');previews.className='village-previews';
@@ -236,7 +253,7 @@ export function mountVillage(gs:any){
     }catch(e){message.textContent=(e as Error).message;btn.disabled=false}
    };
   }
-  for(const [id,label] of Object.entries({info:'村の情報',upgrade:'施設強化',home:'マイハウス',decor:'村の編集',shop:'村主の店',records:'経営記録',visitors:'訪問者',settings:'村の設定'})){
+  for(const [id,label] of Object.entries({info:'村の情報',build:'店舗の追加',upgrade:'施設強化',home:'マイハウス',decor:'村の編集',shop:'村主の店',records:'経営記録',visitors:'訪問者',settings:'村の設定'})){
    const button=node('button',tr(label));button.dataset.mode=id;button.onclick=()=>display(id);nav.append(button)
   }
   display(start);gs.clearMoveInput();gs.busy=true;panel.onclose=()=>gs.busy=false;panel.showModal()

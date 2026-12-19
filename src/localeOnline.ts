@@ -1,5 +1,11 @@
 import type {Language} from './localeCore';
 const labels:Record<string,[string,string,string]>={
+ '店舗の追加':['Add shops','상점 추가','添加店铺'],
+ '南通りの4区画に店を設置できます。':['Place up to four shops along the south street.','남쪽 거리의 네 구역에 상점을 설치할 수 있습니다.','可在南街的四个地块上设置店铺。'],
+ '空き区画':['Empty plot','빈 구역','空地'],
+ '区画':['Plot','구역','地块'],
+ '店舗を追加してください。':['Please add the shop first.','먼저 상점을 설치하세요.','请先设置店铺。'],
+ '設置済みです。':['This shop is already placed.','이미 설치된 상점입니다.','该店铺已设置。'],
  '訪問者':['Visitors','방문자','访客'],'退場':['Remove','퇴장','移出'],'ブロック中':['Blocked','차단 목록','黑名单'],'ブロック':['Block','차단','拉黑'],
  '家具を選んで配置・移動':['Choose furniture, then place or move it','가구를 선택해 배치 또는 이동','选择家具后放置或移动'],
  '撤去':['Remove','제거','移除'],
@@ -127,6 +133,7 @@ export function onlineLabel(source:string,lang:Language){
  if(lang==='ja')return;
  const i=lang==='en'?0:lang==='ko'?1:2;
  if(Object.prototype.hasOwnProperty.call(labels,source))return labels[source][i];
+ const plot=source.match(/^(区画|空き区画) (\d+)$/);if(plot)return labels[plot[1]][i]+' '+plot[2];
  const m=source.match(/^(武器|パネル)スキルはあと(\d+)(歩|秒)で使えます。$/);
  if(m&&m[1]==='武器'&&m[3]==='秒')return ['Weapon skill in '+m[2]+'s',m[2]+'초 후 무기 스킬 사용 가능','武器技能还需'+m[2]+'秒'][i];
  if(m)return m[3]==='歩'?['Weapon skill in '+m[2]+' steps',m[2]+'걸음 후 무기 스킬 사용 가능','武器技能还需'+m[2]+'步'][i]:['Panel skill in '+m[2]+'s',m[2]+'초 후 패널 스킬 사용 가능','面板技能还需'+m[2]+'秒'][i];

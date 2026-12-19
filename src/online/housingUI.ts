@@ -72,7 +72,7 @@ export function mountHouseInterior(scene:any){
   img.on('pointerout',()=>scene.hoverHousing=undefined);
   img.on('pointerdown',(_p:any,_x:any,_y:any,event:any)=>{event?.stopPropagation();scene.approachHouse(id);});
  }
- for(const f of houseFurniture(h.width,h.height,h.tier)){
+ for(const f of h.village?[]:houseFurniture(h.width,h.height,h.tier)){
   const {sprite}=place(fixedDecor[f.frame],f);
   if(f.kind!=='crystal')continue;
   if(h.mine)interact(sprite,'settings');

@@ -70,7 +70,11 @@ export async function start({port=8787,origin,authenticate=verify}){
     await c.query('begin;set local role authenticated');
     await c.query("select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",[user.id,JSON.stringify({sub:user.id,email:user.email,role:'authenticated',is_anonymous:false})]);
     if(name==='online_world'){
-     if(/^house_|^housing_/.test(args.action))throw Error('disabled');
+     if(/^house_|^housing_/.test(args.action)&&!['house_enter','house_exit'].includes(args.action))throw Error('disabled');
+     if(args.action==='house_enter'){
+      const {rows:[{id:house_id}]}=await c.query('select zero_home_prepare() id');
+      args.payload={house_id};
+     }
      if(args.action==='join'){
       const {mode,target,title='',password=''}=args.payload?.town??{};
       if(!['solo','public','join'].includes(mode)||typeof title!=='string'||typeof password!=='string')throw Error('invalid town');

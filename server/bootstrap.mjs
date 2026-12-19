@@ -28,6 +28,7 @@ try {
  await db.query((await fs.readFile(new URL('./party-passage.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query((await fs.readFile(new URL('./villages.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query((await fs.readFile(new URL('./cooldown.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
+ await db.query((await fs.readFile(new URL('./village-expansion.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query(`
  grant usage on schema auth to zero_gateway;
  grant insert(id) on auth.users to zero_gateway;`);

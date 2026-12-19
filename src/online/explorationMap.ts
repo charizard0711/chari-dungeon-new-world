@@ -4,6 +4,7 @@ import { adventureMapSize, explored, mapFloorColor, mapStationHidden } from './a
 import { adventureBlocked } from './adventure/layout';
 import { HOUSES, houseBlocked } from './housingCatalog';
 import { TOWN_COLUMNS, TOWN_MIN_X, TOWN_MIN_Y, TOWN_ROWS, townBlocked } from './townLayout';
+import {TOWN_SOUTH} from './villageShops';
 import type { WorldPlayer, WorldState } from './worldApi';
 
 type Point = { x: number; y: number };
@@ -30,7 +31,7 @@ function terrainFor(packet: WorldState) {
   const { house } = packet;
   const adventure = packet.adventure?.inside ? packet.adventure : undefined;
   const floor = adventure?.floor ?? 0;
-  const size = adventure ? adventureMapSize(floor) : aqua ? {w:25,h:18} : { w: TOWN_COLUMNS, h: TOWN_ROWS };
+  const size = adventure ? adventureMapSize(floor) : aqua ? {w:25,h:TOWN_SOUTH-7} : { w: TOWN_COLUMNS, h: TOWN_ROWS };
   const width = house?.width ?? size.w;
   const height = house?.height ?? size.h;
   const origin = { x: house || adventure ? 0 : aqua ? 0 : TOWN_MIN_X, y: house || adventure ? 0 : aqua ? 8 : TOWN_MIN_Y };

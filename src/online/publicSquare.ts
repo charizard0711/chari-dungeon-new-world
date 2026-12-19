@@ -2,13 +2,15 @@ import type Phaser from 'phaser';
 import {mountTownFountainFlow} from './fountainFlow';
 import {mountShopkeeperIdle} from './shopkeeperIdle';
 import {benches,lamps,planters} from './townMode';
+import {TOWN_SOUTH} from './villageShops';
+import {drawSouthStreet} from './southStreet';
 
 const T=48;
 export function drawPublicSquare(scene:Phaser.Scene){
  const plaza=new Map<string,Phaser.GameObjects.Image>();
  const art=(key:string,x:number,bottom:number,w:number,h:number,frame?:number)=>
   scene.add.image(x*T,bottom*T,key,frame).setOrigin(.5,1).setDisplaySize(w*T,h*T).setDepth(bottom-.15);
- scene.cameras.main.setZoom(1).setBounds(-3*T,2*T,31*T,27*T);
+ scene.cameras.main.setZoom(1).setBounds(-3*T,2*T,31*T,(TOWN_SOUTH+2)*T);
  const paving=scene.textures.get('coolPaving'),grass=scene.textures.get('tile2');
  for(const [tex,n,start] of [[paving,6,100],[grass,4,0]] as const){
   const {width,height}=tex.getSourceImage();
@@ -27,11 +29,12 @@ export function drawPublicSquare(scene:Phaser.Scene){
  trim.lineStyle(6,0xeee4c9).strokeRect(0,8*T,25*T,18*T);
  for(let x=-2;x<=27;x+=2){
   art('oak',x,6,3.4,3.8);
-  art('oak',x,29,3.5,3.8);
-  art('flowers',x+.6,27.4,1.45,1.24);
+  art('oak',x,TOWN_SOUTH+3,3.5,3.8);
+  art('flowers',x+.6,TOWN_SOUTH+1.4,1.45,1.24);
   if(x>=7&&x<=18)art('shrub',x,8,2,1.65);
  }
- for(const x of [-1.6,26.6])for(let y=8;y<=26;y+=2){
+ drawSouthStreet(scene,'coolPaving',100);
+ for(const x of [-1.6,26.6])for(let y=8;y<=TOWN_SOUTH;y+=2){
   art('oak',x,y,3.1,3.4);
   art('flowers',x+(x<0?.85:-.85),y+.5,1.35,1.12);
  }
@@ -52,7 +55,7 @@ export function drawPublicSquare(scene:Phaser.Scene){
  const counter=art('housing_booth',3.5,15,3,3);
  counter.setCrop(0,counter.height*.7,counter.width,counter.height*.3).setDepth(14.95);
  for(const [label,key,x] of [['闇の鍛冶屋','forge',2],['南門の床屋','barber',7],['星くじ売り場','lottery',17],['倉庫','online_warehouse_open',22]] as const)
-  plaza.set(label,art(key,x+.5,22,x===22?5:3,3.5));
+  plaza.set(label,art(key,x+.5,22,x===22?5:3,3.5).setVisible(x===22));
  mountShopkeeperIdle(scene,plaza);
  return {plaza,innDoor,houseSprites:new Map<string,Phaser.GameObjects.Image>()};
 }

@@ -39,6 +39,7 @@ export function mountGarden(scene:Phaser.Scene){
    img.setTexture('village-buildings',key).setDisplaySize(w,h)
   });
   refresh((scene as any).packet?.village?.levels??{});
+  for(const key of ['闇の鍛冶屋','南門の床屋','星くじ売り場'])plaza.get(key)?.setVisible(false);
   scene.events.on('village-refresh',refresh);
   scene.events.once('shutdown',()=>scene.events.off('village-refresh',refresh));
   const innDoor=scene.add.zone(3.55*T,8*T,62,75).setOrigin(.5,1).setDepth(7.82);

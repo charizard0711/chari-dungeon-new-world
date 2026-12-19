@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import {shopLotBlocked,TOWN_SOUTH} from './villageShops';
+import {drawSouthStreet} from './southStreet';
 export const aqua=!!(import.meta as any).env?.VITE_ZERO_GAME_WS || (import.meta as any).env?.DEV && typeof location!=='undefined' && location.pathname.endsWith('/hud-check.html') && new URLSearchParams(location.search).has('aqua');
 const T=48;
 // World coordinates stay on the same 48 px grid as the normal town.
@@ -20,6 +22,7 @@ function surface(x:number,y:number){
 export const aquaBarrel={x:12,y:20} as const;
 const fixtures=new Set(['1,8','2,8','23,9','24,9','10,14','15,14','17,14','5,14','22,14','1,10','10,8','12,9','13,9','1,14',aquaBarrel.x+','+aquaBarrel.y,'10,24','15,24','17,15','20,14','21,14','18,14','19,14','5,24','19,24','2,14','3,14','4,14','9,8','16,8','9,11','16,11','0,10','24,10','0,8','24,8','23,14','24,14']);
 export function lagoonBlocked(x:number,y:number){
+ if(y>=26)return x<0||x>=25||y>TOWN_SOUTH||shopLotBlocked(x,y);
  const tile=surface(x,y);
  if(tile==='grass'||tile==='edge'||tile==='water'||fixtures.has(x+','+y))return true;
  if(y<8||y>25)return true;
@@ -41,7 +44,7 @@ const village=(s as any).packet?.village;
   terrain.add('tile'+(j*16+i),0,x,y,Math.round((i+1)*unit)-x,Math.round((j+1)*unit)-y)
  }
  const cam=s.cameras.main;
- cam.setZoom(1).setBounds(-3*T,2*T,31*T,26*T);
+ cam.setZoom(1).setBounds(-3*T,2*T,31*T,(TOWN_SOUTH+2)*T);
  const floor=s.textures.get('aq-floor'),land=s.textures.get('aq-landmarks');
  if(!land.has('gate')){
  land.add('gate',0,6,67,640,549);land.add('market',0,653,42,589,574);
@@ -77,6 +80,7 @@ const village=(s as any).packet?.village;
  }
  }
  stamp.destroy();
+ drawSouthStreet(s,row>=0?'village-tiles':'aq-floor',row>=0?'tile'+row*64:'s0');
  for(const [x,y] of [[6,9],[6,11],[9,9],[9,11],[17,9],[17,11],[20,9],[20,11],[12,12],[14,12],[12,14],[14,14]]){
  g.fillStyle(0x4a2418).fillRoundedRect(x*T-6,y*T-11,12,16,2).fillStyle(0xffdc8a).fillCircle(x*T,y*T-10,7).fillStyle(0x8f4922).fillCircle(x*T,y*T-10,4);
  }
@@ -96,12 +100,12 @@ const banks=s.textures.get('aq-banks');
  // Keep the canopy south of the storefronts and their walkable forecourt.
  for(let i=0;i<17;i++){
   const x=-2+i*1.85;if(x>10.7&&x<15)continue;
-  prop(8,x,28.54+Math.cos(i*4)*.22,2.89,2.81,26);
-  detail(13,x,26.68,1.41,1.15,26.1);
+  prop(8,x,TOWN_SOUTH+2.54+Math.cos(i*4)*.22,2.89,2.81,TOWN_SOUTH+1);
+  detail(13,x,TOWN_SOUTH+1.68,1.41,1.15,TOWN_SOUTH+1.1);
  }
- for(const x of [11,15])detail(14,x,26.15,.92,1.78,25.4);
- detail(15,13,27.55,2.82,1.56,26.85);
- for(const x of [11.6,14.38])detail(2,x,27.95,1.19,.78,27.4);
+ for(const x of [11,15])detail(14,x,TOWN_SOUTH+.15,.92,1.78,TOWN_SOUTH-.6);
+ detail(15,13,TOWN_SOUTH+1.55,2.82,1.56,TOWN_SOUTH+.85);
+ for(const x of [11.6,14.38])detail(2,x,TOWN_SOUTH+1.95,1.19,.78,TOWN_SOUTH+1.4);
  for(const x of [1.5,23.5]){
   prop(8,x,25.96,3.22,2.92,24.8);
   detail(13,x,25.88,2.8,1.36,25.1);
