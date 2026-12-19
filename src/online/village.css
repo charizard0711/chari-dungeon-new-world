@@ -1,0 +1,52 @@
+html body .zero-game-header:before{display:none}
+html body .town-chat:not(.compact){background:linear-gradient(95deg,#020d20de,#03132a99),var(--race-art,none) center/cover!important;border-color:#cb9c50}
+html body .zero-game-header{background:linear-gradient(90deg,#020b18 12%,#03122542 48%,#031225 82%),var(--race-art,none) 52% 55%/55% auto no-repeat,#031225!important}
+.village-panel,.village-invite,.village-notice{color:#fff1d0;background:linear-gradient(145deg,#0f253c,#020a18);border:2px ridge #cba258;outline:1px solid #997638;outline-offset:-6px;box-shadow:0 8px 30px #001124aa;font:600 15px Meiryo,sans-serif;padding:22px;border-radius:10px}
+.village-notice,.village-invite{position:fixed;z-index:3300}
+.village-notice{pointer-events:none;padding:10px 16px;font-size:14px}
+.village-notice:empty,.village-invite:empty{display:none}
+.village-invite{width:min(280px,75vw)}
+.village-invite progress{display:block;accent-color:#36e5de;width:100%;margin:10px 0}
+.village-panel{width:min(780px,88vw);max-height:85vh}
+.village-panel[open]{display:grid;grid-template-columns:24% 1fr;gap:14px}
+.village-panel::backdrop{background:#00071399}
+.village-panel h2{text-align:center;font:700 25px serif;letter-spacing:3px;grid-column:1/-1;margin:12px 0}
+.village-panel button,.village-invite button,.village-panel input,.village-panel select{font:inherit;color:inherit;background:#071526;border:1px solid #af9152;padding:8px 12px;border-radius:5px;min-width:0;box-sizing:border-box}
+.village-panel button,.village-invite button{cursor:pointer}
+.village-panel>button{position:absolute;right:16px;top:16px}
+.village-panel nav{border-right:1px solid #84653a;padding-right:12px}
+.village-panel nav button{width:100%;margin-bottom:9px}
+.village-panel nav button.chosen,.village-panel button:hover{border-color:cyan;background:#124059;box-shadow:inset 0 0 10px #00ffff55}
+.village-panel form button,.village-invite button:last-child{float:right;background:linear-gradient(#f8c959,#ad5706);border-color:#ffe6a1;color:#271703}
+.village-panel label:not([hidden]){display:grid;grid-template-columns:40% 60%;align-items:center;padding:6px 0;border-bottom:1px solid #675637}
+.village-panel input[type=checkbox]{justify-self:end;accent-color:#26cfc6;width:24px;height:24px}
+.village-panel section{min-height:265px;overflow-wrap:anywhere}
+.village-panel img{width:100%;border:1px solid #a78039}
+.village-panel output{grid-column:2}
+.village-panel form button{margin-top:16px}
+.aq-grid section>input,.aq-grid section>select{background:#081626;color:#fff;border:1px solid #628899;padding:7px}
+.village-previews{display:flex;justify-content:space-around}.village-previews div{width:42%;aspect-ratio:1;background:url('/assets/villages/buildings.webp') no-repeat;background-size:500% 500%}
+
+dialog.village-panel{margin:auto;inset:0;position:fixed}
+.aq-step .aq-grid{grid-template-columns:1fr!important}
+.aq-step .aq-list form button:nth-child(2){flex:1;display:flex;justify-content:space-between;text-align:left}
+.village-spots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.village-panel h2{color:#ffe7af}
+.village-panel>h2{border-bottom:1px solid #aa8651;padding-bottom:12px}
+.village-previews{align-items:center;position:relative}
+.village-previews::after{position:absolute;content:'➜';color:#ffd170;font-size:32px;text-shadow:0 0 15px orange}
+.village-previews div{border:1px solid #ad895b;border-radius:7px;margin-top:12px}
+.village-panel form>select{display:block;width:60%;margin:auto;text-align:center}
+.village-panel form>p{margin:8px 0;color:#f6d990}
+
+.village-home{background-size:100% 100%;padding:12% 8% 7%;display:grid;margin:10px auto;max-width:440px;isolation:isolate;position:relative}
+.village-home:before{content:'';position:absolute;inset:13% 7% 9%;z-index:-1;background:linear-gradient(#3317065e,#34150584),url('/assets/online/housing-v1/floors.webp') left/200% 100%;box-shadow:inset 0 0 26px #1e0d08,0 0 8px #27130b}
+.village-home.marble:before{background-position:right}
+
+.village-furniture{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+.village-panel .village-home button,.village-panel .village-furniture button{padding:0;aspect-ratio:1;display:grid;place-items:center;background:#07152621;border:1px solid #f4c27b38;border-radius:2px;overflow:hidden}
+.village-panel :is(.village-home,.village-furniture) img{height:100%;object-fit:contain;border:none;min-height:0}
+.village-panel :is(.village-home,.village-furniture) button:is(.chosen,:hover){background:#16c2ce47;border-color:#6dfaff}
+@media(max-height:700px){.village-home{max-width:310px;padding:8% 6% 5%}.village-panel{font-size:13px}.village-panel h2{margin:3px}}
+
+.village-visitor{display:flex;gap:6px;align-items:center;border-bottom:1px solid #9c763a;padding:6px}.village-visitor span{flex:1}

@@ -18,6 +18,11 @@ export const BGM_DEFS = {
   // タイトル・ログイン・キャラクター選択：「ZERO｜星の記憶」①
   title:    { key: 'bgm_title',    path: 'assets/audio/title-hoshi-no-kioku-v1.mp3', volume: 0.5, loop: true },
   // はじまりの町：「のんびり冒険日和」
+  village_human: { key:'bgm_village_human', path:'assets/audio/village-human.mp3', volume:.48, loop:true },
+  village_drake: { key:'bgm_village_drake', path:'assets/audio/village-drake.mp3', volume:.48, loop:true },
+  village_lunar: { key:'bgm_village_lunar', path:'assets/audio/village-lunar.mp3', volume:.48, loop:true },
+  village_prism: { key:'bgm_village_prism', path:'assets/audio/village-prism.mp3', volume:.48, loop:true },
+  village_shade: { key:'bgm_village_shade', path:'assets/audio/village-shade.mp3', volume:.48, loop:true },
   town:     { key: 'bgm_town',     path: 'assets/audio/title-nonbiri-suno-v1.mp3',    volume: 0.5,  loop: true },
   // 通常探索：Whispers Beneath the Ruins（Suno候補①）
   floor01:  { key: 'bgm_floor01',  path: 'assets/audio/floor-whispers-suno-v1.mp3', volume: 0.5, loop: true },
@@ -128,7 +133,7 @@ export const FLOOR_BGM: Readonly<Record<number, {explore: BgmName; boss: BgmName
 };
 export const FLOOR_BGM_NAMES: readonly BgmName[] = [...new Set(Object.values(FLOOR_BGM).flatMap(({explore, boss}) => [explore, boss]))];
 export const FILE_BGM_NAMES: readonly BgmName[] = [
-  'title', 'town', 'floor01', 'midboss', 'boss', ...FLOOR_BGM_NAMES,
+  'title', 'town', 'village_human','village_drake','village_lunar','village_prism','village_shade','floor01', 'midboss', 'boss', ...FLOOR_BGM_NAMES,
   'halloweenMap', 'halloweenMidboss', 'halloweenBoss', 'halloweenGolden'
 ];
 
@@ -161,8 +166,8 @@ export const SE_DEFS = {
   elementWater:   { key: 'se_element_water',   path: 'assets/audio/se_element_water.mp3',   volume: 0.58 }, // 水属性攻撃
   elementThunder: { key: 'se_element_thunder', path: 'assets/audio/se_element_thunder.mp3', volume: 0.62 }, // 雷属性攻撃
   elementIce:     { key: 'se_element_ice',     path: 'assets/audio/se_element_ice.mp3',     volume: 0.58 }, // 氷属性攻撃
-  hit:     { key: 'se_hit',     path: 'assets/audio/se_hit.mp3',     volume: 0.6 },  // 命中
-  hurt:    { key: 'se_hurt',    path: 'assets/audio/soundeffect-lab/blow2.mp3', volume: 0.5 },  // 被ダメージ
+  hit:     { key: 'se_hit',     path: 'assets/audio/se_hit.mp3',     volume: 0.8 },  // 命中
+  hurt:    { key: 'se_hurt',    path: 'assets/audio/soundeffect-lab/blow2.mp3', volume: 0.9 },  // 被ダメージ
   hurtHeavy: { key: 'se_hurt_heavy', path: 'assets/audio/soundeffect-lab/blow6.mp3', volume: 0.46 },
   kill:    { key: 'se_kill',    path: 'assets/audio/se_kill.mp3',    volume: 0.6 },  // 敵撃破
   coin:    { key: 'se_coin',    path: 'assets/audio/se_coin.mp3',    volume: 0.5 },  // コイン・宝石

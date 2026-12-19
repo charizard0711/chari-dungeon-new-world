@@ -773,7 +773,7 @@ export class UIScene extends Phaser.Scene {
     this.skillTooltip?.setVisible(skillPreview && !!hoveredSkill);
     if (skillPreview && hoveredSkill) {
       const status = this.gs.timeStopTurns > 0 ? `時間停止：残り${this.gs.timeStopTurns}ターン`
-        : this.gs.skillStepsRemaining > 0 ? `再使用まであと${this.gs.skillStepsRemaining}歩` : '使用可能';
+        : this.gs.skillStepsRemaining > 0 ? `再使用まであと${this.gs.skillStepsRemaining}${(this.gs as any).villageUI?"秒":"歩"}` : '使用可能';
       this.skillTooltip?.setText(`${hoveredSkill.name}\n${hoveredSkill.description}\n${status}`);
     }
     this.gs.showDynamiteRangePreview(dynamiteHovered);

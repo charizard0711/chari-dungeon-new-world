@@ -2,7 +2,9 @@ export const SOLO_TOWN='水都アクアベル';
 export const PUBLIC_TOWN='噴水広場リュミエール';
 export let publicPlaza=false;
 export function setTownMode(mode:'solo'|'public'|'join'){publicPlaza=mode!=='solo'}
-export function townName(){return publicPlaza?PUBLIC_TOWN:SOLO_TOWN}
+let current=SOLO_TOWN;
+export function setVillageRace(r:string){current=({drake:'ヴァルガロス',lunar:'ルナリーフ',prism:'クリスタリア',shade:'ノクターン'} as Record<string,string>)[r]??SOLO_TOWN}
+export function townName(){return current}
 
 // Service entrances share the same coordinates as Aquabelle, including the crystal and barrel.
 export const benches=[[6,14],[18,14],[5,24],[19,24]] as const;

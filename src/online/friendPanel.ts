@@ -51,7 +51,7 @@ export function createFriendPanel(options:{
       const menu=node('details'), trigger=node('summary','⋯');
       trigger.setAttribute('aria-label',f.name+'の操作');
       const remove=button('フレンドを解除',()=>options.change('friend_remove',f.id));
-      remove.disabled=pending;menu.append(trigger,remove);actions.append(mail,menu);
+      remove.disabled=pending;menu.append(trigger,...(f.online?['village','dungeon'].map(kind=>button(kind==='village'?'村に招待':'ダンジョンに招待',()=>window.dispatchEvent(new CustomEvent('zero-invite',{detail:{kind,name:f.name}})))):[]),remove);actions.append(mail,menu);
     }else if(f.incoming){
       change('承認','friend_accept');change('拒否','friend_remove');
     }else change('取消','friend_remove');

@@ -29,6 +29,18 @@ export function mountGarden(scene:Phaser.Scene){
   for(const [label,key,x] of [['倉庫','online_warehouse_open',22],['南門の床屋','barber',7],['星くじ売り場','lottery',17],['闇の鍛冶屋','forge',2]] as const){
    plaza.set(label,scene.add.image((x+.5)*T,21.96*T,key).setOrigin(.5,1).setDisplaySize((key==='online_warehouse_open'?4.8:3.15)*T,3.54*T).setDepth(21.8));
   }
+  const atlas=scene.textures.get('village-buildings'),size=atlas.getSourceImage().width/5;
+  const buildings=['マイハウス','闇の鍛冶屋','南門の床屋','倉庫','冒険者マーケット'];
+  const refresh=(levels:Record<string,number>)=>buildings.forEach((name,i)=>{
+   const level=levels[['house','smith','barber','warehouse','market'][i]]??1;
+   const key='b'+i+'-'+level;
+   if(!atlas.has(key))atlas.add(key,0,Math.round(i*size)+3,Math.round((level-1)*size)+2,Math.floor(size)-6,Math.floor(size)-5);
+   const img=plaza.get(name)!,w=img.displayWidth,h=img.displayHeight;
+   img.setTexture('village-buildings',key).setDisplaySize(w,h)
+  });
+  refresh((scene as any).packet?.village?.levels??{});
+  scene.events.on('village-refresh',refresh);
+  scene.events.once('shutdown',()=>scene.events.off('village-refresh',refresh));
   const innDoor=scene.add.zone(3.55*T,8*T,62,75).setOrigin(.5,1).setDepth(7.82);
   return {houseSprites:new Map<string,Phaser.GameObjects.Image>(),plaza,innDoor};
  }

@@ -106,7 +106,7 @@ export function mountMobAttackAudio(scene:Phaser.Scene){
   },
   playerHit(heavy:boolean){
    if(scene.time.now-(lastCueAt.get('hit')??-Infinity)<135)return;
-   play('hit',actionSoundVolume(scene)*(heavy?.59:.44),heavy?.78:1.04,0);
+   play('hit',actionSoundVolume(scene)*(heavy?.94:.78),heavy?.78:1.04,0);
   },
   destroy(){
    for(const sound of sounds)sound.destroy();

@@ -732,10 +732,10 @@ export function mountTownEquipmentUI(hud:any,gs:any){
     if(src){const img=node('img');img.src=src;img.alt='';img.onerror=()=>img.replaceWith('⚔');weaponSocket.art.replaceChildren(img);}
     else weaponSocket.art.textContent=weapon?'⚔':'–';
    }
-   const current=inHouse?'建物内では使えません':remaining?`あと ${remaining} 歩で使用可能`:'';
+   const current=inHouse?'建物内では使えません':remaining?`あと ${remaining} 秒で使用可能`:'';
    wp.dataset.armed=String(armed);
-   setSkillStatus(weaponSocket,!!weapon&&!inHouse&&remaining===0,weapon?1-remaining/weapon.chargeSteps:0,
-    remaining?`${remaining}歩`:weapon?.name??'空き',`Q 武器 · ${weapon?.name??'未装備'}`,
+   setSkillStatus(weaponSocket,!!weapon&&!inHouse&&remaining===0,weapon?1-remaining/Math.ceil(weapon.chargeSteps/5):0,
+    remaining?`${remaining}s`:weapon?.name??'空き',`Q 武器 · ${weapon?.name??'未装備'}`,
     ['Q · 武器',weapon?.name,weapon?.description,current].filter(Boolean).join('\n'));
   }
   const kind=readPanelSkill(c?.id,c?.level),option=PANEL_SKILL_OPTIONS[kind];

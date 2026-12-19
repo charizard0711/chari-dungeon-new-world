@@ -387,7 +387,7 @@ def render(floor, boss):
     mixed *= (10**(-18.6/20))/np.sqrt(np.mean(mixed**2))
     high = np.abs(mixed)>.68
     mixed[high] = np.sign(mixed[high])*(.68+.13*np.tanh((np.abs(mixed[high])-.68)/.13))
-    out = OUT/f"floor{floor:02}-{enemy if boss else field}-v1.mp3"
+    out = OUT/f"village-{field}.mp3" if floor>30 else OUT/f"floor{floor:02}-{enemy if boss else field}-v1.mp3"
     subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y",
         "-f","f32le","-ac","2","-ar",str(SR),"-i","-","-codec:a","libmp3lame","-b:a","144k",
         "-metadata","title="+title,"-metadata","album=Chari Dungeon ZERO",str(out)],

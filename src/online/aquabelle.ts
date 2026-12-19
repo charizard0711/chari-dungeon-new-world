@@ -27,11 +27,20 @@ export function lagoonBlocked(x:number,y:number){
  return false;
 }
 export function prepareAqua(s:Phaser.Scene){
+ for(const id of ['buildings','tiles'])s.load.image('village-'+id,'assets/villages/'+id+'.webp');
  for(const k of ['props','floor','landmarks','banks'])s.load.image('aq-'+k,'assets/online/aquabelle/'+k+'.webp');
 }
 export function drawAqua(s:Phaser.Scene,plaza:Map<string,Phaser.GameObjects.Image>){
  prepareCrystal(s);
-const cam=s.cameras.main;
+const village=(s as any).packet?.village;
+ const row=['drake','lunar','prism','shade'].indexOf(village?.race);
+ const terrain=s.textures.get('village-tiles');
+ const unit=terrain.getSourceImage().width/16;
+ if(!terrain.has('tile0'))for(let j=0;j<16;j++)for(let i=0;i<16;i++){
+  const x=Math.round(i*unit),y=Math.round(j*unit);
+  terrain.add('tile'+(j*16+i),0,x,y,Math.round((i+1)*unit)-x,Math.round((j+1)*unit)-y)
+ }
+ const cam=s.cameras.main;
  cam.setZoom(1).setBounds(-3*T,2*T,31*T,26*T);
  const floor=s.textures.get('aq-floor'),land=s.textures.get('aq-landmarks');
  if(!land.has('gate')){
@@ -51,7 +60,11 @@ const cam=s.cameras.main;
  const tile=surface(x,y),wet=tile==='water',across=tile==='across';
  const key=tile==='grass'||tile==='edge'?'grass'+((x+4)%4+y%4*4):wet?'w'+(x%4+y%4*4):tile==='stone'?'s'+(x%6+y%6*6):'deck';
  stamp.setTexture('aq-floor',key).setDisplaySize(T+.25,T+.25).setAngle(across?90:0);
- map.draw(stamp,(x+3+Number(across))*T,(y-2)*T);
+ if(row>=0){
+  const col=wet?1:tile==='edge'||tile==='grass'?2:tile==='stone'?0:3;
+  stamp.setTexture('village-tiles','tile'+(row*64+(y%4)*16+col*4+(x+4)%4)).setDisplaySize(T+.25,T+.25).setAngle(0);
+ }
+ map.draw(stamp,(x+3+Number(across&&row<0))*T,(y-2)*T);
  if(!wet)continue;
  g.fillStyle(0x003a6c,Math.max(0,.25-.065*Math.abs(y-6))).fillRect(x*T,y*T,T,T);
  for(let i=0;i<5;i++)sparks.push([(x+.12+Math.random()*.76)*T,(y+.15+Math.random()*.7)*T,Math.random()*6.28]);
@@ -72,7 +85,7 @@ const cam=s.cameras.main;
 const banks=s.textures.get('aq-banks');
  const cuts=[[45,0,223,313],[306,90,311,221],[622,106,315,192],[953,113,279,171],[8,349,299,251],[316,398,310,178],[736,333,90,278],[944,334,300,279],[12,638,295,266],[324,652,281,241],[625,630,320,275],[997,704,224,167],[89,913,136,338],[316,961,295,270],[694,946,173,298],[945,989,308,246]];
  if(!banks.has('b0'))cuts.forEach(([x,y,w,h],i)=>banks.add('b'+i,0,x,y,w,h));
- const detail=(id:number,x:number,y:number,w:number,h:number,z=y-.1)=>s.add.image(x*T,y*T,'aq-banks','b'+id).setOrigin(.5,1).setDisplaySize(w*T,h*T).setDepth(z);
+ const detail=(id:number,x:number,y:number,w:number,h:number,z=y-.1)=>s.add.image(x*T,y*T,'aq-banks','b'+id).setVisible(row!==0||![3,10].includes(id)).setTint([0xff9159,0xffcdf2,0xbbecff,0xc7a1fa][row]??0xffffff).setOrigin(.5,1).setDisplaySize(w*T,h*T).setDepth(z);
  // Plant the forest beyond the playable banks, with two layers of canopy.
  for(let i=0;i<22;i++)prop(8,-3+i*1.57,5.94+.36*Math.sin(i*4),3.1,3.32,-75);
  for(const side of [-1,1])for(let i=0;i<14;i++){
@@ -111,7 +124,7 @@ const banks=s.textures.get('aq-banks');
  }
  // The lip and splash coordinates share the waterfall dimensions.
  const cascades=[[8.68,6.64,2.45,2.42],[10.58,7.05,1.88,1.78],[15.65,6.64,2.36,2.69],[18.83,7.26,2.35,1.83],[13,7.42,2.4,.93]];
- for(const [x,y,w,h] of cascades)feature('falls',x,y,w,h,-60+y);
+ for(const [x,y,w,h] of cascades)feature('falls',x,y,w,h,-60+y).setTint([0xff7528,0xffd5f2,0xffffff,0xc18aff][row]??0xffffff);
  feature('gate',13,6.65,3.18,2.65,-54);
  for(const [x,y,w,h] of [[7.32,6.67,1.55,3.09],[9.58,6.67,1.16,2.55],[11.52,6.93,.96,2.36],[14.48,6.84,.86,2.21],[17.23,7.24,1.85,3.77],[19.98,7.55,1.26,2.86]])detail(0,x,y,w,h,-49);
  for(const [x,y,w] of [[8.48,7.16,1.16],[9.65,7.28,1.32],[11.55,7.34,.93],[14.65,7.19,1.17],[17.35,7.57,1.95],[19.85,8.01,1.4],[6.45,8.69,1.22],[1.2,12.55,2.4],[5.18,12.41,1.74],[10.63,13.31,1.24],[15.02,13.84,1.34],[21.14,12.61,1.37],[23.63,12.91,2.28]])detail(1,x,y,w,w*.53,-39);
@@ -126,7 +139,7 @@ const banks=s.textures.get('aq-banks');
  detail(4,13,15,2.17,1.05,-10);
  detail(4,3.5,8.91,1.79,.92,-10);
  for(const x of [1.4,5.45,19.95,23.45])prop(8,x,6.85,3.3,3.22,-47);
- prop(0,3.55,7.97,4.8,4.37,7.81);
+ plaza.set('マイハウス',prop(0,3.55,7.97,4.7,4.25,7.81));
  prop(1,6.29,7.65,2.74,2.92,6.48);
  detail(8,1.61,9,1.55,1.3);
  detail(9,23.85,10,1.28,1.02);
@@ -148,7 +161,7 @@ const banks=s.textures.get('aq-banks');
  detail(2,22.84,14.12,2.13,1.19,-18);
  const X=(x:number)=>x*T,Y=(y:number)=>y*T;
  function prop(i:number,x:number,y:number,w:number,h:number,z=y-.16){
- return s.add.image(x*T,y*T,'aq-props','p'+i).setOrigin(.5,1).setDisplaySize(w*T,h*T).setDepth(z);
+ return s.add.image(x*T,y*T,'aq-props','p'+i).setVisible(row!==0||i!==15).setTint([8,10,1,4].includes(i)?([0xff9856,0xffcced,0xcceeff,0xc395fa][row]??0xffffff):0xffffff).setOrigin(.5,1).setDisplaySize(w*T,h*T).setDepth(z);
  }
  function shop(name:string,x:number,y:number,w:number,h:number){
  return plaza.get(name)!.setOrigin(.5,1).setPosition(x*T,y*T).setVisible(true).setDisplaySize(w*T,h*T).setDepth(y-.16);
@@ -156,6 +169,19 @@ const banks=s.textures.get('aq-banks');
  shop('訓練用の樽',aquaBarrel.x+.5,aquaBarrel.y+1,2,2);
  shop('魔法のガチャ',20.6,14.94,1.95,2.53);
  shop('冒険者マーケット',22.57,8.92,4.48,4.12);
+ const extras:Phaser.GameObjects.Image[]=[];
+ function decorate(settings:Record<string,string>={}){
+  for(const img of extras.splice(0))img.destroy();
+  [[1,8],[2,8],[23,9],[24,9],[1,14],[5,14],[10,14],[15,14]].forEach(([x,y],i)=>{
+   const kind=settings[i];
+   if(kind==='flowers')extras.push(detail(13,x+.5,y+1,1,.8));
+   if(kind==='tree')extras.push(prop(8,x+.5,y+1,1.56,1.8));
+   if(kind==='banner')extras.push(detail(14,x+.5,y+1,.8,1.42));
+   if(kind==='lamp')extras.push(prop(11,x+.5,y+1,.65,1.63));
+  });
+ }
+ decorate(village?.decor);
+ s.events.on('decor',decorate);s.events.once('shutdown',()=>s.events.off('decor',decorate));
  // Layer the original counter in front of Mira's waist.
  prop(3,3.5,15,4.1,3.6,14);
  prop(3,3.5,15,4.1,3.6,14.95).setCrop(0,151,299,101);
@@ -178,7 +204,7 @@ const banks=s.textures.get('aq-banks');
  const falls=cascades.flatMap(([x,y,w,h])=>Array.from({length:46},(_,i)=>{
   const diameter=2+i%3*.98;
   return {
-   stream:s.add.image(0,0,'aq-stream').setDepth(-51).setOrigin(0).setTint(0xe1ffff),
+   stream:s.add.image(0,0,'aq-stream').setDepth(-51).setOrigin(0).setTint([0xff952b,0xffcdde,0xe1ffff,0xd198ff][row]??0xe1ffff),
    foam:s.add.image(0,0,'aq-foam').setDepth(-51).setDisplaySize(diameter,diameter),
    speed:1.25+i%7*.09,phase:i*.618,width:1+i%2,
    x:X(x+Math.sin(i*87)*w*.81*.47),top:y-h*.81,span:h*.81-.26,
@@ -189,8 +215,8 @@ const banks=s.textures.get('aq-banks');
  function tick(_:number,dt:number){
  elapsed+=Math.min(dt,65)*.001;wheel.rotation=elapsed*.53;
  if(elapsed-last<.03)return;last=elapsed;fx.clear();light.clear();spray.clear();
- for(let i=0;i<30;i++){const a=(elapsed*1.7+i*.618)%1;spray.fillStyle(0xdfffff,.85*(1-a)).fillCircle(7.23*T+Math.sin(i*17)*(24+a*15),8.27*T-36*a*(1-a)+i%4,1+i%2)}
- for(const [x,y,p] of sparks){const a=Math.sin(p+elapsed*2.3);if(a>0)fx.fillStyle(0xdbffff,a*.75).fillEllipse(x+4*Math.cos(p+elapsed),y+2*a,9*a,1.4)}
+ for(let i=0;i<30;i++){const a=(elapsed*1.7+i*.618)%1;spray.fillStyle(row===0?0xffb323:0xdfffff,.85*(1-a)).fillCircle(7.23*T+Math.sin(i*17)*(24+a*15),8.27*T-36*a*(1-a)+i%4,1+i%2)}
+ for(const [x,y,p] of sparks){const a=Math.sin(p+elapsed*2.3);if(a>0)fx.fillStyle(row===0?0xffcc33:0xdbffff,a*.75).fillEllipse(x+4*Math.cos(p+elapsed),y+2*a,9*a,1.4)}
  for(const d of falls){
   const t=(elapsed*d.speed+d.phase)%1;
   d.stream.setPosition(d.x,Y(d.top+d.span*(.35*t+.65*t*t)))

@@ -114,13 +114,14 @@ export function crystalMenu(h:any,mobile=false){
   {frame:4,label:'スキル',run:()=>h.townUI?.open('skills')},
   {frame:5,label:'エモート',run:()=>h.inboxUI?.emotes()},
  ];
+ items.push({frame:-3,label:'村管理',run:()=>h.gs.villageUI?.open()},{frame:-4,label:'村を探す',run:()=>h.gs.villageUI?.visit()});
  if(mobile)items.splice(2,0,
   {frame:-1,label:'ログ',run:()=>h.setOverlay('details')},
   {frame:-2,label:'マップ',run:()=>h.townUI?.openMap()},
  );
  items.forEach(({frame,label,run},index)=>{
-  const w=mobile?42:108,height=mobile?32:41;
-  const x=mobile?12+index*46:1044+index%2*112,y=mobile?802:420+Math.floor(index/2)*47;
+  const w=mobile?35:108,height=mobile?32:32;
+  const x=mobile?6+index*37:1044+index%2*112,y=mobile?802:420+Math.floor(index/2)*35;
   const frameArt=h.add.graphics(),corner=mobile?4:6;
   const octagon=(inset:number)=>{
    const left=x+inset,right=x+w-inset,top=y+inset,bottom=y+height-inset,c=corner-inset*.55;
@@ -136,10 +137,11 @@ export function crystalMenu(h:any,mobile=false){
    frameArt.lineStyle(1,hover?0xd4eff4:0xffdc8a,.85).lineBetween(x+corner+1,y+1,x+w-corner-1,y+1);
   };
   paint(false);
-  const size=mobile?18:33;
-  h.add.image(x+(mobile?w/2:21),y+(mobile?10:20),frame>=0?MENU_ART_KEY:frame===-1?'ui_nav_damage_log':'ui_online_map',frame>=0?frame:undefined).setDisplaySize(size,size);
-  const caption=mobile&&frame===1?'図鑑':mobile&&frame===2?'友達':label;
-  hudCaption(h,mobile?x:x+41,y+(mobile?18:8),caption,{width:mobile?w:w-44,height:mobile?14:24,size:mobile?9:12,center:mobile});
+  const size=mobile?18:26;
+  if(frame<=-3)h.add.text(x+8,y+(mobile?0:4),frame===-3?'🏡':'🌐',{fontSize:mobile?'14px':'20px'});else
+  h.add.image(x+(mobile?w/2:21),y+(mobile?10:16),frame>=0?MENU_ART_KEY:frame===-1?'ui_nav_damage_log':'ui_online_map',frame>=0?frame:undefined).setDisplaySize(size,size);
+  const caption=mobile&&frame===-4?'訪問':mobile&&frame===1?'図鑑':mobile&&frame===2?'友達':label;
+  hudCaption(h,mobile?x:x+41,y+(mobile?18:4),caption,{width:mobile?w:w-44,height:mobile?14:24,size:mobile?9:12,center:mobile});
   h.add.zone(x,y,w,height).setName('rpg-menu-'+frame).setOrigin(0).setInteractive({useHandCursor:true})
    .on('pointerover',()=>paint(true)).on('pointerout',()=>paint(false)).on('pointerdown',()=>{void Audio.playSe('click');run();});
   if(frame===2||frame===3)requestBadge(h,frame===2?'friends':'guild',x+w-(mobile?3:8),y+(mobile?4:7));

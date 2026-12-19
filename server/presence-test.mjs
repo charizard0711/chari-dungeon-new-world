@@ -3,6 +3,7 @@ import {db,app,create,run} from './fixture.mjs';
 try {
  const a=await create(6),b=await create(7);
  await a.join('public');
+ await a.call('zero_village',{action:'save',payload:{access:'public',capacity:4,offline:true,facilities:true,title:'水辺',intro:'',password:'鍵'}});
  const room=(await b.call('zero_lobby',{mode:'list'})).find(t=>t.host==='Z'+run+'6');
  const visit=()=>b.join('join',room.id);
  const other=await visit();

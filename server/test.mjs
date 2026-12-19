@@ -6,6 +6,7 @@ try{
  for(let i=0;i<5;i++)users.push(await create(i));
  const [a,b,c,d,e]=users;
  assert.equal((await a.join('public','','水辺','鍵')).active.location,'town');
+ await a.call('zero_village',{action:'save',payload:{access:'key',capacity:4,offline:true,facilities:true,title:'水辺',intro:'',password:'鍵'}});
  const locked=(await b.call('zero_lobby',{mode:'list'})).find(t=>t.host==='Z'+run+'0');
  assert(locked.locked&&locked.title==='水辺'&&!JSON.stringify(locked).includes('鍵'));
  await assert.rejects(b.join('join',locked.id,'','bad'),/パスワード/);
@@ -33,11 +34,12 @@ try{
  assert.deepEqual(await outsider.call('online_town_commerce',purchase),receipt);
  console.log('PASS scoped pickup, global market, duplicate purchase receipt');
  await a.world('leave');
- assert.equal((await b.call('zero_lobby',{mode:'current'})).host,true);
+ assert.equal((await b.call('zero_lobby',{mode:'current'})).host,false);
  assert.equal((await outsider.call('zero_lobby',{mode:'list'})).find(t=>t.id===locked.id).members,3);
- await a.join('public');const list=await b.call('zero_lobby',{mode:'list'});const r=list.find(x=>x.host==='Z'+run+'0');assert(r);
+ await a.join('solo');await a.call('zero_village',{action:'save',payload:{access:'public',capacity:4,offline:true,facilities:true,title:'水辺',intro:'',password:'鍵'}});
+ const list=await b.call('zero_lobby',{mode:'list'});const r=list.find(x=>x.host==='Z'+run+'0');assert(r);
  await b.join('join',r.id);
- console.log('PASS host transfer, password, simultaneous 4th/5th, isolated town, chat isolation');
+ console.log('PASS persistent ownership, password, simultaneous 4th/5th, isolated town, chat isolation');
  const party=[a,b,c,last];
  for(const u of party.slice(2))await u.join('join',r.id);
  await db.query('update online_presence set x=13,y=10 where user_id=any($1::uuid[])',[party.map(x=>x.uid)]);

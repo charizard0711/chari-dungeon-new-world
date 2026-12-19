@@ -42,9 +42,9 @@ export function openCommerce(scene:any,kind:'market'|'lottery'){
    body.append(node('p','1枚 1,000G · その場で抽選。ゲーム内G専用です。'),node('p','1等 1,000,000G：0.01% ／ 2等 100,000G：0.09% ／ 3等 10,000G：0.9% ／ 4等 2,000G：9% ／ 5等 1,000G：20% ／ はずれ：70%'),button('1,000Gで1枚購入して抽選',()=>void run('lottery_draw',{})),node('h3','最近の抽選（10件）'));
    for(const r of data.history??[])body.append(node('p',r.message));return;
   }
-  for(const [key,label]of [['browse','出品一覧'],['sell','出品する'],['mine',`自分の出品 ${(data.mine??[]).length}/3`]]){const b=button(label,()=>{if(busy)return;view=key;render();});b.setAttribute('aria-pressed',String(view===key));tabs.append(b);}
-  if(view==='browse'||view==='mine'){
-   const grid=node('div');grid.className='commerce-grid';const listings:Listing[]=view==='mine'?data.mine??[]:data.listings??[];for(const l of listings)grid.append(listingCard(l));body.append(grid);if(!listings.length)body.append(node('p','出品はありません。'));
+  for(const [key,label]of [['browse','出品一覧'],['resident','村主の店'],['sell','出品する'],['mine',`自分の出品 ${(data.mine??[]).length}/3`]]){if(key==='resident'&&!scene.villageUI?.snapshot()?.levels?.shop)continue;const b=button(label,()=>{if(busy)return;view=key;render();});b.setAttribute('aria-pressed',String(view===key));tabs.append(b);}
+  if(view==='browse'||view==='resident'||view==='mine'){
+   const grid=node('div');grid.className='commerce-grid';const listings:Listing[]=view==='resident'?data.residentListings??[]:view==='mine'?data.mine??[]:data.listings??[];for(const l of listings)grid.append(listingCard(l));body.append(grid);if(!listings.length)body.append(node('p','出品はありません。'));
    if(view==='browse'){const nav=node('nav');if(page>0)nav.append(button('前へ',()=>{page--;void refresh();}));nav.append(node('span',`${page+1} / ${Math.max(1,Math.ceil((data.total??0)/30))}`));if((page+1)*30<(data.total??0))nav.append(button('次へ',()=>{page++;void refresh();}));nav.append(button('更新',()=>void refresh()));body.append(nav);}return;
   }
   body.append(node('p','1アカウント3品まで。1品ずつ預けて出品します。装備中の品は外してから出品してください。価格は1〜10,000,000G。手数料なし。'));

@@ -1,4 +1,4 @@
-import {SOLO_TOWN,PUBLIC_TOWN} from './townMode';
+const PUBLIC_TOWN='みんなの村';
 import {online} from './api';
 import {dedicated} from './gameSocket';
 import './townChoice.css';
@@ -10,18 +10,13 @@ export function chooseTown(parent?:HTMLElement,feedback=''):Promise<Choice|null|
   const step=document.createElement('section');
   step.className='aq-step'+(parent?'':' aq-standalone');
   step.innerHTML=`<div class="aq-options">
-   <button type="button" data-town="solo"><span class="aq-scene"></span><strong>ひとりで遊ぶ</strong><span>${SOLO_TOWN}へ</span><b>すぐに入る　›</b></button>
-   <button type="button" data-town="list"><span class="aq-scene"></span><strong>みんなで遊ぶ</strong><span>${PUBLIC_TOWN}で合流</span><b>町を探す　›</b></button>
-   <button type="button" data-town="create"><span class="aq-scene"></span><strong>町を作る</strong><span>町名・パスワードは任意</span><b>町を作る　›</b></button>
+   <button type="button" data-town="solo"><span class="aq-scene"></span><strong>自分の村</strong><span>自分の村を育てる</span><b>すぐに入る　›</b></button>
+   <button type="button" data-town="list"><span class="aq-scene"></span><strong>みんなの村</strong><span>冒険者の村を訪れる</span><b>村を探す　›</b></button>
+   <button type="button" data-town="create"><span class="aq-scene"></span><strong>お気に入りの村</strong><span>★ 登録した村</span><b>一覧を見る　›</b></button>
   </div><div class="aq-grid" hidden><section hidden>
    <header>${PUBLIC_TOWN} <button type="button">↻ 更新</button></header>
    <div class="aq-list" aria-live="polite"></div>
-  </section><form class="aq-create" hidden>
-   <header>${PUBLIC_TOWN}に町を作る</header>
-   <label>町のタイトル <small>任意</small><input maxlength="24" placeholder="冒険者名の町" autocomplete="off"></label>
-   <label>パスワード <small>任意</small><input type="password" maxlength="64" placeholder="空欄なら誰でも入場できます" autocomplete="new-password"></label>
-   <button>町を作って入場　›</button>
-  </form></div>
+  </section></div>
   <p role="status"></p><button type="button" class="aq-back">‹　キャラクター選択に戻る</button>`;
   (parent??document.body).append(step);
   const status=step.querySelector('p')!;
@@ -43,17 +38,18 @@ export function chooseTown(parent?:HTMLElement,feedback=''):Promise<Choice|null|
    status.textContent=note;
    selected.focus();selected=undefined;
   };
-  const create=step.querySelector('form')!;
-  const [title,pw]=Array.from(create.querySelectorAll('input'));
-  pw.oninput=()=>create.querySelector('header')!.textContent=(pw.value?'🔒 ':'')+PUBLIC_TOWN+'に町を作る';
-  create.onsubmit=e=>{e.preventDefault();finish({mode:'public',title:title.value.trim(),password:pw.value})};
   const list=step.querySelector<HTMLElement>('.aq-list')!,refresh=step.querySelector<HTMLButtonElement>('header button')!;
-  refresh.onclick=async()=>{
-   list.textContent='町を探しています…';refresh.disabled=true;
-   try{
-    const {data,error}=await online!.rpc('zero_lobby',{mode:'list'});
-    if(error)throw error;
-    list.textContent=data.length?'':'入場できる町がありません。自分の町を作ってみましょう。';
+  const search=document.createElement('input'),sort=document.createElement('select');
+  search.placeholder='村名・村主で検索';
+  for(const key of ['おすすめ','人数順','名前順','フレンド'])sort.add(new Option(key));
+  list.before(search,sort);
+  let villages:any[]=[];
+  search.oninput=sort.onchange=()=>render();
+  function render(){
+    const data=villages.filter(v=>(selected?.dataset.town!=='create'||v.star)&&(sort.selectedIndex!==3||v.friend)&&(v.title+v.host).toLowerCase().includes(search.value.trim().toLowerCase()));
+    if(sort.selectedIndex===1)data.sort((a,b)=>b.members-a.members);
+    if(sort.selectedIndex===2)data.sort((a,b)=>a.title.localeCompare(b.title));
+    list.textContent=data.length?'':'入場できる村がありません。';
     for(const room of data){
      const row=document.createElement('form');
      const b=document.createElement('button');
@@ -61,7 +57,9 @@ export function chooseTown(parent?:HTMLElement,feedback=''):Promise<Choice|null|
      const host=document.createElement('small');
      label.textContent=(room.locked?'🔒 ':'')+(room.title||room.host+'の町');
      host.textContent='ホスト　'+room.host;label.append(host);
-     count.textContent=room.members+' / 4　›';
+     count.textContent=room.members+' / '+room.capacity+' ›';b.disabled=room.members>=room.capacity;
+     const star=document.createElement('button');star.type='button';star.textContent=room.star?'★':'☆';star.style.cssText='flex:0 0 44px;color:#ffcf67';
+     star.onclick=async()=>{const {error}=await online!.rpc('zero_village',{action:'star',payload:{id:room.id}});if(!error){room.star=!room.star;render()}};row.append(star);host.title=room.intro;
      b.append(label,count);row.append(b);
      const key=document.createElement('input');
      key.type='password';key.maxLength=64;key.required=true;key.placeholder='パスワード';key.autocomplete='off';
@@ -75,6 +73,13 @@ export function chooseTown(parent?:HTMLElement,feedback=''):Promise<Choice|null|
      };
      list.append(row);
     }
+  }
+  refresh.onclick=async()=>{
+   list.textContent='町を探しています…';refresh.disabled=true;
+   try{
+    const {data,error}=await online!.rpc('zero_lobby',{mode:'list'});
+    if(error)throw error;
+    villages=data;render();
    }catch{list.textContent='一覧を取得できませんでした。更新してください。'}
    finally{refresh.disabled=false}
   };
@@ -84,12 +89,11 @@ export function chooseTown(parent?:HTMLElement,feedback=''):Promise<Choice|null|
     if(mode==='solo')return finish({mode:'solo'});
     selected=card;
     options.hidden=true;grid.hidden=false;
-    rooms.hidden=mode!=='list';create.hidden=mode!=='create';
+    rooms.hidden=false;
     status.className='';
-    status.textContent='各町は4人まで。冒険の募集とマーケットは全ての町で共通です。';
+    status.textContent='各村は10人まで。冒険の募集とマーケットは全ての町で共通です。';
     back.textContent='‹　町の選択に戻る';
-    if(mode==='list'){back.focus();if(!refresh.disabled)refresh.click()}
-    else title.focus();
+    back.focus();if(!refresh.disabled)refresh.click();
    };
   }
  });

@@ -11,6 +11,7 @@ export function renderGuildPanel(body:HTMLElement,guild:GuildState|null|undefine
   if(guild.isLeader){const flags=node('section');flags.append(node('h3','ギルド旗を変更'),node('p','選んだ旗をメンバー全員の名前の左に表示します。'),flagPicker(draft.flag??guild.flag??1,id=>{draft.flag=id;redraw();}),button('この旗に変更','guild_flag',{flag:draft.flag??guild.flag??1}));body.append(flags);}
   const roster=node('section');roster.className='guild-roster';roster.append(node('h3','メンバー'));
   for(const member of guild.members){const row=node('div');row.className='guild-member-row';row.append(node('strong',`${member.leader?'♛ ':''}${member.name}`),node('span',member.online?'● オンライン':'○ オフライン'));
+   if(member.online)for(const kind of ['village','dungeon']){const invite=node('button',kind==='village'?'村に招待':'ダンジョンに招待');invite.onclick=()=>window.dispatchEvent(new CustomEvent('zero-invite',{detail:{kind,name:member.name}}));row.append(invite)}
    if(guild.isLeader&&!member.leader){row.append(button('マスターを引き継ぐ','guild_transfer',{character_id:member.id},'transfer:'+member.id),button('除名','guild_kick',{character_id:member.id},'kick:'+member.id));}roster.append(row);
   }body.append(roster);
   if(guild.isLeader)body.append(node('p','未所属の冒険者を右クリックし、ステータス画面から招待できます。'));

@@ -13,7 +13,7 @@ const calls={
  online_town_live:['after_message','after_hit'],online_delete_character:['target_id','confirm_name'],
  online_session_poll:['known','town_only'],online_session_attack:['direction','known'],
  online_room_metadata:['known'],online_room_metadata_retry:['known'],online_room_frame:['known'],
- online_sanctuary:['cid','choice'],zero_lobby:['mode','target']
+ online_sanctuary:['cid','choice'],zero_lobby:['mode','target'],zero_village:['action','payload']
 };
 const statement=new Map(Object.entries(calls).map(([name,fields])=>[name,
  'select public.'+name+'('+fields.map((_,i)=>'$'+(i+1)).join(',')+') as result']));
@@ -76,6 +76,7 @@ export async function start({port=8787,origin,authenticate=verify}){
       if(!['solo','public','join'].includes(mode)||typeof title!=='string'||typeof password!=='string')throw Error('invalid town');
       delete args.payload.town;
       await c.query("select set_config('zero.town_label',$1,true),set_config('zero.town_secret',$2,true)",[title,password]);
+      await c.query("select set_config('zero.character',$1,true)",[args.payload.character_id]);
       await c.query(statement.get('zero_lobby'),[mode,target??'']);
      }
      if(args.action==='leave')await c.query(statement.get('zero_lobby'),['leave','']);
@@ -86,6 +87,10 @@ export async function start({port=8787,origin,authenticate=verify}){
      }
     }
     await c.query('select zero_touch()');
+    if(name==='online_town_commerce'||(name==='online_world'&&['buy','gacha','repair_equipment','forge_scroll','appearance_hair','hair_change','sell'].includes(args.action))){
+     if(!(await c.query("select zero_service_allowed() allowed")).rows[0].allowed)throw Object.assign(Error('施設は利用できません。'),{code:'P0001'});
+     if(name==='online_world'&&args.action!=='sell')await c.query("select set_config('zero.purchase',$1,true)",[args.action]);
+    }
     if(name==='online_world'&&args.action==='boss_test_warp'){
      // Hidden tabs pause game polls but still answer WebSocket pings.
      // Only use identities established by the gateway, never RPC payloads.
@@ -93,6 +98,8 @@ export async function start({port=8787,origin,authenticate=verify}){
      await c.query("select set_config('zero.warp_connected',$1,true)",[JSON.stringify(connected)]);
     }
     const {rows}=await c.query(statement.get(name),payload(name,args));
+    if(name==='online_world'&&args.action==='join'&&rows[0].result)
+     rows[0].result.village=(await c.query(statement.get('zero_lobby'),['current',''])).rows[0].result;
     await c.query('commit');
     const data=rows[0].result;
     if(data?.adventure?.inside)room=data.adventure.id;

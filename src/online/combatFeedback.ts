@@ -43,7 +43,7 @@ export function mountCombatFeedback(scene: Phaser.Scene) {
       .setVisible(true);
   }
 
-  function damage(amount: number, x: number, y: number, taken = false) {
+  function damage(amount: number, x: number, y: number, taken = false, ally=false) {
     let label = numbers.find(entry => !entry.text.visible);
     if (!label && numbers.length < MAX_NUMBERS) {
       const text = scene.add.text(x, y, '', {
@@ -57,7 +57,7 @@ export function mountCombatFeedback(scene: Phaser.Scene) {
     label.y = y;
     label.start = scene.time.now;
     label.travel = taken ? 34 : 38;
-    label.text.setText(String(amount)).setFontSize(taken ? 23 : 22).setColor(taken ? '#ffb4ba' : '#ffe297')
+    label.text.setText(String(amount)).setFontSize(taken ? 23 : 22).setColor(taken ? '#ff4242' : ally ? '#ffffff' : '#ffdb29')
       .setStroke(taken ? '#461e28' : '#361f12', 4).setDepth(taken ? 1100 : 125)
       .setPosition(x, y).setAlpha(1).setVisible(true);
   }
