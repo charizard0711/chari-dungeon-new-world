@@ -62,7 +62,7 @@ export function mountMazeMechanics(scene:any){
   if(!initial&&bridge.phase!==lastBridge)motor(switchTile.x,switchTile.y);if(!initial&&boss.phase!==lastBoss&&['opening','returning'].includes(boss.phase))motor(50,7);lastBridge=bridge.phase;lastBoss=boss.phase;initial=false;
   g.clear();bars.clear();
   const arena=bossStage(a),phase=boss.phase;
-  const fallen=!arena&&s.keys?.includes('amber')&&s.enemies.find((m:{id:string;hp:number})=>m.id==='guardian'&&m.hp<=0);
+  const fallen=!arena&&s.keys?.includes('amber')&&(s.enemies.find((m:{id:string;hp:number})=>m.id==='guardian'&&m.hp<=0)??s.guardianPortal);
   const visible=fallen&&canSee(fallen.x,fallen.y),ready=phase==='waiting'||phase==='cleared';
   portal.update(visible?fallen:undefined,ready);
   const nearPortal=visible&&Math.hypot(scene.player.x-fallen.x,scene.player.y-fallen.y)<=5;

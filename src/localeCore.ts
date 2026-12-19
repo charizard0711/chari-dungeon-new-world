@@ -1,3 +1,4 @@
+import {onlineLabel} from './localeOnline';
 import { ENGLISH } from './localeEnglish';
 import { ENGLISH_TEMPLATES } from './localeTemplates';
 import { KOREAN, CHINESE } from './localeAsian';
@@ -24,6 +25,7 @@ const patterns=Object.fromEntries(Object.entries(templates).map(([lang,list])=>[
 const caches={en:new Map<string,string>(),ko:new Map<string,string>(),'zh-CN':new Map<string,string>()};
 export function translateTo(source:string,lang:Language):string {
   if(lang==='ja')return source;
+  const online=onlineLabel(source,lang);if(online)return online;
   const dict=catalogs[lang],cache=caches[lang];
   if(cache.has(source))return cache.get(source)!;
   const directions:Record<string,[string,string,string]>={東:['East','동쪽','东'],西:['West','서쪽','西'],南:['South','남쪽','南'],北:['North','북쪽','北']};

@@ -45,13 +45,15 @@ try{
  for(const u of party.slice(1))await u.world('room_join',{room_id:room});
  const timing=[],busy=[];
  await db.query('update online_adventure_members set y=77 where room_id=$1',[room]);
- for(const [i,u] of party.entries())await db.query('update online_adventure_members set x=$2 where character_id=$1',[u.cid,48+i]);
+ // The first patrol reaches (51,76) during this test. Keep all four lanes west of it.
+ const laneStart=46;
+ for(const [i,u] of party.entries())await db.query('update online_adventure_members set x=$2 where character_id=$1',[u.cid,laneStart+i]);
  await db.query("update online_presence set moved_at='epoch' where user_id=any($1::uuid[])",[party.map(x=>x.uid)]);
  await Promise.all(party.map(async(u,i)=>{
   const session=randomUUID();
   for(let j=0;j<12;j++){
    const start=performance.now();
-   const payload={session,sequence:j+1,roomId:room,floor:1,steps:[{x:48+i,y:j%2?77:76}]};
+   const payload={session,sequence:j+1,roomId:room,floor:1,steps:[{x:laneStart+i,y:j%2?77:76}]};
    let result;
    do{
     result=await u.call('online_dungeon_walk',{payload});

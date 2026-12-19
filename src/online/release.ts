@@ -1,3 +1,4 @@
+import {movementPadSetting} from '../movementPad';
 export { openOnline } from './ui';
 export { mountEmailConfirmation } from './confirm';
 export { ensureShieldMist } from '../shieldAuraArt';
@@ -13,6 +14,7 @@ export function openOnlineSettings(scene:any, audio:any) {
     const slider=document.createElement('input');slider.type='range';slider.min='0';slider.max='1';slider.step='.05';slider.value=String(audio[key]);slider.setAttribute('aria-label',`${label}音量`);
     const value=document.createElement('output');const refresh=()=>{value.textContent=Math.round(Number(slider.value)*100)+'%';slider.style.setProperty('--volume',value.textContent);};refresh();slider.oninput=()=>{audio[setter](Number(slider.value));refresh();};row.append(value,slider);panel.append(row);
   }
+  panel.append(movementPadSetting());
   const back=document.createElement('button');back.textContent='戻る';back.onclick=close;finishLobbyButton(back,'戻る','slate');panel.append(back);root.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();close();}if(event.key==='Tab'){const inputs=Array.from(panel.querySelectorAll<HTMLElement>('input,button'));const first=inputs[0],last=inputs[inputs.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});document.body.append(root);back.focus();scene.events.once('shutdown',close);
 }
 

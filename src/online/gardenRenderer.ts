@@ -1,4 +1,6 @@
-import {aqua,prepareAqua,drawAqua} from './aquabelle';
+import {publicPlaza} from './townMode';
+import {drawPublicSquare} from './publicSquare';
+import {aqua,prepareAqua,drawAqua,prepareCrystal} from './aquabelle';
 import type Phaser from 'phaser';
 import {houses,props,ground,TILE as T,MIN_X,MIN_Y,MAX_X,MAX_Y} from './gardenMap';
 import {mountTownFountainFlow} from './fountainFlow';
@@ -10,15 +12,16 @@ export function preloadGarden(scene:Phaser.Scene){
  scene.load.image('forge','assets/online/dark-forge.webp');
  for(const k of ['estate','barber','lottery','market'])scene.load.image(k,k==='market'?'assets/online/town-services-v1/market.png':`assets/online/moonlit-npcs/${k}.webp`);
  // The plaza workshop and shop still use their original facades.
- for(const i of [1,2])scene.load.image('plaza-house'+i,`assets/online/town-garden-v2/house-${i}.webp`);
- for(let i=0;i<12;i++)scene.load.image('house'+i,`assets/online/housing-v3/house-${i}.webp`);
- scene.load.image('estate-gardens','assets/online/housing-v3/garden.webp');
+ if(!aqua)for(const i of [1,2])scene.load.image('plaza-house'+i,`assets/online/town-garden-v2/house-${i}.webp`);
+ if(!aqua)for(let i=0;i<12;i++)scene.load.image('house'+i,`assets/online/housing-v3/house-${i}.webp`);
+ if(!aqua)scene.load.image('estate-gardens','assets/online/housing-v3/garden.webp');
  for(const k of ['wallH','wallV','post','oak','shrub','flowers','lamp','bench','statue','banner'])scene.load.image(k,`assets/online/town-garden-v2/${k}.webp`);
  for(const i of [2,3])scene.load.image('tile'+i,`assets/online/town-garden-v2/tile-${i}.webp`);
  scene.load.image('inn_open_door','assets/online/inn-v1/open-door.webp');
  scene.load.image('coolPaving','assets/online/town-garden-v2/cool-paving-v1.png');
 }
 export function mountGarden(scene:Phaser.Scene){
+ if(publicPlaza){prepareCrystal(scene);return drawPublicSquare(scene)}
  if(aqua){
   const plaza=new Map<string,Phaser.GameObjects.Image>();
   for(const [label,key] of [['訓練用の樽','online_training_barrel'],['魔法のガチャ','online_gacha_machine'],['冒険者マーケット','aq-landmarks']])plaza.set(label,scene.add.image(0,0,key));

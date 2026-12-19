@@ -30,10 +30,15 @@ try{
  await p.locator('.character-enter').click();
  await p.locator('[data-town=solo]').waitFor();
  await p.waitForTimeout(700);await p.screenshot({path:'tmp/zero-vps/lobby-aq.png'});
- await p.locator('[data-town=solo]').click();
+ for(const mode of ['create','solo','create']){
+ if(mode==='create'){
+  await p.locator('[data-town=create]').click();
+  await p.locator('.aq-create button').click();
+ }else await p.locator('[data-town=solo]').click();
  await p.waitForFunction(()=>window.__game.scene.keys.OnlineUIScene?.modernModals);
  await p.waitForTimeout(1600);
- await p.screenshot({path:'tmp/zero-vps/aq-actual.png'});
+ await p.screenshot({path:'tmp/zero-vps/'+mode+'-town.png'});
+ await p.getByText(mode==='solo'?'水都アクアベル':'噴水広場リュミエール',{exact:false}).first().waitFor();
  await p.evaluate(()=>window.__game.scene.keys.OnlineTownScene.approachAdventureBoard());
  await p.locator('.adventure-board:visible').waitFor();
  console.log('crystal',await p.locator('.board-tabs').innerText());
@@ -41,5 +46,7 @@ try{
  await p.evaluate(()=>window.__game.scene.keys.OnlineUIScene.setOverlay('settings'));
  await p.getByRole('button',{name:'キャラクター選択に戻る'}).click();
  await p.locator('.character-enter').waitFor();
+ await p.locator('.character-enter').click();
+ }
  console.log('PASS lobby to town to crystal to roster');
 } catch(e){console.log(e.message.slice(0,300),await p?.locator('body').innerText().then(x=>x.slice(0,190)));process.exitCode=1}finally{await b?.close();await vite.close();await app.close();await db.end()}

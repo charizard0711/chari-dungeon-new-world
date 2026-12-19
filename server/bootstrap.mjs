@@ -23,6 +23,8 @@ try {
  await db.query((await fs.readFile(new URL('./towns.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query((await fs.readFile(new URL('./aquabelle.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query((await fs.readFile(new URL('./aquabelle-market.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
+ await db.query((await fs.readFile(new URL('./town-layouts.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
+ await db.query((await fs.readFile(new URL('./adventure-refresh.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query(`
  grant usage on schema auth to zero_gateway;
  grant insert(id) on auth.users to zero_gateway;`);

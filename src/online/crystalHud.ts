@@ -48,7 +48,7 @@ export function hudCaption(scene:CaptionScene,x:number,y:number,text:string,styl
  for(const [key,value]of Object.entries({left:x,top:y,width:style.width,height:style.height,size:style.size}))caption.style.setProperty('--caption-'+key,value+'px');
  layer.root.append(caption);
  if(style.source){
-  style.source.setVisible(false);
+  caption.translate=false;style.source.setVisible(false);
   layer.mirrors.push({caption,source:style.source});
  }
 }

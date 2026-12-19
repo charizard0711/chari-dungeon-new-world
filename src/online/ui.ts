@@ -1,3 +1,4 @@
+import {setTownMode} from './townMode';
 import {dedicated} from './gameSocket';
 import {chooseTown} from './townChoice';
 import {mountLobbyMotion} from './titleMotion';
@@ -76,13 +77,14 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     const town=await chooseTown(content,feedback);
     if(disposed||current!==content)return;
     if(town===null){if(currentCharacters)characters(currentCharacters);return;}
+    if(town)setTownMode(town.mode);
     const entryLoading=mountTownLoading(scene);
     try{const state=await world('join',{character_id:characterId,town});if(disposed){entryLoading.destroy();void world('leave');return;}
     close();scene.scene.start('OnlineTownScene',{state,entryLoading});return;}catch(error){entryLoading.destroy();if(!dedicated||disposed)throw error;feedback=error instanceof Error?error.message:'入場できませんでした。';}
     }
   };
   const characters=(state:WorldState)=>{
-    currentCharacters=state;shell('キャラクター選択','characters');notice.textContent='';content.append(node('p','サーバー1 · はじまりの町　／　キャラクターは2体まで'),notice);
+    currentCharacters=state;shell('キャラクター選択','characters');notice.textContent='';content.append(node('p','キャラクターは2体まで'),notice);
     let selected=state.characters[0]?.id;
     const slots=node('div');slots.className='online-character-grid';
     const cards:HTMLElement[]=[];

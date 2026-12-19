@@ -1,3 +1,4 @@
+import {showMovementPad} from '../movementPad';
 import { blockedShieldTexture } from '../online/blockedShield';
 import { rubyTexture } from '../online/rubySlots';
 import {UNIFIED_CLOSE_TEXTURE} from '../unifiedModalFrame';
@@ -137,7 +138,29 @@ export class UIScene extends Phaser.Scene {
     super('UIScene');
   }
 
+  private padParts: (Phaser.GameObjects.Graphics | Phaser.GameObjects.Zone | Phaser.GameObjects.Text)[] = [];
+  private resetArrows: (()=>void)[] = [];
+
+  applyMovementPad() {
+    const enabled = showMovementPad();
+    if (!enabled) {
+      this.releaseJoystick?.();
+      this.gs.touchDir = null;
+      this.resetArrows.forEach(reset=>reset());
+    }
+    for (const part of this.padParts) {
+      part.setVisible(enabled);
+      if (part.input) part.input.enabled = enabled;
+    }
+    if (this.joystick) {
+      this.joystick.setVisible(enabled);
+      if (this.joystick.input) this.joystick.input.enabled = enabled;
+    }
+  }
+
   create() {
+    this.padParts = [];
+    this.resetArrows = [];
     this.gachaAnimating = false;
     this.lastGold = undefined;
     this.itemSlotKinds = [];
@@ -179,10 +202,11 @@ export class UIScene extends Phaser.Scene {
       this.buildLeftMenu();
       this.buildStatusPanel();
       this.buildBottom();
-      // タッチ操作もできるPC（タッチ対応ノート等）では十字ボタンをマップに重ねる
-      if (this.sys.game.device.input.touch) this.buildTouchControls(284, 444, 64, 28);
+      // Visibility is shared with the mobile joystick and can change during play.
+      this.buildTouchControls(284, 444, 64, 28);
     }
 
+    this.applyMovementPad();
     this.buildTooltip();
     this.buildFountainBadge();
     this.durabilityWarnings = new DurabilityWarnings(this, { x: MAP_X, y: MAP_Y, width: MAP_W }, IS_MOBILE);
@@ -539,14 +563,15 @@ export class UIScene extends Phaser.Scene {
 
     // ---- 操作エリア：四方向キー ----
     this.panel(8, 658, 374, 106);
-    this.add.text(16, 664, '移動', {
+    const moveTitle = this.add.text(16, 664, '移動', {
       fontFamily: '"Yu Gothic UI"', fontSize: '9px', color: this.theme.text, fontStyle: 'bold', letterSpacing: 1
     });
     this.buildJoystick(76, 716);
-    this.add.text(137, 692, 'スティックで移動\n長押しで加速', {
+    const moveHint = this.add.text(137, 692, 'スティックで移動\n長押しで加速', {
       fontFamily: '"Yu Gothic UI"', fontSize: '11px', color: '#91a8b4', lineSpacing: 6
     });
 
+    this.padParts.push(moveTitle, moveHint);
     // ---- 下部ナビ（メニュー）----
     this.buildMobileNav();
   }
@@ -777,7 +802,14 @@ export class UIScene extends Phaser.Scene {
       const hitRadius = R + 4;
       const zone = this.add.zone(bx - hitRadius, by - hitRadius, hitRadius * 2, hitRadius * 2)
         .setOrigin(0).setInteractive().setDepth(61);
-      zone.on('pointerdown', () => { draw(true); onDown(); });
+      this.padParts.push(g, zone);
+      this.resetArrows.push(()=>draw(false));
+      zone.setName('movement-pad-arrow');
+      zone.on('pointerdown', (_p:Phaser.Input.Pointer,_x:number,_y:number,event:Phaser.Types.Input.EventData) => {
+        if (this.overlayMode !== 'none' || this.gs.gameEnded) return;
+        event.stopPropagation();
+        draw(true); onDown();
+      });
       const release = () => { draw(false); onUp?.(); };
       zone.on('pointerup', release);
       zone.on('pointerupoutside', release);

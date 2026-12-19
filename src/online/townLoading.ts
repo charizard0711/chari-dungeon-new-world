@@ -1,3 +1,4 @@
+import {townName} from './townMode';
 import type Phaser from 'phaser';
 import './online.css';
 
@@ -6,8 +7,8 @@ export function mountTownLoading(scene:Phaser.Scene,destination?:string){
   const root=document.createElement('section');root.className='town-entry-loading';root.classList.toggle('town-plaza',!destination);root.setAttribute('aria-label',destination?'冒険を読み込み中':'町を読み込み中');root.setAttribute('aria-busy','true');
   const painting=document.createElement('img');painting.src=new URL(destination?'assets/online/adventure-v2/loading.webp':'assets/new-world/town-fountain.webp',scene.game.canvas.ownerDocument.baseURI).href;painting.alt='';painting.className='town-entry-painting';root.append(painting);
   const panel=document.createElement('div');panel.className='town-entry-caption';
-  const eyebrow=document.createElement('p');eyebrow.textContent='ONLINE · サーバー1';eyebrow.className='town-entry-eyebrow';
-  const title=document.createElement('h2');title.textContent=destination??'はじまりの町へ';
+  const eyebrow=document.createElement('p');eyebrow.textContent=destination?'DUNGEON':'TOWN';eyebrow.className='town-entry-eyebrow';
+  const title=document.createElement('h2');title.textContent=destination??townName()+'へ';
   const status=document.createElement('p');status.setAttribute('role','status');status.textContent='町への道を準備しています…';
   const bar=document.createElement('div');bar.className='town-entry-progress';bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','町の読み込み状況');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');
   const fill=document.createElement('div');bar.append(fill);

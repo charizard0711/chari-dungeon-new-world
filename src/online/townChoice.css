@@ -48,7 +48,7 @@
 .aq-options strong{font-size:clamp(17px,min(3.4cqh,3cqw),32px);margin:1cqh auto .7cqh;width:88%;letter-spacing:.04em}
 .aq-options strong:after{content:"";display:block;height:1px;margin-top:.7cqh;background:linear-gradient(90deg,transparent,#96b5c8,transparent)}
 .aq-options b{margin:1.6cqh 5% 2.2cqh;padding:.9cqh 0;font-size:1.1em;border:1px solid #77cbe0;background:linear-gradient(#173a4e,#061725);border-radius:12px 2px}
-.aq-step .aq-options button:is(:hover,:focus-visible),.aq-options:not(:hover):not(:focus-within) button:first-child{--edge:#73f4ff;filter:drop-shadow(0 0 6px #16defa);outline:none}
+.aq-step .aq-options button[data-town]:is(:hover,:focus-visible),.aq-options:not(:hover):not(:focus-within) button:first-child{background:none;--edge:#73f4ff;filter:drop-shadow(0 0 6px #16defa);outline:none}
 .aq-options button:is(:hover,:focus-visible) b,.aq-options:not(:hover):not(:focus-within) button:first-child b{background:linear-gradient(105deg,#604190,#126ea1);border-color:#b1fbff}
 .aq-step p{margin:1.5cqh 0 1cqh}
 .aq-step .aq-back{padding:8px 20px;font-size:14px}

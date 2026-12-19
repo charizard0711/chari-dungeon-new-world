@@ -30,9 +30,7 @@ export function prepareAqua(s:Phaser.Scene){
  for(const k of ['props','floor','landmarks','banks'])s.load.image('aq-'+k,'assets/online/aquabelle/'+k+'.webp');
 }
 export function drawAqua(s:Phaser.Scene,plaza:Map<string,Phaser.GameObjects.Image>){
- const atlas=s.textures.get('aq-props');
- const boxes=[[5,10,310,305],[318,35,305,279],[629,39,313,272],[946,60,299,252],[25,343,267,267],[317,343,306,272],[652,339,263,278],[947,344,297,261],[4,631,309,293],[319,701,298,181],[635,682,296,212],[1046,632,100,299],[56,983,202,241],[330,1010,279,192],[699,942,173,300],[945,974,303,241]];
- if(!atlas.has('p0'))boxes.forEach(([x,y,w,h],i)=>atlas.add('p'+i,0,x,y,w,h));
+ prepareCrystal(s);
 const cam=s.cameras.main;
  cam.setZoom(1).setBounds(-3*T,2*T,31*T,26*T);
  const floor=s.textures.get('aq-floor'),land=s.textures.get('aq-landmarks');
@@ -204,4 +202,10 @@ const banks=s.textures.get('aq-banks');
  for(let i=1;i<=7;i++)light.fillStyle(0x32ffff,.032*(1+Math.sin(elapsed*2))).fillCircle(13*T,8.81*T,i*6);
  }
  s.events.on('update',tick);s.events.once('shutdown',()=>s.events.off('update',tick));
+}
+
+export function prepareCrystal(s:Phaser.Scene){
+ const atlas=s.textures.get('aq-props');
+ const boxes=[[5,10,310,305],[318,35,305,279],[629,39,313,272],[946,60,299,252],[25,343,267,267],[317,343,306,272],[652,339,263,278],[947,344,297,261],[4,631,309,293],[319,701,298,181],[635,682,296,212],[1046,632,100,299],[56,983,202,241],[330,1010,279,192],[699,942,173,300],[945,974,303,241]];
+ if(!atlas.has('p0'))boxes.forEach(([x,y,w,h],i)=>atlas.add('p'+i,0,x,y,w,h));
 }

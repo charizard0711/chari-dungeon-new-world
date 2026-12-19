@@ -1,0 +1,6 @@
+.movement-pad-setting{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0;color:#deefff;font:14px Meiryo,sans-serif}
+.movement-pad-setting span{margin-right:auto}
+.movement-pad-setting button[type=button]{min-width:52px;min-height:36px;padding:6px 10px;margin:0;border:1px solid #4f748c;background:#091b2a;border-radius:5px;box-shadow:none;color:#cbdde9;font:inherit;cursor:pointer}
+.movement-pad-setting button[type=button][aria-pressed=true]{border-color:#78edff;background:#14485f;color:#fff;box-shadow:inset 0 -2px #78edff}
+.movement-pad-setting button:focus-visible{outline:2px solid #fff}
+@media(max-width:500px){.movement-pad-setting span{width:100%}}

@@ -1,3 +1,4 @@
+import {SOLO_TOWN,PUBLIC_TOWN} from './townMode';
 import {online} from './api';
 import {dedicated} from './gameSocket';
 import './townChoice.css';
@@ -9,14 +10,14 @@ export function chooseTown(parent?:HTMLElement,feedback=''):Promise<Choice|null|
   const step=document.createElement('section');
   step.className='aq-step'+(parent?'':' aq-standalone');
   step.innerHTML=`<div class="aq-options">
-   <button type="button" data-town="solo"><span class="aq-scene"></span><strong>ひとりで遊ぶ</strong><span>自分だけの町へ</span><b>すぐに入る　›</b></button>
-   <button type="button" data-town="list"><span class="aq-scene"></span><strong>みんなで遊ぶ</strong><span>公開中の町に参加</span><b>町を探す　›</b></button>
+   <button type="button" data-town="solo"><span class="aq-scene"></span><strong>ひとりで遊ぶ</strong><span>${SOLO_TOWN}へ</span><b>すぐに入る　›</b></button>
+   <button type="button" data-town="list"><span class="aq-scene"></span><strong>みんなで遊ぶ</strong><span>${PUBLIC_TOWN}で合流</span><b>町を探す　›</b></button>
    <button type="button" data-town="create"><span class="aq-scene"></span><strong>町を作る</strong><span>町名・パスワードは任意</span><b>町を作る　›</b></button>
   </div><div class="aq-grid" hidden><section hidden>
-   <header>公開中の町 <button type="button">↻ 更新</button></header>
+   <header>${PUBLIC_TOWN} <button type="button">↻ 更新</button></header>
    <div class="aq-list" aria-live="polite"></div>
   </section><form class="aq-create" hidden>
-   <header>自分の町を作る</header>
+   <header>${PUBLIC_TOWN}に町を作る</header>
    <label>町のタイトル <small>任意</small><input maxlength="24" placeholder="冒険者名の町" autocomplete="off"></label>
    <label>パスワード <small>任意</small><input type="password" maxlength="64" placeholder="空欄なら誰でも入場できます" autocomplete="new-password"></label>
    <button>町を作って入場　›</button>
@@ -44,7 +45,7 @@ export function chooseTown(parent?:HTMLElement,feedback=''):Promise<Choice|null|
   };
   const create=step.querySelector('form')!;
   const [title,pw]=Array.from(create.querySelectorAll('input'));
-  pw.oninput=()=>create.querySelector('header')!.textContent=(pw.value?'🔒 ':'')+'自分の町を作る';
+  pw.oninput=()=>create.querySelector('header')!.textContent=(pw.value?'🔒 ':'')+PUBLIC_TOWN+'に町を作る';
   create.onsubmit=e=>{e.preventDefault();finish({mode:'public',title:title.value.trim(),password:pw.value})};
   const list=step.querySelector<HTMLElement>('.aq-list')!,refresh=step.querySelector<HTMLButtonElement>('header button')!;
   refresh.onclick=async()=>{

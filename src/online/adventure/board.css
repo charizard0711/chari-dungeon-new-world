@@ -33,7 +33,7 @@ body.zero-unified-modals .adventure-board .board-tabs button.board-tab[data-tab=
  background:linear-gradient(0deg,#a269ed36,transparent)!important;
 }
 .board-columns {display:grid; grid-template-columns:minmax(0,2.35fr) minmax(0,1fr); gap:16px; align-items:start}
-.adventure-board [data-floor="1"] {--floor-art:url('/assets/online/adventure-board-v1/floor-1.jpg'); --floor-ink:#ffc275}
+.adventure-board [data-floor="1"] {--floor-art:url('/assets/online/adventure-board-v1/floor-1-ravine.webp'); --floor-ink:#ffc275}
 .adventure-board [data-floor="2"] {--floor-art:url('/assets/online/adventure-board-v1/floor-2.jpg'); --floor-ink:#88eeff}
 .adventure-board [data-floor="3"] {--floor-art:url('/assets/online/adventure-board-v1/floor-3.jpg'); --floor-ink:#d4b0ff}
 .adventure-board [data-floor="4"] {--floor-art:url('/assets/online/adventure-board-v1/floor-4.jpg'); --floor-ink:#acefeb}

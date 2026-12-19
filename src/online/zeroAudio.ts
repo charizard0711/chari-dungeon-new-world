@@ -99,7 +99,7 @@ export function attackVoice(scene:Phaser.Scene,gender:string|undefined,skill:boo
  state.sounds.add(cry);cry.once('complete',dispose);
  if(!cry.addMarker(marker)||!cry.play(marker.name))dispose();
 }
-export function swingCue(scene:Phaser.Scene,type:string|undefined,local:boolean){
+export function swingCue(scene:Phaser.Scene,type:string|undefined,local:boolean,gain=1){
  const state=states.get(scene);
  if(!state||!type||!scene.cache.audio.exists(pack))return false;
  const kind=type==='dual_sword'||type==='twin_daggers'?'dual':type==='crossbow'?'bow':type;
@@ -112,7 +112,7 @@ export function swingCue(scene:Phaser.Scene,type:string|undefined,local:boolean)
   if(now-state.remoteAt<140||state.sounds.size>=3)return true;
   state.remoteAt=now;
  }
- return zeroCue(scene,variant(state,kind,3),local ? .74 : .33,true);
+ return zeroCue(scene,variant(state,kind,3),local ? .74 : .55*gain,true);
 }
 export function spellCue(scene:Phaser.Scene,element:string){
  const state=states.get(scene);

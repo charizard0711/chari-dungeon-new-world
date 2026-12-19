@@ -9,11 +9,11 @@ const monsterColors=new Map(MONSTER_DEFS.map(def=>[def.key,monsterElement(def)])
 const shades:Record<Element,number>={fire:0xffd475,thunder:0xfffcdf,water:0xcbf6ff,ice:0xeaFFFF,light:0xffffff,dark:0xdab7ff,wind:0xd7ffe8};
 const cue=(element:Element)=>element==='wind'?'online_weapon_swing':'element_impact_'+element;
 
-export function playSpiritImpactSound(scene:Phaser.Scene,element:Element){
+export function playSpiritImpactSound(scene:Phaser.Scene,element:Element,gain=1){
  if(spellCue(scene,element))return;
  const key=cue(element);
  const volume=actionSoundVolume(scene);
- if(volume>0&&scene.cache.audio.exists(key))scene.sound.play(key,{volume:volume*.9,rate:element==='wind'?.82:1});
+ if(volume>0&&scene.cache.audio.exists(key))scene.sound.play(key,{volume:volume*.9*gain,rate:element==='wind'?.82:1});
 }
 export function enemyAttackElement(enemy?:{key:string;element?:Element|null}){
  if(!enemy||enemy.element===null)return undefined;

@@ -21,7 +21,7 @@ export function emoteText(message:string){return emoteFromMessage(message)?.labe
 export function emoteVoiceEnabled(){return localStorage.getItem('zero-emote-voice')!=='off';}
 export function setEmoteVoice(enabled:boolean){localStorage.setItem('zero-emote-voice',enabled?'on':'off');if(!enabled)stopEmoteVoice();}
 let lastSpoken=-Infinity;
-let currentVoice:{scene:any;sound:any}|undefined;
+let currentVoice:{scene:any;sound:any;gain:number}|undefined;
 function stopEmoteVoice(scene?:any){if(currentVoice&&(!scene||currentVoice.scene===scene)){const voice=currentVoice;currentVoice=undefined;voice.sound.stop();voice.sound.destroy();}}
 function canSpeak(scene:any){const audio=scene.registry.get('onlineAudio');return emoteVoiceEnabled()&&audio?.seOn&&audio.seVolume>0&&!scene.sound.mute&&!scene.game.config.audio.noAudio&&new URLSearchParams(location.search).get('mute')!=='1'&&!document.hidden;}
 export function preloadEmoteVoices(scene:any){
@@ -30,15 +30,15 @@ export function preloadEmoteVoices(scene:any){
 }
 /** Stop a clip immediately on mute, voice-off, hidden tab, or leaving the scene. */
 export function installEmoteVoice(scene:any){
- const sync=()=>{const voice=currentVoice;if(!voice||voice.scene!==scene)return;if(!canSpeak(scene))stopEmoteVoice(scene);else voice.sound.setVolume(Math.min(1,scene.registry.get('onlineAudio').seVolume*2));};
+ const sync=()=>{const voice=currentVoice;if(!voice||voice.scene!==scene)return;if(!canSpeak(scene))stopEmoteVoice(scene);else voice.sound.setVolume(Math.min(1,scene.registry.get('onlineAudio').seVolume*2)*voice.gain);};
  document.addEventListener('visibilitychange',sync);scene.events.on('update',sync);
  scene.events.once('shutdown',()=>{stopEmoteVoice(scene);scene.events.off('update',sync);document.removeEventListener('visibilitychange',sync);});
 }
 /** Play only fixed, locally hosted greeting clips. Never speak chat text or queue voices. */
-export function speakEmote(scene:any,message:string,speaker:Speaker=scene.packet?.active){
- const emote=emoteFromMessage(message);if(!emote||!canSpeak(scene)||currentVoice)return;
- const now=Date.now(),{key,marker}=voiceMarker(speaker,emote.id,Math.min(1,scene.registry.get('onlineAudio').seVolume*2));if(now-lastSpoken<1800||!scene.cache.audio.exists(key))return;
- const sound=scene.sound.add(key,{volume:Math.min(1,scene.registry.get('onlineAudio').seVolume*2)}),voice={scene,sound};currentVoice=voice;
+export function speakEmote(scene:any,message:string,speaker:Speaker=scene.packet?.active,gain=1){
+ const emote=emoteFromMessage(message);if(!gain||!emote||!canSpeak(scene)||currentVoice)return;
+ const now=Date.now(),{key,marker}=voiceMarker(speaker,emote.id,Math.min(1,scene.registry.get('onlineAudio').seVolume*2)*gain);if(now-lastSpoken<1800||!scene.cache.audio.exists(key))return;
+ const sound=scene.sound.add(key,{volume:Math.min(1,scene.registry.get('onlineAudio').seVolume*2)*gain}),voice={scene,sound,gain};currentVoice=voice;
  sound.once('complete',()=>{if(currentVoice===voice)currentVoice=undefined;sound.destroy();});
  if(sound.addMarker(marker)&&sound.play(marker.name))lastSpoken=now;else stopEmoteVoice(scene);
 }

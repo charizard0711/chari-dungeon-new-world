@@ -1,3 +1,5 @@
+import {cue} from './actionCues';
+import {townName} from './townMode';
 import {zeroCue} from './zeroAudio';
 import './rubySlots.css';
 import {installRubySlots} from './rubySlots';
@@ -82,7 +84,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  const gloves=node('button');gloves.className='town-necklace-slot town-gloves-slot';gloves.title='手袋を変更';gloves.onclick=()=>open('inventory','gloves');
  const boots=node('button');boots.className='town-necklace-slot town-boots-slot';boots.title='靴を変更';boots.onclick=()=>open('inventory','boots');
  installRubySlots();
- const setLinks=node('div'),summary=node('strong');
+ const setLinks=node('div'),summary=node('strong');summary.dataset.i18n='';
  setLinks.className='town-set-links';
  setLinks.hidden=true;
  setLinks.append(node('i'),node('i'),node('i'),summary);
@@ -258,7 +260,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    const element=spiritEggElement(e.key);if(element){gs.log('精霊の卵は所持中に自動で発動します。');return;}
    if(!canUseOrdinaryItem(e.key)){playTownSound(gs,'deny');say('この道具はここでは使えません。');return;}
    if(e.key==='warp'||e.key==='dynamite'||e.key==='mystery_bread')close();await run(()=>gs.action('use_item',{kind:e.key}),()=>playTownSound(gs,'deny'));
-  }else await run(async()=>{const before=JSON.stringify(character()?.gear);await gs.action('equip',{slot:e.category,key:e.key,index:e.index,instanceId:e.instance?.id,equipped:equipOnly||!e.equipped});if(before!==JSON.stringify(character()?.gear))playTownSound(gs,e.category==='necklace'?'jingle':'equip');},()=>playTownSound(gs,'deny'));
+  }else await run(async()=>{await gs.action('equip',{slot:e.category,key:e.key,index:e.index,instanceId:e.instance?.id,equipped:equipOnly||!e.equipped});},()=>playTownSound(gs,'deny'));
  }
  function renderNeck(){
   const gear=character()?.gear;
@@ -700,7 +702,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   return {button,art,status};
  }
  const weaponSocket=makeSkillSocket('Q','weapon','武器',()=>gs.castWeaponSkill());
- const randomSocket=makeSkillSocket('E','random','ランダムスキル');
+ const randomSocket=makeSkillSocket('E','random','ランダムスキル',()=>gs.skillWarning('ランダムスキルは準備中です。'));
  const panelSocket=makeSkillSocket('R','panel','パネルスキル',()=>{
   const c=character();gs.usePanelSkill(readPanelSkill(c?.id,c?.level));
  });
@@ -787,10 +789,10 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  async function inspectPlayer(id:string,fromRoster=false){if((gs.inDungeon&&!fromRoster)||gs.inHouse||id===gs.packet.active?.id||gacha?.running||gs.requestBusy||pending)return;try{await gs.action(fromRoster?'room_inspect':'inspect_player',{character_id:id});const info=gs.packet.inspection;if((gs.inDungeon&&!fromRoster)||gs.inHouse||!info||!auxiliaryPanel('inspect',`${info.name} · ステータス・装備`))return;inspected=info;renderInspection();footer.textContent=fromRoster?'同じ部屋の冒険者の装備です。':'近くの冒険者の装備を確認し、フレンド・ギルドの申請ができます。';refresh();}catch(e){gs.log((e as Error).message);}}
 
  function clearGacha(){gachaRattle?.destroy();gachaRattle=undefined;gacha?.dispose();gacha=undefined;gachaRollButton=undefined;gachaSkip=undefined;gachaResult=undefined;gachaNote=undefined;closeButton.disabled=false;}
- function renderGuide(){tabs.replaceChildren();body.className='town-guide';body.replaceChildren(node('p','案内人リーフ「ようこそ、はじまりの町へ。\n商人ミラから買い物や装備の修理ができます。\n西のガチャ機では、新しい装備が手に入ります。\nNPCや機械の近くで、右クリックしてみてください。」'));}
+ function renderGuide(){tabs.replaceChildren();body.className='town-guide';body.replaceChildren(node('p','案内人リーフ「ようこそ、'+townName()+'へ。\n商人ミラから買い物や装備の修理ができます。\n東のガチャ機では、新しい装備が手に入ります。\nNPCや機械の近くで、右クリックしてみてください。」'));}
  function open(next:'inventory'|'shop'|'gacha'|'friends'|'guild'|'skills',filter?:string){
   if(next==='shop'||next==='gacha'){const npc=TOWN_INTERACTIONS.find(n=>n.id===(next==='shop'?'merchant':'gacha'))!;if(!canInteract(gs.player,npc)){gs.log('町の設備に近づいて右クリックしてください。');return;}}
-  if(gacha?.running)return;cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;category=filter??'all';selected='';notice='';resetSale();modal.classList.remove('selling','picking');if(next==='shop'||next==='inventory'){search.value='';rarity.value='all';sellSlot.value='all';}hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.destination=undefined;gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=next==='inventory'?'所持品':next==='shop'?'商人ミラ · 取引と修理':next==='friends'?'フレンド':next==='skills'?'スキル':next==='guild'?'ギルド':'魔法のガチャ';modal.setAttribute('aria-label',title.textContent);body.className='town-inventory-body';body.replaceChildren(gridWrapper,detailWrapper);footer.textContent=next==='inventory'?'アイテムを選択して詳細を確認。下の枠にドラッグすると登録できます。':next==='friends'?'キャラクター名から申請できます。相手の承認でフレンドになります。':'町の所持金で利用できます。';if(next==='gacha')renderGacha();else if(next==='friends'){renderFriends();void loadFriendIcons();}else if(next==='skills'){footer.textContent='選んだパネルを R キーかスキル欄から設置できます。';renderSkills();}else if(next==='guild'){guildDraft.confirm='';guildDraft.flag=undefined;footer.textContent='招待・加入申請を承認して仲間を増やせます。';renderGuild();}else renderInventory();refresh();closeButton.focus();
+  if(gacha?.running)return;cue(gs,'panel');cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;category=filter??'all';selected='';notice='';resetSale();modal.classList.remove('selling','picking');if(next==='shop'||next==='inventory'){search.value='';rarity.value='all';sellSlot.value='all';}hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.destination=undefined;gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=next==='inventory'?'所持品':next==='shop'?'商人ミラ · 取引と修理':next==='friends'?'フレンド':next==='skills'?'スキル':next==='guild'?'ギルド':'魔法のガチャ';modal.setAttribute('aria-label',title.textContent);body.className='town-inventory-body';body.replaceChildren(gridWrapper,detailWrapper);footer.textContent=next==='inventory'?'アイテムを選択して詳細を確認。下の枠にドラッグすると登録できます。':next==='friends'?'キャラクター名から申請できます。相手の承認でフレンドになります。':'町の所持金で利用できます。';if(next==='gacha')renderGacha();else if(next==='friends'){renderFriends();void loadFriendIcons();}else if(next==='skills'){footer.textContent='選んだパネルを R キーかスキル欄から設置できます。';renderSkills();}else if(next==='guild'){guildDraft.confirm='';guildDraft.flag=undefined;footer.textContent='招待・加入申請を承認して仲間を増やせます。';renderGuild();}else renderInventory();refresh();closeButton.focus();
  }
  function openGuide(){if(gacha?.running)return;cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode='guide';hud.overlayMode='townInventory';modal.hidden=false;modal.dataset.mode=mode;title.textContent='案内人リーフ';renderGuide();refresh();}
  function close(){if(gacha?.running){gacha.skip();return;}cancelDrag?.();clearGacha();clearMap();resetSale();modal.hidden=true;resumeGameInput();if(hud.overlayMode==='townInventory')hud.overlayMode='none';gs.clearMoveInput?.();gs.game.canvas.tabIndex=0;gs.game.canvas.focus();refresh();}

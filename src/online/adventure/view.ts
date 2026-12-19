@@ -153,6 +153,8 @@ export function mountAdventureView(scene:any){
  const surveyorTile=interactProps.find(p=>p.id===SURVEYOR_ID);
  let surveyorSpeech:ReturnType<typeof mountSurveyorSpeech>|undefined;
  let bossChestImage:any;
+ const revival=scene.add.graphics().setDepth(1.1);
+ const countdown=scene.add.text(0,0,'',{fontSize:'13px',fontFamily:'Meiryo',backgroundColor:'#071729ed',color:'#ffe2a2',padding:{x:7,y:4}}).setOrigin(.5,1).setDepth(120).setVisible(false);
  let openedChests=new Set<string>();
  function updateChestImage(p:{id:string;y:number;chestType?:string},goldChests?:readonly string[]){
   const image=props.get(p.id);
@@ -284,7 +286,15 @@ export function mountAdventureView(scene:any){
      const route=Math.abs(start.x-e.x)+Math.abs(start.y-e.y)===1?[{x:e.x,y:e.y}]:townPath(start,e,[],(x,y)=>scene.blocked(x,y));
      if(route.length&&route.length<=8){n.queue=route;n.stepDuration=enemyMoveDuration(e.moveIntervalMs,route.length);
       if(scene.soloDungeon&&!e.boss&&!e.elite&&route.length>1)n.stepDuration=Math.max(110,n.stepDuration/Math.min(3,route.length));advanceEnemy(n);}
-     else if(!n.stepping){n.root.setPosition((e.x+.5)*T,(e.y+.95)*T);n.moving=false;}
+     else if(n.stepping){
+      // A new snapshot can replace the remaining path while a tile tween runs.
+      n.queue=[];
+      if(start.x!==e.x||start.y!==e.y){
+       scene.tweens.killTweensOf(n.root);
+       n.stepTarget=undefined;n.stepping=false;n.moving=false;
+       n.root.setPosition((e.x+.5)*T,(e.y+.95)*T);
+      }
+     }else{n.root.setPosition((e.x+.5)*T,(e.y+.95)*T);n.moving=false;}
      n.x=e.x;n.y=e.y;
     }else if(!n.moving)n.dir=n.lastFacing;
     if(e.hp<n.hp)hit(n);n.hp=e.hp;if((e.attackBeat??-1)>n.attackBeat){n.attackBeat=e.attackBeat;const respond=()=>{if(!n.root.active||n.dead||!n.root.visible)return;const target=scene.packet.players.find((p:any)=>p.character_id===e.target)??{x:e.x+(n.dir==='right'?1:n.dir==='left'?-1:0),y:e.y+(n.dir==='down'?1:n.dir==='up'?-1:0)};if(floor>=2&&floor<=MAX_DUNGEON_FLOOR){n.swingAt=scene.time.now;n.swingDir=e.dir??n.dir;}
@@ -420,6 +430,23 @@ export function mountAdventureView(scene:any){
   }
  }
  const endingActive=ending?.update(arena||floor===2&&inSnowArena(scene.player.x,scene.player.y),now,canSeeBody);
+ revival.clear();
+ for(const mark of state.respawning??[]){
+  if(mark.due<now||!canSee(mark.x,mark.y))continue;
+  const x=(mark.x+.5)*T,y=(mark.y+.6)*T,r=T*(.28+.085*Math.sin(now*.008));
+  revival.fillStyle(0x84ffed,.18).fillEllipse(x,y,2*r,r).lineStyle(1.6,0x9cfff4,.9).strokeEllipse(x,y,r*2,r);
+  for(let i=0;i<5;i++){const angle=now*.003+i*2*Math.PI/5;revival.fillStyle(0xf1ffff,.88).fillCircle(x+r*Math.cos(angle),y+r*.5*Math.sin(angle),2);}
+ }
+ countdown.setVisible(false);
+ if(state.bossDue&&state.bossDue>now&&state.stairs){
+  const exit=interactProps.find((p:any)=>p.kind==='stairs');
+  if(exit&&canSee(exit.x,exit.y)){
+   const mins=Math.ceil((state.bossDue-now)/60000);
+   const text='ボス復活まで '+Math.floor(mins/60)+'h '+mins%60+'m';
+   if(countdown.getData('label')!==text)countdown.setData('label',text).setText(text);
+   countdown.setPosition((exit.x+.5)*T,(exit.y-.25)*T).setVisible(true);
+  }
+ }
  const stairsOpen=bossStairsVisible(state,now,bossId,endingActive);
  mechanisms?.update(stairsOpen,canSee,canSeePresentation);railway?.update(canSee);snow?.update(canSee,stairsOpen,canSeePresentation);
  const defeatActive=floorCombat?.update(state,now,canSee,canSeePresentation);
@@ -444,13 +471,18 @@ export function mountAdventureView(scene:any){
   bossChestImage.setAlpha(bossChest.eligible?1:.6);
  }
  if(bossChestImage){bossChestImage.setVisible(bossChestVisible);bossChestImage.input.enabled=bossChestVisible&&!bossChest?.opened;}
- magmaScenery?.update(canSee,floorStairsOpen);stormScenery?.update(canSee,floorStairsOpen);darkScenery?.update(canSee,floorStairsOpen);sakuraScenery?.update(state,canSee);elementalScenery?.update(state,canSee);floorPanels?.update(canSee);objectLights?.update(canSee);for(const p of interactProps){const image=props.get(p.id);if(p.kind==='rail_board')image?.setVisible(canSee(p.x,p.y)&&!scene.packet.players.some((r:any)=>r.railTrip&&r.railTrip.reverse===p.id.endsWith('boss')));if(p.id==='stairs')image?.setVisible(stairsOpen);if(p.id==='snow_stairs')image?.setVisible(stairsOpen&&canSee(p.x,p.y));if(floor>=3&&(p.kind==='stairs'||p.id==='magma_reward'||p.id==='storm_reward'||p.id==='dark_reward'))image?.setVisible(floorStairsOpen&&canSee(p.x,p.y));if(floor===3&&p.kind==='hearth')image?.setAlpha(scene.packet.adventure.snapshot.magmaHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='storm_hearth')image?.setAlpha(scene.packet.adventure.snapshot.stormHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='dark_hearth')image?.setAlpha(scene.packet.adventure.snapshot.darkHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_hearth')image?.setAlpha(scene.packet.adventure.snapshot.snowHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_start')image?.setVisible(scene.packet.adventure.snapshot.bossEncounter?.phase==='waiting'&&canSee(p.x,p.y));const clickable=image?.visible&&canSee(p.x,p.y)&&!(p.kind==='chest'&&openedChests.has(p.id));if(image?.input)image.input.enabled=clickable;if(scene.adventureHover===p.id&&!clickable)scene.adventureHover=undefined;}flow.clear();if(floor===1){for(const f of falls){for(let i=0;i<8;i++){const dy=(scene.time.now*.14+i*f.h/8)%f.h;flow.lineStyle(1.4,0xc2fffa,.2+(i%3)*.12).lineBetween(f.x-6+(i%3)*5,f.y-f.h+dy,f.x-6+(i%3)*5,f.y-f.h+Math.min(f.h,dy+16));}flow.lineStyle(1,0x9ff9ff,.25).strokeEllipse(f.x,f.y-4,14+(scene.time.now*.04)%22,4);}}swordArc.clear();const lightVisible=partyHasLight(allies,state);
+ magmaScenery?.update(canSee,floorStairsOpen);stormScenery?.update(canSee,floorStairsOpen);darkScenery?.update(canSee,floorStairsOpen);sakuraScenery?.update(state,canSee);elementalScenery?.update(state,canSee);floorPanels?.update(canSee);objectLights?.update(canSee);for(const p of interactProps){const image=props.get(p.id);if(p.kind==='rail_board')image?.setVisible(canSee(p.x,p.y)&&!scene.packet.players.some((r:any)=>r.railTrip&&r.railTrip.reverse===p.id.endsWith('boss')));if(p.id==='stairs')image?.setVisible(stairsOpen||state.exitUnlocked===true);if(p.id==='snow_stairs')image?.setVisible((stairsOpen||state.exitUnlocked===true)&&canSee(p.x,p.y));if(floor>=3&&(p.kind==='stairs'||p.id==='magma_reward'||p.id==='storm_reward'||p.id==='dark_reward'))image?.setVisible((floorStairsOpen||p.kind==='stairs'&&state.exitUnlocked===true)&&canSee(p.x,p.y));if(floor===3&&p.kind==='hearth')image?.setAlpha(scene.packet.adventure.snapshot.magmaHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='storm_hearth')image?.setAlpha(scene.packet.adventure.snapshot.stormHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='dark_hearth')image?.setAlpha(scene.packet.adventure.snapshot.darkHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_hearth')image?.setAlpha(scene.packet.adventure.snapshot.snowHearthUsed?.includes(scene.packet.active?.id)?.55:1);if(p.id==='snow_start')image?.setVisible(scene.packet.adventure.snapshot.bossEncounter?.phase==='waiting'&&canSee(p.x,p.y));const clickable=image?.visible&&canSee(p.x,p.y)&&!(p.kind==='chest'&&openedChests.has(p.id));if(image?.input)image.input.enabled=clickable;if(scene.adventureHover===p.id&&!clickable)scene.adventureHover=undefined;}flow.clear();if(floor===1){for(const f of falls){for(let i=0;i<8;i++){const dy=(scene.time.now*.14+i*f.h/8)%f.h;flow.lineStyle(1.4,0xc2fffa,.2+(i%3)*.12).lineBetween(f.x-6+(i%3)*5,f.y-f.h+dy,f.x-6+(i%3)*5,f.y-f.h+Math.min(f.h,dy+16));}flow.lineStyle(1,0x9ff9ff,.25).strokeEllipse(f.x,f.y-4,14+(scene.time.now*.04)%22,4);}}swordArc.clear();const lightVisible=partyHasLight(allies,state);
  const veil=floor===5&&darkLordVeiled(state,now);
  let roseAuraPoint: {x:number;y:number}|undefined;
  let roseAuraDepth=0;
  for(const [id,n]of enemies){
  if(n.dead)continue;
  const enemy=enemyIndex.get(id);
+ if(floor===1&&n.stepping&&scene.time.now-n.strideAt>Math.max(750,n.stepDuration*3)){
+  scene.tweens.killTweensOf(n.root);
+  n.stepping=false;n.moving=false;n.queue=[];n.stepTarget=undefined;n.lead=undefined;
+  n.root.setPosition((n.x+.5)*T,(n.y+.95)*T);
+ }
  const tall=!!(enemy?.boss||enemy?.elite||enemy?.retainer);
  const visible=!(enemy?.boss&&scene.bossCinematicActive)&&!(id==='dark_lord'&&veil)&&(tall?canSeeBody:canSee)(n.x,n.y)&&enemyVisible(!!enemy?.hidden,allies,state);
  if(n.lead){

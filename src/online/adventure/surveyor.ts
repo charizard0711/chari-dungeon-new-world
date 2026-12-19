@@ -1,25 +1,27 @@
+import {playNpcVoice} from '../npcVoices';
 import type Phaser from 'phaser';
 import { PARTY_FOG_DEPTH } from './bossPresentation';
 
 import {prepareOutfit} from '../moonlit/paint';
 import {renderActor} from '../moonlit/renderer.js';
 
-const scoutKey='dungeon-surveyor-player';
+const scoutKey='dungeon-surveyor-facing';
+const facing=['down','left','right','up'] as const;
 async function dressSurveyor(scene:Phaser.Scene,sprite:Phaser.GameObjects.Image){
  const suit=await prepareOutfit({gender:'female',race:'human',hair:'silver',
   armor:'armor_leather',boots:'boots_leather',gloves:'gloves_leather'});
  if(!sprite.active)return;
  if(!scene.textures.exists(scoutKey)){
-  const sheet=scene.textures.createCanvas(scoutKey,256,128);
+  const sheet=scene.textures.createCanvas(scoutKey,512,128);
   if(!sheet)return;
   const g=sheet.getContext();
-  for(let i=0;i<2;i++){
-   renderActor(g,64+128*i,124,104,suit,'down','idle',0,i*900,false);
+  for(let i=0;i<facing.length;i++){
+   renderActor(g,64+128*i,124,104,suit,facing[i],'idle',0,0,false);
    sheet.add(i,0,128*i,0,128,128);
   }
   sheet.refresh();
  }
- sprite.setTexture(scoutKey,sprite.frame.name).setOrigin(.5,124/128).setDisplaySize(74,74);
+ sprite.setTexture(scoutKey,0).setOrigin(.5,124/128).setDisplaySize(74,74);
 }
 
 export const SURVEYOR_ID = 'surveyor';
@@ -49,15 +51,21 @@ export function mountSurveyorSpeech(
   let previousShape = '';
 
   return {
-    speak() { until = scene.time.now + 6500; },
+    speak() { if(until>scene.time.now)return; until = scene.time.now + 6800; playNpcVoice(scene,SURVEYOR_ID); },
     update(visible: boolean, player: { x: number; y: number }) {
       sprite.setVisible(visible);
       if (!visible || Math.abs(tile.x - player.x) + Math.abs(tile.y - player.y) > 2) until = 0;
       const nextSpeaking = until > scene.time.now;
       if (speaking !== nextSpeaking) {
         speaking = nextSpeaking;
-        sprite.setFrame(speaking ? 1 : 0);
+
         bubble.setVisible(speaking);
+      }
+      if(sprite.texture.key===scoutKey){
+        const dx=player.x-tile.x,dy=player.y-tile.y;
+        const direction=!speaking?'down':Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+        const frame=facing.indexOf(direction);
+        if(Number(sprite.frame.name)!==frame)sprite.setFrame(frame);
       }
       if (!speaking) return;
 

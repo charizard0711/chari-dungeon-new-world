@@ -19,3 +19,11 @@ export function worldSyncInterval(inDungeon:boolean,elapsedSinceAction:number){
  if(inDungeon)return 3000;
  return elapsedSinceAction<8000?800:1200;
 }
+
+/** Compare server stamps only. Metadata can arrive without advancing simulation. */
+export function needsCombatRefresh(adventure:AdventureState|undefined|null,serverNow:number){
+ if(!adventure?.inside||adventure.floor!==1||adventure.railTrip||
+   adventure.snapshot.bossEncounter?.phase==='opening')return false;
+ const stamp=adventure.snapshot.realtimeAt;
+ return combatSyncInterval(adventure)===160&&(!stamp||serverNow-stamp>=950);
+}

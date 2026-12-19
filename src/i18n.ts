@@ -1,3 +1,4 @@
+import {localizeControls} from './online/localizeDom';
 import Phaser from 'phaser';
 import { LANGUAGES, LANGUAGE_NAMES, initialLanguage, isLanguage, translateTo, type Language } from './localeCore';
 import { LOADING_TIPS } from './localeLoading';
@@ -53,6 +54,7 @@ export function installLocalization(): void {
     return this;
   };
   document.documentElement.lang = language;
+  localizeControls(translate);
   refreshLoadingLabels();
 }
 /** Four direct choices, using native language names so every player can find theirs. */

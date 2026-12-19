@@ -7,3 +7,8 @@ scene.blocked=()=>true;scene.player={x:0,y:0};startTapAction(scene,{x:5,y:0,reac
 console.log('PASS tap approaches before action, triggers exactly once, aligned weapon range, cancellation and unreachable target.');
 
 assert.equal(isPrimaryAction({leftButtonDown:()=>true}),true);assert.equal(isPrimaryAction({wasTouch:true}),true);assert.equal(isPrimaryAction({leftButtonDown:()=>false,rightButtonDown:()=>true}),false);
+
+const chest={x:3,y:14,diagonal:true,reach:1,run(){}};
+for(const x of [-2,-1,0,1,2])for(const y of [-2,-1,0,1,2]){
+ assert.equal(withinTapReach({x:x+3,y:y+14},chest),Math.abs(x)<=1&&Math.abs(y)<=1);
+}

@@ -1,3 +1,4 @@
+import {movementPadSetting} from '../movementPad';
 import {dedicated} from './gameSocket';
 import {MAX_DUNGEON_FLOOR} from './adventure/deepThemes';
 import {Audio} from '../audio/manager';
@@ -44,7 +45,8 @@ export function mountRedesignedModals(h:any){
    const set=(v:number)=>{if(kind==='bgm')Audio.setBgmVolume(v);else Audio.setSeVolume(v);sync();};slider.oninput=()=>set(Number(slider.value));minus.onclick=()=>set(Number(slider.value)-.05);plus.onclick=()=>set(Number(slider.value)+.05);toggle.onclick=()=>{kind==='bgm'?Audio.toggleBgm():Audio.toggleSe();sync();};sync();row.append(title,toggle,minus,slider,value,plus);sound.append(row);
   }
   const choices=el('div','','redesign-languages');for(const id of LANGUAGES){const b=button(LANGUAGE_NAMES[id],()=>{setLanguage(id);settings();});b.setAttribute('aria-pressed',String(getLanguage()===id));choices.append(b);}language.append(choices);
-  body.append(profile,sound,language);
+  const controls=section('移動操作');controls.append(movementPadSetting(()=>h.applyMovementPad()));
+  body.append(profile,sound,language,controls);
   if(h.gs.packet.superAccount){
    const tools=section('SUPER');
    tools.classList.add('redesign-operator');

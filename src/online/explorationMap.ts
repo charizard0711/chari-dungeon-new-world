@@ -1,3 +1,5 @@
+import {townName} from './townMode';
+import {aqua} from './aquabelle';
 import { adventureMapSize, explored, mapFloorColor, mapStationHidden } from './adventure/exploration';
 import { adventureBlocked } from './adventure/layout';
 import { HOUSES, houseBlocked } from './housingCatalog';
@@ -28,12 +30,12 @@ function terrainFor(packet: WorldState) {
   const { house } = packet;
   const adventure = packet.adventure?.inside ? packet.adventure : undefined;
   const floor = adventure?.floor ?? 0;
-  const size = adventure ? adventureMapSize(floor) : { w: TOWN_COLUMNS, h: TOWN_ROWS };
+  const size = adventure ? adventureMapSize(floor) : aqua ? {w:25,h:18} : { w: TOWN_COLUMNS, h: TOWN_ROWS };
   const width = house?.width ?? size.w;
   const height = house?.height ?? size.h;
-  const origin = { x: house || adventure ? 0 : TOWN_MIN_X, y: house || adventure ? 0 : TOWN_MIN_Y };
+  const origin = { x: house || adventure ? 0 : aqua ? 0 : TOWN_MIN_X, y: house || adventure ? 0 : aqua ? 8 : TOWN_MIN_Y };
   const scene = house ? `house:${house.id}` : adventure ? `adventure:${adventure.id}:${floor}` : 'town';
-  const caption = house ? house.name || `${house.ownerName}の家` : adventure ? `第${floor}層 · 探索マップ` : 'はじまりの町';
+  const caption = house ? house.name || `${house.ownerName}の家` : adventure ? `第${floor}層 · 探索マップ` : townName();
   const snapshot = adventure?.snapshot;
   const collision = snapshot && {
     floor, railGates: adventure.railGates, keys: snapshot.keys, stairs: snapshot.stairs,
@@ -44,7 +46,7 @@ function terrainFor(packet: WorldState) {
     elementAlt: snapshot.elementAlt, elementGateOpen: snapshot.elementGateOpen, bossChest: snapshot.bossChest
   };
   const ownedHouses = !house && !adventure ? packet.houses?.filter(entry => entry.mine).map(entry => entry.id).sort() : undefined;
-  const key = JSON.stringify([scene, width, height, house?.tier, ownedHouses, adventure?.exploration?.tiles, collision]);
+  const key = JSON.stringify([scene, caption, width, height, house?.tier, ownedHouses, adventure?.exploration?.tiles, collision]);
   return { key, scene, caption, floor, width, height, origin, house, ownedHouses, adventure, collision };
 }
 
@@ -98,7 +100,7 @@ function paintTerrain(canvas: HTMLCanvasElement, data: Terrain): Bounds | undefi
     ctx.strokeStyle = paints[type].edge;
     ctx.stroke(edges[type]);
   }
-  if (!house && !adventure) for (const entry of HOUSES) {
+  if (!aqua && !house && !adventure) for (const entry of HOUSES) {
     ctx.fillStyle = ownedHouses?.includes(entry.id) ? '#d1ac62' : '#8c6955';
     ctx.fillRect((entry.x - origin.x) * textureCell, (entry.y - origin.y) * textureCell, entry.w * textureCell, entry.h * textureCell);
   }

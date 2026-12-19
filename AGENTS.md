@@ -9,3 +9,4 @@
 - Never commit .env.local, credentials, user exports, or database backups.
 
 - Keep `public/CNAME` (`charidungeon.com`) in every publication. Current DNS/HTTPS/auth configuration is documented in `docs/custom-domain-20261120.md`.
+- For new player-facing text, include Japanese, English, Korean and Simplified Chinese in the shared locale catalogs (online labels in src/localeOnline.ts). Check live switching in DOM and Phaser. Preserve player-entered names/chat and original voice recordings.
