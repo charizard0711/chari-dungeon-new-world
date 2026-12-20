@@ -2,7 +2,6 @@ import {mountGuardianPortal} from './guardianPortal';
 import {mountEffectPanels} from './effectPanels';
 import {BOSS_ENTRY_SEALED,mountRisingBridge,mountTriggerPanel} from './triggerPanels';
 import {mountBossCinematic} from './bossCinematic';
-import {paintGreatsword,combatPose} from './vesperGreatsword';
 import {bossStage} from './stage';
 import {streamTerrain,TERRAIN_CHUNK} from './terrainChunks';
 import {drawContinuousWalls} from './continuousWalls';
@@ -75,10 +74,7 @@ export function mountMazeMechanics(scene:any){
   scenery?.update(opening,phase==='cleared',canSee);
   const returnY=5+Math.max(0,Math.min(1,1-(now-boss.at)/1800))*5;
   emerging.setVisible(arena&&phase==='returning'&&canSeeBody(50,Math.floor(returnY)));
-  if(emerging.visible){
-   emerging.setPosition(50.5*T,returnY*T);
-   paintGreatsword(emerging,combatPose(3,((now-boss.at)/750)%1,-1,now));
-  }
+  if(emerging.visible)emerging.setPosition(50.5*T,returnY*T);
   if(['opening','battle','returning'].includes(phase)){const rear=C.boss.rear;bars.fillStyle(0x342934).fillRect(rear.x*T,rear.y*T,rear.w*T,T);bars.lineStyle(4,0xd3b57d);for(let x=rear.x*T+6;x<(rear.x+rear.w)*T;x+=12)bars.lineBetween(x,rear.y*T,x,(rear.y+1)*T);
   }
   buff.setVisible(false);
