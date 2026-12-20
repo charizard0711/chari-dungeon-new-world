@@ -4,7 +4,8 @@ export const VESPER_ART='vesper_greatsword';
 export const RETAINER_ART='vesper_retainer';
 export const VESPER_SWING_MS=570;
 export const VESPER_STRIKE_MS=170;
-const MOTION='vesper_motion_v3',MOTION_CELL=192;
+// Anchor the native drawings to the original 192px frame in world space.
+const MOTION='vesper_motion_hd',MOTION_CELL=352;
 type Sheet={key:string;columns:number[];rows:number[];hipX:number[];soleY:number[]};
 const swing:Sheet={
  key:RETAINER_ART+'_swing',columns:[0,276,602,897,1199],rows:[0,313,665,977,1312],
@@ -25,7 +26,7 @@ export function preloadVesper(scene:Phaser.Scene){
 export function preloadVesperMotion(scene:Phaser.Scene){
  if(!scene.textures.exists(RETAINER_ART))scene.load.spritesheet(RETAINER_ART,'assets/online/vesper-retainer-v1/poses.webp',{frameWidth:299,frameHeight:328});
  for(const name of ['walk','swing'])if(!scene.textures.exists(RETAINER_ART+'_'+name))scene.load.image(RETAINER_ART+'_'+name,'assets/online/vesper-retainer-v1/'+name+'.webp');
- if(!scene.textures.exists(MOTION))scene.load.spritesheet(MOTION,'assets/online/vesper-greatsword-v3/motion.webp',{frameWidth:MOTION_CELL,frameHeight:MOTION_CELL});
+ if(!scene.textures.exists(MOTION))scene.load.spritesheet(MOTION,'assets/online/vesper-hd-v1/motion.webp',{frameWidth:MOTION_CELL,frameHeight:MOTION_CELL});
 }
 
 export function prepareVesperMotion(scene:Phaser.Scene){
@@ -50,7 +51,7 @@ export function applyVesperMotion(body:Phaser.GameObjects.Image,direction:number
    :Math.min(5,Math.floor((stride??0)*6));
   const frame=phase*8+direction+(attacking?4:0);
   if(body.texture.key===MOTION&&Number(body.frame.name)===frame)return;
-  body.setTexture(MOTION,frame).setOrigin(.5,174/MOTION_CELL).setScale(.856);
+  body.setTexture(MOTION,frame).setOrigin(.5,319/MOTION_CELL).setScale(.856*192/MOTION_CELL);
  }else if(retainer&&sheet&&body.scene.textures.exists(sheet.key)){
   const phase=Math.min(3,Math.floor((stride??0)*4));
   const row=attacking?(swingAge<76?0:swingAge<VESPER_STRIKE_MS?1:swingAge<260?2:3)

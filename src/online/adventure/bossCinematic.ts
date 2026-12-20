@@ -14,23 +14,25 @@ export function bossCinematicLocked(a:any,_now:number){const b=a?.snapshot?.boss
 export function preloadBossStairsArt(scene:Phaser.Scene){
  if(!scene.textures.exists('boss_stage_stairs'))scene.load.image('boss_stage_stairs','assets/terrain/boss-entrances/boss-descent.png');
 }
-const INTRO='vesper_intro_motion_v3',INTRO_CELL=240;
+const INTRO='vesper_intro_hd',INTRO_CELL=416;
 const MARCH_STEPS=[[0,24,1,2,25,3],[4,26,5,6,27,7]];
-const SWING_READY=[8,9,28,29,16,15],SWING_THRUST=[30,10,12,13,11],SWING_RESET=[14,31,32,17];
-const STAB_READY=[18,19,33,20],STAB_FALL=[21,34,22];
+const SWING_READY=[8,9,28,29,16,15],SWING_THRUST=[30,10,13,12,11],SWING_RESET=[14,31,32,17];
+const STAB_READY=[18,33,19,20],STAB_FALL=[21,18,34];
 export function preloadFracturedFloor(scene:Phaser.Scene){
  if(!scene.textures.exists('crystal_pit'))scene.load.image('crystal_pit_source','assets/online/combat-fx-v2/crystal-pit.png');
 }
 export function preloadBossCinematic(scene:Phaser.Scene){
  scene.load.audio('boss_sword_stab',BOSS_STAB_PATH);
- if(!scene.textures.exists(INTRO))scene.load.spritesheet(INTRO,'assets/online/vesper-intro-v3/poses.webp',{frameWidth:INTRO_CELL,frameHeight:INTRO_CELL});
+ if(!scene.textures.exists(INTRO))scene.load.spritesheet(INTRO,'assets/online/vesper-hd-v1/intro.webp',{frameWidth:INTRO_CELL,frameHeight:INTRO_CELL});
 }
 const clamp=(n:number)=>Math.max(0,Math.min(1,n)),ease=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};
 const stepPose=(poses:number[],progress:number)=>poses[Math.min(poses.length-1,Math.floor(clamp(progress)*poses.length))];
 function applyIntroPose(body:Phaser.GameObjects.Image,pose:number,scale:number){
  if(body.scene.textures.exists(INTRO)){
-  if(body.texture.key!==INTRO||Number(body.frame.name)!==pose)body.setTexture(INTRO,pose).setOrigin(.5,194/INTRO_CELL);
-  const size=INTRO_CELL*scale/.58;
+  if(body.texture.key!==INTRO||Number(body.frame.name)!==pose)body.setTexture(INTRO,pose);
+  body.setOrigin(.5,336/INTRO_CELL);
+  // Preserve the original camera framing and on-screen size.
+  const size=240*scale/.58;
   if(body.displayHeight!==size)body.setDisplaySize(size,size);
  }else if(body.scene.textures.exists('vesper_greatsword')){
   body.setTexture('vesper_greatsword',0).setOrigin(.5,.91).setDisplaySize(300*scale,328*scale);
@@ -48,7 +50,7 @@ export function fracturedFloorTexture(scene:any,frame:number,stage=3){
 }
 export function applyVesperGroundStab(body:any,passed:number){
  const index=passed<1050?stepPose(STAB_READY,passed/1050):
-  passed<1800?stepPose(STAB_FALL,(passed-1050)/750):passed<1890?23:35;
+  passed<1800?stepPose(STAB_FALL,(passed-1050)/750):passed<1890?22:23;
  applyIntroPose(body,index,151/300);
 }
 export function mountBossCinematic(scene:any){
@@ -82,7 +84,7 @@ export function mountBossCinematic(scene:any){
   if(t>=7720&&t<8370){f=stepPose(SWING_RESET,(t-7720)/650);x-=9*(1-ease((t-7720)/650));}
   if(t>=8370&&t<9420){f=stepPose(STAB_READY,(t-8370)/1050);y-=4*ease((t-8370)/1050);}
   if(t>=9420&&t<9670){f=stepPose(STAB_FALL,(t-9420)/250);y-=7-15*ease((t-9420)/250);}
-  if(t>=9670){f=t<9900?23:35;y+=8;}
+  if(t>=9670){f=t<9900?22:35;y+=8;}
   if(intro&&y<7.3*T)body.setMask(doorwayMask);else body.clearMask(false);
   const seen=canSeeBody(Math.floor(x/T),Math.floor(y/T));
   applyIntroPose(body,f,178.5*scale/300);body.setPosition(x,y).setAlpha(opacity).setVisible(seen);shadow.setPosition(x,y-4).setScale(scale).setAlpha(y>5.85*T?.45*opacity:0).setVisible(seen);
