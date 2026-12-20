@@ -484,7 +484,8 @@ export function mountAdventureView(scene:any){
   n.root.setPosition((n.x+.5)*T,(n.y+.95)*T);
  }
  const tall=!!(enemy?.boss||enemy?.elite||enemy?.retainer);
- const visible=!(enemy?.boss&&scene.bossCinematicActive)&&!(id==='dark_lord'&&veil)&&(tall?canSeeBody:canSee)(n.x,n.y)&&enemyVisible(!!enemy?.hidden,allies,state);
+ const returning=id==='vesper'&&state.bossEncounter?.phase==='returning';
+ const visible=!returning&&!(enemy?.boss&&scene.bossCinematicActive)&&!(id==='dark_lord'&&veil)&&(tall?canSeeBody:canSee)(n.x,n.y)&&enemyVisible(!!enemy?.hidden,allies,state);
  if(n.lead){
   const {vx,vy,at,x,y}=n.lead;
   const age=scene.time.now-at;
@@ -575,7 +576,7 @@ export function mountAdventureView(scene:any){
  const facing=activeSwing?(DIRECTION[n.swingDir as keyof typeof DIRECTION]??direction):direction;
  const stride=n.moving?Math.max(0,Math.min(1,(scene.time.now-n.strideAt)/n.stepDuration)):undefined;
  const rest=scene.packet.adventure.snapshot.bossEncounter?.smash,age=rest?railNow(scene)-rest.at:-1;
- if(id==='vesper'&&rest&&age>=0&&age<Math.min(1990,rest.duration))applyVesperGroundStab(n.body,age);
+ if(id==='vesper'&&rest&&age>=0&&age<Math.min(2700,rest.duration))applyVesperGroundStab(n.body,age);
  else applyVesperMotion(n.body,facing,stride,swingAge,id!=='vesper');
  if(swingAge>=VESPER_STRIKE_MS&&activeSwing){
   drawVesperSlash(swordArc,n.root.x,n.root.y-24,facing,(swingAge-VESPER_STRIKE_MS)/(VESPER_SWING_MS-VESPER_STRIKE_MS),id!=='vesper');
