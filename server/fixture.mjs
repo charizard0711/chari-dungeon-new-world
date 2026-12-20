@@ -5,7 +5,7 @@ import {once} from 'node:events';
 import {WebSocket} from 'ws';
 import {Client} from 'pg';
 import {start} from './game.mjs';
-if(process.env.PGHOST!=='127.0.0.1'||process.env.PGPORT!=='55483'||process.env.PGUSER!=='zero_owner')throw Error('local fixture only');
+if(process.env.PGHOST!=='127.0.0.1'||!['55483','15483'].includes(process.env.PGPORT)||process.env.PGUSER!=='zero_owner')throw Error('local fixture only');
 export const db=new Client();await db.connect();
 export const origin='http://127.0.0.1:5520', tokens=new Map();
 export function issueToken(){const token=randomUUID();tokens.set(token,randomUUID());return token}

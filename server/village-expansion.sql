@@ -129,4 +129,19 @@ do $patch$ declare f record;d text;begin
   execute replace(d,f.old_text,f.new_text);
  end loop;
 end $patch$;
+-- Production migrations run as postgres, while existing security-definer
+-- routines run as the schema owner. New private helpers must share that owner.
+do $ownership$ declare f regprocedure;owner_name name;begin
+ select pg_get_userbyid(proowner) into owner_name from pg_proc where oid='zero_lobby(text,text)'::regprocedure;
+ foreach f in array array[
+  'online_town_blocked(int,int)'::regprocedure,
+  'zero_shop_near(text,int,int,int)'::regprocedure,
+  'zero_home_shape(zero_towns)'::regprocedure,
+  'zero_home_sync(uuid)'::regprocedure,
+  'zero_home_prepare()'::regprocedure,
+  'online_house_allowed(uuid,text)'::regprocedure,
+  'online_house_blocked(int,int,jsonb)'::regprocedure,
+  'online_furniture_at(text,int,int)'::regprocedure
+ ] loop execute format('alter function %s owner to %I',f,owner_name);end loop;
+end $ownership$;
 commit;

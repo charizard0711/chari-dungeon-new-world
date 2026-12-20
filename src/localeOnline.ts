@@ -1,5 +1,14 @@
 import type {Language} from './localeCore';
 const labels:Record<string,[string,string,string]>={
+ 'すべての村':['All villages','모든 마을','全部村庄'],
+ '★ お気に入り':['★ Favorites','★ 즐겨찾기','★ 收藏'],
+ '村の一覧':['Village list','마을 목록','村庄列表'],
+ '並び順':['Sort order','정렬 순서','排序方式'],
+ '訪問する':['Visit','방문하기','访问'],
+ 'お気に入りに登録':['Add to favorites','즐겨찾기에 추가','添加收藏'],
+ 'お気に入りから解除':['Remove from favorites','즐겨찾기에서 제거','取消收藏'],
+ 'お気に入りの村がありません。村の★で登録できます。':['No favorite villages yet. Use a village’s star to save it.','즐겨찾는 마을이 없습니다. 마을의 ★로 등록할 수 있습니다.','暂无收藏的村庄。点击村庄的★即可收藏。'],
+ 'お気に入りを更新できませんでした。':['Could not update favorites.','즐겨찾기를 업데이트하지 못했습니다.','无法更新收藏。'],
  '店舗の追加':['Add shops','상점 추가','添加店铺'],
  '保存':['Save','저장','保存'],
  '闇の鍛冶屋':['Dark smithy','어둠의 대장간','暗黑铁匠铺'],

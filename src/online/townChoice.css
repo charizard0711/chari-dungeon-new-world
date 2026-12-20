@@ -31,7 +31,7 @@
 .aq-step [hidden]{display:none!important}
 .aq-step .aq-grid{grid-template-columns:1fr;width:min(560px,100%);margin:auto}
 .aq-step .aq-grid>*{box-sizing:border-box}
-.aq-step .aq-options{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4%;isolation:isolate}
+.aq-step .aq-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:740px;margin:auto;isolation:isolate}
 .aq-step .aq-options button{
  --edge:#97afc2;--cut:polygon(6% 0,94% 0,100% 5%,100% 95%,94% 100%,6% 100%,0 95%,0 5%);
  display:flex;flex-direction:column;align-items:stretch;position:relative;isolation:isolate;min-width:0;
@@ -52,6 +52,23 @@
 .aq-options button:is(:hover,:focus-visible) b,.aq-options:not(:hover):not(:focus-within) button:first-child b{background:linear-gradient(105deg,#604190,#126ea1);border-color:#b1fbff}
 .aq-step p{margin:1.5cqh 0 1cqh}
 .aq-step .aq-back{padding:8px 20px;font-size:14px}
+.aq-step .aq-grid{width:min(780px,100%)}
+.aq-step .aq-grid>section{padding:18px}
+.aq-step .aq-grid header{height:32px;font-size:16px;margin-bottom:8px;padding-bottom:6px}
+.aq-step .aq-village-tabs{display:flex;border-bottom:1px solid #547791;margin-bottom:16px}
+.aq-step .aq-village-tabs button{flex:1;border:0;border-radius:0;background:none;color:#a9bdcb;border-bottom:2px solid transparent}
+.aq-step .aq-village-tabs button[aria-selected=true]{color:#e2fcff;border-bottom-color:#66e8ff;background:#17374a66}
+.aq-step .aq-list-tools{display:flex;gap:10px;margin-bottom:14px}
+.aq-step .aq-list-tools select{min-width:90px;max-width:35%;color:#e4f4ff;background:#091a2c;border:1px solid #577e97;border-radius:5px;font:inherit}
+.aq-step .aq-list{height:clamp(180px,28vh,300px)}
+.aq-step .aq-list .aq-village-row{flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:1px solid #54779166}
+.aq-step .aq-list .aq-village-visit{display:flex;align-items:center;flex:1;width:auto;min-width:0;gap:14px;border:0;padding:4px;background:transparent;text-align:left}
+.aq-village-thumbnail{width:58px;height:58px;object-fit:cover;border:1px solid #7c9cae;border-radius:4px;flex:none}
+.aq-step .aq-village-name{flex:1;min-width:0}
+.aq-step .aq-village-name small{font-size:11px;margin-left:0;color:#a0b6c4}
+.aq-step .aq-visit-label{padding:8px 13px;border:1px solid #78b8cc;border-radius:5px;white-space:nowrap}
+.aq-step .aq-list .aq-village-row>button:last-of-type{width:40px;padding:6px;align-self:center}
+@media(max-width:600px){.aq-village-thumbnail{width:42px;height:42px}.aq-step .aq-list .aq-village-visit{gap:8px}.aq-step .aq-visit-label{display:none}.aq-step .aq-grid>section{padding:12px}.aq-step .aq-options{gap:12px}}
 @media(prefers-reduced-motion:no-preference){
  .aq-options button:is(:hover,:focus-visible) .aq-scene:before{transform:scale(1.055)}
  .aq-options button:is(:hover,:focus-visible){transform:translateY(-3px)}
