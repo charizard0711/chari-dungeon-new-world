@@ -69,7 +69,7 @@ export function chooseTown(parent?:HTMLElement,feedback=''):Promise<Choice|null|
      const label=document.createElement('span'),count=document.createElement('span');
      const host=document.createElement('small');
      label.textContent=(room.locked?'🔒 ':'')+(room.title||room.host+'の町');
-     host.textContent='ホスト　'+room.host;label.append(host);
+     host.textContent=tr('村主')+'：'+room.host;host.translate=false;label.append(host);
      count.textContent=room.members+' / '+room.capacity;b.disabled=room.members>=room.capacity;
      const visit=document.createElement('span');visit.className='aq-visit-label';visit.textContent=tr('訪問する');
      b.className='aq-village-visit';label.className='aq-village-name';b.append(image,label,count,visit);

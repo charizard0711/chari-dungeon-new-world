@@ -1,5 +1,6 @@
 import type {Language} from './localeCore';
 const labels:Record<string,[string,string,string]>={
+ '村主':['Host','마을 주인','村主'],
  'すべての村':['All villages','모든 마을','全部村庄'],
  '★ お気に入り':['★ Favorites','★ 즐겨찾기','★ 收藏'],
  '村の一覧':['Village list','마을 목록','村庄列表'],

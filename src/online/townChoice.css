@@ -65,7 +65,7 @@
 .aq-step .aq-list .aq-village-visit{display:flex;align-items:center;flex:1;width:auto;min-width:0;gap:14px;border:0;padding:4px;background:transparent;text-align:left}
 .aq-village-thumbnail{width:58px;height:58px;object-fit:cover;border:1px solid #7c9cae;border-radius:4px;flex:none}
 .aq-step .aq-village-name{flex:1;min-width:0}
-.aq-step .aq-village-name small{font-size:11px;margin-left:0;color:#a0b6c4}
+.aq-step .aq-village-name small{font-size:13px;margin:4px 0 0;color:#c2d5e2;font-weight:400}
 .aq-step .aq-visit-label{padding:8px 13px;border:1px solid #78b8cc;border-radius:5px;white-space:nowrap}
 .aq-step .aq-list .aq-village-row>button:last-of-type{width:40px;padding:6px;align-self:center}
 @media(max-width:600px){.aq-village-thumbnail{width:42px;height:42px}.aq-step .aq-list .aq-village-visit{gap:8px}.aq-step .aq-visit-label{display:none}.aq-step .aq-grid>section{padding:12px}.aq-step .aq-options{gap:12px}}
