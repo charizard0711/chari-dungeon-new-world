@@ -14,9 +14,34 @@ export function townSoundLevel(audio:TownAudioSettings|undefined,muted:boolean,n
   return Math.max(0,Math.min(1,audio.seVolume))*(kind==='step'?.12:kind==='hit'?.5:kind==='deny'?.30:.35);
 }
 
-export function playTownSound(scene:Phaser.Scene,kind:'hit'|'step'|'equip'|'jingle'|'pickup'|'drop'|'deny') {
+const footIndex = new WeakMap<Phaser.Scene,number>();
+export function preloadFootsteps(scene:Phaser.Scene,dungeon:boolean){
+  if(scene.game.config.audio.noAudio)return;
+  const surface=dungeon?'stone':'street';
+  const files=[0,1,2,3].map(i=>surface+'-'+i);
+  if(dungeon)files.push('stairs');
+  for(const file of files){
+    const key='foot_'+file;
+    if(!scene.cache.audio.exists(key))scene.load.audio(key,'assets/online/footsteps-v1/'+file+'.wav');
+  }
+}
+
+export function playTownSound(scene:Phaser.Scene,kind:'hit'|'step'|'equip'|'jingle'|'pickup'|'drop'|'deny'|'stairs') {
   const volume=townSoundLevel(scene.registry.get('onlineAudio'),scene.sound.mute,
-    scene.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1',kind);
+    scene.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1',kind==='stairs'?'step':kind);
+  if(!volume)return;
+  if(kind==='step'||kind==='stairs'){
+    if(typeof document!=='undefined'&&document.hidden)return;
+    const i=footIndex.get(scene)??0;
+    const surface=(scene as Phaser.Scene & {inDungeon?:boolean}).inDungeon?'stone':'street';
+    const sample=kind==='stairs'?'foot_stairs':'foot_'+surface+'-'+i;
+    if(scene.cache.audio.exists(sample)){
+      if(kind==='step')footIndex.set(scene,(i+1)%4);
+      scene.sound.play(sample,{volume,rate:kind==='stairs'?1:.985+Math.random()*.03});
+      return;
+    }
+    if(kind==='stairs')return;
+  }
   const key=`online_charia_${kind}`;
   if(volume>0&&scene.cache.audio.exists(key))scene.sound.play(key,{volume,rate:kind==='hit'?.92+Math.random()*.16:kind==='step'?.96+Math.random()*.08:1});
 }

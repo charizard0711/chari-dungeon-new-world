@@ -12,7 +12,7 @@ const clamp=(value:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,value));
 export function preloadCriticalImpact(scene:Phaser.Scene){
   if(!scene.textures.exists(ART))scene.load.image(ART,'assets/online/critical-v1/flare.webp');
   if(!scene.game.config.audio.noAudio&&!scene.cache.audio.exists(CUE)){
-    scene.load.audio(CUE,'assets/online/critical-v1/crystal-break.wav');
+    scene.load.audio(CUE,'assets/online/se-v1/critical/crystal-break.wav');
   }
 }
 

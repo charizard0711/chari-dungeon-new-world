@@ -1,7 +1,7 @@
 import {townSoundLevel} from '../presentation';
 import type {RailTrip} from './railRoute';
 
-export const RAIL_AUDIO={run:'assets/online/railway-audio-v1/run.mp3',brake:'assets/online/railway-audio-v1/brake.mp3',arrival:'assets/online/railway-audio-v1/arrival.mp3'} as const;
+export const RAIL_AUDIO={run:'assets/online/se-v1/railway-audio/run.wav',brake:'assets/online/se-v1/railway-audio/brake.wav',arrival:'assets/online/se-v1/railway-audio/arrival.wav'} as const;
 
 /** One local rider, one loop. Poll packets never restart it; scene exit always stops it. */
 export function createRailAudio(scene:any){

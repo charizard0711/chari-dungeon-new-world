@@ -127,7 +127,7 @@ const maze: AssetGroup = {
     for (const kind of ['healing', 'silver', 'gold']) {
       scene.load.image('maze_fountain_' + kind, `assets/terrain/objects/${kind}-fountain-pixel.png`);
     }
-    scene.load.audio('maze_motor', 'assets/online/maze-v1/motor.wav');
+    scene.load.audio('maze_motor', 'assets/online/se-v1/maze/motor.wav');
     preloadRamilEffects(scene);
     preloadRamilVoices(scene);
     preloadVesper(scene);

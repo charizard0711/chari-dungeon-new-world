@@ -513,6 +513,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   closeButton.disabled=rolling;
  }
  function variantChime(volume:number){
+  if(gs.cache.audio.exists('gacha_variant')){gs.sound.play('gacha_variant',{volume:volume*.45});return;}
   if(!('context' in gs.sound))return;
   const manager=gs.sound as Phaser.Sound.WebAudioSoundManager;
   const ctx=manager.context;

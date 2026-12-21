@@ -4,18 +4,25 @@ import {effectCues,effects,type Cue} from './ramilCues';
 
 export function preloadRamilEffects(scene:Phaser.Scene){
  if(scene.game.config.audio.noAudio)return;
- for(const fx of effects)if(!scene.cache.audio.exists('ramil_'+fx))
-  scene.load.audio('ramil_'+fx,'assets/online/ramil-v2/'+fx+'.wav');
+ for(let i=0;i<4;i++){
+  const key='ramil_stride_'+i;
+  if(!scene.cache.audio.exists(key))scene.load.audio(key,'assets/online/footsteps-v1/ramil-'+i+'.wav');
+ }
+ for(const fx of effects)if(fx!=='stride'&&!scene.cache.audio.exists('ramil_'+fx))
+  scene.load.audio('ramil_'+fx,(fx==='arrow'||fx==='thrust'||fx==='seal'?'assets/online/ramil-v2/':'assets/online/se-v1/ramil/')+fx+'.wav');
 }
 
 const tracks=[1,2,3,4].map(effectCues);
 export function mountRamilEffects(scene:Phaser.Scene){
- let epoch=-1,next=0,lastHeal=-1;
+ let epoch=-1,next=0,lastHeal=-1,stride=0;
  const active=new Map<Phaser.Sound.BaseSound,number>();
  function play({fx,level,pan,rate}:Cue){
   const volume=actionSoundVolume(scene)*level;
-  if(!volume||!scene.cache.audio.exists('ramil_'+fx))return;
-  const sound=scene.sound.add('ramil_'+fx,{volume,pan,rate});
+  if(!volume)return;
+  const key=fx==='stride'?'ramil_stride_'+stride:'ramil_'+fx;
+  if(!scene.cache.audio.exists(key))return;
+  if(fx==='stride')stride=(stride+1)%4;
+  const sound=scene.sound.add(key,{volume,pan,rate});
   active.set(sound,level);
   const done=()=>{if(active.delete(sound))sound.destroy()};
   sound.once('complete',done);
@@ -26,7 +33,7 @@ export function mountRamilEffects(scene:Phaser.Scene){
   active.clear();
  }
  return {stop,recall:()=>play({fx:'recall',at:0,level:.58,pan:0,rate:1}),
-  step:(alternate:boolean)=>play({fx:'stride',at:0,level:.18,pan:0,rate:alternate?1:.91}),
+  step:(alternate:boolean)=>play({fx:'stride',at:0,level:.16,pan:0,rate:alternate?1.01:.99}),
   update(now:number,healAt?:number,start?:number,count=0){
   if(active.size){
    const gain=actionSoundVolume(scene);

@@ -12,7 +12,7 @@ export function preloadBossDefeat(scene:any){
 }
 
 export function preloadBossDefeatSound(scene:any){
- if(!scene.cache.audio.exists('boss_last_groan'))scene.load.audio('boss_last_groan','assets/online/action-audio-v1/boss-last-groan.wav');
+ if(!scene.cache.audio.exists('boss_last_groan'))scene.load.audio('boss_last_groan','assets/online/se-v1/action-audio/boss-last-groan.wav');
 }
 
 export function mountBossDefeat(scene:any,bossId:string,winter:boolean,onDefeat:()=>void){

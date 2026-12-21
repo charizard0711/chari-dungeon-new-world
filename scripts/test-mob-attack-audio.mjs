@@ -14,7 +14,7 @@ const module=(await build({
 const {mountMobAttackAudio,preloadMobAttackAudio,mobAttackProfile,playDarkKingSplitAudio}=
  await import('data:text/javascript;base64,'+Buffer.from(module).toString('base64'));
 
-const hashes=new Set(),directory='public/assets/online/mob-attack-audio-v1';
+const hashes=new Set(),directory='public/assets/online/se-v1/mob-attack-audio';
 for(const file of readdirSync(directory)){
  const wav=readFileSync(directory+'/'+file);
  assert.equal(wav.toString('ascii',8,12),'WAVE');
@@ -52,6 +52,9 @@ for(const [i,name] of ['maze','snow','magma','storm','dark'].entries()){
  assert(requested.size<15);
  assert.equal(requested.has('online-mob-attack-split'),i===4);
 }
+requested.clear();
+preloadMobAttackAudio(scene,7);
+assert(requested.has('elemental_rage'));
 requested.clear();
 scene.game.config.audio.noAudio=true;
 preloadMobAttackAudio(scene,1);

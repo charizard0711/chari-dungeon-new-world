@@ -1,0 +1,1371 @@
+{
+  "ramil/recall.wav": {
+    "id": 4,
+    "title": "テレポート",
+    "sources": [
+      "Teleport_portal_tear_#1-1797859661731.wav",
+      "Ghostly_shadow_phase_#2-1797859288849.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav"
+    ],
+    "sha256": "40b39b9b792deb5242df9b4003ba726dae5a51e2336f8179d0545b4d669bceb2"
+  },
+  "ramil/blessing.wav": {
+    "id": 5,
+    "title": "ヒール",
+    "sources": [
+      "Radiant_healing_chim_#1-1797859656894.wav",
+      "Water_magic_splash,__#2-1797859666677.wav"
+    ],
+    "sha256": "5d3ba405063d4a1f83a1432101296151101ee3bd8a4b558acda54a4382d5d654"
+  },
+  "ramil/portal.wav": {
+    "id": 6,
+    "title": "魔法陣の出現",
+    "sources": [
+      "Teleport_portal_tear_#1-1797859661731.wav",
+      "Ghostly_shadow_phase_#2-1797859288849.wav",
+      "Crystal_shatters_in__#1-1797859696390.wav"
+    ],
+    "sha256": "750b6f25c041b93d9f6519b1de5ad01a2b0990aeb79ad012a965b7b25afa52ca"
+  },
+  "ramil/impact.wav": {
+    "id": 9,
+    "title": "攻撃の着弾",
+    "sources": [
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav"
+    ],
+    "sha256": "840c7684536fe1ef7f79da58a1a3a4fea7e9a5d6a74f71994365786497e10d7b"
+  },
+  "combat.wav#longsword1": {
+    "id": 27,
+    "title": "長剣 ・ 振り 1",
+    "sources": [
+      "Longsword_whipping_a_#1-1797435133853.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "sha256": "c41c8b147e9a2f9c89eefd8a22a613d113f84853cc2add571067d88097f7f267",
+    "pcm": "acb7639325318ee7427c5ad0b6ed863ab03758da6d19ea16890fe38abd2f5e21"
+  },
+  "combat.wav#longsword2": {
+    "id": 28,
+    "title": "長剣 ・ 振り 2",
+    "sources": [
+      "Longsword_whipping_a_#2-1797435133854.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "sha256": "9486c637ba53fb7ac19708e7e0092f238ea3f904353b85f18b3e9565156f63e1",
+    "pcm": "8a072c3ac410702dae5e27879ed466fc4b2803faf5f0ccf98c6546eb291d0bf6"
+  },
+  "combat.wav#longsword3": {
+    "id": 29,
+    "title": "長剣 ・ 振り 3",
+    "sources": [
+      "Longsword_whipping_a_#3-1797435133855.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "sha256": "71c01352754abcb89050cef61383500c3a32eba2913c020cba553dcd794c7746",
+    "pcm": "53f3d5d8c60bbab745b3f63da42ec2bc2c84807668c95453b6abf99c5640f414"
+  },
+  "combat.wav#dagger1": {
+    "id": 30,
+    "title": "短剣 ・ 振り 1",
+    "sources": [
+      "Dagger_slicing_fast__#1-1797435162923.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "c4221cf52283468dc898897effba61bae52cef4f296cab3d1a791fb71a17a171",
+    "pcm": "111d836a504c5e734c299df3bb021472722dbc45a8c539d042577010aa42eb78"
+  },
+  "combat.wav#dagger2": {
+    "id": 31,
+    "title": "短剣 ・ 振り 2",
+    "sources": [
+      "Dagger_slicing_fast__#2-1797435162924.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "079f4a140a749de3caa2a33733a727cc687371a2502b1f11642808503d81044e",
+    "pcm": "0b8cfc7f1c53eeff2d39e386856b4ea3314986f1982f68be271016d448b1d9a7"
+  },
+  "combat.wav#dagger3": {
+    "id": 32,
+    "title": "短剣 ・ 振り 3",
+    "sources": [
+      "Dagger_slicing_fast__#3-1797435162924.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "4f10ad58ccb8382057d1084dbb0ae16cef9994790ac1798c0a4fa5e1296f9be7",
+    "pcm": "a41c0edc612ff89a1db9f913f15bd51a7fffed891dd577b22b8b1f0714272430"
+  },
+  "combat.wav#lance1": {
+    "id": 33,
+    "title": "槍 ・ 振り 1",
+    "sources": [
+      "Lance_forward_thrust_#1-1797435170003.wav",
+      "Arrow_embeds_into_ha_#1-1797859318482.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav"
+    ],
+    "sha256": "0a9a9c0b9f37abc1e903cd741e07c33d248591e17bd068b3dec6e3ee443e8552",
+    "pcm": "a594bdebe3eb2ff6d5bf185d063f964dc1c364faa0d229ac2f436510c011a396"
+  },
+  "combat.wav#lance3": {
+    "id": 35,
+    "title": "槍 ・ 振り 3",
+    "sources": [
+      "Lance_forward_thrust_#3-1797435170004.wav",
+      "Arrow_embeds_into_ha_#1-1797859318482.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav"
+    ],
+    "sha256": "a8809da6ff4e62cdb5948d978fd87c8709a5b7484cff9206378c7203ee64033f",
+    "pcm": "61bffb4ad6c85063f83339877b39c70becd0920bcf2d487a7d0948470e625848"
+  },
+  "combat.wav#katana1": {
+    "id": 36,
+    "title": "刀 ・ 振り 1",
+    "sources": [
+      "Bright_katana_slash__#1-1797435065700.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav"
+    ],
+    "sha256": "010612d68b38fe6e0fdd341e077d47808b69aa1ef59421ebbb5041f58e058a65",
+    "pcm": "084268b5cbcd33df8171d23b14c7b3ee5df1e673987f6e49c8d4b7138a7e0921"
+  },
+  "combat.wav#katana2": {
+    "id": 37,
+    "title": "刀 ・ 振り 2",
+    "sources": [
+      "Bright_katana_slash__#2-1797435065701.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav"
+    ],
+    "sha256": "a3b2f3fc6bff4112a5bf0405695785d6e601c4c1e8085b675760ef96c88a7ed3",
+    "pcm": "c5ec38a38055518c8a407f940ff030f197657b3bff50ab1e14d926353c96e262"
+  },
+  "combat.wav#katana3": {
+    "id": 38,
+    "title": "刀 ・ 振り 3",
+    "sources": [
+      "Bright_katana_slash__#3-1797435065701.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav"
+    ],
+    "sha256": "1d5a86bcf3d4e53453daf9985a489d821e1629b01dd40de88dc25cb1eb749cd0",
+    "pcm": "2a574abe9a879179941e678d94cadfe694038255679eb96210b0d594c7ee88cc"
+  },
+  "combat.wav#bow3": {
+    "id": 41,
+    "title": "弓 ・ 振り 3",
+    "sources": [
+      "Archery_bow_string_t_#3-1797435526642.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Arrow_embeds_into_ha_#1-1797859318482.wav"
+    ],
+    "sha256": "c455b3a1dd7234ffea7e90a9f73665649c4368bd2db26d33b9efca93cccd3e44",
+    "pcm": "d5e63743cb8e5a246e13e70a9230df35c1051d9832a7ca46b2305bd0961cbfa9"
+  },
+  "combat.wav#handgun1": {
+    "id": 42,
+    "title": "拳銃 ・ 振り 1",
+    "sources": [
+      "Arcane_pistol_single_#1-1797435539283.wav",
+      "Dynamite_detonation__#1-1797859735079.wav",
+      "Gear_mechanism_spinn_#2-1797859701323.wav"
+    ],
+    "sha256": "d49902cd8dcdf2149418e1febc73bb7abb2bd53ab2a4b342f1d11b7d2f8234c4",
+    "pcm": "2fba5eeabc6e4885247181b674668bf8af55f88f7eb73f45599d686d952a213e"
+  },
+  "combat.wav#handgun2": {
+    "id": 43,
+    "title": "拳銃 ・ 振り 2",
+    "sources": [
+      "Arcane_pistol_single_#2-1797435539284.wav",
+      "Dynamite_detonation__#1-1797859735079.wav",
+      "Gear_mechanism_spinn_#2-1797859701323.wav"
+    ],
+    "sha256": "5c87337f449afa9a6f3d138d0c6bfb080780591245879c2554ea125797c9814a",
+    "pcm": "5e83b52229331913fc25f3d781557b1f4ac849c214c898523878118360574938"
+  },
+  "combat.wav#handgun3": {
+    "id": 44,
+    "title": "拳銃 ・ 振り 3",
+    "sources": [
+      "Arcane_pistol_single_#3-1797435539284.wav",
+      "Dynamite_detonation__#1-1797859735079.wav",
+      "Gear_mechanism_spinn_#2-1797859701323.wav"
+    ],
+    "sha256": "763d6c8494bc747a1a32eeacda89fefdf8e6d951e71ce66897aa2d0f8486a6fc",
+    "pcm": "105143ecd5517f6e42da33a815dd11edaad3a1f4e969f029e763b2f19e905543"
+  },
+  "combat.wav#dual1": {
+    "id": 45,
+    "title": "双剣 ・ 振り 1",
+    "sources": [
+      "Twin_blades_crossing_#1-1797435177198.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Bright_katana_slash__#1-1797435065700.wav"
+    ],
+    "sha256": "2b608faf5e4d48df5479a26fd7b94003767fdd7bc36202debc893510417e8779",
+    "pcm": "47ec146d156914c27979f32a1f98fb8f0b3dbfd27ffc4538be235530127cc9c9"
+  },
+  "combat.wav#dual2": {
+    "id": 46,
+    "title": "双剣 ・ 振り 2",
+    "sources": [
+      "Twin_blades_crossing_#2-1797435177199.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Bright_katana_slash__#1-1797435065700.wav"
+    ],
+    "sha256": "894f2dec26d6d9da0bcc61cf318144d1d9102d953b3d467d9d7eb23f438e7bd0",
+    "pcm": "885eba5cd847363b9a8472e272c8fa4157e76608382b30a49695e9864ca15b42"
+  },
+  "combat.wav#dual3": {
+    "id": 47,
+    "title": "双剣 ・ 振り 3",
+    "sources": [
+      "Bright_katana_slash__#2-1797435065701.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Bright_katana_slash__#1-1797435065700.wav"
+    ],
+    "sha256": "850ac20a4166f98fe3a355e44e1dd7b2ae8f4864bab05acd7726a68a689c3a74",
+    "pcm": "25d51cc3aa0a852be19783df7ba76c7703e26e73c107bf3a65f2efae15e59a8e"
+  },
+  "combat.wav#greatsword1": {
+    "id": 48,
+    "title": "大剣 ・ 振り 1",
+    "sources": [
+      "Colossal_greatsword__#1-1797435668244.wav",
+      "Falling_armored_gian_#2-1797859762005.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "38f0a5a71b932e130a1bb02248d4d8b39c5214401fcf06713f2bf3fff91e5e11",
+    "pcm": "a5b544f874b8d9746d045b9f01fb9a66010aa2fbf4aa7c8e9594807095fc81c4"
+  },
+  "combat.wav#greatsword2": {
+    "id": 49,
+    "title": "大剣 ・ 振り 2",
+    "sources": [
+      "Colossal_greatsword__#2-1797435668245.wav",
+      "Falling_armored_gian_#2-1797859762005.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "27e85d21ab742025e3f4478798e8c2d0a3581bf3f88edfd74ee336d9c7de96bd",
+    "pcm": "9d39294409c19d1766651dac33f7489588baefd6459f61c98f010eacbd01a90c"
+  },
+  "combat.wav#greatsword3": {
+    "id": 50,
+    "title": "大剣 ・ 振り 3",
+    "sources": [
+      "Massive_fantasy_grea_#1-1797435010391.wav",
+      "Falling_armored_gian_#2-1797859762005.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "64ffe1eda1697c75293899e6f32f5cbbda285f5786ef5a7bb90e5724bcb1f637",
+    "pcm": "5aec026df01c3e350602d8132253a76532fd13f9f6c85fc8390964da04dfdeaa"
+  },
+  "combat.wav#fire": {
+    "id": 59,
+    "title": "炎の魔法",
+    "sources": [
+      "Inferno_eruption,_fi_#1-1797435551775.wav",
+      "Dynamite_detonation__#1-1797859735079.wav",
+      "Falling_armored_gian_#2-1797859762005.wav"
+    ],
+    "sha256": "26c924843fd85ad616f900cf818f731a6b923a959d9036c47d63c91aaa2a662a",
+    "pcm": "3c0555de4a8e250a83acd114f7a6593dcece4cede8aa74945acfef7ffa9ae9ee"
+  },
+  "combat.wav#ice": {
+    "id": 60,
+    "title": "氷の魔法",
+    "sources": [
+      "Frost_crystals_insta_#1-1797435569576.wav",
+      "Crystal_shatters_in__#1-1797859696390.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav"
+    ],
+    "sha256": "5f50460cc103af60f97bc3341f2f95243a55f2c44f4991497d295118a56b6704",
+    "pcm": "876aebe6e16d92ccd4bc0c854495dcb3c079f76cff99095c0126957f95860833"
+  },
+  "combat.wav#thunder": {
+    "id": 61,
+    "title": "雷の魔法",
+    "sources": [
+      "Lightning_arc_sizzli_#1-1797435557948.wav",
+      "Stun_shock_spark,_vi_#1-1797859676992.wav",
+      "Dynamite_detonation__#1-1797859735079.wav"
+    ],
+    "sha256": "8c21ab41e51117b003c691d3dcd40c7af4ddfa3420514139a3aae0434e960119",
+    "pcm": "a45bce8d1912be6f1e002ff1556cac576d0fc2f08f5f35d7f606a85383aff3d5"
+  },
+  "combat.wav#rift": {
+    "id": 62,
+    "title": "闇の裂け目",
+    "sources": [
+      "Ghostly_shadow_phase_#2-1797859288849.wav",
+      "Void_tearing_apart_l_#1-1797435575704.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav"
+    ],
+    "sha256": "57cbf535e5ea14a08f44357cae677d6a630b0590d1264d97f481c2f5bb14d69e",
+    "pcm": "6c553dbbead586af53eda637bcd2e16b0cdbc884274a82dc4c19050f153ee182"
+  },
+  "combat.wav#awaken": {
+    "id": 63,
+    "title": "覚醒",
+    "sources": [
+      "Awakening_of_a_dark__#1-1797435615740.wav",
+      "Dark_beast_death_roa_#2-1797859277654.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav"
+    ],
+    "sha256": "5cbfb5cb560532e869e58fcd24b7acdbef385a9ddd2f2f624fe98fef383e6605",
+    "pcm": "793e16fd0c92ca532907ad9da08e263214571e28846355452e1f1b2b1ddea932"
+  },
+  "combat.wav#chest": {
+    "id": 64,
+    "title": "宝箱を開く",
+    "sources": [
+      "Treasure_chest_opens_#2-1797435587450.wav",
+      "Inventory_gear_click_#2-1797859687673.wav",
+      "Gold_coin_clink,_lig_#1-1797859682350.wav"
+    ],
+    "sha256": "7c44f6aa7d3ac1f9011634f5bfa1274babf75b09fa38c4dfb124c60821ca37e5",
+    "pcm": "b6b9a6256bf0e0699f81f933b33e834357db093b2a510c62924ec61b7c648ff6"
+  },
+  "combat.wav#level": {
+    "id": 65,
+    "title": "レベルアップ",
+    "sources": [
+      "Victorious_level_up__#1-1797435609573.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "sha256": "57fedfb4336705222c1adb9dcfbdc5e55a5c434421ef91108f4aad883700903c",
+    "pcm": "f50885b78698676420b734c8ee62ba50b65d02e64de24b5b6d6f21c7a5040904"
+  },
+  "combat.wav#forge": {
+    "id": 66,
+    "title": "鍛冶の打撃",
+    "sources": [
+      "Anvil_ringing_under__#1-1797435597659.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav"
+    ],
+    "sha256": "cf271841f73051738c5164efb8cc7ed257a0d2d5f6922ed9fc1623aef998db60",
+    "pcm": "776f30e0f228d98536014990d7d63dfa86d09937e568d63d1480e766c39ec696"
+  },
+  "combat.wav#diamond": {
+    "id": 67,
+    "title": "ダイヤの宝箱",
+    "sources": [
+      "Treasure_chest_opens_#1-1797435587449.wav",
+      "Crystal_shatters_in__#1-1797859696390.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav"
+    ],
+    "sha256": "739414cfe73fa92e20276c2497978617517a50b1d0ee1e46fca9410857376020",
+    "pcm": "45f05beff7fa418dbb055db84e6883aa8fbe7b11f39ff4218131ee3a05b814b5"
+  },
+  "combat.wav#success": {
+    "id": 68,
+    "title": "強化成功",
+    "sources": [
+      "Blade_hitting_armor,_#2-1797859305968.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav"
+    ],
+    "sha256": "f404a11f60fc58f65be5db6c9a3349c62f5d6af63ecac9fe85122d7ee3ebab30",
+    "pcm": "c022f0fc7ad4d1fc77fd5cbae5d396df32b7ea10273a7fa76925b623891c467a"
+  },
+  "combat.wav#fail": {
+    "id": 69,
+    "title": "強化失敗",
+    "sources": [
+      "Arcane_enchantment_f_#2-1797859756988.wav",
+      "Anvil_ringing_under__#1-1797435597659.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav"
+    ],
+    "sha256": "e50fe6cc26c69a02212aa1c7aed4b4eb07f1d1fcf05be688621eaf5d72943162",
+    "pcm": "10f519711b2b5c50321750018e53b640ac525be1ffbb548eaef66a2a4eeded20"
+  },
+  "weapon-impact/hit-c-bow.wav": {
+    "id": 70,
+    "title": "弓の命中",
+    "sources": [
+      "Arrow_embeds_into_ha_#1-1797859318482.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav"
+    ],
+    "sha256": "6bd06153f97d40401304c4bf3121f0f03c91d53569512fe43e0e162b211ff7fe"
+  },
+  "weapon-audio/greatsword.wav": {
+    "id": 73,
+    "title": "大剣 ・ 村での攻撃",
+    "sources": [
+      "Colossal_greatsword__#2-1797435668245.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "3798df9816e51eebe69d68eea682d5c93a78f7cde059e8a26daa37f2c009235f"
+  },
+  "weapon-impact/hit-c-lance.wav": {
+    "id": 74,
+    "title": "槍の命中",
+    "sources": [
+      "Blade_hitting_armor,_#2-1797859305968.wav",
+      "Arrow_embeds_into_ha_#1-1797859318482.wav"
+    ],
+    "sha256": "eb8a4d23049c4634b0f31e412d47ea5436b29ab780a88b4642db295c64912300"
+  },
+  "weapon-impact/hit-c-handgun.wav": {
+    "id": 75,
+    "title": "拳銃の命中",
+    "sources": [
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav"
+    ],
+    "sha256": "8d7c4863aca65125a208c08baeb11c11cf37309df91c966018be3b8e10a8ddcc"
+  },
+  "weapon-audio/handgun.wav": {
+    "id": 76,
+    "title": "拳銃 ・ 村での攻撃",
+    "sources": [
+      "Arcane_pistol_single_#2-1797435539284.wav",
+      "Dynamite_detonation__#1-1797859735079.wav"
+    ],
+    "sha256": "952a63cfc0280bb5a185d7a257485a661b38bf114c418bedecd9ad4fd1495487"
+  },
+  "weapon-impact/hit-c-longsword.wav": {
+    "id": 77,
+    "title": "長剣の命中",
+    "sources": [
+      "Blade_hitting_armor,_#2-1797859305968.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav"
+    ],
+    "sha256": "5dee378d96ae4163019c033cda95f067cdec1f3a9d14f3fdf399a3a3a069fff3"
+  },
+  "weapon-impact/hit-c-dagger.wav": {
+    "id": 78,
+    "title": "短剣の命中",
+    "sources": [
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Arrow_embeds_into_ha_#1-1797859318482.wav"
+    ],
+    "sha256": "20203093fb45a90bea7fca2258836c32dd355cacf8beb67a8ad5d4e6521817a7"
+  },
+  "weapon-impact/hit-c-katana.wav": {
+    "id": 79,
+    "title": "刀の命中",
+    "sources": [
+      "Blade_hitting_armor,_#2-1797859305968.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "sha256": "9d0ca903caef46b57721fe811da99b251d99088932971d5057080dd38eb04f06"
+  },
+  "weapon-impact/hit-c-crossbow.wav": {
+    "id": 80,
+    "title": "クロスボウの命中",
+    "sources": [
+      "Arrow_embeds_into_ha_#1-1797859318482.wav",
+      "Shield_blocking_a_he_#2-1797859775723.wav"
+    ],
+    "sha256": "5267d1750411f5eab1cd611c5209a71b1b0a2db24b5fa34017f9507ee82ee04c"
+  },
+  "weapon-impact/hit-c-dual_sword.wav": {
+    "id": 81,
+    "title": "双剣・一撃目の命中",
+    "sources": [
+      "Blade_hitting_armor,_#2-1797859305968.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav"
+    ],
+    "sha256": "34e48220113fe0f776aea3ae24744852ba8fce1cbdc5a281443fe0a3286a9216"
+  },
+  "weapon-impact/hit-c-dual-second.wav": {
+    "id": 82,
+    "title": "双剣・二撃目の命中",
+    "sources": [
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav"
+    ],
+    "sha256": "10d0559a65d3378c276bc7b3f32d296cde29d62ff368cc331850ab2a23367fed"
+  },
+  "weapon-audio/sword.wav": {
+    "id": 83,
+    "title": "剣 ・ 村での攻撃",
+    "sources": [
+      "Longsword_whipping_a_#2-1797435133854.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "8317f6032fd288c9d8b301923370632154d019669bc8c8c4d690ddb1a722300f"
+  },
+  "action-audio/element-hit-fire.wav": {
+    "id": 85,
+    "title": "炎の衝撃",
+    "sources": [
+      "Inferno_eruption,_fi_#1-1797435551775.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav"
+    ],
+    "sha256": "483ddc8037babd969f9aed658785aec259d5cf3cbf6b0f1f7d5df5d0c0e50697"
+  },
+  "action-audio/element-hit-ice.wav": {
+    "id": 86,
+    "title": "氷の衝撃",
+    "sources": [
+      "Crystal_shatters_in__#1-1797859696390.wav",
+      "Frost_crystals_insta_#1-1797435569576.wav"
+    ],
+    "sha256": "b0c72b358008aeea2e971d263e5eed72a082513374e987726cfc03ac3b54c8d7"
+  },
+  "action-audio/element-hit-light.wav": {
+    "id": 87,
+    "title": "光の衝撃",
+    "sources": [
+      "Mana_bolt_discharge,_#1-1797859293965.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav"
+    ],
+    "sha256": "1bed68ec956f7f0f440dd983243f7e29ed78192abe7a36e549e981e98ad20441"
+  },
+  "action-audio/element-hit-dark.wav": {
+    "id": 88,
+    "title": "闇の衝撃",
+    "sources": [
+      "Ghostly_shadow_phase_#2-1797859288849.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav"
+    ],
+    "sha256": "72408863af2407bb476e4e540c889793636cf7f0169bc83ff930e1f52c6591c0"
+  },
+  "action-audio/element-hit-water.wav": {
+    "id": 89,
+    "title": "水の衝撃",
+    "sources": [
+      "Water_magic_splash,__#2-1797859666677.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav"
+    ],
+    "sha256": "18342e44947e3551ce242ea7b22e556d741b1a77ee6333e5940ac5df0542027a"
+  },
+  "action-audio/element-hit-wind.wav": {
+    "id": 90,
+    "title": "風の衝撃",
+    "sources": [
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Falling_armored_gian_#2-1797859762005.wav"
+    ],
+    "sha256": "b256437af2a5ab5ff37a3dae80f4f54d33bef55ee4b00511eef250aeb794501d"
+  },
+  "action-audio/element-hit-thunder.wav": {
+    "id": 91,
+    "title": "雷の衝撃",
+    "sources": [
+      "Lightning_arc_sizzli_#1-1797435557948.wav",
+      "Stun_shock_spark,_vi_#1-1797859676992.wav"
+    ],
+    "sha256": "4b73cca16197e0b95d49aafef1e3cc034ec48f5f47b7980cabfe2d7cc91f5e4f"
+  },
+  "action-audio/boss-last-groan.wav": {
+    "id": 92,
+    "title": "ボスの断末魔",
+    "sources": [
+      "Dark_beast_death_roa_#1-1797859277653.wav",
+      "Ghostly_shadow_phase_#2-1797859288849.wav"
+    ],
+    "sha256": "55a6368d950b90ce5cba68fe766b09c0b948182936edeb834fa810ff3b6a3270"
+  },
+  "action-audio/dark-lord-defeat-roar.wav": {
+    "id": 93,
+    "title": "闇の王の咆哮",
+    "sources": [
+      "Dark_beast_death_roa_#2-1797859277654.wav",
+      "Dynamite_detonation__#1-1797859735079.wav"
+    ],
+    "sha256": "9cae1d87f357ccc79c13c4b1abaed8e5ad41ac7a49709cb051ad604aeb298fc3"
+  },
+  "charia-hit.wav": {
+    "id": 94,
+    "title": "打撃音",
+    "sources": [
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Inventory_gear_click_#2-1797859687673.wav"
+    ],
+    "sha256": "98c175a5a0e2b320a843a8d73918186d766b2dbda644a1339024cacd0f42370a"
+  },
+  "critical/crystal-break.wav": {
+    "id": 95,
+    "title": "クリティカル",
+    "sources": [
+      "Crystal_shatters_in__#1-1797859696390.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav"
+    ],
+    "sha256": "589c404bcb5e3a2f26ab902299085b5f59ca3b3ae7c34fc0007d68432fad6496"
+  },
+  "charia-deny.wav": {
+    "id": 96,
+    "title": "操作不可",
+    "sources": [
+      "Rune_interface_pluck_#1-1797859745219.wav"
+    ],
+    "sha256": "9edd4e86b0c0913d0a4159931b7695be8c934b048ee42f4d013b468730586743"
+  },
+  "equipment-equip.wav": {
+    "id": 98,
+    "title": "装備を変更",
+    "sources": [
+      "Inventory_gear_click_#2-1797859687673.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav"
+    ],
+    "sha256": "75654cc7e02892a6284a6e69343e6ab3110b10b41bd70d8ca07784e4be8ea9a2"
+  },
+  "equipment-jingle.wav": {
+    "id": 99,
+    "title": "装備のきらめき",
+    "sources": [
+      "Gold_coin_clink,_lig_#1-1797859682350.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav"
+    ],
+    "sha256": "82d9cf71907fb6966db68faef4e6bb536ab69e217198658f6bc4ed82aa15cabf"
+  },
+  "loot-drop.wav": {
+    "id": 100,
+    "title": "アイテムドロップ",
+    "sources": [
+      "Inventory_gear_click_#2-1797859687673.wav",
+      "Gold_coin_clink,_lig_#1-1797859682350.wav"
+    ],
+    "sha256": "486e0541508018fd5c155a8990dda17bedf64660fdf464a361c05584cc517eed"
+  },
+  "loot-pickup.wav": {
+    "id": 101,
+    "title": "アイテム取得",
+    "sources": [
+      "Gold_coin_clink,_lig_#1-1797859682350.wav",
+      "Rune_interface_pluck_#1-1797859745219.wav"
+    ],
+    "sha256": "5be209a06fe630108ad8d2c6acd490fdd2d5094e5cb2d1bf6b6872cfa3890d64"
+  },
+  "action-audio/gacha-rattle.wav": {
+    "id": 102,
+    "title": "ガチャの回転",
+    "sources": [
+      "Gear_mechanism_spinn_#2-1797859701323.wav",
+      "Inventory_gear_click_#2-1797859687673.wav"
+    ],
+    "sha256": "874faf138fc09e91e2b326f8eededa50d95567196ab784205def974634285cdf"
+  },
+  "action-audio/level-golden.wav": {
+    "id": 103,
+    "title": "レベルアップ・金色",
+    "sources": [
+      "Radiant_healing_chim_#1-1797859656894.wav",
+      "Victorious_level_up__#1-1797435609573.wav",
+      "Gold_coin_clink,_lig_#1-1797859682350.wav"
+    ],
+    "sha256": "201372ce07cb4a5e2cc852cd9c45cac391796672080d1dfceab675658537ab29"
+  },
+  "maze/motor.wav": {
+    "id": 104,
+    "title": "橋の昇降モーター",
+    "sources": [
+      "Hydraulic_stone_gate_#2-1797859767116.wav",
+      "Gear_mechanism_spinn_#2-1797859701323.wav",
+      "Shield_blocking_a_he_#2-1797859775723.wav"
+    ],
+    "sha256": "710b91f79b645271583024769d2d9f8fd8828b7f7ac2e2f8a97f08497d441ac8"
+  },
+  "weather/rain.wav": {
+    "id": 105,
+    "title": "雨音",
+    "sources": [
+      "Rain_falling_steadil_#1-1797435639429.wav",
+      "Stream_running_over__#1-1797435657794.wav"
+    ],
+    "sha256": "0ce16098f41704ec950c1ad0d72480ba2da10366463369a8a527fe0de976d70b"
+  },
+  "weather/wind.wav": {
+    "id": 106,
+    "title": "風の音",
+    "sources": [
+      "Alpine_wind_flowing__#1-1797435632298.wav",
+      "Rain_falling_steadil_#1-1797435639429.wav"
+    ],
+    "sha256": "d62abc7fb9537fcfc6b939cc0dab30688f8b26107fd646426e8fe36584285ca0"
+  },
+  "weather/lava.wav": {
+    "id": 107,
+    "title": "溶岩",
+    "sources": [
+      "Lava_bubbling_slowly_#1-1797435651778.wav",
+      "Inferno_eruption,_fi_#1-1797435551775.wav"
+    ],
+    "sha256": "eab9355748fee09e382f60275f7c28f1489e4ac07623f00aeb73da7e8334edde"
+  },
+  "weather/water.wav": {
+    "id": 108,
+    "title": "水の流れ",
+    "sources": [
+      "Stream_running_over__#1-1797435657794.wav",
+      "Water_magic_splash,__#2-1797859666677.wav"
+    ],
+    "sha256": "e27d776da0f574fc3783517338ac7dfc9ae2904172021e1fa07a7424d70dcae1"
+  },
+  "actions/arrival.wav": {
+    "id": 109,
+    "title": "到着",
+    "sources": [
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Steam_train_station__#2-1797859721948.wav"
+    ],
+    "sha256": "effd12efe6838e7e0fa87c6623e0ec513419441982fed1b6074bf910ea0b25f8"
+  },
+  "actions/blocked.wav": {
+    "id": 110,
+    "title": "ブロック",
+    "sources": [
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav"
+    ],
+    "sha256": "1d476f1fb4887d9c1a8beebf9e528360ef3e4b3018909167763ceac75ad5e53a"
+  },
+  "actions/cloth.wav": {
+    "id": 111,
+    "title": "服",
+    "sources": [
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Inventory_gear_click_#2-1797859687673.wav"
+    ],
+    "sha256": "f8ef925b5ed844befcee52a76003a9c95ce556738585ce7aa913277615c948c9"
+  },
+  "actions/coins.wav": {
+    "id": 112,
+    "title": "コイン",
+    "sources": [
+      "Gold_coin_clink,_lig_#1-1797859682350.wav",
+      "Inventory_gear_click_#2-1797859687673.wav"
+    ],
+    "sha256": "1e9ad9be3dfd66b9b6973bd4e5bd6faf65f35d09ea9cb4ccc62368e2cb743143"
+  },
+  "actions/panel.wav": {
+    "id": 113,
+    "title": "パネル操作",
+    "sources": [
+      "Rune_interface_pluck_#1-1797859745219.wav",
+      "Inventory_gear_click_#2-1797859687673.wav"
+    ],
+    "sha256": "313b97e476e9036ff8901ca27b4a81758520ec08fbb6eb9c834f46304d3b293a"
+  },
+  "actions/shield.wav": {
+    "id": 114,
+    "title": "盾",
+    "sources": [
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Inventory_gear_click_#2-1797859687673.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav"
+    ],
+    "sha256": "8f47688950c1270a3d6b03c4f4c7281213c2ce467139a34e63407ed54bf90de5"
+  },
+  "actions/slot.wav": {
+    "id": 115,
+    "title": "スロット",
+    "sources": [
+      "Rune_interface_pluck_#1-1797859745219.wav",
+      "Gear_mechanism_spinn_#2-1797859701323.wav"
+    ],
+    "sha256": "1a34b0e5d1bcfc90375dc265c93b779e6711e6f0866a491aceabc587006e3a52"
+  },
+  "actions/weapon.wav": {
+    "id": 116,
+    "title": "武器",
+    "sources": [
+      "Steel_blades_drawn_f_#1-1797859740155.wav",
+      "Inventory_gear_click_#2-1797859687673.wav"
+    ],
+    "sha256": "6e8875b305431c51db2b6b4d3e64e2a2dad3159b4c62ec0d056b6eefb3c025db"
+  },
+  "panel-audio/attack_down.wav": {
+    "id": 117,
+    "title": "攻撃力ダウン",
+    "sources": [
+      "Steel_blades_drawn_f_#1-1797859740155.wav",
+      "Arcane_enchantment_f_#2-1797859756988.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav"
+    ],
+    "sha256": "f40f819d3488722eb0b49a5b2eea74e8722cd1b58d993c4467e2b5cc236afbc1"
+  },
+  "panel-audio/attack_up.wav": {
+    "id": 118,
+    "title": "攻撃力アップ",
+    "sources": [
+      "Steel_blades_drawn_f_#1-1797859740155.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav"
+    ],
+    "sha256": "3be53c1def68a6d942f1a979c83442b26ea88b4f075880d183260ceec469fc43"
+  },
+  "panel-audio/defense_down.wav": {
+    "id": 119,
+    "title": "防御力ダウン",
+    "sources": [
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Arcane_enchantment_f_#2-1797859756988.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav"
+    ],
+    "sha256": "65d16bb661f8ad7083fe386911ed71e0aaf2661eb130cecf9dcfabb686ac97a1"
+  },
+  "panel-audio/defense_up.wav": {
+    "id": 120,
+    "title": "防御力アップ",
+    "sources": [
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav"
+    ],
+    "sha256": "6d4e114d8cd5a53ff3e89cb32e77e8f825ae46438e5bb5f5ccab98c2139ab417"
+  },
+  "panel-audio/heal.wav": {
+    "id": 121,
+    "title": "HP回復",
+    "sources": [
+      "Water_magic_splash,__#2-1797859666677.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav"
+    ],
+    "sha256": "173a8ad0c625fb99fbbc6bbd4f57d7b11c8c43812863b1fdf38b1004804cdad6"
+  },
+  "panel-audio/paralysis.wav": {
+    "id": 122,
+    "title": "麻痺",
+    "sources": [
+      "Lightning_arc_sizzli_#1-1797435557948.wav",
+      "Stun_shock_spark,_vi_#1-1797859676992.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav"
+    ],
+    "sha256": "6b9d8662596b86fa827cfaccb40e527f6d60eb5c377b9c07d10476d6a72ceb7d"
+  },
+  "railway-audio/run.wav": {
+    "id": 123,
+    "title": "走行音",
+    "sources": [
+      "Minecart_wheels_over_#1-1797859706893.wav",
+      "Hydraulic_stone_gate_#2-1797859767116.wav"
+    ],
+    "sha256": "c45b6d41513f15bdbc6d53d0ae0bfb765de09015a1c934408d879dc768aba879"
+  },
+  "railway-audio/brake.wav": {
+    "id": 124,
+    "title": "ブレーキ",
+    "sources": [
+      "Rail_brake_screech_o_#1-1797859716288.wav",
+      "Minecart_wheels_over_#1-1797859706893.wav",
+      "Shield_blocking_a_he_#2-1797859775723.wav"
+    ],
+    "sha256": "14ac7eea8be832ceacb522949a77eb2ceceb75492a5e025874201bfd086b2d95"
+  },
+  "railway-audio/arrival.wav": {
+    "id": 125,
+    "title": "駅に到着",
+    "sources": [
+      "Steam_train_station__#2-1797859721948.wav",
+      "Rail_brake_screech_o_#1-1797859716288.wav"
+    ],
+    "sha256": "cbeb74df4f585ec860314968f6fdd807d8bc994297f1dfe46d2afa147399cf61"
+  },
+  "mob-attack-audio/bat.wav": {
+    "id": 127,
+    "title": "コウモリ",
+    "sources": [
+      "Bat_wing_flurry,_clo_#1-1797859213986.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav"
+    ],
+    "sha256": "fc8a4e249b22042ee0df4d113b71b923718cdefb386afec4bc9f7ac47503bfd9"
+  },
+  "mob-attack-audio/beast.wav": {
+    "id": 128,
+    "title": "獣の咆哮",
+    "sources": [
+      "Snarling_dire_wolf_l_#1-1797859242264.wav",
+      "Dark_beast_death_roa_#2-1797859277654.wav"
+    ],
+    "sha256": "eb4fe874b106e241944b876740cb87dfd5315757235036f56fcc22649475816b"
+  },
+  "mob-attack-audio/blade.wav": {
+    "id": 129,
+    "title": "斬撃",
+    "sources": [
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav"
+    ],
+    "sha256": "be68263b081494933797e3028d6b2805af33a1768beab439c06614fc09ac173c"
+  },
+  "mob-attack-audio/brush.wav": {
+    "id": 130,
+    "title": "茂み",
+    "sources": [
+      "Bramble_leaves_swept_#1-1797859266930.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Chitin_legs_skitter__#3-1797859261565.wav"
+    ],
+    "sha256": "5f043422f5ad4ed7cb4957ae86248ebc0d9735bad438f2e570149c8d0e0f6a0b"
+  },
+  "mob-attack-audio/fang.wav": {
+    "id": 131,
+    "title": "牙",
+    "sources": [
+      "Snarling_dire_wolf_l_#2-1797859242264.wav",
+      "Arrow_embeds_into_ha_#1-1797859318482.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav"
+    ],
+    "sha256": "a5cc625e078a71062bd4f731486ba66437fb03199bfcc74199a9ee57d17d7188"
+  },
+  "mob-attack-audio/flame.wav": {
+    "id": 132,
+    "title": "火炎",
+    "sources": [
+      "Inferno_eruption,_fi_#1-1797435551775.wav",
+      "Falling_armored_gian_#2-1797859762005.wav",
+      "Dynamite_detonation__#1-1797859735079.wav"
+    ],
+    "sha256": "8ede5ec42d5e074b0947afb495f59ab1c0759f2041c61a056f679e790a32e2cb"
+  },
+  "mob-attack-audio/frost.wav": {
+    "id": 133,
+    "title": "冷気",
+    "sources": [
+      "Frost_crystals_insta_#1-1797435569576.wav",
+      "Crystal_shatters_in__#1-1797859696390.wav",
+      "Alpine_wind_flowing__#1-1797435632298.wav"
+    ],
+    "sha256": "70296b388c1277b12824af8ef59a3da13f6f11c9d668e734ebdf4e14a436351d"
+  },
+  "mob-attack-audio/gel.wav": {
+    "id": 134,
+    "title": "スライム",
+    "sources": [
+      "Slime_monster_bouncy_#1-1797859194427.wav",
+      "Slime_monster_bouncy_#2-1797859194429.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav"
+    ],
+    "sha256": "de55a798b87a913aecdd59cc1769b05041f28f147d87a17e9249e6ca1c053c77"
+  },
+  "mob-attack-audio/hit.wav": {
+    "id": 135,
+    "title": "被ダメージ",
+    "sources": [
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Shield_blocking_a_he_#2-1797859775723.wav"
+    ],
+    "sha256": "a52b63b8754b1219b8510f6ec9001c8386fdbe6c1e8c2afc0f91f3e33e1d2f94"
+  },
+  "mob-attack-audio/pulse.wav": {
+    "id": 136,
+    "title": "魔力の波動",
+    "sources": [
+      "Mana_bolt_discharge,_#1-1797859293965.wav",
+      "Teleport_portal_tear_#1-1797859661731.wav"
+    ],
+    "sha256": "b47cf8c195b27c259435b5605a93f2ee9779061a52c461a70d361344c7c19d3a"
+  },
+  "mob-attack-audio/raven.wav": {
+    "id": 137,
+    "title": "カラス",
+    "sources": [
+      "Raven_calling_sharpl_#1-1797859237234.wav",
+      "Bat_wing_flurry,_clo_#1-1797859213986.wav"
+    ],
+    "sha256": "a7888ab04a0f12b09267406505883e74d20198d8a52445d9ba6fd38d0bf6d787"
+  },
+  "mob-attack-audio/shade.wav": {
+    "id": 138,
+    "title": "影",
+    "sources": [
+      "Ghostly_shadow_phase_#2-1797859288849.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav"
+    ],
+    "sha256": "3d7061f8a4a12fc0a296df3443d54fc8b9e8d002a0dc5057061bf53ce3b94cd9"
+  },
+  "mob-attack-audio/skitter.wav": {
+    "id": 139,
+    "title": "虫の足音",
+    "sources": [
+      "Chitin_legs_skitter__#3-1797859261565.wav",
+      "Inventory_gear_click_#2-1797859687673.wav"
+    ],
+    "sha256": "80468a613980fb34ab4895edc9e5768b930f505559ec6c94e536478e396c6376"
+  },
+  "mob-attack-audio/split.wav": {
+    "id": 140,
+    "title": "闇の王・分裂",
+    "sources": [
+      "Dark_beast_death_roa_#2-1797859277654.wav",
+      "Void_tearing_apart_l_#1-1797435575704.wav",
+      "Slime_monster_bouncy_#2-1797859194429.wav",
+      "Ghostly_shadow_phase_#2-1797859288849.wav"
+    ],
+    "sha256": "68f563be34a9d1875f1758e8972424d6b3ed0a5af144591b8bd2d608ac31414a"
+  },
+  "mob-attack-audio/stone.wav": {
+    "id": 141,
+    "title": "岩の衝突",
+    "sources": [
+      "Crushing_boulder_sma_#1-1797859272373.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav"
+    ],
+    "sha256": "94ecc5af0f881f94d7c28289ead9cc49e2326fd1ea553bc4d4d390dc16c4112b"
+  },
+  "mob-attack-audio/thunder.wav": {
+    "id": 142,
+    "title": "雷撃",
+    "sources": [
+      "Stun_shock_spark,_vi_#1-1797859676992.wav",
+      "Lightning_arc_sizzli_#1-1797435557948.wav",
+      "Dynamite_detonation__#1-1797859735079.wav"
+    ],
+    "sha256": "7657caafee41c8362d4d789a3fef5abad57a11ac35e112c1bd785395728e66ad"
+  },
+  "common/se_click.wav": {
+    "id": 145,
+    "title": "クリック",
+    "sources": [
+      "Rune_interface_pluck_#1-1797859745219.wav",
+      "Inventory_gear_click_#2-1797859687673.wav"
+    ],
+    "sha256": "3d613684b6ab1cdc7a08aee26cac964bf42c1d0a82d7ae1cb3a6e7f06f7d8775"
+  },
+  "common/se_attack.wav": {
+    "id": 147,
+    "title": "素手の打撃",
+    "sources": [
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Arrow_embeds_into_ha_#1-1797859318482.wav"
+    ],
+    "sha256": "f4a515343d69befad7c45822ad49f00b5b4aa8e68deee69bb606d0fca1b1fd61"
+  },
+  "common/se_weapon_dagger.wav": {
+    "id": 149,
+    "title": "短剣攻撃",
+    "sources": [
+      "Dagger_slicing_fast__#1-1797435162923.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav"
+    ],
+    "sha256": "81260e5744dc588dc24da093d2edf30f689579d4d1d016219f3ad85f306aa28e"
+  },
+  "common/se_weapon_longsword.wav": {
+    "id": 151,
+    "title": "長剣攻撃",
+    "sources": [
+      "Longsword_whipping_a_#1-1797435133853.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "sha256": "359a719eaf0e52620aa5ae242f1baedfc6f17eee07d1a70a6a481718a09bf428"
+  },
+  "common/se_weapon_lance.wav": {
+    "id": 153,
+    "title": "槍攻撃",
+    "sources": [
+      "Lance_forward_thrust_#1-1797435170003.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Arrow_embeds_into_ha_#1-1797859318482.wav"
+    ],
+    "sha256": "a929f2d4f5777626a82c0ba4dc0c3b9a9de1a34356355ce075567827d56a76df"
+  },
+  "common/se_weapon_handgun.wav": {
+    "id": 157,
+    "title": "拳銃攻撃",
+    "sources": [
+      "Arcane_pistol_single_#1-1797435539283.wav",
+      "Dynamite_detonation__#1-1797859735079.wav",
+      "Gear_mechanism_spinn_#2-1797859701323.wav"
+    ],
+    "sha256": "ef8d6a2b02c10f72737c9618adb8662b5274ea772b82682027fdd24e9acc5523"
+  },
+  "common/se_weapon_greatsword.wav": {
+    "id": 159,
+    "title": "大剣攻撃",
+    "sources": [
+      "Colossal_greatsword__#1-1797435668244.wav",
+      "Falling_armored_gian_#2-1797859762005.wav",
+      "Crushing_boulder_sma_#1-1797859272373.wav"
+    ],
+    "sha256": "84c17e4efc0d8bd18c2c007d2f0bffa85b8aad4e2210d69d0a20b4d516483be7"
+  },
+  "common/se_weapon_dual.wav": {
+    "id": 161,
+    "title": "双剣攻撃",
+    "sources": [
+      "Twin_blades_crossing_#1-1797435177198.wav",
+      "Bright_katana_slash__#1-1797435065700.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "eeedd94864c9ed43aeeb97e4b6d184e25b2887bcd2e21bedbc6178909de0ad98"
+  },
+  "common/se_clock_tick.wav": {
+    "id": 163,
+    "title": "時計の針",
+    "sources": [
+      "Gear_mechanism_spinn_#2-1797859701323.wav",
+      "Rune_interface_pluck_#1-1797859745219.wav"
+    ],
+    "sha256": "9b0302eb8900130a305424755f4107a03ddb804aa444bbf7122d5590592c2fbc"
+  },
+  "common/se_skill_dagger.wav": {
+    "id": 165,
+    "title": "短剣スキル",
+    "sources": [
+      "Dagger_slicing_fast__#1-1797435162923.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav",
+      "Ghostly_shadow_phase_#2-1797859288849.wav"
+    ],
+    "sha256": "b712ccd0165c336413a16f1350996e660368a8c81216701a71ffdce896032873"
+  },
+  "common/se_skill_longsword.wav": {
+    "id": 166,
+    "title": "長剣スキル",
+    "sources": [
+      "Longsword_whipping_a_#1-1797435133853.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "sha256": "8e4b8d7f47a0ad64902a961e96c70dff6279270fc85979254b82cc4695f40210"
+  },
+  "common/se_skill_lance.wav": {
+    "id": 167,
+    "title": "槍スキル",
+    "sources": [
+      "Lance_forward_thrust_#1-1797435170003.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Arrow_embeds_into_ha_#1-1797859318482.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav"
+    ],
+    "sha256": "054a72415eefcdcb5780129e06730ea81c8547ed1cf707dedc8351a1da3f89cf"
+  },
+  "common/se_skill_bow.wav": {
+    "id": 168,
+    "title": "弓スキル",
+    "sources": [
+      "Archery_bow_string_t_#1-1797435526640.wav",
+      "Arrow_embeds_into_ha_#1-1797859318482.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav"
+    ],
+    "sha256": "67e2d7fc8038766840a842ee24038159f58f99b9aa5f48ec991051a7b647e06f"
+  },
+  "common/se_skill_handgun.wav": {
+    "id": 169,
+    "title": "拳銃スキル",
+    "sources": [
+      "Arcane_pistol_single_#1-1797435539283.wav",
+      "Dynamite_detonation__#1-1797859735079.wav",
+      "Gear_mechanism_spinn_#2-1797859701323.wav",
+      "Arcane_pistol_single_#3-1797435539284.wav"
+    ],
+    "sha256": "42a5d86be19cd9746b18418636070bf32e474819d9c965848b7d29bcbbc77ff7"
+  },
+  "common/se_skill_greatsword.wav": {
+    "id": 170,
+    "title": "大剣スキル",
+    "sources": [
+      "Colossal_greatsword__#1-1797435668244.wav",
+      "Falling_armored_gian_#2-1797859762005.wav",
+      "Crushing_boulder_sma_#1-1797859272373.wav",
+      "One_isolated_fantasy_#2-1797853522980.wav"
+    ],
+    "sha256": "29876debc9c50a6601dbf9dced7182df662b4366257ccb2691b9722408bbf531"
+  },
+  "common/se_skill_dual.wav": {
+    "id": 171,
+    "title": "双剣スキル",
+    "sources": [
+      "Twin_blades_crossing_#1-1797435177198.wav",
+      "Bright_katana_slash__#1-1797435065700.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Bright_katana_slash__#3-1797435065701.wav"
+    ],
+    "sha256": "59f7452409bf5d5e49bd05ba2f3df25db73bd1725c0460740be7a20d65fc6cee"
+  },
+  "common/se_element_fire.wav": {
+    "id": 172,
+    "title": "炎属性",
+    "sources": [
+      "Inferno_eruption,_fi_#1-1797435551775.wav",
+      "Dynamite_detonation__#1-1797859735079.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "84c0e348d67f13f021b5f05200845b3fbc4c5a3617c07fe3a889490694f01d06"
+  },
+  "common/se_element_water.wav": {
+    "id": 173,
+    "title": "水属性",
+    "sources": [
+      "Water_magic_splash,__#2-1797859666677.wav",
+      "Stream_running_over__#1-1797435657794.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "26a8f076750120e04904a61606ae0c206ed7b91c42ccc6e66e1d97f1819e72a5"
+  },
+  "common/se_element_thunder.wav": {
+    "id": 174,
+    "title": "雷属性",
+    "sources": [
+      "Lightning_arc_sizzli_#1-1797435557948.wav",
+      "Stun_shock_spark,_vi_#1-1797859676992.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "e99366dfcff89e4e88d838e9633da5af867f4d8eefef26638fb9ed3c4a6750ec"
+  },
+  "common/se_element_ice.wav": {
+    "id": 175,
+    "title": "氷属性",
+    "sources": [
+      "Frost_crystals_insta_#1-1797435569576.wav",
+      "Crystal_shatters_in__#1-1797859696390.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "sha256": "568a6b4506d00029a85f4797bd162f4bdfbe8ac2ae980fdc4f1495dcd94a00aa"
+  },
+  "common/se_hit.wav": {
+    "id": 176,
+    "title": "攻撃命中",
+    "sources": [
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav"
+    ],
+    "sha256": "e51416f0634467ae67c66da6f5cfe8945b5884e96cdb3a755543c1b41afb9598"
+  },
+  "common/se_hurt.wav": {
+    "id": 177,
+    "title": "ダメージ",
+    "sources": [
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav"
+    ],
+    "sha256": "65087acb7f7de06aa005f15cd08ef298f970565d2f3bf00c0d1aad7cc98b8064"
+  },
+  "common/se_hurt_heavy.wav": {
+    "id": 179,
+    "title": "大ダメージ",
+    "sources": [
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Crushing_boulder_sma_#1-1797859272373.wav",
+      "Dynamite_detonation__#1-1797859735079.wav"
+    ],
+    "sha256": "3ea5d38501625c8df0f945a020c1e2dc1df3ddd226e13d9dccab15d37e1cfd43"
+  },
+  "common/se_kill.wav": {
+    "id": 180,
+    "title": "撃破",
+    "sources": [
+      "Ghostly_shadow_phase_#2-1797859288849.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav",
+      "Crystal_shatters_in__#1-1797859696390.wav"
+    ],
+    "sha256": "706dd2e5af9d8f7126a73d38bb8ae49ecbff871ca7c9496f2a2dfa0fc0c73a8f"
+  },
+  "common/se_coin.wav": {
+    "id": 181,
+    "title": "コイン",
+    "sources": [
+      "Gold_coin_clink,_lig_#1-1797859682350.wav"
+    ],
+    "sha256": "c110a3cb2703cdf1b2251444ca33d84fbed17cc01279d0b38f338248b092bb04"
+  },
+  "common/se_pickup.wav": {
+    "id": 182,
+    "title": "アイテム取得",
+    "sources": [
+      "Rune_interface_pluck_#1-1797859745219.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav"
+    ],
+    "sha256": "cbd15adf5e55181ebe035a572471783762babb3e715f242cb76b2752f337f4f9"
+  },
+  "common/se_chest.wav": {
+    "id": 183,
+    "title": "宝箱",
+    "sources": [
+      "Treasure_chest_opens_#1-1797435587449.wav",
+      "Inventory_gear_click_#2-1797859687673.wav",
+      "Gold_coin_clink,_lig_#1-1797859682350.wav"
+    ],
+    "sha256": "a74d4205e88c3b846b77570094adf62e264938cdb38419d8e9002b81ffc3fec1"
+  },
+  "common/se_heal.wav": {
+    "id": 186,
+    "title": "回復",
+    "sources": [
+      "Radiant_healing_chim_#1-1797859656894.wav",
+      "Water_magic_splash,__#2-1797859666677.wav"
+    ],
+    "sha256": "4eee105a775b9042c163112b6faa80bfa1e741d2656d286b3ba9e4b6535e1082"
+  },
+  "common/se_bomb.wav": {
+    "id": 188,
+    "title": "爆発",
+    "sources": [
+      "Dynamite_detonation__#1-1797859735079.wav",
+      "Inferno_eruption,_fi_#1-1797435551775.wav",
+      "Crushing_boulder_sma_#1-1797859272373.wav"
+    ],
+    "sha256": "313b7669141728ac80fce59c3c8ce2aa9c5e49ae673d9f7d3de34fc02b7362ec"
+  },
+  "common/se_weapon_break.wav": {
+    "id": 190,
+    "title": "武器破損",
+    "sources": [
+      "Blade_hitting_armor,_#2-1797859305968.wav",
+      "Crystal_shatters_in__#1-1797859696390.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "sha256": "b9e52294932e4dab799fe15f4d4b566a988a2e292ec49ca568fdd0f32155e93b"
+  },
+  "common/se_shield_break.wav": {
+    "id": 191,
+    "title": "盾破損",
+    "sources": [
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Crushing_boulder_sma_#1-1797859272373.wav",
+      "Crystal_shatters_in__#1-1797859696390.wav"
+    ],
+    "sha256": "d3cc66500db614f68ae5cfc87595636b3a7d59c59848796f086259f792589587"
+  },
+  "common/se_break.wav": {
+    "id": 192,
+    "title": "装備破損",
+    "sources": [
+      "Inventory_gear_click_#2-1797859687673.wav",
+      "Crystal_shatters_in__#1-1797859696390.wav",
+      "Arcane_enchantment_f_#2-1797859756988.wav"
+    ],
+    "sha256": "ecc126b0c9ea738c68f426f39f7410c4886b0191a09521714c9bf4d9b1724682"
+  },
+  "common/se_crystal_touch.wav": {
+    "id": 193,
+    "title": "クリスタルに触れる",
+    "sources": [
+      "Radiant_healing_chim_#1-1797859656894.wav",
+      "Crystal_shatters_in__#1-1797859696390.wav",
+      "Steam_train_station__#2-1797859721948.wav"
+    ],
+    "sha256": "6069f9dc792d8cd57ec95a542923edfbb4cfeb59695300055f121e171b087e09"
+  },
+  "common/se_deny.wav": {
+    "id": 195,
+    "title": "操作不可",
+    "sources": [
+      "Arcane_enchantment_f_#2-1797859756988.wav",
+      "Rune_interface_pluck_#1-1797859745219.wav"
+    ],
+    "sha256": "fef757afc136b0f9c9c88f519da2a9929e0ff9f9a2c1b54a4eba27d9f3315c4f"
+  },
+  "action-audio/variant.wav": {
+    "id": 196,
+    "title": "特別装備のチャイム",
+    "sources": [
+      "Radiant_healing_chim_#1-1797859656894.wav",
+      "Gold_coin_clink,_lig_#1-1797859682350.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "sha256": "4a1d76184a79b18bbcadda3ffa8bd6bb16286f4f8210903ea227a8b97fdacdc0"
+  }
+}

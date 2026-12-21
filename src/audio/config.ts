@@ -144,52 +144,53 @@ export function bgmForFloor(_floor: number): BgmName {
 
 // ---- 効果音（システム音）----
 export const SE_DEFS = {
-  click:   { key: 'se_click',   path: 'assets/audio/se_click.mp3',   volume: 0.5 },  // UIクリック
+  click:   { key: 'se_click',   path: 'assets/online/se-v1/common/se_click.wav',   volume: 0.5 },  // UIクリック
   step:    { key: 'se_step',    path: 'assets/audio/se_step.mp3',    volume: 0.35 }, // 足音
-  attack:  { key: 'se_attack',  path: 'assets/audio/se_attack.wav',  volume: 0.6 },  // 素手の打撃
-  weaponDagger:     { key: 'se_weapon_dagger',     path: 'assets/audio/se_weapon_dagger.wav',     volume: 0.48 },
-  weaponLongsword:  { key: 'se_weapon_longsword',  path: 'assets/audio/se_weapon_longsword.wav',  volume: 0.52 },
-  weaponLance:      { key: 'se_weapon_lance',      path: 'assets/audio/se_weapon_lance.wav',      volume: 0.54 },
+  attack:  { key: 'se_attack',  path: 'assets/online/se-v1/common/se_attack.wav',  volume: 0.6 },  // 素手の打撃
+  weaponDagger:     { key: 'se_weapon_dagger',     path: 'assets/online/se-v1/common/se_weapon_dagger.wav',     volume: 0.48 },
+  weaponLongsword:  { key: 'se_weapon_longsword',  path: 'assets/online/se-v1/common/se_weapon_longsword.wav',  volume: 0.52 },
+  weaponLance:      { key: 'se_weapon_lance',      path: 'assets/online/se-v1/common/se_weapon_lance.wav',      volume: 0.54 },
   weaponBow:        { key: 'se_weapon_bow',        path: 'assets/audio/se_weapon_bow.wav',        volume: 0.52 },
-  weaponHandgun:    { key: 'se_weapon_handgun',    path: 'assets/audio/se_weapon_handgun.wav',    volume: 0.54 },
-  weaponGreatsword: { key: 'se_weapon_greatsword', path: 'assets/audio/se_weapon_greatsword.wav', volume: 0.56 },
-  weaponDual:       { key: 'se_weapon_dual',       path: 'assets/audio/se_weapon_dual.wav',       volume: 0.50 },
-  clockTick: { key: 'se_clock_tick', path: 'assets/audio/se_clock_tick.wav', volume: 0.48 },
-  skillDagger: { key: 'se_skill_dagger', path: 'assets/audio/se_skill_dagger.wav', volume: 0.58 },
-  skillLongsword: { key: 'se_skill_longsword', path: 'assets/audio/se_skill_longsword.wav', volume: 0.58 },
-  skillLance: { key: 'se_skill_lance', path: 'assets/audio/se_skill_lance.wav', volume: 0.58 },
-  skillBow: { key: 'se_skill_bow', path: 'assets/audio/se_skill_bow.wav', volume: 0.58 },
-  skillHandgun: { key: 'se_skill_handgun', path: 'assets/audio/se_skill_handgun.wav', volume: 0.54 },
-  skillGreatsword: { key: 'se_skill_greatsword', path: 'assets/audio/se_skill_greatsword.wav', volume: 0.58 },
-  skillDual: { key: 'se_skill_dual', path: 'assets/audio/se_skill_dual.wav', volume: 0.58 },
-  elementFire:    { key: 'se_element_fire',    path: 'assets/audio/se_element_fire.mp3',    volume: 0.62 }, // 火属性攻撃
-  elementWater:   { key: 'se_element_water',   path: 'assets/audio/se_element_water.mp3',   volume: 0.58 }, // 水属性攻撃
-  elementThunder: { key: 'se_element_thunder', path: 'assets/audio/se_element_thunder.mp3', volume: 0.62 }, // 雷属性攻撃
-  elementIce:     { key: 'se_element_ice',     path: 'assets/audio/se_element_ice.mp3',     volume: 0.58 }, // 氷属性攻撃
-  hit:     { key: 'se_hit',     path: 'assets/audio/se_hit.mp3',     volume: 0.8 },  // 命中
-  hurt:    { key: 'se_hurt',    path: 'assets/audio/soundeffect-lab/blow2.mp3', volume: 0.9 },  // 被ダメージ
-  hurtHeavy: { key: 'se_hurt_heavy', path: 'assets/audio/soundeffect-lab/blow6.mp3', volume: 0.46 },
-  kill:    { key: 'se_kill',    path: 'assets/audio/se_kill.mp3',    volume: 0.6 },  // 敵撃破
-  coin:    { key: 'se_coin',    path: 'assets/audio/se_coin.mp3',    volume: 0.5 },  // コイン・宝石
-  pickup:  { key: 'se_pickup',  path: 'assets/audio/se_pickup.mp3',  volume: 0.5 },  // アイテム取得
-  chest:   { key: 'se_chest',   path: 'assets/audio/se_chest.mp3',   volume: 0.6 },  // 宝箱
+  weaponHandgun:    { key: 'se_weapon_handgun',    path: 'assets/online/se-v1/common/se_weapon_handgun.wav',    volume: 0.54 },
+  weaponGreatsword: { key: 'se_weapon_greatsword', path: 'assets/online/se-v1/common/se_weapon_greatsword.wav', volume: 0.56 },
+  weaponDual:       { key: 'se_weapon_dual',       path: 'assets/online/se-v1/common/se_weapon_dual.wav',       volume: 0.50 },
+  clockTick: { key: 'se_clock_tick', path: 'assets/online/se-v1/common/se_clock_tick.wav', volume: 0.48 },
+  skillDagger: { key: 'se_skill_dagger', path: 'assets/online/se-v1/common/se_skill_dagger.wav', volume: 0.58 },
+  skillLongsword: { key: 'se_skill_longsword', path: 'assets/online/se-v1/common/se_skill_longsword.wav', volume: 0.58 },
+  skillLance: { key: 'se_skill_lance', path: 'assets/online/se-v1/common/se_skill_lance.wav', volume: 0.58 },
+  skillBow: { key: 'se_skill_bow', path: 'assets/online/se-v1/common/se_skill_bow.wav', volume: 0.58 },
+  skillHandgun: { key: 'se_skill_handgun', path: 'assets/online/se-v1/common/se_skill_handgun.wav', volume: 0.54 },
+  skillGreatsword: { key: 'se_skill_greatsword', path: 'assets/online/se-v1/common/se_skill_greatsword.wav', volume: 0.58 },
+  skillDual: { key: 'se_skill_dual', path: 'assets/online/se-v1/common/se_skill_dual.wav', volume: 0.58 },
+  elementFire:    { key: 'se_element_fire',    path: 'assets/online/se-v1/common/se_element_fire.wav',    volume: 0.62 }, // 火属性攻撃
+  elementWater:   { key: 'se_element_water',   path: 'assets/online/se-v1/common/se_element_water.wav',   volume: 0.58 }, // 水属性攻撃
+  elementThunder: { key: 'se_element_thunder', path: 'assets/online/se-v1/common/se_element_thunder.wav', volume: 0.62 }, // 雷属性攻撃
+  elementIce:     { key: 'se_element_ice',     path: 'assets/online/se-v1/common/se_element_ice.wav',     volume: 0.58 }, // 氷属性攻撃
+  hit:     { key: 'se_hit',     path: 'assets/online/se-v1/common/se_hit.wav',     volume: 0.8 },  // 命中
+  hurt:    { key: 'se_hurt',    path: 'assets/online/se-v1/common/se_hurt.wav', volume: 0.9 },  // 被ダメージ
+  hurtHeavy: { key: 'se_hurt_heavy', path: 'assets/online/se-v1/common/se_hurt_heavy.wav', volume: 0.46 },
+  kill:    { key: 'se_kill',    path: 'assets/online/se-v1/common/se_kill.wav',    volume: 0.6 },  // 敵撃破
+  coin:    { key: 'se_coin',    path: 'assets/online/se-v1/common/se_coin.wav',    volume: 0.5 },  // コイン・宝石
+  pickup:  { key: 'se_pickup',  path: 'assets/online/se-v1/common/se_pickup.wav',  volume: 0.5 },  // アイテム取得
+  chest:   { key: 'se_chest',   path: 'assets/online/se-v1/common/se_chest.wav',   volume: 0.6 },  // 宝箱
   stairs:  { key: 'se_stairs',  path: 'assets/audio/se_stairs.mp3',  volume: 0.6 },  // 階段
   levelup: { key: 'se_levelup', path: 'assets/audio/se_levelup.mp3', volume: 0.65 }, // レベルアップ
-  heal:    { key: 'se_heal',    path: 'assets/audio/se_heal.mp3',    volume: 0.55 }, // 回復
+  heal:    { key: 'se_heal',    path: 'assets/online/se-v1/common/se_heal.wav',    volume: 0.55 }, // 回復
   dynamite: { key: 'se_dynamite', path: 'assets/audio/se_dynamite.wav', volume: 0.68 },
-  bomb:    { key: 'se_bomb',    path: 'assets/audio/se_bomb.mp3',    volume: 0.7 },  // 爆発
+  bomb:    { key: 'se_bomb',    path: 'assets/online/se-v1/common/se_bomb.wav',    volume: 0.7 },  // 爆発
   warp:    { key: 'se_warp',    path: 'assets/audio/se_warp.mp3',    volume: 0.55 }, // ワープ
-  weaponBreak: { key: 'se_weapon_break', path: 'assets/audio/se_weapon_break.wav', volume: 0.65 },
-  shieldBreak: { key: 'se_shield_break', path: 'assets/audio/se_shield_break.wav', volume: 0.65 },
-  break:   { key: 'se_break',   path: 'assets/audio/se_break.mp3',   volume: 0.65 }, // 装備破損
-  crystalTouch: { key: 'se_crystal_touch', path: '', volume: 0.62 }, // Synthesized on touch
+  weaponBreak: { key: 'se_weapon_break', path: 'assets/online/se-v1/common/se_weapon_break.wav', volume: 0.65 },
+  shieldBreak: { key: 'se_shield_break', path: 'assets/online/se-v1/common/se_shield_break.wav', volume: 0.65 },
+  break:   { key: 'se_break',   path: 'assets/online/se-v1/common/se_break.wav',   volume: 0.65 }, // 装備破損
+  crystalTouch: { key: 'se_crystal_touch', path: 'assets/online/se-v1/common/se_crystal_touch.wav', volume: 0.62 },
   seal:    { key: 'se_seal',    path: 'assets/audio/se_seal.mp3',    volume: 0.55 }, // 封印・魔法
-  deny:    { key: 'se_deny',    path: 'assets/audio/se_deny.mp3',    volume: 0.4 }   // 不可・ブロック
+  deny:    { key: 'se_deny',    path: 'assets/online/se-v1/common/se_deny.wav',    volume: 0.4 }   // 不可・ブロック
 } satisfies Record<string, AudioDef>;
 
 export type SeName = keyof typeof SE_DEFS;
 // Only packaged sounds are requested; the remaining effects use their synth definitions.
 export const FILE_SE_NAMES: readonly SeName[] = [
+  'click', 'elementFire', 'elementWater', 'elementThunder', 'elementIce', 'hit', 'kill', 'coin', 'pickup', 'chest', 'heal', 'bomb', 'break', 'crystalTouch', 'deny',
   'hurt', 'hurtHeavy', 'clockTick', 'weaponBreak', 'shieldBreak', 'dynamite', 'attack', 'weaponDagger', 'weaponLongsword', 'weaponLance', 'weaponBow',
   'weaponHandgun', 'weaponGreatsword', 'weaponDual', 'skillDagger', 'skillLongsword',
   'skillLance', 'skillBow', 'skillHandgun', 'skillGreatsword', 'skillDual'

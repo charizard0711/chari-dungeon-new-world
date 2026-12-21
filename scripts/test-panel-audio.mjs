@@ -33,6 +33,6 @@ for(const guard of ['url','noAudio','mute','off','zero','hidden']){
  const n=played.length;playPanelChanges(scene,base,heal);assert.equal(played.length,n,guard);
 }
 scene.cache.audio.exists=()=>false;preloadPanelAudio(scene);assert.equal(loaded.length,6);
-for(const [,path]of loaded){const bytes=await fs.readFile('public/'+path);assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.readUInt32LE(24),48000);assert.equal(bytes.readUInt16LE(22),2);assert.equal(bytes.readUInt16LE(34),24);}
-assert.equal(createHash('sha256').update(await fs.readFile('public/assets/online/panel-audio-v1/heal.wav')).digest('hex'),'85520f8e8e9afec53315dcef9723b48c2e186bb7d0157c7c698dea71d830fbe2','approved preview stays exact');
-console.log('PASS mock-only panel audio: confirmed effects, polling/join dedup, reactivation, lost-turn silence, own character, all mute guards, six 48kHz/24-bit assets, exact approved heal.');
+for(const [,path]of loaded){const bytes=await fs.readFile('public/'+path);assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.readUInt32LE(24),48000);assert.equal(bytes.readUInt16LE(22),1);assert.equal(bytes.readUInt16LE(34),16);}
+assert.equal(createHash('sha256').update(await fs.readFile('public/assets/online/se-v1/panel-audio/heal.wav')).digest('hex'),JSON.parse(await fs.readFile('docs/se-v1-sources.json','utf8'))['panel-audio/heal.wav'].sha256,'approved preview stays exact');
+console.log('PASS mock-only panel audio: confirmed effects, polling/join dedup, reactivation, lost-turn silence, own character, all mute guards, six 48kHz/16-bit assets, exact approved heal.');

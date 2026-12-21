@@ -23,6 +23,10 @@ for(const guard of ['url','noAudio','mute','off','zero','hidden']){
 }
 location.search='';scene.game.config.audio.noAudio=false;scene.sound.mute=false;settings.seOn=true;settings.seVolume=.5;document.hidden=false;
 audio=createRailAudio(scene);audio.update(trip,32000);const active=sounds.at(-1);settings.seVolume=0;audio.update(trip,33000);assert(active.destroyed,'live mute stops current loop');audio.destroy();
-const credits=JSON.parse(await fs.readFile('public/assets/online/railway-audio-v1/CREDITS.json','utf8'));
-for(const source of credits.sources){const file=await fs.readFile('public/'+RAIL_AUDIO[source.asset.split('.')[0]]);assert.equal(createHash('sha256').update(file).digest('hex'),source.sha256);assert(file.length<100000);}
+const sources=JSON.parse(await fs.readFile('docs/se-v1-sources.json','utf8'));
+for(const [name,path] of Object.entries(RAIL_AUDIO)){
+ const file=await fs.readFile('public/'+path);
+ assert.equal(createHash('sha256').update(file).digest('hex'),sources['railway-audio/'+name+'.wav'].sha256);
+ assert(file.length<800000);
+}
 console.log('PASS: mock-only train audio: loop deduplication, braking/arrival timing, reverse trip, cancel, late join, all mute guards, teardown and asset hashes.');

@@ -2,10 +2,10 @@ import type Phaser from 'phaser';
 import {townSoundLevel} from './presentation';
 
 export const WEAPON_AUDIO = {
- swing:'assets/online/weapon-audio-v1/sword.wav',
- heavy:'assets/online/weapon-audio-v1/greatsword.wav',
+ swing:'assets/online/se-v1/weapon-audio/sword.wav',
+ heavy:'assets/online/se-v1/weapon-audio/greatsword.wav',
  bow:'assets/online/weapon-audio-v1/bow.wav',
- handgun:'assets/online/weapon-audio-v2/handgun.wav'
+ handgun:'assets/online/se-v1/weapon-audio/handgun.wav'
 } as const;
 export function weaponSound(type?:string){
  return type==='greatsword'?'heavy':type==='bow'?'bow':type==='handgun'?'handgun':type&&type!=='unarmed'?'swing':undefined;

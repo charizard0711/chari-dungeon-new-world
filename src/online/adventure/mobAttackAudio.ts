@@ -7,7 +7,7 @@ type Cue='gel'|'brush'|'skitter'|'bat'|'raven'|'fang'|'beast'|'stone'|'blade'|'f
 type Profile=readonly [cue:Cue,rate?:number];
 type Tile={x:number;y:number};
 type Attacker=Tile&{key:string;attackBeat?:number};
-const PATH='assets/online/mob-attack-audio-v1/';
+const PATH='assets/online/se-v1/mob-attack-audio/';
 const key=(name:Cue)=>'online-mob-attack-'+name;
 const profiles:readonly Record<string,Profile>[]=[
  {m_jelly:['gel'],m_moss:['brush',.87],m_mush:['brush',1.15],m_bat:['bat'],m_spider:['skitter'],
@@ -62,7 +62,10 @@ export function preloadMobAttackAudio(scene:Phaser.Scene,floor:number){
   else {cues.add(prismElement(summit.element).cue);cues.add(prismElement(summit.secondary).cue);}
  }
  if(floor===5)cues.add('split');
- if(floor>=7)cues.add('pulse');
+ if(floor>=7){
+  cues.add('pulse');
+  if(!scene.cache.audio.exists('elemental_rage'))scene.load.audio('elemental_rage','assets/online/mob-attack-audio-v1/pulse.wav');
+ }
  if(floor===6){cues.add('stone');cues.add('pulse');}
  for(const cue of cues){
   if(!scene.cache.audio.exists(key(cue)))scene.load.audio(key(cue),PATH+cue+'.wav');

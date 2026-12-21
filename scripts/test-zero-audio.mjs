@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {EventEmitter} from 'node:events';
-import ts from 'typescript';
-const source=fs.readFileSync('src/online/zeroAudio.ts','utf8').replace(/^import .*$/gm,'');
-const markers=JSON.parse(fs.readFileSync('src/online/sfxMarkers.json','utf8'));
-const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.ESNext}}).outputText;
-const audio=await import('data:text/javascript;base64,'+Buffer.from('const markers='+JSON.stringify(markers)+';const actionSoundVolume=s=>s.sound.mute||document.hidden?0:.5;'+js).toString('base64'));
+import {build} from 'esbuild';
+const source=fs.readFileSync('src/online/zeroAudio.ts','utf8')
+ .replace("import {actionSoundVolume} from './actionAudio';","const actionSoundVolume=(s:any)=>s.sound.mute||document.hidden?0:.5;");
+const js=(await build({stdin:{contents:source,resolveDir:'src/online',loader:'ts'},bundle:true,write:false,format:'esm',platform:'node'})).outputFiles[0].text;
+const audio=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 globalThis.document=new EventTarget();
 globalThis.location={search:'?mute=1'};
 const cache=new Set(), sounds=[];
@@ -21,7 +21,8 @@ audio.preloadZeroAudio(scene,true);
 assert.equal(cache.size,0);
 location.search='';
 audio.preloadZeroAudio(scene,true);
-assert.equal(cache.size,5);
+assert.equal(cache.size,6);
+cache.add('race-voice-0');cache.add('race-voice-5');
 audio.mountZeroAudio(scene,()=>floor);
 function tick(ms){scene.time.now+=ms;scene.events.emit('update')}
 tick(200);
@@ -32,7 +33,7 @@ assert.match(sounds[1].key,/wind$/);
 audio.attackVoice(scene,'male',false);
 audio.attackVoice(scene,'male',false);
 assert.equal(sounds.length,3);
-assert.match(sounds[2].name,/^male[123]$/);
+assert.match(sounds[2].name,/^hit[123]$/);
 sounds[2].emit('complete');
 assert.ok(sounds[2].dead);
 tick(500);
@@ -40,14 +41,19 @@ audio.attackVoice(scene,'male',true);
 assert.equal(sounds.length,3);
 tick(400);
 audio.attackVoice(scene,'female',true);
-assert.equal(sounds.at(-1).name,'female4');
+assert.equal(sounds.at(-1).name,'skill');
 for(let i=0;i<4;i++){tick(200);audio.swingCue(scene,'katana',false)}
 assert.equal(sounds.length,6);
 assert.notEqual(sounds[4].name,sounds[5].name);
 scene.sound.mute=true;tick(200);
 assert.ok(sounds.every(s=>s.dead));
 scene.sound.mute=false;tick(200);
-audio.zeroCue(scene,'level');
+for(const [name,expected] of [['lance2','zero-combat-v3'],['bow1','zero-combat-v3'],['bow2','zero-combat-v3'],['bow3','zero-combat-se-v1'],['level','zero-combat-se-v1']]){
+ audio.zeroCue(scene,name);
+ assert.equal(sounds.at(-1).key,expected);
+ assert.equal(sounds.at(-1).name,name);
+ sounds.at(-1).emit('complete');
+}
 scene.events.emit('shutdown');
 assert.ok(sounds.every(s=>s.dead));
 assert.equal(scene.events.listenerCount('update'),0);

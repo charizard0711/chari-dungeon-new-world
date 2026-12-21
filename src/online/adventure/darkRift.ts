@@ -13,7 +13,7 @@ type RiftScene = Phaser.Scene & {
 };
 
 const ROAR = 'dark-lord-defeat-roar';
-const ROAR_PATH = 'assets/online/action-audio-v1/dark-lord-defeat-roar.wav';
+const ROAR_PATH = 'assets/online/se-v1/action-audio/dark-lord-defeat-roar.wav';
 const GLOW = 'dark-rift-glow';
 const DURATION = 1470;
 const FAST_OPEN = 145;

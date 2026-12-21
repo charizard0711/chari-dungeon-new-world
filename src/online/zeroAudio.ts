@@ -2,7 +2,10 @@ import {voiceMarker} from './emotes';
 import type Phaser from 'phaser';
 import {actionSoundVolume} from './actionAudio';
 import markers from './sfxMarkers.json';
+import renewed from './seMarkers.json';
 
+const selected:Partial<Record<keyof typeof markers,number[]>>=renewed;
+const renewedPack='zero-combat-se-v1';
 const root='assets/online/zero-sfx-v3/';
 const pack='zero-combat-v3';
 const weather=['','water','wind','lava','rain','wind','water','wind','wind','water','lava',
@@ -16,8 +19,9 @@ function createState(){
 export function preloadZeroAudio(scene:Phaser.Scene,dungeon:boolean){
  if(scene.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1')return;
  if(!scene.cache.audio.exists(pack))scene.load.audio(pack,root+'combat.mp3');
+ if(!scene.cache.audio.exists(renewedPack))scene.load.audio(renewedPack,'assets/online/se-v1/combat.wav');
  if(dungeon)for(const kind of ['rain','lava','water','wind']){
-  if(!scene.cache.audio.exists(pack+kind))scene.load.audio(pack+kind,root+kind+'.mp3');
+  if(!scene.cache.audio.exists(pack+kind))scene.load.audio(pack+kind,'assets/online/se-v1/weather/'+kind+'.wav');
  }
 }
 
@@ -58,7 +62,7 @@ export function mountZeroAudio(scene:Phaser.Scene,currentFloor:()=>number){
  });
 }
 
-// One decoded audio sprite shared by all short cues. A skipped cue counts as handled.
+// Keep the original sprite for unchanged variations and as a loading fallback.
 export function zeroCue(scene:Phaser.Scene,name:keyof typeof markers,gain=1,attack=false){
  const state=states.get(scene);
  if(!state||!scene.cache.audio.exists(pack))return false;
@@ -68,8 +72,9 @@ export function zeroCue(scene:Phaser.Scene,name:keyof typeof markers,gain=1,atta
   if(scene.time.now-state.levelAt<700)return true;
   state.levelAt=scene.time.now;
  }
- const [start,duration]=markers[name];
- const s=scene.sound.add(pack);
+ const clip=scene.cache.audio.exists(renewedPack)?selected[name]:undefined;
+ const [start,duration]=clip??markers[name];
+ const s=scene.sound.add(clip?renewedPack:pack);
  const dispose=()=>{state.sounds.delete(s);s.destroy()};
  state.sounds.add(s);
  s.once('complete',dispose);

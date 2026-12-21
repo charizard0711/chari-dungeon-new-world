@@ -5,7 +5,7 @@ import {townSoundLevel} from '../presentation';
 export const PANEL_SOUNDS=['heal','attack_up','defense_up','attack_down','defense_down','paralysis'] as const;
 export type PanelSound=typeof PANEL_SOUNDS[number];
 export function preloadPanelAudio(scene:Phaser.Scene){
- for(const kind of PANEL_SOUNDS)if(!scene.cache.audio.exists(`panel_${kind}`))scene.load.audio(`panel_${kind}`,`assets/online/panel-audio-v1/${kind}.wav`);
+ for(const kind of PANEL_SOUNDS)if(!scene.cache.audio.exists(`panel_${kind}`))scene.load.audio(`panel_${kind}`,`assets/online/se-v1/panel-audio/${kind}.wav`);
 }
 
 /** Compare authoritative packets only: prediction, polling and joining must not replay effects. */
