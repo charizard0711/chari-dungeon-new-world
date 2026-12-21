@@ -174,22 +174,23 @@ export const SE_DEFS = {
   pickup:  { key: 'se_pickup',  path: 'assets/online/se-v1/common/se_pickup.wav',  volume: 0.5 },  // アイテム取得
   chest:   { key: 'se_chest',   path: 'assets/online/se-v1/common/se_chest.wav',   volume: 0.6 },  // 宝箱
   stairs:  { key: 'se_stairs',  path: 'assets/audio/se_stairs.mp3',  volume: 0.6 },  // 階段
-  levelup: { key: 'se_levelup', path: 'assets/audio/se_levelup.mp3', volume: 0.65 }, // レベルアップ
+  levelup: { key: 'se_levelup', path: 'assets/online/se-v1/common/se_levelup.wav', volume: 0.65 }, // レベルアップ
   heal:    { key: 'se_heal',    path: 'assets/online/se-v1/common/se_heal.wav',    volume: 0.55 }, // 回復
   dynamite: { key: 'se_dynamite', path: 'assets/audio/se_dynamite.wav', volume: 0.68 },
   bomb:    { key: 'se_bomb',    path: 'assets/online/se-v1/common/se_bomb.wav',    volume: 0.7 },  // 爆発
-  warp:    { key: 'se_warp',    path: 'assets/audio/se_warp.mp3',    volume: 0.55 }, // ワープ
+  warp:    { key: 'se_warp',    path: 'assets/online/se-v1/common/se_warp.wav',    volume: 0.55 }, // ワープ
   weaponBreak: { key: 'se_weapon_break', path: 'assets/online/se-v1/common/se_weapon_break.wav', volume: 0.65 },
   shieldBreak: { key: 'se_shield_break', path: 'assets/online/se-v1/common/se_shield_break.wav', volume: 0.65 },
   break:   { key: 'se_break',   path: 'assets/online/se-v1/common/se_break.wav',   volume: 0.65 }, // 装備破損
   crystalTouch: { key: 'se_crystal_touch', path: 'assets/online/se-v1/common/se_crystal_touch.wav', volume: 0.62 },
-  seal:    { key: 'se_seal',    path: 'assets/audio/se_seal.mp3',    volume: 0.55 }, // 封印・魔法
+  seal:    { key: 'se_seal',    path: 'assets/online/se-v1/common/se_seal.wav',    volume: 0.55 }, // 封印・魔法
   deny:    { key: 'se_deny',    path: 'assets/online/se-v1/common/se_deny.wav',    volume: 0.4 }   // 不可・ブロック
 } satisfies Record<string, AudioDef>;
 
 export type SeName = keyof typeof SE_DEFS;
 // Only packaged sounds are requested; the remaining effects use their synth definitions.
 export const FILE_SE_NAMES: readonly SeName[] = [
+  'levelup', 'warp', 'seal',
   'click', 'elementFire', 'elementWater', 'elementThunder', 'elementIce', 'hit', 'kill', 'coin', 'pickup', 'chest', 'heal', 'bomb', 'break', 'crystalTouch', 'deny',
   'hurt', 'hurtHeavy', 'clockTick', 'weaponBreak', 'shieldBreak', 'dynamite', 'attack', 'weaponDagger', 'weaponLongsword', 'weaponLance', 'weaponBow',
   'weaponHandgun', 'weaponGreatsword', 'weaponDual', 'skillDagger', 'skillLongsword',

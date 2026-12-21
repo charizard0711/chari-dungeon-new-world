@@ -31,6 +31,7 @@ const scene={
  volume:.4, time:{now:0},game:{config:{audio:{noAudio:false}}},
  cache:{audio:{exists:id=>requested.has(id)}},
  load:{audio:(id,path)=>{
+  if(id==='elemental_rage')assert.equal(path,'assets/online/se-v1/elemental-rage.wav');
   assert(readFileSync('public/'+path).byteLength>0);
   requested.add(id);
  }},

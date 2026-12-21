@@ -458,7 +458,7 @@ export function mountElementalCombat(scene:Scene,id:number){
     rageAt??=t;
     const p=clamp((t-rageAt)/1130);
     if(p<1){
-     if(p===0)sound('elemental_rage',.66,.65);
+     if(p===0)sound('elemental_rage',.66);
      floorFX.lineStyle(4,color,.8*(1-p)).strokeEllipse(x,y,75+339*p,31+150*p);
      if(id===30)prismCrown(crown,x,y,art.size*(1+.25*p),t,1-p);
      sparks(crown,x,y,.15+p,195,chargeColor,1-p,33);

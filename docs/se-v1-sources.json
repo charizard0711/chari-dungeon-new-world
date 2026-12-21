@@ -1367,5 +1367,53 @@
       "Steel_blades_drawn_f_#1-1797859740155.wav"
     ],
     "sha256": "4a1d76184a79b18bbcadda3ffa8bd6bb16286f4f8210903ea227a8b97fdacdc0"
+  },
+  "weapon-impact/hit-c-greatsword.wav": {
+    "id": 72,
+    "title": "大剣の命中",
+    "sources": [
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Crushing_boulder_sma_#1-1797859272373.wav"
+    ],
+    "sha256": "83a52e014a3dad6af26a718376e3d3d34b4287f0a49db93bd4ce8631159c8b0a"
+  },
+  "elemental-rage.wav": {
+    "id": 126,
+    "title": "属性ボスの怒り",
+    "sources": [
+      "Mana_bolt_discharge,_#1-1797859293965.wav",
+      "Dark_beast_death_roa_#2-1797859277654.wav",
+      "Dynamite_detonation__#1-1797859735079.wav"
+    ],
+    "sha256": "1e57066ce4d15b6dbaa0e46258d420ec7ab3c1aa35621f8afc362e8a031732fc"
+  },
+  "common/se_levelup.wav": {
+    "id": 185,
+    "title": "レベルアップ",
+    "sources": [
+      "Victorious_level_up__#1-1797435609573.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav"
+    ],
+    "sha256": "9e14ef9867301a3dd4a1aeb0c8ac437f5d7be7c81343261794f49404974a68ad"
+  },
+  "common/se_warp.wav": {
+    "id": 189,
+    "title": "ワープ",
+    "sources": [
+      "Teleport_portal_tear_#1-1797859661731.wav",
+      "Mana_bolt_discharge,_#1-1797859293965.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav"
+    ],
+    "sha256": "21ff6ff837f7441e6e3fa3af068f94bf59f6ed4964b05fc6f06ed26b4d3ccde7"
+  },
+  "common/se_seal.wav": {
+    "id": 194,
+    "title": "封印",
+    "sources": [
+      "Stun_shock_spark,_vi_#1-1797859676992.wav",
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Ghostly_shadow_phase_#2-1797859288849.wav"
+    ],
+    "sha256": "f4937e6da38ac4bc5f2195262c038a6dd7a1c14c6a5d416d678da8b02d6bbf9f"
   }
 }

@@ -64,7 +64,7 @@ export function preloadMobAttackAudio(scene:Phaser.Scene,floor:number){
  if(floor===5)cues.add('split');
  if(floor>=7){
   cues.add('pulse');
-  if(!scene.cache.audio.exists('elemental_rage'))scene.load.audio('elemental_rage','assets/online/mob-attack-audio-v1/pulse.wav');
+  if(!scene.cache.audio.exists('elemental_rage'))scene.load.audio('elemental_rage','assets/online/se-v1/elemental-rage.wav');
  }
  if(floor===6){cues.add('stone');cues.add('pulse');}
  for(const cue of cues){

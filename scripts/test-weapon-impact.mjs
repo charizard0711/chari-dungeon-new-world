@@ -3,9 +3,8 @@ const compile=p=>ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{
 const {IMPACT_TYPES,impactPath,playWeaponImpact}=await import('data:text/javascript;base64,'+Buffer.from(compile('src/online/presentation.ts')+'\n'+compile('src/online/weaponImpact.ts')).toString('base64'));
 globalThis.location={search:''};const calls=[],timers=[];const scene={registry:{get:()=>({seOn:true,seVolume:1})},sound:{mute:false,play:(k,o)=>calls.push([k,o])},game:{config:{audio:{noAudio:false}}},cache:{audio:{exists:()=>true}},time:{delayedCall:(ms,fn)=>timers.push([ms,fn])}};
 const sources=JSON.parse(fs.readFileSync('docs/se-v1-sources.json','utf8'));
-const original=JSON.parse(fs.readFileSync('docs/weapon-impact-v2-sources.json','utf8'));
 for(const t of IMPACT_TYPES){
- const expected=t==='greatsword'?original[t]:sources['weapon-impact/hit-c-'+t+'.wav'];
+ const expected=sources['weapon-impact/hit-c-'+t+'.wav'];
  assert.equal(createHash('sha256').update(fs.readFileSync('public/'+impactPath(t))).digest('hex'),expected.sha256);
 }
 for(const t of IMPACT_TYPES.filter(t=>t!=='dual-second')){playWeaponImpact(scene,t);assert.equal(calls.at(-1)[0],'online_impact_'+t);assert.equal(calls.at(-1)[1].rate,1);}
