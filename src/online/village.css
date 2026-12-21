@@ -5,8 +5,10 @@ html body .zero-game-header{background:linear-gradient(90deg,#020b18 12%,#031225
 .village-notice,.village-invite{position:fixed;z-index:3300}
 .village-notice{pointer-events:none;padding:10px 16px;font-size:14px}
 .village-notice:empty,.village-invite:empty{display:none}
-.village-invite{width:min(280px,75vw)}
-.village-invite progress{display:block;accent-color:#36e5de;width:100%;margin:10px 0}
+.village-invite{box-sizing:border-box;width:252px;padding:15px 17px;font-size:14px;pointer-events:auto}
+.village-invite p{margin:4px 0;color:#ffdc8c;overflow-wrap:anywhere}
+.village-invite progress{display:block;accent-color:#36e5de;width:100%;margin:6px 0 9px}
+.village-invite button{min-width:74px;min-height:40px;touch-action:manipulation}
 .village-panel{width:min(780px,88vw);max-height:85vh}
 .village-panel[open]{display:grid;grid-template-columns:24% 1fr;gap:14px}
 .village-panel::backdrop{background:#00071399}

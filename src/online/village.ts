@@ -8,6 +8,8 @@ import {cue} from './actionCues';
 import {translate as tr} from '../i18n';
 import {SHOP_LOTS,VILLAGE_SHOPS,type VillageShop} from './villageShops';
 import './village.css';
+import {isVillageInvite} from './villageInvite';
+import {GAME_H,GAME_W,MAP_H,MAP_W,MAP_X,MAP_Y} from '../layout';
 
 const facilities={house:'マイハウス',smith:'鍛冶屋',barber:'床屋',warehouse:'個人倉庫',market:'冒険者マーケット'};
 async function rpc(action:string,payload={}){
@@ -24,8 +26,18 @@ export function mountVillage(gs:any){
  const banner=node('div'),invite=node('aside'),panel=node('dialog');
  banner.className='village-notice';invite.className='village-invite';panel.className='village-panel';
  document.body.append(banner,invite,panel);
- const fit=()=>{const r=gs.game.canvas.getBoundingClientRect();banner.style.left=(r.left+r.width*.425)+'px';banner.style.top=(r.top+r.height*.085)+'px';banner.style.maxWidth=r.width*.36+'px';invite.style.right=innerWidth-r.right+15+'px';invite.style.bottom=innerHeight-r.bottom+16+'px'};
- fit();window.addEventListener('resize',fit);
+ const canvas=gs.game.canvas;
+ const fit=()=>{
+  const r=canvas.getBoundingClientRect(),sx=r.width/GAME_W,sy=r.height/GAME_H;
+  banner.style.left=(r.left+r.width*.425)+'px';banner.style.top=(r.top+r.height*.085)+'px';banner.style.maxWidth=r.width*.36+'px';
+  // Anchor inside the playable map, clear of the sidebar and shortcut bar.
+  const inset=12;
+  invite.style.right=innerWidth-r.left-(MAP_X+MAP_W)*sx+inset+'px';
+  invite.style.bottom=innerHeight-r.top-(MAP_Y+MAP_H)*sy+inset+'px';
+  invite.style.maxWidth=Math.max(0,MAP_W*sx-2*inset)+'px';
+ };
+ const resize=new ResizeObserver(fit);
+ resize.observe(canvas);fit();window.addEventListener('resize',fit);window.addEventListener('scroll',fit);
  let hide=0,checked=0;
  function notify(msg:string,color='#ffda84'){
   if(!live)return;
@@ -71,6 +83,12 @@ export function mountVillage(gs:any){
   try{await rpc('invite',{key,name});notify(name+tr('を招待しました。'))}catch(e){error(e)}
  };
  window.addEventListener('zero-invite',send);
+ let inviteTimer:number|undefined;
+ function clearInvite(){
+  window.clearInterval(inviteTimer);
+  inviteTimer=undefined;
+  invite.replaceChildren();
+ }
  async function check(){
   if(checking||document.hidden||!live||busy)return;
   checking=true;
@@ -85,27 +103,41 @@ export function mountVillage(gs:any){
    }
    const data=await rpc('inbox');
    if(!live)return;
-   if(data?.departed&&info&&!gs.inDungeon&&!gs.inHouse&&!gs.requestBusy&&!gs.busy){
-    await enter({mode:'solo'});return;
+   if(!isVillageInvite(data)){
+    clearInvite();
+    last='';
+    if(data?.departed&&info&&!gs.inDungeon&&!gs.inHouse&&!gs.requestBusy&&!gs.busy){
+     await enter({mode:'solo'});
+    }
+    return;
    }
-   if(data?.id===last)return;
-   invite.replaceChildren();last=data?.id;
-   if(!data||data.ms<=0)return;
+   if(data.id===last)return;
+   clearInvite();
    const town=data.kind==='village',gauge=node('progress'),yes=node('button',tr('参加')),no=node('button',tr('拒否'));
-   invite.append(node('strong',tr(town?'村への招待':'ダンジョンへの招待')),node('p',data.name),gauge,no,yes);
-   cue(gs,'arrival');
    const end=performance.now()+data.ms;gauge.max=30000;gauge.value=data.ms;
-   const timer=setInterval(()=>{gauge.value=end-performance.now();if(!invite.contains(gauge)||gauge.value<=0){clearInterval(timer);gauge.remove();if(last===data.id)invite.replaceChildren()}},100);
-   no.onclick=()=>{invite.replaceChildren();void rpc('dismiss',{id:data.id}).catch(error)};
+   const dismiss=()=>{
+    if(!live||last!==data.id||!invite.contains(gauge))return;
+    clearInvite();
+    void rpc('dismiss',{id:data.id}).catch(error);
+   };
+   no.onclick=dismiss;
    yes.onclick=async()=>{
-    if(performance.now()>=end)return;
+    if(performance.now()>=end){clearInvite();return;}
     if(gs.inDungeon||gs.inHouse)return notify(tr('村に戻ってください。'));
     yes.disabled=true;
     try{
      if(town)await enter({mode:'join',target:data.target});
-     else{await gs.action('room_board_join',{room_id:data.target});no.click()}
+     else{await gs.action('room_board_join',{room_id:data.target});dismiss()}
     }catch(e){error(e)}finally{yes.disabled=false}
    };
+   last=data.id;
+   fit();
+   invite.append(node('strong',tr(town?'村への招待':'ダンジョンへの招待')),node('p',data.name),gauge,no,yes);
+   inviteTimer=window.setInterval(()=>{
+    gauge.value=Math.max(0,end-performance.now());
+    if(gauge.value<=0)clearInvite();
+   },100);
+   cue(gs,'arrival');
   }catch{/* transient network failure: retry on next check */}finally{checking=false}
  }
  const poll=setInterval(check,4000);
@@ -260,7 +292,8 @@ export function mountVillage(gs:any){
  }
  gs.events.once('shutdown',()=>{
   live=false;clearInterval(poll);clearTimeout(hide);window.removeEventListener('resize',fit);window.removeEventListener('zero-invite',send);
-  banner.remove();invite.remove();panel.remove();root.style.removeProperty('--race-art')
+  resize.disconnect();window.removeEventListener('scroll',fit);
+  clearInvite();banner.remove();invite.remove();panel.remove();root.style.removeProperty('--race-art')
  });
  return {snapshot:()=>info,services:()=>!info||info.host||info.facilities,sync,music,notify,visit,open,storage:()=>info?.storage??300}
 }
