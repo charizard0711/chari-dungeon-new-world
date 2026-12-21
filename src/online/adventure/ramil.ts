@@ -1,3 +1,4 @@
+import {inBossRoom} from './stage';
 import {drawSeal} from './ramilStun';
 import {mountRamilEffects} from './ramilAudio';
 import {createRamilCast} from './ramilCast';
@@ -13,7 +14,8 @@ const mix=(a:number,b:number,p:number)=>a+(b-a)*cap(p)
 
 type Cast=Awaited<ReturnType<typeof createRamilCast>>;
 const choreography=[1,2,3,4].map(attacks);
-export function mountRamil(sc:any){
+export function mountRamil(sc:any,arena=true){
+ let greeted=false,positioned=false,recall=-1,foot=0,lastWarp=-1;
  let cast:Cast|undefined,disposed=false,t=0;
  function dispose(c:Cast){c.ramil.destroy();c.onyx.destroy();c.scarlet.destroy()}
  void createRamilCast(sc).then(c=>{if(disposed)dispose(c);else cast=c}).catch(e=>{if(!disposed)console.warn('Ramil',e)});
@@ -80,27 +82,82 @@ export function mountRamil(sc:any){
   star(u,v,13,0xffffff)
  }
 
- function update(now:number){
+ function update(now:number,visible=(x:number,y:number)=>true){
   if(!cast||disposed)return;
   front.clear();floor.clear();veil.clear();
   labels.forEach(v=>v.setVisible(false));
   cast.ramil.hide();cast.onyx.hide();cast.scarlet.hide();
   const state:AdventureSnapshot=sc.packet.adventure.snapshot,b=state.bossEncounter;
-  if(!b){reset();effects.stop();voice.stop();return}
+  const escort=state.ramil&&'x' in state.ramil?state.ramil:undefined;
+  const follow=escort&&b?.phase==='waiting'?escort:undefined;
+  if(!b||!arena&&!follow||sc.packet.adventure.railTrip){reset();effects.stop();voice.stop();return}
   const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;
   const party=b.captives??[];
   const finale=b.phase==='cleared'&&now<(b.untilMs??0)&&party.some(p=>p.id===sc.packet.active?.id);
   const battle=b.phase==='battle';
-  effects.update(now,battle?b.heal?.at:undefined,finale?b.at:undefined,party.length);
+  const heal=battle?b.heal:follow?.heal;
+  effects.update(now,heal?.at,finale?b.at:undefined,party.length);
   t=finale?17+(now-b.at)/1000:now/1000;
   const at=(start:number,dur:number)=>ease((t-start)/dur);
   const between=(a:number,z:number)=>t>=a&&t<z;
   if(!finale){
    reset();
    if(b.phase==='cleared'||b.phase==='returning'){voice.stop();return}
-   const heal=b.heal,age=heal?(now-heal.at)/1000:Infinity;
-   if(battle){
-    voice.say('intro',b.at,now);
+   const age=heal?(now-heal.at)/1000:Infinity;
+   if(follow){
+    // Interpolate only toward confirmed tiles. A delayed frame or recall must
+    // never send the actor running across the walls of another room.
+    const X=(follow.x+.5)*48,Y=(follow.y+1)*48;
+    const warp=follow.warpAt??-1;
+    if(!positioned||lastWarp!==warp||Math.abs(X-rx)+Math.abs(Y-ry)>100){
+     rx=X;ry=Y;positioned=true;lastWarp=warp;
+    }
+    let step=0;
+    if(follow.castAt===undefined){
+     const horizontal=dir==='left'||dir==='right'?Math.abs(X-rx)>.1:Math.abs(Y-ry)<=.1;
+     const delta=horizontal?X-rx:Y-ry;
+     step=Math.sign(delta)*Math.min(dt*318,Math.abs(delta));
+     if(step){
+      dir=horizontal?step>0?'right':'left':step>0?'down':'up';
+      if(horizontal)rx+=step;else ry+=step;
+      walked+=Math.abs(step);
+     }
+    }
+    const casting=follow.castAt!==undefined;
+    const shown=visible(follow.x,follow.y);
+    if(casting&&recall!==follow.castAt){
+     recall=follow.castAt!;
+     if(now-recall<600)effects.recall();
+    }
+    if(!shown){
+     if(casting&&sc.packet.adventure.creator){
+      const x=(sc.player.x+.5)*48,y=(sc.player.y+1)*48;
+      circle(x,y,35,0x76e6ff,ease((now-recall)/500)*.75);
+      label('cast','テレポート',x,y-91,'#a2faff',13);
+     }
+     voice.update(now);return;
+    }
+    if(!greeted&&!arena){
+     greeted=true;
+     if(Math.abs(follow.x-49)+Math.abs(follow.y-77)<5&&age>3)voice.say('intro',now,now);
+    }
+    if(heal)voice.say(heal.count%2?'heal':'second',heal.at,now);
+    if(step&&Math.floor(walked/75)>foot){foot=Math.floor(walked/75);effects.step(foot%2===1)}
+    const progress=casting?cap((now-recall)/1100):0;
+    const arrival=warp>0?(now-warp)/650:2;
+    if(casting){
+     circle(rx,ry,28+18*progress,0x76e6ff,ease(progress*4));
+     flare(rx,ry-28,(progress-.72)/.28,0x98ffff);
+     label('cast','テレポート',rx,ry-91,'#a2faff',13);
+    }else if(arrival<1){
+     circle(rx,ry,48,0x7befff,1-ease(arrival));
+     flare(rx,ry-25,arrival,0xb8ffff);
+    }
+    const chant=casting||age>=0&&age<1.27;
+    cast.ramil.pose(rx,ry,dir,chant?'chant':step?'walk':'idle',casting?progress:chant?age/1.27:walked,t,
+     casting?1-ease((progress-.77)/.23):ease(arrival*4));
+   }else if(battle){
+    if(!escort)voice.say('intro',b.at,now);
     voice.say('sweep',b.at+3500,now);
     if(b.smash)voice.say('stab',b.smash.at,now);
     if(heal)voice.say(heal.count%2?'heal':'second',heal.at,now);
@@ -121,9 +178,12 @@ export function mountRamil(sc:any){
       dir=horizontal?step>0?'right':'left':step>0?'down':'up';
       if(horizontal)rx+=step;else ry+=step;
       walked+=Math.abs(step);
+      if(Math.floor(walked/75)>foot){foot=Math.floor(walked/75);effects.step(foot%2===1)}
      }else dir=Math.abs(u)>Math.abs(v)?u>0?'left':'right':v>0?'up':'down';
      cast.ramil.pose(rx,ry,dir,age<1.27?'chant':step?'walk':'idle',age<1.27?age/1.27:walked,t);
     }else cast.ramil.pose(rx,ry,dir,'idle',0,t);
+   }else if(b.phase==='opening'&&escort&&positioned&&inBossRoom(rx/48-.5,ry/48-1)){
+    cast.ramil.pose(rx,ry,dir,'idle',0,t);
    }else{
     const occupied=sc.packet.players.map(({x,y}:any)=>({x,y}));
     for(const actor of sc.actors.values()){

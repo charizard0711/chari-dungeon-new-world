@@ -1,5 +1,5 @@
 import {attacks} from './ramilBlocking';
-export const effects=['portal','arrow','thrust','impact','seal','blessing'] as const;
+export const effects=['portal','arrow','thrust','impact','seal','blessing','recall','stride'] as const;
 type Effect=typeof effects[number];
 export type Cue={fx:Effect;at:number;level:number;pan:number;rate:number};
 // Seconds on the room clock. Keep the two weapons distinct and share a single impact on Ramil.

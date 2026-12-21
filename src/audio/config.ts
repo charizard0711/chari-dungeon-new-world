@@ -18,7 +18,7 @@ export const BGM_DEFS = {
   // タイトル・ログイン・キャラクター選択：「ZERO｜星の記憶」①
   title:    { key: 'bgm_title',    path: 'assets/audio/title-hoshi-no-kioku-v1.mp3', volume: 0.5, loop: true },
   // はじまりの町：「のんびり冒険日和」
-  village_human: { key:'bgm_village_human', path:'assets/audio/village-human.mp3', volume:.48, loop:true },
+  village_human: { key:'bgm_village_human', path:'assets/audio/village-human-watermill.mp3', volume:.48, loop:true },
   village_drake: { key:'bgm_village_drake', path:'assets/audio/village-drake.mp3', volume:.48, loop:true },
   village_lunar: { key:'bgm_village_lunar', path:'assets/audio/village-lunar.mp3', volume:.48, loop:true },
   village_prism: { key:'bgm_village_prism', path:'assets/audio/village-prism.mp3', volume:.48, loop:true },

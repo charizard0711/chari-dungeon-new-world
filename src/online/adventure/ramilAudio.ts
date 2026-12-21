@@ -25,7 +25,9 @@ export function mountRamilEffects(scene:Phaser.Scene){
   active.forEach((_,sound)=>sound.destroy());
   active.clear();
  }
- return {stop,update(now:number,healAt?:number,start?:number,count=0){
+ return {stop,recall:()=>play({fx:'recall',at:0,level:.58,pan:0,rate:1}),
+  step:(alternate:boolean)=>play({fx:'stride',at:0,level:.18,pan:0,rate:alternate?1:.91}),
+  update(now:number,healAt?:number,start?:number,count=0){
   if(active.size){
    const gain=actionSoundVolume(scene);
    if(!gain)stop();

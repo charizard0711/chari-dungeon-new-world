@@ -1,5 +1,8 @@
 import type {Language} from './localeCore';
 const labels:Record<string,[string,string,string]>={
+ 'テレポート':['Teleport','순간이동','传送'],
+ '頭上から守護者が降ってくる！':['The guardian is falling from above!','수호자가 위에서 떨어진다!','守护者从天而降！'],
+ '全滅：守護者が姿を消す…':['Party defeated. The guardian vanishes…','전멸… 수호자가 사라진다…','全队倒下了，守护者消失了…'],
  'ラミルです。後ろは私に任せてください！':["I’m Ramil. I’ll watch your backs!","라밀이에요. 뒤는 제게 맡겨 주세요!","我是拉米尔，后方就交给我吧！"],
  '剣を引いたら横なぎです。離れて！':["He pulls back before a sweep. Get clear!","검을 뒤로 빼면 가로 베기예요. 피하세요!","他收剑时就要横扫了，快躲开！"],
  '私が回復します！':["I’ll heal you!","제가 회복시켜 드릴게요!","我来治疗！"],

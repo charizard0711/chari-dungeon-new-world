@@ -12,8 +12,10 @@ export function preloadVesperPoses(scene:Phaser.Scene){
  }
 }
 
+export const VESPER_LAND_MS=2750;
 const opening:readonly [number,number][] = [
- [0,0],[6500,6],[6610,27],[6700,24],[6810,25],[6970,30],[7170,26],[7470,30],[7510,31],[7545,32],[7575,27],[7605,33],[7630,28],[7660,34],[7700,29],
+ [0,14],[2550,12],[VESPER_LAND_MS,16],[2850,17],[3350,22],[3650,15],[3900,9],[4070,7],[4230,0],
+ [6500,6],[6610,27],[6700,24],[6810,25],[6970,30],[7170,26],[7470,30],[7510,31],[7545,32],[7575,27],[7605,33],[7630,28],[7660,34],[7700,29],
  [7940,34],[8010,28],[8080,35],[8160,33],[8240,9],[8300,7],[8360,6],
  [8460,7],[8530,8],[8600,9],[8690,12],[8790,13],[8890,11],[9050,14],
  [9490,11],[9540,13],[9580,12],[9620,18],[9650,15],[9670,16],[9725,22],[9770,17],[9810,23],
@@ -25,9 +27,7 @@ export function walkPose(direction:number,phase=0){
  return frames[Math.floor(phase*frames.length)%frames.length];
 }
 export function openingPose(ms:number){
- if(ms<650)return 0;
- if(ms<6250)return walkPose(0,(ms-650)/1100);
- for(let i=opening.length-1;i>0;i--)if(ms>=opening[i][0])return opening[i][1];
+ for(let i=opening.length-1;i>=0;i--)if(ms>=opening[i][0])return opening[i][1];
  return 0;
 }
 

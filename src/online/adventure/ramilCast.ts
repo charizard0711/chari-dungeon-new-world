@@ -128,7 +128,7 @@ export async function createRamilCast(scene:Phaser.Scene){
     const suit=cast[role];
     const key='ramil-cast-'+(++serial);
     const texture=scene.textures.createCanvas(key,160,168)!;
-    const image=scene.add.image(0,0,key).setOrigin(.5,408/504).setScale(3*UNIT).setVisible(false);
+    const image=scene.add.image(0,0,key).setName('story-'+role).setOrigin(.5,408/504).setScale(3*UNIT).setVisible(false);
     const shadow=scene.add.ellipse(0,0,25,7,0x000000,.24).setVisible(false);
     const aura=suit.auraColor?createCelestialAura(scene):null;
     let removed=false;

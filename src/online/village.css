@@ -4,6 +4,9 @@ html body .zero-game-header{background:linear-gradient(90deg,#020b18 12%,#031225
 .village-panel,.village-invite,.village-notice{color:#fff1d0;background:linear-gradient(145deg,#0f253c,#020a18);border:2px ridge #cba258;outline:1px solid #997638;outline-offset:-6px;box-shadow:0 8px 30px #001124aa;font:600 15px Meiryo,sans-serif;padding:22px;border-radius:10px}
 .village-notice,.village-invite{position:fixed;z-index:3300}
 .village-notice{pointer-events:none;padding:10px 16px;font-size:14px}
+.village-notice:has(.village-gain){display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:7px 12px;box-sizing:border-box}
+.village-gain{display:inline-flex;gap:6px;align-items:center;min-width:0;overflow-wrap:anywhere}
+.village-gain img{flex:none;width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 1px 2px #000b)}
 .village-notice:empty,.village-invite:empty{display:none}
 .village-invite{box-sizing:border-box;width:252px;padding:15px 17px;font-size:14px;pointer-events:auto}
 .village-invite p{margin:4px 0;color:#ffdc8c;overflow-wrap:anywhere}

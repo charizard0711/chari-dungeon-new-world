@@ -1,3 +1,5 @@
+import {preloadRamilEffects} from './adventure/ramilAudio';
+import {preloadRamilVoices} from './adventure/ramilVoices';
 import catalog from './furnishings.json';
 import {fixedDecor} from './houseDecor';
 import type Phaser from 'phaser';
@@ -126,6 +128,8 @@ const maze: AssetGroup = {
       scene.load.image('maze_fountain_' + kind, `assets/terrain/objects/${kind}-fountain-pixel.png`);
     }
     scene.load.audio('maze_motor', 'assets/online/maze-v1/motor.wav');
+    preloadRamilEffects(scene);
+    preloadRamilVoices(scene);
     preloadVesper(scene);
     preloadFracturedFloor(scene);
   },

@@ -7,6 +7,7 @@ function check(frame:number){
  visited.add(frame);
 }
 for(let ms=0;ms<14000;ms++)check(openingPose(ms));
+assert.deepEqual([2000,2700,2750,2950,3500,4230].map(openingPose),[14,12,16,17,22,0]);
 assert.equal(openingPose(9670),16);
 assert.equal(openingPose(9810),23);
 assert.equal(openingPose(13999),0);

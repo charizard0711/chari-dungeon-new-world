@@ -21,9 +21,9 @@ export function mountBossIntroPresentation(scene: IntroScene, name: string) {
  }
 
  return {
-  update(pose?: Phaser.GameObjects.Image) {
+  update(pose?: Phaser.GameObjects.Image, landingY?: number) {
    if (!pose?.visible) { stop(); return; }
-   const top = pose.y - pose.originY * pose.displayHeight;
+   const top = (landingY ?? pose.y) - pose.originY * pose.displayHeight;
    const centerY = top + pose.displayHeight * .48;
    // Keep the arena in view near its north edge, leaving room for any overhanging art.
    const topLimit = Math.min(0, top - 12);

@@ -10,5 +10,5 @@ assert.equal(bossStage({...packet.adventure,y:22,floor:2}),false);
 assert.equal(bossStage({...packet.adventure,y:22,inside:false}),false);
 assert.equal(inStage(true,49,16),true);assert.equal(inStage(true,54,29),false);
 assert.equal(inStage(false,49,16),false);assert.equal(inStage(false,54,29),true);
-assert.deepEqual(BOARDING_PANELS.map(p=>[p.x,p.y]),[[51,101],[102,16]]);
+assert.deepEqual(BOARDING_PANELS.map(p=>[p.x,p.y]),[[51,101],[56,-4]]);
 console.log('Boss scene boundary, authoritative movement and boarding pads: passed');

@@ -39,9 +39,18 @@ export function mountVillage(gs:any){
  const resize=new ResizeObserver(fit);
  resize.observe(canvas);fit();window.addEventListener('resize',fit);window.addEventListener('scroll',fit);
  let hide=0,checked=0;
- function notify(msg:string,color='#ffda84'){
+ type Gain={label:string;image?:HTMLImageElement};
+ function notify(msg:string,color='#ffda84',items?:Gain[]){
   if(!live)return;
   gs.chat?.system(msg,color);banner.textContent=msg;banner.style.color=color;
+  if(items?.length){
+   banner.replaceChildren();
+   for(const {label,image} of items){
+    const part=node('span');part.className='village-gain';
+    if(image?.src){image.onerror=()=>image.remove();part.append(image);}
+    part.append(node('span',label));banner.append(part);
+   }
+  }
   clearTimeout(hide);hide=window.setTimeout(()=>banner.textContent='',3200)
  }
  const error=(e:any)=>notify(e.message||String(e),'#ff8989');
@@ -53,15 +62,27 @@ export function mountVillage(gs:any){
  function sync(){
   const c=gs.packet.active;
   if(!c?.inventory||!c.equipment)return;
-  const current=new Map<string,number>(Object.entries(c.inventory));
-  for(const keys of Object.values(c.equipment))if(Array.isArray(keys))for(const k of keys)current.set(k,(current.get(k)??0)+1);
+  const current=new Map<string,number>(),gains:Gain[]=[];
+  function count(slot:string,key:string,n:number){
+   const id=slot+':'+key;
+   current.set(id,(current.get(id)??0)+n);
+  }
+  for(const [key,n] of Object.entries(c.inventory))count('item',key,Number(n));
+  for(const [slot,keys] of Object.entries(c.equipment))if(Array.isArray(keys))for(const key of keys)count(slot,key,1);
   if(counts){
-   const gains=[];
-   for(const [kind,n] of current){
-    const gain=n-(counts.get(kind)??0);
-    if(gain>0)gains.push(gs.groundItemInfo({kind}).name+(gain>1?' ×'+gain:''));
+   for(const [id,n] of current){
+    const gain=n-(counts.get(id)??0);
+    if(gain<=0)continue;
+    const sep=id.indexOf(':'),slot=id.slice(0,sep),key=id.slice(sep+1);
+    const {name,image}=gs.hud?.townUI?.pickupItem(slot,key)??gs.groundItemInfo({kind:key});
+    gains.push({image,label:name+(gain>1?' ×'+gain:'')});
    }
-   if(gains.length)notify(gains.join('、')+tr('を入手しました。'),'#85f9ae');
+   if(gains.length){
+    const suffix=tr('を入手しました。');
+    const msg=gains.map(g=>g.label).join('、')+suffix;
+    gains[gains.length-1].label+=suffix;
+    notify(msg,'#85f9ae',gains);
+   }
   }
   counts=current;
  }

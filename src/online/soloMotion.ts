@@ -1,3 +1,4 @@
+import {escortMoving} from './syncCadence';
 import type {WorldState} from './worldApi';
 
 // Full snapshots list visible players; room frames include allies on other floors.
@@ -9,7 +10,7 @@ export function soloRoom(state:WorldState){
 
 export function quietSolo(state:WorldState){
  const a=state.adventure;
- if(!a||!soloRoom(state)||a.railTrip||a.snapshot.telegraphs?.length||
+ if(!a||!soloRoom(state)||escortMoving(a)||a.railTrip||a.snapshot.telegraphs?.length||
     a.snapshot.bossEncounter?.smash&&!a.snapshot.bossEncounter.smash.applied)return false;
  return !a.snapshot.enemies.some(e=>e.hp>0&&Math.abs(e.x-a.x)+Math.abs(e.y-a.y)<=12);
 }

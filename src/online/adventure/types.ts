@@ -1,5 +1,8 @@
 export interface ExplorationMap{revision:number;tiles:string;}
 export interface BossChest{id:string;x:number;y:number;eligible:boolean;opened:boolean;rewardPending?:boolean;}
+export interface AdventureSnapshot{
+ ramil?:{done:true}|{x:number;y:number;since:number;at:number;castAt?:number;warpAt?:number;heal?:{at:number;amount:number;id:string;count:number}};
+}
 export interface AdventureSnapshot{guardianPortal?:{x:number;y:number};bossDue?:number;exitUnlocked?:boolean;respawning?:{x:number;y:number;due:number}[];bossChest?:BossChest;}
 export interface AdventureState{bossWarpRevision?:number;}
 export interface AdventureEnemy{escort?:boolean;hidden?:boolean;vulnerable?:number;id:string;key:string;name:string;x:number;y:number;hp:number;max:number;atk:number;def:number;boss?:boolean;retainer?:boolean;elite?:boolean;dropKey?:string;dir?:'up'|'down'|'left'|'right';attackBeat?:number;movedAt?:number;moveIntervalMs?:number;attackIntervalMs?:number;nextMoveAt?:number;nextAttackAt?:number;nextAreaAt?:number;}

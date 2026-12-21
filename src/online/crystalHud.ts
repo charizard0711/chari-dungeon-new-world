@@ -138,7 +138,12 @@ export function crystalMenu(h:any,mobile=false){
   };
   paint(false);
   const size=mobile?18:26;
-  if(frame<=-3)h.add.text(x+8,y+(mobile?0:4),frame===-3?'🏡':'🌐',{fontSize:mobile?'14px':'20px'});else
+  if(frame===-4){
+   const globe=h.add.graphics().setPosition(x+(mobile?w/2:21),y+(mobile?10:height/2)).setName('village-search-globe');
+   const radius=mobile?7:9;
+   globe.lineStyle(mobile?1.4:2,0x53c5fa).strokeCircle(0,0,radius).strokeEllipse(0,0,radius,2*radius);
+   for(const lat of [-.45,.45])globe.lineBetween(-radius*.88,lat*radius,radius*.88,lat*radius);
+  }else if(frame===-3)h.add.text(x+8,y+(mobile?0:4),'🏡',{fontSize:mobile?'14px':'20px'});else
   h.add.image(x+(mobile?w/2:21),y+(mobile?10:16),frame>=0?MENU_ART_KEY:frame===-1?'ui_nav_damage_log':'ui_online_map',frame>=0?frame:undefined).setDisplaySize(size,size);
   const caption=mobile&&frame===-4?'訪問':mobile&&frame===1?'図鑑':mobile&&frame===2?'友達':label;
   hudCaption(h,mobile?x:x+41,y+(mobile?18:4),caption,{width:mobile?w:w-44,height:mobile?14:24,size:mobile?9:12,center:mobile});

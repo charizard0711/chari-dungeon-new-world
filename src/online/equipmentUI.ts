@@ -171,7 +171,11 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function iconURL(key:string){
   if(key==='i_floorkey')return 'assets/online/floor-key.webp';
   const texture=equipmentIconTexture(key,hud);if(urls.has(texture))return urls.get(texture)!;
-  if(!hud.textures.exists(texture))return '';
+  if(!hud.textures.exists(texture)){
+   // A pickup can arrive before the lazily loaded equipment art.
+   const asset=gs.registry.get('assetManifest')?.find((e:any)=>e.key===texture&&e.kind!=='spritesheet');
+   return asset?new URL(asset.path,document.baseURI).href:'';
+  }
   const frame=hud.textures.getFrame(texture);if(!frame)return '';const image=frame.source.image as CanvasImageSource;const manifestEntry=(gs.registry.get('assetManifest') as any[]??[]).find(e=>e.key===texture&&e.kind!=='spritesheet');if(manifestEntry&&frame.cutX===0&&frame.cutY===0){const url=new URL(manifestEntry.path,document.baseURI).href;urls.set(texture,url);return url;}if(image instanceof HTMLImageElement&&!image.src.startsWith('blob:')&&frame.cutX===0&&frame.cutY===0&&frame.cutWidth===image.naturalWidth&&frame.cutHeight===image.naturalHeight){urls.set(texture,image.src);return image.src;}
   const c=document.createElement('canvas');
   const scale=Math.min(1,384/Math.max(frame.cutWidth,frame.cutHeight));
@@ -194,6 +198,20 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const balance=c.gold??0;result.unshift({key:'gold',category:'item',index:0,count:balance,equipped:false,definition:{key:'gold',category:'item',name:'所持金',textureKey:'coin',summary:'お金',description:`${balance.toLocaleString()} G`}});
   return result;
  }
+ function itemImage(key:string,textureKey:string){
+  const element=spiritEggElement(key);
+  if(element)return spiritEggImage(SPIRIT_EGGS[element]);
+  const image=node('img');image.alt='';image.draggable=false;
+  const url=iconURL(isEquipmentVariant(key)?'star_'+textureKey:textureKey);
+  if(url)image.src=url;
+  return image;
+ }
+ function pickupItem(slot:string,key:string){
+  const item=definition(slot,key);
+  const name=item?item.name+(isEquipmentVariant(key)?'★':''):gs.groundItemInfo({kind:key}).name;
+  const image=itemImage(key,item?.textureKey??(key==='gold'?'coin':'ui_nav_inventory'));
+  return {name,image};
+ }
  function makeIcon(e:QuickEntry){
   const b=node('button');b.type='button';b.className='town-icon'+(e.key.startsWith('star_')?' town-starred':'');
   b.style.setProperty('--grade',e.definition.grade?'#'+gradeColor(e.definition.grade).toString(16).padStart(6,'0'):'#8a9d9d');b.title=`${e.definition.name}${e.key.startsWith('star_')?' ★ 色違い':''}`;b.setAttribute('aria-label',b.title);b.dataset.itemKey=e.key;b.dataset.category=e.category;
@@ -205,9 +223,8 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    const badge=node('span',passive.symbol);badge.className='town-weapon-passive-badge';
    badge.style.setProperty('--passive-color',passive.color);badge.setAttribute('aria-hidden','true');b.append(badge);
   }
-  const element=spiritEggElement(e.key);
-  if(element){b.classList.add('spirit-egg-icon');b.append(spiritEggImage(SPIRIT_EGGS[element]));}
-  else {const image=node('img');image.alt='';image.draggable=false;const url=iconURL(e.key.startsWith('star_')?'star_'+e.definition.textureKey:e.definition.textureKey);if(url)image.src=url;b.append(image);}
+  if(spiritEggElement(e.key))b.classList.add('spirit-egg-icon');
+  b.append(itemImage(e.key,e.definition.textureKey));
   if(e.instance?.plus){const tag=node('span','+'+e.instance.plus);tag.className='forge-plus';b.append(tag);}
   if(e.equipped){const eq=node('span','E');eq.className='town-equipped';b.append(eq);}if(e.key==='gold')b.title=e.count.toLocaleString()+' G';else if(e.count>1){const count=node('span',String(e.count));count.className='town-count';b.append(count);}
   if(e.key.startsWith('star_')){const glints=node('span');glints.className='town-glints';glints.setAttribute('aria-hidden','true');for(let i=0;i<7;i++){const dot=node('i');dot.style.setProperty('--i',String(i));dot.style.left=(9+(i*31)%81)+'%';dot.style.top=(8+(i*23)%80)+'%';glints.append(dot);}b.append(glints);}
@@ -815,5 +832,5 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  const boardUI=mountAdventureBoard(root,gs,()=>{clearMap();modal.hidden=true;pauseGameInput();hud.overlayMode='adventureBoard';quick.hidden=true;skillDock.hidden=true;neck.hidden=boots.hidden=gloves.hidden=setLinks.hidden=true;shine.style.display='none';gs.destination=undefined;},()=>{resumeGameInput();hud.overlayMode='none';refresh();},refresh);
  const warehouseUI=mountWarehouseUI(root,gs,entries,makeIcon,refresh);
  const textureAdded=(key:string)=>{if(!iconKeys.has(key))return;urls.delete(key);gridCache.clear();if(textureRefresh)return;textureRefresh=requestAnimationFrame(()=>{textureRefresh=0;signature='';refresh();});};hud.textures.on('addtexture',textureAdded);refresh();
- return {attachEmote(button:HTMLButtonElement,id:string,onTap:()=>void,onRegistered:(text:string)=>void){const entry=emoteEntry(id);if(entry)attachDrag(button,entry,undefined,onTap,onRegistered);},cancelExternalDrag(){cancelDrag?.();},openForge,openFriendIcon,openMap,inspectPlayer,openBoard(){if(!gacha?.running)boardUI.open();},open,openGuide,close,refresh,destroy(){floorTooltip.remove();active=false;cancelAnimationFrame(textureRefresh);boardUI.destroy();warehouseUI.destroy();cancelDrag?.();clearGacha();clearMap();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',onKey);hud.textures.off('addtexture',textureAdded);root.remove();skillLayer.remove();}};
+ return {pickupItem,attachEmote(button:HTMLButtonElement,id:string,onTap:()=>void,onRegistered:(text:string)=>void){const entry=emoteEntry(id);if(entry)attachDrag(button,entry,undefined,onTap,onRegistered);},cancelExternalDrag(){cancelDrag?.();},openForge,openFriendIcon,openMap,inspectPlayer,openBoard(){if(!gacha?.running)boardUI.open();},open,openGuide,close,refresh,destroy(){floorTooltip.remove();active=false;cancelAnimationFrame(textureRefresh);boardUI.destroy();warehouseUI.destroy();cancelDrag?.();clearGacha();clearMap();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',onKey);hud.textures.off('addtexture',textureAdded);root.remove();skillLayer.remove();}};
 }
