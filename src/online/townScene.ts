@@ -1076,7 +1076,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      this.time.delayedCall(windup,()=>playPaintedSkill(
       this as Phaser.Scene,type,origin,hit.dir,hit.skill_type==='dagger_finish'?plan.tiles.slice(0,1):plan.tiles,
       (weapon.starred?'star_':'')+weapon.key,weapon.element?ELEMENT_INFO[weapon.element].color:skill.color,TILE,timing.rate,
-      type==='bow'||type==='handgun'?this.projectileOrigin(actor):undefined,()=>{if(!swingCue(this,type,local,gain))playTownWeaponSound(this as Phaser.Scene,type,gain)},
+      type==='bow'||type==='handgun'?this.projectileOrigin(actor):undefined,()=>{if(!swingCue(this,type,local,gain,'skill'))playTownWeaponSound(this as Phaser.Scene,type,gain)},
      ));
      if(local)this.log((hit.skill_type==='dagger_finish'?'零刻領域の追撃':skill.name)+'！'+
       (!this.inDungeon&&type==='dagger'&&hit.skill_type!=='dagger_finish'?' 5回の移動・足踏み後に正面へ追撃します。':''));
@@ -1084,7 +1084,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const rangedSkill=hit.action_kind==='skill'&&(type==='bow'||type==='handgun');
     if(!rangedSkill&&Math.abs(actor.x-this.player.x)+Math.abs(actor.y-this.player.y)<=8){
      const cue=weapon?.key==='w_hero_sword'?'greatsword':type;
-     this.time.delayedCall(windup,()=>{if(!swingCue(this,cue,local,gain))playTownWeaponSound(this as Phaser.Scene,cue,gain)});
+     this.time.delayedCall(windup,()=>{if(!swingCue(this,cue,local,gain,this.inDungeon?'normal':'town'))playTownWeaponSound(this as Phaser.Scene,cue,gain)});
     }
    }
    if(hit.hit_target===false||hit.damage===0)return;

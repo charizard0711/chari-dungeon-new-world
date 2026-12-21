@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {EventEmitter} from 'node:events';
 import {build} from 'esbuild';
+import {createHash} from 'node:crypto';
 const source=fs.readFileSync('src/online/zeroAudio.ts','utf8')
  .replace("import {actionSoundVolume} from './actionAudio';","const actionSoundVolume=(s:any)=>s.sound.mute||document.hidden?0:.5;");
 const js=(await build({stdin:{contents:source,resolveDir:'src/online',loader:'ts'},bundle:true,write:false,format:'esm',platform:'node'})).outputFiles[0].text;
 const audio=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 globalThis.document=new EventTarget();
 globalThis.location={search:'?mute=1'};
+const sources=JSON.parse(fs.readFileSync('docs/se-v1-sources.json','utf8'));
+const markers=JSON.parse(fs.readFileSync('src/online/seMarkers.json','utf8'));
 const cache=new Set(), sounds=[];
 const scene={game:{config:{audio:{}}},events:new EventEmitter(),time:{now:0},
  cache:{audio:{exists:k=>cache.has(k)}},load:{audio(k,path){assert.ok(fs.statSync('public/'+path).size);cache.add(k)}},
@@ -22,6 +25,12 @@ assert.equal(cache.size,0);
 location.search='';
 audio.preloadZeroAudio(scene,true);
 assert.equal(cache.size,6);
+const wav=fs.readFileSync('public/assets/online/se-v1/combat-v2.wav');
+for(const [name,[start,duration]] of Object.entries(markers)){
+ const offset=44+Math.round(start*96000);
+ const pcm=wav.subarray(offset,offset+Math.round(duration*96000));
+ assert.equal(createHash('sha256').update(pcm).digest('hex'),sources['combat.wav#'+name].pcm,name);
+}
 cache.add('race-voice-0');cache.add('race-voice-5');
 audio.mountZeroAudio(scene,()=>floor);
 function tick(ms){scene.time.now+=ms;scene.events.emit('update')}
@@ -48,12 +57,22 @@ assert.notEqual(sounds[4].name,sounds[5].name);
 scene.sound.mute=true;tick(200);
 assert.ok(sounds.every(s=>s.dead));
 scene.sound.mute=false;tick(200);
-for(const [name,expected] of [['lance2','zero-combat-v3'],['bow1','zero-combat-v3'],['bow2','zero-combat-v3'],['bow3','zero-combat-se-v1'],['level','zero-combat-se-v1']]){
+for(const name of ['lance2','bow1','bow2','bow3','level']){
+ const expected='zero-combat-se-v2';
  audio.zeroCue(scene,name);
  assert.equal(sounds.at(-1).key,expected);
  assert.equal(sounds.at(-1).name,name);
  sounds.at(-1).emit('complete');
 }
+for(const [mode,key] of [['town','online_weapon_bow'],['skill','se_weapon_bow'],['normal','zero-combat-se-v2']]){
+ cache.add(key);tick(200);
+ assert.equal(audio.swingCue(scene,'bow',true,1,mode),true);
+ assert.equal(sounds.at(-1).key,key);
+ sounds.at(-1).emit('complete');
+}
+cache.delete('zero-combat-se-v2');
+audio.zeroCue(scene,'lance2');
+assert.equal(sounds.at(-1).key,'zero-combat-v3');
 scene.events.emit('shutdown');
 assert.ok(sounds.every(s=>s.dead));
 assert.equal(scene.events.listenerCount('update'),0);

@@ -5,7 +5,7 @@ import markers from './sfxMarkers.json';
 import renewed from './seMarkers.json';
 
 const selected:Partial<Record<keyof typeof markers,number[]>>=renewed;
-const renewedPack='zero-combat-se-v1';
+const renewedPack='zero-combat-se-v2';
 const root='assets/online/zero-sfx-v3/';
 const pack='zero-combat-v3';
 const weather=['','water','wind','lava','rain','wind','water','wind','wind','water','lava',
@@ -19,7 +19,7 @@ function createState(){
 export function preloadZeroAudio(scene:Phaser.Scene,dungeon:boolean){
  if(scene.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1')return;
  if(!scene.cache.audio.exists(pack))scene.load.audio(pack,root+'combat.mp3');
- if(!scene.cache.audio.exists(renewedPack))scene.load.audio(renewedPack,'assets/online/se-v1/combat.wav');
+ if(!scene.cache.audio.exists(renewedPack))scene.load.audio(renewedPack,'assets/online/se-v1/combat-v2.wav');
  if(dungeon)for(const kind of ['rain','lava','water','wind']){
   if(!scene.cache.audio.exists(pack+kind))scene.load.audio(pack+kind,'assets/online/se-v1/weather/'+kind+'.wav');
  }
@@ -62,17 +62,18 @@ export function mountZeroAudio(scene:Phaser.Scene,currentFloor:()=>number){
  });
 }
 
-// Keep the original sprite for unchanged variations and as a loading fallback.
+// The original sprite also serves as a fallback if the new pack is unavailable.
 export function zeroCue(scene:Phaser.Scene,name:keyof typeof markers,gain=1,attack=false){
  const state=states.get(scene);
- if(!state||!scene.cache.audio.exists(pack))return false;
+ if(!state)return false;
+ const clip=scene.cache.audio.exists(renewedPack)?selected[name]:undefined;
+ if(!clip&&!scene.cache.audio.exists(pack))return false;
  const volume=actionSoundVolume(scene)*gain;
  if(!volume||scene.sound.locked||state.sounds.size>=(attack?5:8))return true;
  if(name==='level'){
   if(scene.time.now-state.levelAt<700)return true;
   state.levelAt=scene.time.now;
  }
- const clip=scene.cache.audio.exists(renewedPack)?selected[name]:undefined;
  const [start,duration]=clip??markers[name];
  const s=scene.sound.add(clip?renewedPack:pack);
  const dispose=()=>{state.sounds.delete(s);s.destroy()};
@@ -104,9 +105,9 @@ export function attackVoice(scene:Phaser.Scene,gender:string|undefined,skill:boo
  state.sounds.add(cry);cry.once('complete',dispose);
  if(!cry.addMarker(marker)||!cry.play(marker.name))dispose();
 }
-export function swingCue(scene:Phaser.Scene,type:string|undefined,local:boolean,gain=1){
+export function swingCue(scene:Phaser.Scene,type:string|undefined,local:boolean,gain=1,bowMode:'normal'|'town'|'skill'='normal'){
  const state=states.get(scene);
- if(!state||!type||!scene.cache.audio.exists(pack))return false;
+ if(!state||!type)return false;
  const kind=type==='dual_sword'||type==='twin_daggers'?'dual':type==='crossbow'?'bow':type;
  if(!Object.prototype.hasOwnProperty.call(markers,kind+'1'))return false;
  const now=scene.time.now;
@@ -117,11 +118,25 @@ export function swingCue(scene:Phaser.Scene,type:string|undefined,local:boolean,
   if(now-state.remoteAt<140||state.sounds.size>=3)return true;
   state.remoteAt=now;
  }
- return zeroCue(scene,variant(state,kind,3),local ? .74 : .55*gain,true);
+ const level=local ? .74 : .55*gain;
+ if(type==='bow'&&bowMode!=='normal'){
+  const key=bowMode==='town'?'online_weapon_bow':'se_weapon_bow';
+  if(scene.cache.audio.exists(key)){
+   const volume=actionSoundVolume(scene)*level;
+   if(!volume||scene.sound.locked||state.sounds.size>=5)return true;
+   const s=scene.sound.add(key,{volume});
+   const dispose=()=>{state.sounds.delete(s);s.destroy()};
+   state.sounds.add(s);
+   s.once('complete',dispose);
+   if(!s.play())dispose();
+   return true;
+  }
+ }
+ return zeroCue(scene,variant(state,kind,3),level,true);
 }
 export function spellCue(scene:Phaser.Scene,element:string){
  const state=states.get(scene);
- if(!state||!scene.cache.audio.exists(pack)||!(element==='fire'||element==='ice'||element==='thunder'))return false;
+ if(!state||(!scene.cache.audio.exists(renewedPack)&&!scene.cache.audio.exists(pack))||!(element==='fire'||element==='ice'||element==='thunder'))return false;
  if(scene.time.now-state.elementAt<320)return true;
  state.elementAt=scene.time.now;
  return zeroCue(scene,element,.65,true);

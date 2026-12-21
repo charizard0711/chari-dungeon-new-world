@@ -9,7 +9,7 @@ export function preloadRamilEffects(scene:Phaser.Scene){
   if(!scene.cache.audio.exists(key))scene.load.audio(key,'assets/online/footsteps-v1/ramil-'+i+'.wav');
  }
  for(const fx of effects)if(fx!=='stride'&&!scene.cache.audio.exists('ramil_'+fx))
-  scene.load.audio('ramil_'+fx,(fx==='arrow'||fx==='thrust'||fx==='seal'?'assets/online/ramil-v2/':'assets/online/se-v1/ramil/')+fx+'.wav');
+  scene.load.audio('ramil_'+fx,'assets/online/se-v1/ramil/'+fx+'.wav');
 }
 
 const tracks=[1,2,3,4].map(effectCues);

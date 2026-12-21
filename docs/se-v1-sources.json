@@ -1415,5 +1415,120 @@
       "Ghostly_shadow_phase_#2-1797859288849.wav"
     ],
     "sha256": "f4937e6da38ac4bc5f2195262c038a6dd7a1c14c6a5d416d678da8b02d6bbf9f"
+  },
+  "ramil/arrow.wav": {
+    "id": 7,
+    "title": "弓の射撃 ・ 影縫い",
+    "sources": [
+      "Archery_bow_string_t_#3-1797435526642.wav",
+      "Archery_bow_string_t_#1-1797435526640.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav",
+      "Ghostly_shadow_phase_#2-1797859288849.wav"
+    ],
+    "design": "弦の振動と風切り音を合成",
+    "sha256": "fed324608a8721a720572da1d9ee426073f482e2dc3b255c2c527c683cbc58ec"
+  },
+  "ramil/thrust.wav": {
+    "id": 8,
+    "title": "槍の突き ・ 黒閃",
+    "sources": [
+      "Ghostly_shadow_phase_#2-1797859288849.wav",
+      "One_isolated_fantasy_#3-1797853522981.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav",
+      "Bright_katana_slash__#2-1797435065701.wav"
+    ],
+    "design": "命中の直前に穂先の鋭い金属音。低い風圧と鋼の振動を合成",
+    "sha256": "803405cbd6374339a567fda7d7d6f3b295b3726753f32cdb7d391a81bc8b204c"
+  },
+  "ramil/seal.wav": {
+    "id": 10,
+    "title": "特殊スタン ・ 呪縛",
+    "sources": [
+      "Stun_shock_spark,_vi_#1-1797859676992.wav",
+      "Lightning_arc_sizzli_#1-1797435557948.wav",
+      "Void_tearing_apart_l_#1-1797435575704.wav",
+      "Frost_crystals_insta_#1-1797435569576.wav",
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav",
+      "Ghostly_shadow_phase_#2-1797859288849.wav"
+    ],
+    "design": "短い放電と金属が噛み合う二段の音。低く沈む残響を合成",
+    "sha256": "d2ba6fb08a1d8a4f35fb82559f0123f47fe892ccf3c06846dbe7f44d8010f089"
+  },
+  "combat.wav#lance2": {
+    "id": 34,
+    "title": "槍 ・ 振り 2　裂風",
+    "sources": [
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Colossal_greatsword__#2-1797435668245.wav",
+      "Longsword_whipping_a_#2-1797435133854.wav",
+      "Bright_katana_slash__#1-1797435065700.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "design": "穂先の通過に合わせて音程が下がる風切り音と短い鋼の響きを合成",
+    "sha256": "4761ab23e94c6c0d9faa80dad30c3f7947e6a2350c4e0a9eecd06d4230c35f26",
+    "pcm": "7d7fd33f4b8f080a2d8363b7476d1b2438e4c2c2ae9ee2fddbd985f6cc46cc4f"
+  },
+  "combat.wav#bow1": {
+    "id": 39,
+    "title": "弓 ・ 破風",
+    "sources": [
+      "Archery_bow_string_t_#3-1797435526642.wav",
+      "Archery_bow_string_t_#2-1797435526641.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "design": "弦の振動と風切り音を合成",
+    "sha256": "b8878f97b7ac211c0adb5f928d6eec9a29fcf6051f19f5e4595a94a4b7318e3d",
+    "pcm": "7594a07eb36e423f196d290e7aa7ec7153d99448ba6425f9a59a11ceb794ef90"
+  },
+  "combat.wav#bow2": {
+    "id": 40,
+    "title": "弓 ・ 疾風",
+    "sources": [
+      "Archery_bow_string_t_#3-1797435526642.wav",
+      "Archery_bow_string_t_#1-1797435526640.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "design": "弦の振動と風切り音を合成",
+    "sha256": "741b808073a8df9d40b5d41d60f45bd2cb4b7b56ecf9ac12d35a7a779436cf2a",
+    "pcm": "9902291bac7b329adb0a78f5b23ee59a3bbd8667da04023867edc8e03ae85f2e"
+  },
+  "weapon-audio/bow.wav": {
+    "id": 71,
+    "title": "弓 ・ 速射",
+    "sources": [
+      "Archery_bow_string_t_#3-1797435526642.wav",
+      "Archery_bow_string_t_#2-1797435526641.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav"
+    ],
+    "design": "弦の振動と風切り音を合成",
+    "sha256": "4cb28353694afada50648c2a344c0c8148589a00a57cc92fcb150f76616c8cfc"
+  },
+  "common/se_weapon_bow.wav": {
+    "id": 155,
+    "title": "弓攻撃 ・ 星穿ち",
+    "sources": [
+      "Archery_bow_string_t_#3-1797435526642.wav",
+      "Archery_bow_string_t_#1-1797435526640.wav",
+      "Body_punch_hit,_crun_#2-1797859312122.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav"
+    ],
+    "design": "弦の振動と風切り音を合成",
+    "sha256": "f9b98e834eb8b541fc80bbb5107571f5a99635a04dd26be6b16dca3ae7af81f8"
   }
 }

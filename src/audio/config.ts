@@ -150,7 +150,7 @@ export const SE_DEFS = {
   weaponDagger:     { key: 'se_weapon_dagger',     path: 'assets/online/se-v1/common/se_weapon_dagger.wav',     volume: 0.48 },
   weaponLongsword:  { key: 'se_weapon_longsword',  path: 'assets/online/se-v1/common/se_weapon_longsword.wav',  volume: 0.52 },
   weaponLance:      { key: 'se_weapon_lance',      path: 'assets/online/se-v1/common/se_weapon_lance.wav',      volume: 0.54 },
-  weaponBow:        { key: 'se_weapon_bow',        path: 'assets/audio/se_weapon_bow.wav',        volume: 0.52 },
+  weaponBow:        { key: 'se_weapon_bow',        path: 'assets/online/se-v1/common/se_weapon_bow.wav',        volume: 0.52 },
   weaponHandgun:    { key: 'se_weapon_handgun',    path: 'assets/online/se-v1/common/se_weapon_handgun.wav',    volume: 0.54 },
   weaponGreatsword: { key: 'se_weapon_greatsword', path: 'assets/online/se-v1/common/se_weapon_greatsword.wav', volume: 0.56 },
   weaponDual:       { key: 'se_weapon_dual',       path: 'assets/online/se-v1/common/se_weapon_dual.wav',       volume: 0.50 },
