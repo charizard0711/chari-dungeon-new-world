@@ -1,0 +1,270 @@
+import {createRamilCast} from './ramilCast';
+import {attacks,impact,partyMarks,paths,rescue,rescueHit,walkPath} from './ramilBlocking';
+import {mountVoices} from './ramilVoices';
+import type {AdventureSnapshot} from './types';
+import type {Dir} from '../../types';
+
+const tau=Math.PI*2, sin=Math.sin,cos=Math.cos
+const cap=(p:number)=>Math.max(0,Math.min(1,p))
+const ease=(p:number)=>cap(p)**2*(3-2*cap(p))
+const mix=(a:number,b:number,p:number)=>a+(b-a)*cap(p)
+
+type Cast=Awaited<ReturnType<typeof createRamilCast>>;
+const choreography=[1,2,3,4].map(attacks);
+export function mountRamil(sc:any){
+ let cast:Cast|undefined,disposed=false,t=0;
+ function dispose(c:Cast){c.ramil.destroy();c.onyx.destroy();c.scarlet.destroy()}
+ void createRamilCast(sc).then(c=>{if(disposed)dispose(c);else cast=c}).catch(e=>{if(!disposed)console.warn('Ramil',e)});
+ const voice=mountVoices(sc);
+ const cam=sc.add.zone(0,0,1,1),camera=sc.cameras.main;
+ let oldZoom:number|undefined;
+ const staged=new Map<any,{dir:Dir;fall?:object}>();
+ const release=(a:any)=>{
+  const original=staged.get(a);
+  if(!original)return;
+  if(!a.body.scene||!a.anchor.scene){staged.delete(a);return}
+  if(a.fall&&a.fall===original.fall){sc.finishActorFall(a);a.body.setData('awaitRevivalPose',false)}
+  a.anchor.setPosition((a.x+.5)*48,(a.y+.45)*48);
+  a.dir=original.dir;
+  staged.delete(a);
+ };
+ function reset(){
+  staged.forEach((_,a)=>release(a));
+  if(oldZoom!==undefined){
+   if(camera.scene)camera.setZoom(oldZoom);oldZoom=undefined;
+   sc.cameraFollow?.focus();
+  }
+ }
+ let rx=46.5*48,ry=16*48,walked=0,dir:Dir='down',last=0;
+ const front=sc.add.graphics().setDepth(1090),floor=sc.add.graphics().setDepth(1),veil=sc.add.graphics().setDepth(1200)
+ const labels=new Map()
+ const label=(id:string,value:string,x:number,y:number,color:string,size=16,alpha=1)=>{
+  if(!labels.has(id))labels.set(id,sc.add.text(0,0,'',{fontFamily:'Meiryo,sans-serif',fontSize:size+'px',fontStyle:'bold',stroke:'#100917',strokeThickness:4,resolution:2}).setOrigin(.5).setDepth(1100))
+  return labels.get(id).setVisible(true).setPosition(x,y).setText(value).setColor(color).setAlpha(alpha)
+ }
+
+ function line(g:any,x:number,y:number,X:number,Y:number,c:number,w:number,a:number){g.lineStyle(w,c,cap(a)).lineBetween(x,y,X,Y)}
+ function star(x:number,y:number,r:number,c:number,a=1,n=4){
+  const pts=Array.from({length:n*2},(_,i)=>{const u=i*Math.PI/n-1.57,d=r*(i%2?.38:1);return {x:x+cos(u)*d,y:y+sin(u)*d}})
+  front.fillStyle(c,a).fillPoints(pts,true)
+ }
+ function flare(x:number,y:number,p:number,c:number){
+  if(p<0||p>=1)return
+  for(let i=0;i<14;i++){
+   const q=i*2.4,d=(24+i%4*13)*Math.sqrt(p),X=x+cos(q)*d,Y=y+sin(q)*d
+   line(front,X,Y,x+cos(q)*d*p,y+sin(q)*d*p,c,4,1-p)
+   star(X,Y,7*(1-p),0xffffdf,1-p)
+  }
+  front.fillStyle(0xffffff,(1-p)**3).fillCircle(x,y,31)
+ }
+ function circle(x:number,y:number,r:number,c:number,a:number){
+  if(a<=0)return
+  floor.fillStyle(c,.13*a).fillEllipse(x,y,2*r,r)
+  for(const z of [1,.9,.57])floor.lineStyle(2,c,a).strokeEllipse(x,y,2*r*z,r*z)
+  for(let i=0;i<12;i++){
+   const u=i*tau/12+t*1.55,v=u+tau/3,X=x+r*cos(u),Y=y+.5*r*sin(u)
+   if(i%2===0)line(floor,X,Y,x+r*cos(v),y+.5*r*sin(v),c,1.6,.8*a)
+   line(floor,X,Y,x+r*1.1*cos(u),y+.55*r*sin(u),0xffffff,2,.9*a)
+   const p=(t*1.4+i*.39)%1
+   line(floor,X,Y-p*96,X,Y-p*96-16,c,2,a*sin(p*3.14))
+   if(i%3===0)star(X,Y,6,0xfffffe,a)
+  }
+ }
+ function projectile(x:number,y:number,X:number,Y:number,p:number,c:number){
+  if(p<0||p>1)return
+  const u=mix(x,X,p),v=mix(y,Y,p)
+  for(const w of [15,6,2])line(front,mix(x,X,p-.54),mix(y,Y,p-.54),u,v,w===2?0xffffff:c,w,w===15?.22:1)
+  star(u,v,13,0xffffff)
+ }
+
+ function update(now:number){
+  if(!cast||disposed)return;
+  front.clear();floor.clear();veil.clear();
+  labels.forEach(v=>v.setVisible(false));
+  cast.ramil.hide();cast.onyx.hide();cast.scarlet.hide();
+  const state:AdventureSnapshot=sc.packet.adventure.snapshot,b=state.bossEncounter;
+  if(!b){reset();voice.stop();return}
+  const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;
+  const party=b.captives??[];
+  const finale=b.phase==='cleared'&&now<(b.untilMs??0)&&party.some(p=>p.id===sc.packet.active?.id);
+  const battle=b.phase==='battle';
+  t=finale?17+(now-b.at)/1000:now/1000;
+  const at=(start:number,dur:number)=>ease((t-start)/dur);
+  const between=(a:number,z:number)=>t>=a&&t<z;
+  if(!finale){
+   reset();
+   if(b.phase==='cleared'||b.phase==='returning'){voice.stop();return}
+   const heal=b.heal,age=heal?(now-heal.at)/1000:Infinity;
+   if(battle){
+    voice.say('intro',b.at,now);
+    voice.say('sweep',b.at+3500,now);
+    if(b.smash)voice.say('stab',b.smash.at,now);
+    if(heal)voice.say(heal.count%2?'heal':'second',heal.at,now);
+    const group=(b.participants??[]).map(id=>sc.actors.get(id)).filter(a=>a&&!a.fall);
+    const boss=state.enemies.find(e=>e.id==='vesper');
+    if(group.length&&boss){
+     const x=group.reduce((s,a)=>s+a.anchor.x,0)/group.length/48;
+     const y=group.reduce((s,a)=>s+a.anchor.y+26,0)/group.length/48;
+     const u=x-boss.x-.5,v=y-boss.y-1,length=Math.hypot(u,v)||1;
+     const gx=Math.max(43.5,Math.min(56.5,Math.round(x+2*u/length-.5)+.5));
+     const gy=Math.max(8,Math.min(19,Math.round(y+2*v/length)));
+     const dx=gx*48-rx,dy=gy*48-ry;
+     // Finish a row or column before turning, even while tracking a moving group.
+     const horizontal=(dir==='left'||dir==='right')?Math.abs(dx)>.1:Math.abs(dy)<=.1;
+     const delta=horizontal?dx:dy;
+     const step=age>1.27?Math.sign(delta)*Math.min(dt*210,Math.abs(delta)):0;
+     if(step){
+      dir=horizontal?step>0?'right':'left':step>0?'down':'up';
+      if(horizontal)rx+=step;else ry+=step;
+      walked+=Math.abs(step);
+     }else dir=Math.abs(u)>Math.abs(v)?u>0?'left':'right':v>0?'up':'down';
+     cast.ramil.pose(rx,ry,dir,age<1.27?'chant':step?'walk':'idle',age<1.27?age/1.27:walked,t);
+    }else cast.ramil.pose(rx,ry,dir,'idle',0,t);
+   }else{
+    rx=46.5*48;ry=16*48;
+    cast.ramil.pose(rx,ry,'down','idle',0,t);
+   }
+   label('ramil','ラミル',rx,ry+9,'#84ffe7',14);
+   voice.update(now);
+   const target=heal&&sc.actors.get(heal.id);
+   if(!heal||!target||age<0||age>2.22)return;
+   const x=target.anchor.x,y=target.anchor.y+26,p=age-.84;
+   const a=ease(age/.25)*(1-ease((age-1.2)/.95));
+   const X=rx,Y=ry-59
+   circle(rx,ry,44,0x4affe1,a)
+   circle(x,y,52,0x69ffbd,a*ease((age-.44)/.46))
+   for(let j=0;j<3;j++){
+    for(let i=0;i<23;i++){
+     const v=(p+.94)*1.14-i*.02-j*.09
+     if(v<0||v>1)continue
+     const u=mix(X,x,v)+sin(v*9+j*2)*9*sin(v*Math.PI),w=mix(Y,y-26,v)-54*sin(v*3.14)+j*5
+     front.fillStyle(j===0?0xfeffee:0x51ffd0,(1-i/24)*a).fillCircle(u,w,5-i*.17)
+    }
+   }
+   star(X,Y,14+sin(t*13)*6,0xe3fff0,a)
+   if(p>=0){
+    flare(x,y-26,p/.55,0x58ffb8)
+    for(let i=0;i<13;i++){
+     const u=i*2.4+t*2,X=x+cos(u)*39,Y=y-((p+i*.59)%1)*94
+     line(front,X-4,Y,X+4,Y,0xadffca,3,a)
+     line(front,X,Y-5,X,Y+5,0xadffca,3,a)
+    }
+    label('plus','＋'+heal.amount,x,y-91-23*p,'#6affb6',24,a)
+   }
+
+   return;
+  }
+  for(const [key,delay] of [['win',870],['who',3480],['warn',8040],['praise',15360]] as const)
+   voice.say(key,b.at+delay,now);
+  if(oldZoom===undefined)oldZoom=camera.zoom;
+  const pull=at(32.35,3.05);
+  cam.setPosition((50.5+at(18,2)*.55-.55*pull)*48,(12.16+.24*at(19,2)-.61*at(25.2,1.8)-4.30*pull)*48);
+  sc.cameraFollow?.focus(cam);
+  camera.setZoom(Math.min(camera.width/510,camera.height/335,1.11+.19*at(19,2)+.25*at(25,2)-.16*pull));
+  voice.update(now);
+  const count=Math.min(party.length,partyMarks.length);
+  const strikes=impact;
+  // Only the presentation anchors move. Never write staged positions back to the room.
+  party.slice(0,count).forEach((player,i)=>{
+   const [tx,ty]=partyMarks[i],a=sc.actors.get(player.id);
+   if(!a)return;
+   if(!staged.has(a))staged.set(a,{dir:a.dir});
+   const original=staged.get(a)!;
+   const startX=player.x+.5,startY=player.y+1;
+   const split=17+2.6*Math.abs(tx-startX)/(Math.abs(tx-startX)+Math.abs(ty-startY)||1);
+   const path=walkPath(t,[[17,startX,startY],[split,tx,startY],[19.6,tx,ty]],'up');
+   const x=path.x*48,y=path.y*48;
+   a.anchor.setPosition(x,y-26);
+   a.attackUntil=0;a.dir=path.moving?path.dir:t<20?'up':'right';
+   const age=t-strikes[i];
+   if(age<0){
+    if(a.fall&&a.fall===original.fall){sc.finishActorFall(a);a.body.setData('awaitRevivalPose',false)}
+   }else{
+    if(!a.fall||a.fall===original.fall){
+     original.fall=a.fall={kind:'death',at:sc.time.now-Math.min(680,age*1000),side:-1};
+    }
+    const X=x-13*at(strikes[i],.48),Y=y-40-22*(1-at(strikes[i],.54))
+    front.lineStyle(5,0xff9716,.25).strokeEllipse(X,Y,56,16)
+    front.lineStyle(1.6,0xffdb5b,1).strokeEllipse(X,Y,56,16)
+    for(let j=0;j<3;j++){
+     const u=t*4.3+j*tau/3
+     star(X+28*cos(u),Y+8*sin(u),10+sin(u)*2,0xffcd30,1,5)
+     star(X+28*cos(u),Y+8*sin(u),5,0xffffbd)
+    }
+    for(let j=0;j<2;j++){
+     const k=j===1?1:-1,X0=X+k*34,Y0=Y+13+sin(t*21+j)*5
+     line(front,X0,Y0,X0-7*k,Y0+9,0xffdf51,2.6,.96)
+     line(front,X0-7*k,Y0+9,X0+2*k,Y0+6,0xffdf51,2.6,.96)
+     line(front,X0+2*k,Y0+6,X0-6*k,Y0+18,0xffdf51,2.6,.96)
+    }
+    label('stun'+i,'スタン',X,Y-26,'#ffde59',18)
+   }
+  })
+
+  const approach=walkPath(t,[[17,rx/48,ry/48],[18.32,51.5,ry/48],[19.9,51.5,16],
+    [25.15,51.5,16],[27.34,...rescue] as [number,number,number]],'down');
+  const hx=approach.x*48,hy=approach.y*48;
+  if(t<30.83){
+   const down=t>=rescueHit;
+   const r=cast.ramil.pose(hx-6*at(rescueHit,.6),hy,down?'right':approach.moving?approach.dir:t<20?'down':'right',
+    down?'fall':approach.moving?'walk':'idle',down?(t-rescueHit)/.68:approach.distance,t);
+   if(between(28.63,28.74))r.setTintFill(0xffebc2);else r.clearTint();
+   label('ramil','ラミル',hx-(down?22:0),hy+9,'#84ffe7',14,1-at(29.4,.6));
+  }
+  const blackX=54.5*48,blackY=11*48,redX=54.5*48,redY=14*48;
+  for(const [x,y,c,start] of [[blackX,blackY,0xaf63ff,19.07],[redX,redY,0xff453c,19.52]]){
+   const a=at(start,.62)*(1-at(start+2.08,1.19))
+   if(!a)continue
+   circle(x,y,65*at(start,.77),c,a)
+   const b=a*(1-at(start+1.07,1.05))
+   for(let j=0;j<23;j++){
+    const X=x+sin(t*4+j*2.4)*47
+    line(front,X,y,X,y-155-30*sin(t*8+j),c,4,.11*b)
+   }
+   flare(x,y-36,(t-start-.91)/.66,c)
+  }
+
+  const cues=choreography[count-1];
+  for(const role of ['onyx','scarlet'] as const){
+   const bow=role==='scarlet',start=bow?20.41:19.96;
+   if(!between(start,bow?36.5:30.83))continue;
+   const pos=walkPath(t,paths[role],'down');
+   const attack=cues.find(c=>c.role===role&&between(c.contact-.36,c.contact+.34));
+   const kneel=!bow&&t>=30.21;
+   const sink=bow?at(35.58,.92):0,alpha=at(start,.52)*(1-sink);
+   const x=pos.x*48,y=pos.y*48+sink*17-27*(1-at(start,.52));
+   const facing:Dir=attack?.dir??(pos.moving?pos.dir:kneel?'down':sink?'up':!bow&&t>=24.76?'right':t<21?'down':'left');
+   const phase=kneel?(t-30.21)/.54:attack?(t-attack.contact+.36)/.70:pos.distance+sink*120;
+   cast[role].pose(x,y,facing,kneel?'sit':attack?'attack':pos.moving||sink?'walk':'idle',phase,t,alpha,sink);
+   label(role,'？？？',x,y+9,'#ff3548',15,alpha*(bow?1-at(35,.46):1));
+  }
+  for(const c of cues){
+   const x=c.target[0]*48,y=c.target[1]*48-32;
+   if(c.role==='scarlet')projectile(c.x*48-24,c.y*48-32,x,y,(t-c.contact)/(c.hit-c.contact),0xffab36);
+   else if(between(c.hit-.09,c.hit+.16)){
+    const p=cap((t-c.hit+.09)/.12);
+    const X=c.x*48,Y=c.y*48-32;
+    for(const w of [9,2])line(front,X,Y,mix(X,x,p),mix(Y,y,p),w===9?0x61eaff:0xffffff,w,(w===9?.28:1)*(1-at(c.hit,.16)));
+   }
+   if(c.index>=0||c.role==='onyx')flare(x,y,(t-c.hit)/.52,c.index<0?0xff7061:0xffc039);
+  }
+  if(between(30.83,38.7)){
+   const go=at(33.48,4.05),sink=at(37.53,1.17);
+   const x=mix(hx+9,50.5*48,at(33.48,.73)),y=mix(hy,6.45*48,at(34.21,3.32))+sink*16;
+   const lift=at(30.83,1.32);
+   cast.onyx.pose(x+13*(1-lift),y,go>0?t<34.21?'left':'up':'down',go>0?'walk':lift<.84?'sit':'idle',
+    go>0?go*552+sink*104:1-lift,t,1-sink,sink,lift);
+   label('onyx','？？？',x,y+9,'#ff3548',15,1-at(37,.5));
+  }
+  if(t>38.48)veil.fillStyle(0x040812,at(38.48,.5)).fillRect(36*48,0,30*48,24*48);
+ }
+ function destroy(){
+  if(disposed)return;
+  disposed=true;reset();voice.destroy();cam.destroy();
+  if(cast)dispose(cast);
+  labels.forEach(l=>l.destroy());front.destroy();floor.destroy();veil.destroy();
+  sc.events.off('shutdown',destroy);
+ }
+ sc.events.once('shutdown',destroy);
+ return {update,destroy};
+}

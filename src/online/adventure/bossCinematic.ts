@@ -11,7 +11,9 @@ import {inDarkArena} from './darkLayout';
 import {isElementalFloor,inElementalArena} from './elementalLayout';
 import {inSakuraArena} from './sakuraLayout';
 import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
-export function bossCinematicLocked(a:any,_now:number){const b=a?.snapshot?.bossEncounter;return (bossStage(a)||a?.floor===2&&inSnowArena(a.x,a.y)||a?.floor===3&&inMagmaArena(a.x,a.y)||a?.floor===4&&inStormArena(a.x,a.y)||a?.floor===5&&inDarkArena(a.x,a.y)||a?.floor===6&&inSakuraArena(a.x,a.y)||isElementalFloor(a?.floor)&&inElementalArena(a.floor,a.x,a.y))&&b?.phase==='opening';}
+export function bossCinematicLocked(a:any,_now:number){const b=a?.snapshot?.bossEncounter;
+ if(b?.phase==='cleared')return bossStage(a)&&_now<b.untilMs&&!!b.captives?.some((p:any)=>p.x===a.x&&p.y===a.y);
+ return (bossStage(a)||a?.floor===2&&inSnowArena(a.x,a.y)||a?.floor===3&&inMagmaArena(a.x,a.y)||a?.floor===4&&inStormArena(a.x,a.y)||a?.floor===5&&inDarkArena(a.x,a.y)||a?.floor===6&&inSakuraArena(a.x,a.y)||isElementalFloor(a?.floor)&&inElementalArena(a.floor,a.x,a.y))&&b?.phase==='opening';}
 export function preloadBossStairsArt(scene:Phaser.Scene){
  if(!scene.textures.exists('boss_stage_stairs'))scene.load.image('boss_stage_stairs','assets/terrain/boss-entrances/boss-descent.png');
 }
@@ -62,7 +64,7 @@ export function mountBossCinematic(scene:any){
  doorwayShape.fillStyle(0xffffff).fillRect(49.5*T,3.45*T,2.0*T,2.56*T).fillRect(40*T,6*T,20*T,18*T);
  const doorwayMask=doorwayShape.createGeometryMask();
  const now=()=>(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now());
- return {introPose:body,update(canSeeBody:(x:number,y:number)=>boolean){const a=scene.packet.adventure,b=a?.snapshot.bossEncounter,stamp=now(),active=bossCinematicLocked(a,stamp);body.setVisible(active);shadow.setVisible(active);fx.clear();
+ return {introPose:body,update(canSeeBody:(x:number,y:number)=>boolean){const a=scene.packet.adventure,b=a?.snapshot.bossEncounter,stamp=now(),active=b?.phase==='opening'&&bossCinematicLocked(a,stamp);body.setVisible(active);shadow.setVisible(active);fx.clear();
   const tiles=a?.snapshot.brokenFloors??[];const needed=new Set<string>();
   for(const p of tiles){const id=p.x+','+p.y;needed.add(id);if(!rubble.has(id))rubble.set(id,scene.add.image((p.x+.5)*T,(p.y+.5)*T,fracturedFloorTexture(scene,terrainFrame(undefined,p.x,p.y))).setDisplaySize(T,T).setDepth(-3.8));}
   if(bossStage(a)&&b?.phase==='opening'&&stamp-b.at>=9670){

@@ -1,5 +1,16 @@
 import type {Language} from './localeCore';
 const labels:Record<string,[string,string,string]>={
+ 'ラミルです。後ろは私に任せてください！':["I’m Ramil. I’ll watch your backs!","라밀이에요. 뒤는 제게 맡겨 주세요!","我是拉米尔，后方就交给我吧！"],
+ '剣を引いたら横なぎです。離れて！':["He pulls back before a sweep. Get clear!","검을 뒤로 빼면 가로 베기예요. 피하세요!","他收剑时就要横扫了，快躲开！"],
+ '私が回復します！':["I’ll heal you!","제가 회복시켜 드릴게요!","我来治疗！"],
+ '剣を振り上げたら、床が崩れます！':["When he raises his sword, the floor will collapse!","검을 들어 올리면 바닥이 무너져요!","他举起剑时地面就要塌了！"],
+ '大丈夫、まだ支えられます！':["Hold on! I can still help!","괜찮아요, 아직 도울 수 있어요!","没事，我还能支援大家！"],
+ 'やりましたね！　……えっ？':["We did it! …Huh?","해냈어요! ……어?","我们赢了！……咦？"],
+ 'みんな、右から来ます！':["Look out! On the right!","다들 오른쪽을 조심하세요!","大家小心右边！"],
+ '動けないんですか？　今、助けに……！':["You can’t move? I’m coming…!","움직일 수 없나요? 지금 도와드릴게……!","动不了吗？我这就来救……！"],
+ 'よくやった。':["Well done.","잘했다.","干得好。"],
+ 'ラミル':["Ramil","라밀","拉米尔"],
+ 'スタン':["Stun","기절","眩晕"],
  '村主':['Host','마을 주인','村主'],
  'すべての村':['All villages','모든 마을','全部村庄'],
  '★ お気に入り':['★ Favorites','★ 즐겨찾기','★ 收藏'],

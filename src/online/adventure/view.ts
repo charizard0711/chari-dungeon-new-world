@@ -6,6 +6,7 @@ import {VESPER_ART,RETAINER_ART,VESPER_STRIKE_MS,VESPER_SWING_MS,prepareVesperMo
 import {mountArenaCombatEffects} from './arenaCombatEffects';
 import {applyVesperGroundStab,bossCinematicLocked} from './bossCinematic';
 import {mountBossDefeat} from './bossDefeat';
+import {mountRamil} from './ramil';
 import {mountBossIntroPresentation} from './bossIntroPresentation';
 import {drawTerraceWalls} from './continuousWalls';
 import {mountBossOverhang,PARTY_FOG_DEPTH} from './bossPresentation';
@@ -83,6 +84,7 @@ export function mountAdventureView(scene:any){
  };
  const arena=bossStage(scene.packet.adventure),belongs=(x:number,y:number)=>scene.packet.adventure.floor!==1||inStage(arena,x,y);
  if(arena)prepareVesperMotion(scene);
+ const story=arena?mountRamil(scene):undefined;
  const T=48,floor=scene.packet.adventure.floor;
  const sideEventArt=mountSideEventArt(scene,floor,target=>{
   if(!scene.busy&&scene.hud?.overlayMode==='none')scene.tapSideEvent(target.action,target.x,target.y,target.index);
@@ -328,7 +330,7 @@ export function mountAdventureView(scene:any){
   const pose=railPose(p.railTrip,railNow(scene),floor);
   return {...p,x:Math.round(pose.x),y:Math.round(pose.y)};
  });
- const opening=!scene.deathPlaying&&!riding&&bossCinematicLocked(scene.packet.adventure,now);
+ const opening=!scene.deathPlaying&&!riding&&bossCinematicLocked(scene.packet.adventure,state.bossEncounter?.phase==='cleared'?railNow(scene):now);
  scene.bossCinematicActive=opening;
  if(opening){
   if(scene.hud?.overlayMode==='inbox'||scene.hud?.overlayMode==='emotes')scene.hud.inboxUI?.close();
@@ -453,7 +455,8 @@ export function mountAdventureView(scene:any){
  const stairsOpen=bossStairsVisible(state,now,bossId,endingActive);
  mechanisms?.update(stairsOpen,canSee,canSeePresentation);railway?.update(canSee);snow?.update(canSee,stairsOpen,canSeePresentation);
  const defeatActive=floorCombat?.update(state,now,canSee,canSeePresentation);
- bossIntro.update(opening?introPose:undefined);
+ bossIntro.update(opening&&state.bossEncounter?.phase==='opening'?introPose:undefined);
+ story?.update(railNow(scene));
  const floorStairsOpen=scene.packet.adventure.snapshot.stairs&&!defeatActive;
  const bossChest=state.bossChest;
  const bossChestVisible=!!bossChest&&(floor>=3?floorStairsOpen:stairsOpen)&&belongs(bossChest.x,bossChest.y)&&canSee(bossChest.x,bossChest.y);
@@ -594,5 +597,5 @@ export function mountAdventureView(scene:any){
    overhang.show(aura.front,tileCovered,undefined,.03);
   }
  }
- arenaFX.update(arena,belongs);if(scene.packet.adventure?.snapshot.telegraphs.length)danger.setAlpha(.75+Math.sin(scene.time.now*.012)*.2);},destroy(){scene.bossCinematicActive=false;bossIntro.destroy();ending?.destroy();overhang.destroy();arenaFX.destroy();swordArc.destroy();for(const n of enemies.values()){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();}enemies.clear();releaseCardinalMobs(scene,floor);for(const image of webSprites.values())image.destroy();webSprites.clear();enemyEffects.destroy();enemyDetail?.destroy();mechanisms?.destroy();railway?.destroy();snow?.destroy();magmaScenery?.destroy();stormScenery?.destroy();spiritRavine?.destroy();stormFog?.destroy();darkScenery?.destroy();sakuraScenery?.destroy();elementalScenery?.destroy();darkFog?.destroy();eclipseMarkers?.destroy();eclipseHint?.destroy();floorCombat?.destroy();floorPanels?.destroy();objectLights?.destroy();sideEventArt.destroy();surveyorSpeech?.destroy();}};
+ arenaFX.update(arena,belongs);if(scene.packet.adventure?.snapshot.telegraphs.length)danger.setAlpha(.75+Math.sin(scene.time.now*.012)*.2);},destroy(){scene.bossCinematicActive=false;story?.destroy();bossIntro.destroy();ending?.destroy();overhang.destroy();arenaFX.destroy();swordArc.destroy();for(const n of enemies.values()){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();}enemies.clear();releaseCardinalMobs(scene,floor);for(const image of webSprites.values())image.destroy();webSprites.clear();enemyEffects.destroy();enemyDetail?.destroy();mechanisms?.destroy();railway?.destroy();snow?.destroy();magmaScenery?.destroy();stormScenery?.destroy();spiritRavine?.destroy();stormFog?.destroy();darkScenery?.destroy();sakuraScenery?.destroy();elementalScenery?.destroy();darkFog?.destroy();eclipseMarkers?.destroy();eclipseHint?.destroy();floorCombat?.destroy();floorPanels?.destroy();objectLights?.destroy();sideEventArt.destroy();surveyorSpeech?.destroy();}};
 }
