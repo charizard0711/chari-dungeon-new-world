@@ -1,11 +1,10 @@
+import {attackPose,showVesperPose,VESPER_POSES,walkPose} from './vesperPoses';
 import type Phaser from 'phaser';
 
 export const VESPER_ART='vesper_greatsword';
 export const RETAINER_ART='vesper_retainer';
 export const VESPER_SWING_MS=570;
 export const VESPER_STRIKE_MS=170;
-// Anchor the native drawings to the original 192px frame in world space.
-const MOTION='vesper_motion_hd',MOTION_CELL=352;
 type Sheet={key:string;columns:number[];rows:number[];hipX:number[];soleY:number[]};
 const swing:Sheet={
  key:RETAINER_ART+'_swing',columns:[0,276,602,897,1199],rows:[0,313,665,977,1312],
@@ -26,7 +25,6 @@ export function preloadVesper(scene:Phaser.Scene){
 export function preloadVesperMotion(scene:Phaser.Scene){
  if(!scene.textures.exists(RETAINER_ART))scene.load.spritesheet(RETAINER_ART,'assets/online/vesper-retainer-v1/poses.webp',{frameWidth:299,frameHeight:328});
  for(const name of ['walk','swing'])if(!scene.textures.exists(RETAINER_ART+'_'+name))scene.load.image(RETAINER_ART+'_'+name,'assets/online/vesper-retainer-v1/'+name+'.webp');
- if(!scene.textures.exists(MOTION))scene.load.spritesheet(MOTION,'assets/online/vesper-hd-v1/motion.webp',{frameWidth:MOTION_CELL,frameHeight:MOTION_CELL});
 }
 
 export function prepareVesperMotion(scene:Phaser.Scene){
@@ -46,12 +44,9 @@ export function applyVesperMotion(body:Phaser.GameObjects.Image,direction:number
  const attacking=swingAge>=0&&swingAge<VESPER_SWING_MS;
  const sheet=attacking?swing:stride!==undefined?walk:undefined;
  const base=retainer?RETAINER_ART:VESPER_ART,scale=retainer?.52:1;
- if(!retainer&&sheet&&body.scene.textures.exists(MOTION)){
-  const phase=attacking?(swingAge<52?0:swingAge<111?1:swingAge<VESPER_STRIKE_MS?2:swingAge<253?3:swingAge<380?4:5)
-   :Math.min(5,Math.floor((stride??0)*6));
-  const frame=phase*8+direction+(attacking?4:0);
-  if(body.texture.key===MOTION&&Number(body.frame.name)===frame)return;
-  body.setTexture(MOTION,frame).setOrigin(.5,319/MOTION_CELL).setScale(.856*192/MOTION_CELL);
+ if(!retainer&&body.scene.textures.exists(VESPER_POSES)){
+  const frame=attacking?attackPose(direction,swingAge,VESPER_STRIKE_MS,VESPER_SWING_MS):walkPose(direction,stride);
+  showVesperPose(body,frame,direction===2);
  }else if(retainer&&sheet&&body.scene.textures.exists(sheet.key)){
   const phase=Math.min(3,Math.floor((stride??0)*4));
   const row=attacking?(swingAge<76?0:swingAge<VESPER_STRIKE_MS?1:swingAge<260?2:3)
@@ -71,8 +66,9 @@ export function applyVesperMotion(body:Phaser.GameObjects.Image,direction:number
 
 export function drawVesperSlash(graphics:Phaser.GameObjects.Graphics,x:number,y:number,direction:number,progress:number,retainer=false){
  const heading=[Math.PI/2,Math.PI,0,-Math.PI/2][direction];
- const end=heading-.85+2.2*Math.min(1,progress*2.2);
- const start=Math.max(heading-1.15,end-1.8);
+ const sweep=!retainer&&direction===0?-1:1;
+ const end=heading+sweep*(-.85+2.2*Math.min(1,progress*2.2));
+ const start=heading+sweep*Math.max(-1.15,(end-heading)*sweep-1.8);
  const fade=Math.max(0,1-progress);
  for(const [radius,width,color,alpha] of [[53,14,0x7531c8,.38],[52,6,0xb977ff,.82],[50,2,0xffe8ff,1]]){
   graphics.lineStyle(width*(retainer?.64:1),retainer?(width===2?0xedffbd:0xafdd51):color,fade*alpha);

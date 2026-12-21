@@ -1,3 +1,4 @@
+import {showVesperPose,VESPER_POSES,walkPose} from './vesperPoses';
 import {mountGuardianPortal} from './guardianPortal';
 import {mountEffectPanels} from './effectPanels';
 import {BOSS_ENTRY_SEALED,mountRisingBridge,mountTriggerPanel} from './triggerPanels';
@@ -74,7 +75,10 @@ export function mountMazeMechanics(scene:any){
   scenery?.update(opening,phase==='cleared',canSee);
   const returnY=5+Math.max(0,Math.min(1,1-(now-boss.at)/1800))*5;
   emerging.setVisible(arena&&phase==='returning'&&canSeeBody(50,Math.floor(returnY)));
-  if(emerging.visible)emerging.setPosition(50.5*T,returnY*T);
+  if(emerging.visible){
+   emerging.setPosition(50.5*T,returnY*T);
+   if(scene.textures.exists(VESPER_POSES))showVesperPose(emerging,walkPose(3,Math.max(0,now-boss.at)/800));
+  }
   if(['opening','battle','returning'].includes(phase)){const rear=C.boss.rear;bars.fillStyle(0x342934).fillRect(rear.x*T,rear.y*T,rear.w*T,T);bars.lineStyle(4,0xd3b57d);for(let x=rear.x*T+6;x<(rear.x+rear.w)*T;x+=12)bars.lineBetween(x,rear.y*T,x,(rear.y+1)*T);
   }
   buff.setVisible(false);

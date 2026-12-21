@@ -198,6 +198,9 @@ export function mountAdventureView(scene:any){
   }
   else if(e.boss||e.retainer)body.setOrigin(.5,.91).setDisplaySize(e.retainer?72:138,e.retainer?78:151);
   const shadow=scene.add.ellipse(0,-2,size*(isWisp?.37:.45),8,0x000000,isWisp?.2:.25),bar=scene.add.graphics().setY(isWisp?-15:0),label=scene.add.text(0,-size-(isWisp?26:12),e.name,{fontFamily:'Meiryo',fontSize:e.boss?'14px':'10px',color:e.boss?'#ff6565':e.elite?'#c388ff':'#e4d9bd',stroke:'#081018',strokeThickness:3}).setOrigin(.5,1),root=scene.add.container((e.x+.5)*T,(e.y+.95)*T,[shadow,body,bar,label]).setDepth(e.y+.85).setName('adventure-enemy-'+e.id);
+  if(e.id==='vesper'){
+   label.setY(-131);bar.setY(-7);
+  }
   const n={art,mob,key,root,body,bar,label,size,hp:e.hp,x:e.x,y:e.y,dir:e.dir??'down',moving:false,attackBeat:e.attackBeat??-1,hitUntil:0,dead:false,queue:[] as {x:number;y:number}[],stepTarget:undefined as {x:number;y:number}|undefined,stepping:false,stepDuration:480,strideAt:0,lastFacing:e.dir??'down',swingAt:-Infinity,swingDir:e.dir??'down'};
   body.on('pointerover',()=>hoverEnemy=e.id).on('pointerout',()=>{if(hoverEnemy===e.id)hoverEnemy=undefined;});
   body.on('pointerdown',(pointer:any,_x:any,_y:any,event:any)=>{event?.stopPropagation();if(scene.busy||scene.hud?.overlayMode!=='none')return;const target=scene.packet.adventure.snapshot.enemies.find((m:any)=>m.id===e.id);if(!target||target.hp<=0)return;if(isTap(pointer)){scene.tapEnemy(target.x,target.y);return;}if(pointer.rightButtonDown()){const dx=target.x-scene.player.x,dy=target.y-scene.player.y;void scene.performAttack(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');}else{const choices=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:target.x+dx,y:target.y+dy})).filter(p=>!scene.blocked(p.x,p.y)&&!scene.enemyAt(p.x,p.y));choices.sort((a,b)=>Math.abs(a.x-scene.player.x)+Math.abs(a.y-scene.player.y)-Math.abs(b.x-scene.player.x)-Math.abs(b.y-scene.player.y));scene.destination=choices[0];}});return n;
