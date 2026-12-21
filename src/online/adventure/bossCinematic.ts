@@ -1,3 +1,5 @@
+import {preloadRamilVoices} from './ramilVoices';
+import {preloadRamilEffects} from './ramilAudio';
 import {openingPose,preloadVesperPoses,showVesperPose,VESPER_POSES} from './vesperPoses';
 import type Phaser from 'phaser';
 import {bossStage} from './stage';
@@ -23,6 +25,8 @@ export function preloadFracturedFloor(scene:Phaser.Scene){
 export function preloadBossCinematic(scene:Phaser.Scene){
  scene.load.audio('boss_sword_stab',BOSS_STAB_PATH);
  preloadVesperPoses(scene);
+ preloadRamilEffects(scene);
+ preloadRamilVoices(scene);
 }
 const clamp=(n:number)=>Math.max(0,Math.min(1,n)),ease=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};
 function swordFX(g:Phaser.GameObjects.Graphics,t:number,x:number,y:number){
@@ -65,7 +69,7 @@ export function mountBossCinematic(scene:any){
  const doorwayMask=doorwayShape.createGeometryMask();
  const now=()=>(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now());
  return {introPose:body,update(canSeeBody:(x:number,y:number)=>boolean){const a=scene.packet.adventure,b=a?.snapshot.bossEncounter,stamp=now(),active=b?.phase==='opening'&&bossCinematicLocked(a,stamp);body.setVisible(active);shadow.setVisible(active);fx.clear();
-  const tiles=a?.snapshot.brokenFloors??[];const needed=new Set<string>();
+  const tiles=b?.phase==='battle'||b?.phase==='opening'?a?.snapshot.brokenFloors??[]:[];const needed=new Set<string>();
   for(const p of tiles){const id=p.x+','+p.y;needed.add(id);if(!rubble.has(id))rubble.set(id,scene.add.image((p.x+.5)*T,(p.y+.5)*T,fracturedFloorTexture(scene,terrainFrame(undefined,p.x,p.y))).setDisplaySize(T,T).setDepth(-3.8));}
   if(bossStage(a)&&b?.phase==='opening'&&stamp-b.at>=9670){
    const id='50,11';needed.add(id);

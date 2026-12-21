@@ -43,3 +43,17 @@ export function attacks(count:number){
  }
  return list;
 }
+
+// Remain beside the activation panel, leaving its four approaches open.
+// Include interpolation anchors as well as the latest confirmed player tiles.
+type Tile={x:number;y:number};
+const waitingSpots:Tile[]=[
+ {x:45,y:15},{x:47,y:13},{x:49,y:15},{x:47,y:17},
+ {x:45,y:17},{x:45,y:13},{x:49,y:13},{x:49,y:17},
+ {x:44,y:15},{x:50,y:15}
+];
+export function waitingSpot(occupied:Tile[],previous?:Tile){
+ const distance=(p:Tile)=>occupied.reduce((min,a)=>Math.min(min,Math.hypot(a.x-p.x,a.y-p.y)),Infinity);
+ if(previous&&distance(previous)>=1.43)return previous;
+ return waitingSpots.find(p=>distance(p)>=1.95)??waitingSpots.reduce((best,p)=>distance(p)>distance(best)?p:best);
+}

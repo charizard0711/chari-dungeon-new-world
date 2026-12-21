@@ -1,5 +1,7 @@
+import {drawSeal} from './ramilStun';
+import {mountRamilEffects} from './ramilAudio';
 import {createRamilCast} from './ramilCast';
-import {attacks,impact,partyMarks,paths,rescue,rescueHit,walkPath} from './ramilBlocking';
+import {attacks,impact,waitingSpot,partyMarks,paths,rescue,rescueHit,walkPath} from './ramilBlocking';
 import {mountVoices} from './ramilVoices';
 import type {AdventureSnapshot} from './types';
 import type {Dir} from '../../types';
@@ -15,7 +17,8 @@ export function mountRamil(sc:any){
  let cast:Cast|undefined,disposed=false,t=0;
  function dispose(c:Cast){c.ramil.destroy();c.onyx.destroy();c.scarlet.destroy()}
  void createRamilCast(sc).then(c=>{if(disposed)dispose(c);else cast=c}).catch(e=>{if(!disposed)console.warn('Ramil',e)});
- const voice=mountVoices(sc);
+ const voice=mountVoices(sc),effects=mountRamilEffects(sc);
+ let spot=waitingSpot([]);
  const cam=sc.add.zone(0,0,1,1),camera=sc.cameras.main;
  let oldZoom:number|undefined;
  const staged=new Map<any,{dir:Dir;fall?:object}>();
@@ -35,7 +38,7 @@ export function mountRamil(sc:any){
    sc.cameraFollow?.focus();
   }
  }
- let rx=46.5*48,ry=16*48,walked=0,dir:Dir='down',last=0;
+ let rx=(spot.x+.5)*48,ry=(spot.y+1)*48,walked=0,dir:Dir='down',last=0;
  const front=sc.add.graphics().setDepth(1090),floor=sc.add.graphics().setDepth(1),veil=sc.add.graphics().setDepth(1200)
  const labels=new Map()
  const label=(id:string,value:string,x:number,y:number,color:string,size=16,alpha=1)=>{
@@ -83,11 +86,12 @@ export function mountRamil(sc:any){
   labels.forEach(v=>v.setVisible(false));
   cast.ramil.hide();cast.onyx.hide();cast.scarlet.hide();
   const state:AdventureSnapshot=sc.packet.adventure.snapshot,b=state.bossEncounter;
-  if(!b){reset();voice.stop();return}
+  if(!b){reset();effects.stop();voice.stop();return}
   const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;
   const party=b.captives??[];
   const finale=b.phase==='cleared'&&now<(b.untilMs??0)&&party.some(p=>p.id===sc.packet.active?.id);
   const battle=b.phase==='battle';
+  effects.update(now,battle?b.heal?.at:undefined,finale?b.at:undefined,party.length);
   t=finale?17+(now-b.at)/1000:now/1000;
   const at=(start:number,dur:number)=>ease((t-start)/dur);
   const between=(a:number,z:number)=>t>=a&&t<z;
@@ -121,7 +125,13 @@ export function mountRamil(sc:any){
      cast.ramil.pose(rx,ry,dir,age<1.27?'chant':step?'walk':'idle',age<1.27?age/1.27:walked,t);
     }else cast.ramil.pose(rx,ry,dir,'idle',0,t);
    }else{
-    rx=46.5*48;ry=16*48;
+    const occupied=sc.packet.players.map(({x,y}:any)=>({x,y}));
+    for(const actor of sc.actors.values()){
+     occupied.push({x:actor.anchor.x/48-.5,y:actor.anchor.y/48-.45});
+     if(actor.stepTarget)occupied.push(actor.stepTarget);
+    }
+    spot=waitingSpot(occupied,spot);
+    rx=(spot.x+.5)*48;ry=(spot.y+1)*48;
     cast.ramil.pose(rx,ry,'down','idle',0,t);
    }
    label('ramil','ラミル',rx,ry+9,'#84ffe7',14);
@@ -183,21 +193,8 @@ export function mountRamil(sc:any){
     if(!a.fall||a.fall===original.fall){
      original.fall=a.fall={kind:'death',at:sc.time.now-Math.min(680,age*1000),side:-1};
     }
-    const X=x-13*at(strikes[i],.48),Y=y-40-22*(1-at(strikes[i],.54))
-    front.lineStyle(5,0xff9716,.25).strokeEllipse(X,Y,56,16)
-    front.lineStyle(1.6,0xffdb5b,1).strokeEllipse(X,Y,56,16)
-    for(let j=0;j<3;j++){
-     const u=t*4.3+j*tau/3
-     star(X+28*cos(u),Y+8*sin(u),10+sin(u)*2,0xffcd30,1,5)
-     star(X+28*cos(u),Y+8*sin(u),5,0xffffbd)
-    }
-    for(let j=0;j<2;j++){
-     const k=j===1?1:-1,X0=X+k*34,Y0=Y+13+sin(t*21+j)*5
-     line(front,X0,Y0,X0-7*k,Y0+9,0xffdf51,2.6,.96)
-     line(front,X0-7*k,Y0+9,X0+2*k,Y0+6,0xffdf51,2.6,.96)
-     line(front,X0+2*k,Y0+6,X0-6*k,Y0+18,0xffdf51,2.6,.96)
-    }
-    label('stun'+i,'スタン',X,Y-26,'#ffde59',18)
+    const seal=drawSeal(floor,front,x,y,age,i);
+    label('stun'+i,'スタン',seal.x,seal.y,'#ffdf75',16).setScale(seal.scale);
    }
   })
 
@@ -260,7 +257,7 @@ export function mountRamil(sc:any){
  }
  function destroy(){
   if(disposed)return;
-  disposed=true;reset();voice.destroy();cam.destroy();
+  disposed=true;reset();effects.stop();voice.destroy();cam.destroy();
   if(cast)dispose(cast);
   labels.forEach(l=>l.destroy());front.destroy();floor.destroy();veil.destroy();
   sc.events.off('shutdown',destroy);

@@ -8,6 +8,10 @@ declare
  boss jsonb:=new.snapshot->'bossEncounter';
  stamp bigint; target record; party jsonb; amount int;
 begin
+ -- Broken tiles are encounter terrain, never persistent obstacles after a win or wipe.
+ if boss->>'phase' in ('cleared','returning','waiting') then
+  new.snapshot:=new.snapshot-'brokenFloors';
+ end if;
  if boss->>'phase'='battle' then
   stamp:=(new.snapshot->>'realtimeAt')::bigint;
   if prev->>'phase'='battle' and prev ? 'heal' then
@@ -51,8 +55,13 @@ end $$;
 revoke all on function zero_ramil_scene() from public;
 drop trigger if exists zero_ramil on online_adventure_rooms;
 create trigger zero_ramil before update of snapshot on online_adventure_rooms
- for each row when (new.snapshot#>>'{bossEncounter,phase}' in ('battle','cleared'))
+ for each row when (new.snapshot#>>'{bossEncounter,phase}' in ('battle','cleared')
+  or (new.snapshot ? 'brokenFloors' and new.snapshot#>>'{bossEncounter,phase}' in ('waiting','returning')))
  execute function zero_ramil_scene();
+
+-- Rooms already cleared before this migration may be resumed from a save.
+update online_adventure_rooms set snapshot=snapshot-'brokenFloors'
+ where snapshot ? 'brokenFloors' and snapshot#>>'{bossEncounter,phase}' in ('cleared','returning','waiting');
 
 create or replace function zero_ramil_locked(s jsonb,cid uuid,stamp bigint) returns boolean
 language sql immutable as $$
