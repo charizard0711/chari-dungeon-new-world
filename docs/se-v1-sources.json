@@ -1530,5 +1530,27 @@
     ],
     "design": "弦の振動と風切り音を合成",
     "sha256": "f9b98e834eb8b541fc80bbb5107571f5a99635a04dd26be6b16dca3ae7af81f8"
+  },
+  "common/se_click-b2.wav": {
+    "id": 145,
+    "title": "クリック",
+    "alsoUsedFor": 113,
+    "choice": "B2",
+    "provider": "ElevenLabs v3",
+    "sources": [
+      "Walnut_switch._Singl_#2-1797942857859.wav"
+    ],
+    "sha256": "ebae6d8575ebedde68a5bda1157fd8c0410d0f9edca97bdf2de98cef16d83038"
+  },
+  "common/se_pickup-p6.wav": {
+    "id": 182,
+    "title": "アイテム取得",
+    "alsoUsedFor": 101,
+    "choice": "P6",
+    "provider": "ElevenLabs v3",
+    "sources": [
+      "Pocket_loot._One_sub_#2-1797942857628.wav"
+    ],
+    "sha256": "33306d331c7db2f11722a79a22ae7cb9cf6d55fddbc9826bff2c3208c246edf5"
   }
 }

@@ -54,6 +54,7 @@ import {plazaObjects} from './gardenPlaza';
 import {baseEquipmentKey,equippedExtraHp,isEquipmentVariant,equipmentCatalogKey} from '../equipmentVariants';
 import {requestEquipmentArt} from '../lazyEquipmentArt';
 import {windEquipmentKey} from '../windEquipment';
+import {SE_DEFS} from '../audio/config';
 import {Audio} from '../audio/manager';
 import {onlineCameraFollow} from './cameraFollow';
 import {mountDeathTransition} from './deathTransition';
@@ -371,7 +372,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.load.image('online_bullet','assets/online/projectile-v1/bullet.png');
    this.load.on('progress',(progress:number)=>this.entryLoading?.update(.12+progress*.84));
    if(!this.cache.audio.exists('online_charia_step'))this.load.audio('online_charia_step','assets/online/charia-step-v1.wav');
-   for(const kind of ['hit','equip','jingle','pickup','drop','deny'] as const)if(!this.cache.audio.exists(`online_charia_${kind}`))this.load.audio(`online_charia_${kind}`,`assets/online/se-v1/${kind==='pickup'||kind==='drop'?'loot':kind==='equip'||kind==='jingle'?'equipment':'charia'}-${kind}.wav`);
+   for(const kind of ['hit','equip','jingle','pickup','drop','deny'] as const){
+     const key=`online_charia_${kind}`;
+     if(this.cache.audio.exists(key))continue;
+     const group=kind==='drop'?'loot':kind==='equip'||kind==='jingle'?'equipment':'charia';
+     this.load.audio(key,kind==='pickup'?SE_DEFS.pickup.path:`assets/online/se-v1/${group}-${kind}.wav`);
+   }
    const manifest=this.registry.get('assetManifest') as any[]??[];
    const equipment=this.packet.active?.equipment;
    const ownedWind=new Set([...(equipment?.weapon??[]),...(equipment?.shield??[])].map(baseEquipmentKey).filter(windEquipmentKey));

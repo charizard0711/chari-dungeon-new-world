@@ -144,7 +144,7 @@ export function bgmForFloor(_floor: number): BgmName {
 
 // ---- 効果音（システム音）----
 export const SE_DEFS = {
-  click:   { key: 'se_click',   path: 'assets/online/se-v1/common/se_click.wav',   volume: 0.5 },  // UIクリック
+  click:   { key: 'se_click',   path: 'assets/online/se-v1/common/se_click-b2.wav',   volume: 0.5 },  // UIクリック
   step:    { key: 'se_step',    path: 'assets/audio/se_step.mp3',    volume: 0.35 }, // 足音
   attack:  { key: 'se_attack',  path: 'assets/online/se-v1/common/se_attack.wav',  volume: 0.6 },  // 素手の打撃
   weaponDagger:     { key: 'se_weapon_dagger',     path: 'assets/online/se-v1/common/se_weapon_dagger.wav',     volume: 0.48 },
@@ -171,7 +171,7 @@ export const SE_DEFS = {
   hurtHeavy: { key: 'se_hurt_heavy', path: 'assets/online/se-v1/common/se_hurt_heavy.wav', volume: 0.46 },
   kill:    { key: 'se_kill',    path: 'assets/online/se-v1/common/se_kill.wav',    volume: 0.6 },  // 敵撃破
   coin:    { key: 'se_coin',    path: 'assets/online/se-v1/common/se_coin.wav',    volume: 0.5 },  // コイン・宝石
-  pickup:  { key: 'se_pickup',  path: 'assets/online/se-v1/common/se_pickup.wav',  volume: 0.5 },  // アイテム取得
+  pickup:  { key: 'se_pickup',  path: 'assets/online/se-v1/common/se_pickup-p6.wav',  volume: 0.5 },  // アイテム取得
   chest:   { key: 'se_chest',   path: 'assets/online/se-v1/common/se_chest.wav',   volume: 0.6 },  // 宝箱
   stairs:  { key: 'se_stairs',  path: 'assets/audio/se_stairs.mp3',  volume: 0.6 },  // 階段
   levelup: { key: 'se_levelup', path: 'assets/online/se-v1/common/se_levelup.wav', volume: 0.65 }, // レベルアップ

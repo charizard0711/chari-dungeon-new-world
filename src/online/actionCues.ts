@@ -1,8 +1,9 @@
+import {SE_DEFS} from '../audio/config';
 import type Phaser from 'phaser';
 import {actionSoundVolume} from './actionAudio';
 const cues=['weapon','shield','cloth','slot','blocked','panel','coins','arrival'] as const;
 export function loadCues(scene:Phaser.Scene){
- for(const id of cues)if(!scene.cache.audio.exists('action-'+id))scene.load.audio('action-'+id,'assets/online/se-v1/actions/'+id+'.wav');
+ for(const id of cues)if(!scene.cache.audio.exists('action-'+id))scene.load.audio('action-'+id,id==='panel'?SE_DEFS.click.path:'assets/online/se-v1/actions/'+id+'.wav');
 }
 export function cue(scene:Phaser.Scene,id:typeof cues[number]){
  const volume=actionSoundVolume(scene);
