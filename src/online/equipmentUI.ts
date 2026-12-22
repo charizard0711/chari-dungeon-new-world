@@ -12,7 +12,7 @@ import {markPreviewMap} from './adventure/exploration';
 import {mountExplorationMap} from './explorationMap';
 import {quickSlots,shortcutDrop} from './quickSlots';
 import {emoteById,emoteArt} from './emotes';
-import {attackTiming} from './adventure/combatProfiles';
+import {baseAttackMs} from './adventure/combatProfiles';
 import {weaponSkill} from '../weaponSkills';
 import {weaponTraits} from '../weaponProgression';
 import {weaponCriticalStats,weaponPassiveDetails} from './weaponPassives';
@@ -435,7 +435,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   }
   if(mode==='inventory'&&e.category==='item')detail.append(node('p','所持 '+e.count.toLocaleString()+' / '+itemStackLimit(e.key).toLocaleString()));
   if(w){
-   const baseMs=Math.round(attackTiming(w.weaponType).cooldown*1.15/(w.key==='w_wind_sss'?1.15:w.key==='w_forged_dual_sword_b'?1.02:1));
+   const baseMs=Math.round(baseAttackMs(w.weaponType)*1.15/(w.key==='w_wind_sss'?1.15:w.key==='w_forged_dual_sword_b'?1.02:1));
    const {chance,multiplier}=weaponCriticalStats(w.weaponType,e.instance?.passive,w.key);
    const row=node('div');row.className='gear-stats';
    function metric(title:string,value:string,unit=''){

@@ -42,7 +42,7 @@ import {mountInbox} from './inbox';
 import {neutralHudPanel,crystalPanel,crystalMenu,crystalStatus,crystalFrames,crystalRefresh,crystalMiniMap,hudCaption,MENU_ART_KEY,MENU_ART_PATH,refreshRequestBadges} from './crystalHud';
 import {railPose,railPropSide,railwayForFloor} from './adventure/railRoute';
 import {renderRailActor,railNow} from './adventure/railway';
-import {movementStepMs,attackTiming,weaponAttackSpeed,enemyAttackSpeed} from './adventure/combatProfiles';
+import {movementStepMs,attackTiming,attackPhaseAt,offhandDelay,skillTiming,baseAttackMs,weaponAttackSpeed,enemyAttackSpeed,type AttackMotion} from './adventure/combatProfiles';
 import {originalMuzzle} from '../motionLab/originalWeaponRig';
 import {installMovementKeys} from './movementKeys';
 import {isTap,isPrimaryAction,startTapAction,advanceTapAction,type TapTarget} from './tapActions';
@@ -137,7 +137,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   private pendingBossWarp?:{revision:number;retryAt:number;failures:number;requesting:boolean};
   private heldAdventureInteraction?:{id:string;direction:string;x:number;y:number};
   combatPulseTimer?:ReturnType<typeof setInterval>;combatPulseBusy=false;lastWorldSnapshotAt=0;
-  get playerAttackMs(){return this.packet.active?.attackCooldownMs??Math.round(attackTiming(this.player.weapon?.weaponType).cooldown*1.15);}
+  get playerAttackMs(){return this.packet.active?.attackCooldownMs??Math.round(baseAttackMs(this.player.weapon?.weaponType)*1.15);}
   get moveStepMs(){return movementStepMs(this.packet?.active?.moveStepMs,this.speedPanelActive(this.packet?.active?.id));}
   speedPanelActive(id?:string){const a=this.packet?.adventure;return !!(id&&a?.inside&&a.floor<=2&&(a.snapshot.speedPanelUntil?.[id]??0)>railNow(this));}
   lastMotionReplyAt=0;motionPause=false;attackPending=false;motionSession=crypto.randomUUID();motionSequence=0;
@@ -316,13 +316,20 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   busy=false;gameEnded=false;reviving=false;inBossRoom=false;floorBossDefeated=true;bossRewardClaimed=false;pendingEquipment=null;
   secretDualUnlocked=false;transformation=null;timeStopTurns=0;lanceSkillTurns=0;skillStepsRemaining=0;skillChargeRequired=100;skillArmed=false;skillPreview:any;
   holdBoostTier=0;holdStartedAt=0;heldDir=null;touchDir:string|null=null;shopRemaining={};weaponWonThisFloor=false;
-  actors=new Map<string,{aura?:ReturnType<typeof createCelestialAura>;guildFlag?:any;body:any;anchor:any;shadow:any;leftFoot:any;rightFoot:any;label:any;x:number;y:number;dir:WorldPlayer['dir'];movingUntil:number;animation:PlayerAnimation;lastSnapshotAt:number;distance:number;weight:number;lastPoseTime:number;previousX:number;previousY:number;attackUntil:number;attackStarted:number;attackWindup:number;projectileLaunched:boolean;attackPoint?:{x:number;y:number};culled?:boolean;appearance?:WorldPlayer;weaponKey?:string|null;shieldKey?:string|null;renderer:EquipmentRenderer;weapon:Weapon|null;shield:Shield|null;stepMs?:number;queue:TownTile[];stepTarget?:TownTile;stepping:boolean;lastFacing:WorldPlayer['dir'];fall?:ActorFall;fallArt?:ReturnType<typeof mountActorFallArt>;knockbackAt?:number}>();
+  actors=new Map<string,{aura?:ReturnType<typeof createCelestialAura>;guildFlag?:any;body:any;anchor:any;shadow:any;leftFoot:any;rightFoot:any;label:any;x:number;y:number;dir:WorldPlayer['dir'];movingUntil:number;animation:PlayerAnimation;lastSnapshotAt:number;distance:number;weight:number;lastPoseTime:number;previousX:number;previousY:number;attackUntil:number;attackStarted:number;attackWindup:number;attackMotion?:AttackMotion;projectileLaunched:boolean;attackPoint?:{x:number;y:number};culled?:boolean;appearance?:WorldPlayer;weaponKey?:string|null;shieldKey?:string|null;renderer:EquipmentRenderer;weapon:Weapon|null;shield:Shield|null;stepMs?:number;queue:TownTile[];stepTarget?:TownTile;stepping:boolean;lastFacing:WorldPlayer['dir'];fall?:ActorFall;fallArt?:ReturnType<typeof mountActorFallArt>;knockbackAt?:number}>();
   combatFeedback?:ReturnType<typeof mountCombatFeedback>;
   criticalImpact?:ReturnType<typeof mountCriticalImpact>;
-  private anticipation?:{dir:WorldPlayer['dir'];at:number};
+  private anticipation?:{dir:WorldPlayer['dir'];at:number;motion:AttackMotion};
+  private attackCues:{at:number;run:()=>void}[]=[];
+  // Phaser timer deltas are smoothed after a slow frame. Use the same absolute
+  // scene clock as the rig for normal attacks so a hit never trails its pose.
+  private attackCue(normal:AttackMotion|undefined,delay:number,run:()=>void){
+   if(!normal){this.time.delayedCall(delay,run);return;}
+   this.attackCues.push({at:this.time.now+delay,run});
+  }
   private stepLead={x:0,y:0};
   private sessionPoll?:ReturnType<typeof createSessionPoll>;
-  combatImpactUntil=0;attackVisualUntil=0;bubbles=new Map<string,{root:any;until:number}>();lastBubbleId:number|undefined;lastHitId:number|undefined;trainingBarrel:any;attackTarget=false;lastAttackAttempt=-1000;spaceKey:any;
+  combatImpactUntil=0;attackVisualUntil=0;bubbles=new Map<string,{root:any;until:number}>();lastBubbleId:number|undefined;lastHitId:number|undefined;trainingBarrel:any;attackTarget=false;spaceKey:any;
   cursorTile:any;groundLoot?:ReturnType<typeof mountGroundLootView>;autoPickupIgnored=new Set<string>();
   entryLoading?:TownLoading;chatAfterId=0;
   chat?:ReturnType<typeof mountTownChat>;pollTimer?:ReturnType<typeof setInterval>;requestBusy=false;pollBusy=false;requestRevision=0;generation=0;lastMove=0;destination?:{x:number;y:number};hud:any;cursors:any;movementKeys?:ReturnType<typeof installMovementKeys>;
@@ -330,7 +337,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   constructor(){super('OnlineTownScene');}
   init(data:{state:WorldState;preview?:boolean;entryLoading?:TownLoading;deathReady?:()=>void}){if(this.entryLoading&&this.entryLoading!==data.entryLoading)this.entryLoading.destroy();this.deathReady=data.deathReady;this.entryLoading=data.deathReady?undefined:data.entryLoading??mountTownLoading(this as Phaser.Scene,data.state.adventure?.inside?`${data.state.adventure.name}へ`:undefined);this.chatAfterId=entryMessageId(data.state.messages);this.preview=!!data.preview&&(import.meta as any).env.DEV&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);this.lessonView=undefined;const existing=this.villageUI?.snapshot();
    if(existing&&data.state.active?.id===this.packet?.active?.id)(data.state as any).village??=existing;
-   this.villageUI=undefined;this.packet=data.state;this.levelCueCharacter=data.state.active?.id;this.levelCueLevel=data.state.active?.level??1;this.deathPlaying=!!data.deathReady;this.deathReveal=!!data.deathReady;this.remoteDeaths={...data.state.adventure?.snapshot.deaths};this.deathRevision=data.state.adventure?.snapshot.deaths?.[data.state.active?.id??'']??0;this.entryLoading?.setDestination(this.inHouse?`${this.packet.house!.ownerName}の家へ`:this.inDungeon?(bossStage(this.packet.adventure)?'結晶門の守護者 · ボスエリアへ':`${this.packet.adventure?.name} · 第${this.packet.adventure?.floor}層へ`):townName()+'へ',this.inDungeon);this.tapTarget=undefined;this.moveQueue=[];this.moveSending=false;this.lastMotionReplyAt=0;this.motionPause=false;this.attackPending=false;this.lastMoveSent=0;this.confirmedPacket=data.state;this.playerSignature='';this.inventorySignature='';this.lastPlayerEquipment=undefined;this.adventureBoardPending=false;this.sceneWorld=this.worldKind;this.housingModal=false;this.hoverHousing=undefined;this.housePending=undefined;this.sceneFloor=this.packet.adventure?.floor??1;this.transitioning=false;this.adventureView=undefined;this.adventureHover=undefined;this.generation++;this.gameEnded=false;this.requestBusy=false;this.pollBusy=false;this.actors=new Map();this.destination=undefined;this.lastMove=0;this.logHistory=[];this.adventureHistory=[];this.lastBubbleId=undefined;this.lastHitId=undefined;this.bubbles.clear();this.autoPickupIgnored=new Set();this.attackTarget=false;this.lastAttackAttempt=-1000;this.attackVisualUntil=0;this.combatImpactUntil=0;this.skillArmed=false;this.player=new Player();this.player.onlineEquipmentRules=true;this.player.weapons=[makeWeapon('w_iron_dagger',[])];this.player.armors[0].trait=undefined;this.syncPlayer();}
+   this.attackCues.length=0;this.anticipation=undefined;
+   this.villageUI=undefined;this.packet=data.state;this.levelCueCharacter=data.state.active?.id;this.levelCueLevel=data.state.active?.level??1;this.deathPlaying=!!data.deathReady;this.deathReveal=!!data.deathReady;this.remoteDeaths={...data.state.adventure?.snapshot.deaths};this.deathRevision=data.state.adventure?.snapshot.deaths?.[data.state.active?.id??'']??0;this.entryLoading?.setDestination(this.inHouse?`${this.packet.house!.ownerName}の家へ`:this.inDungeon?(bossStage(this.packet.adventure)?'結晶門の守護者 · ボスエリアへ':`${this.packet.adventure?.name} · 第${this.packet.adventure?.floor}層へ`):townName()+'へ',this.inDungeon);this.tapTarget=undefined;this.moveQueue=[];this.moveSending=false;this.lastMotionReplyAt=0;this.motionPause=false;this.attackPending=false;this.lastMoveSent=0;this.confirmedPacket=data.state;this.playerSignature='';this.inventorySignature='';this.lastPlayerEquipment=undefined;this.adventureBoardPending=false;this.sceneWorld=this.worldKind;this.housingModal=false;this.hoverHousing=undefined;this.housePending=undefined;this.sceneFloor=this.packet.adventure?.floor??1;this.transitioning=false;this.adventureView=undefined;this.adventureHover=undefined;this.generation++;this.gameEnded=false;this.requestBusy=false;this.pollBusy=false;this.actors=new Map();this.destination=undefined;this.lastMove=0;this.logHistory=[];this.adventureHistory=[];this.lastBubbleId=undefined;this.lastHitId=undefined;this.bubbles.clear();this.autoPickupIgnored=new Set();this.attackTarget=false;this.attackVisualUntil=0;this.combatImpactUntil=0;this.skillArmed=false;this.player=new Player();this.player.onlineEquipmentRules=true;this.player.weapons=[makeWeapon('w_iron_dagger',[])];this.player.armors[0].trait=undefined;this.syncPlayer();}
   private bench?:{x:number;y:number;since:number;seat:SeatSpot};
   rigReady:Promise<unknown>=Promise.resolve();
   private readonly mapAssets=new MapAssetCache();
@@ -907,28 +915,36 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   showBubble(id:string,message:string){this.bubbles.get(id)?.root.destroy();const emote=emoteFromMessage(message);if(emote&&this.textures.exists('online_emotes_v1')){const sticker=this.add.image(0,0,'online_emotes_v1','emote-'+emoteFrame(emote.id,this.emoteSpeaker(id))).setOrigin(.5,1).setDisplaySize(58,68);const label=this.add.text(0,-2,emote.label,{fontFamily:'Meiryo',fontSize:'11px',color:'#fff',stroke:'#071829',strokeThickness:4}).setOrigin(.5,1);const root=this.add.container(0,0,[sticker,label]).setDepth(120);root.setScale(.65);this.tweens.add({targets:root,scaleX:1,scaleY:1,duration:200,ease:'Back.easeOut'});this.bubbles.set(id,{root,until:this.time.now+4500});return;}message=emoteText(message);const text=this.add.text(0,0,chatBubbleText(message),{fontFamily:'Meiryo',fontSize:'12px',color:'#17241f',wordWrap:{width:164,useAdvancedWrap:true},lineSpacing:3}).setOrigin(.5,1);const w=Math.max(36,text.width+18),h=text.height+14;const bg=this.add.graphics();bg.fillStyle(0xfff9e8,.97).fillRoundedRect(-w/2,-h,w,h,8);bg.lineStyle(1,0x9f8960,.95).strokeRoundedRect(-w/2,-h,w,h,8);bg.fillStyle(0xfff9e8,.97).fillTriangle(-5,0,5,0,0,7);text.setY(-7);const root=this.add.container(0,0,[bg,text]).setDepth(120);this.bubbles.set(id,{root,until:this.time.now+6000});}
   queueTraining(){this.attackTarget=true;this.destination=undefined;}
   tryTraining(){const dx=TRAINING_TARGET.x-this.player.x,dy=TRAINING_TARGET.y-this.player.y;const type=this.player.weapon?.weaponType;const reach=type==='bow'||type==='handgun'?3:type==='lance'?2:1;
-   if((dx===0||dy===0)&&Math.abs(dx)+Math.abs(dy)<=reach){if(this.time.now-this.lastAttackAttempt<this.playerAttackMs)return;this.attackTarget=false;this.destination=undefined;this.lastAttackAttempt=this.time.now;void this.action('train').catch(e=>this.log(e.message));return;}
+   if((dx===0||dy===0)&&Math.abs(dx)+Math.abs(dy)<=reach){
+    if(!this.canAttack())return;
+    this.attackTarget=false;this.destination=undefined;
+    void this.performAttack(dx>0?'right':dx<0?'left':dy>0?'down':'up',false,true);
+    return;
+   }
    if(!this.destination){const options=[[0,1],[-1,0],[1,0],[0,-1]].map(([dx,dy])=>({x:TRAINING_TARGET.x+dx,y:TRAINING_TARGET.y+dy})).filter(p=>!townBlocked(p.x,p.y)&&!this.occupiedByOther(p.x,p.y));options.sort((a,b)=>Math.abs(a.x-this.player.x)+Math.abs(a.y-this.player.y)-Math.abs(b.x-this.player.x)-Math.abs(b.y-this.player.y));this.destination=options[0];if(!this.destination){this.attackTarget=false;this.log('樽の周りが埋まっています。');}}
   }
   private canAttack(){
    return !this.inHouse&&!this.busy&&!this.requestBusy&&!this.attackPending&&
     this.hud?.overlayMode==='none'&&this.time.now>=this.attackVisualUntil;
   }
-  async performAttack(dir:WorldPlayer['dir'],skill=this.skillArmed){
+  async performAttack(dir:WorldPlayer['dir'],skill=this.skillArmed,training=false){
    if(!this.canAttack())return;
    this.attackPending=true;
-   this.attackVisualUntil=this.time.now+this.playerAttackMs;
+   const interval=this.playerAttackMs;
+   this.attackVisualUntil=this.time.now+interval;
    try{
+    const actor=this.actors.get(this.packet.active?.id??'');
+    if(!skill&&!this.moveSending&&!this.bossPlanning&&actor&&!actor.stepping&&this.time.now>=actor.attackUntil){
+     actor.body.setData('weaponSkill',false);
+     this.anticipation={dir,at:this.time.now,motion:attackTiming(this.player.weapon?.weaponType,interval)};
+    }
+    if(training){await this.action('train');return;}
     const target=sideEventStrikeTarget(this.sideEvent);
     const x=this.player.x+(dir==='left'?-1:dir==='right'?1:0);
     const y=this.player.y+(dir==='up'?-1:dir==='down'?1:0);
     if(!skill&&sameSideTile(target,x,y)&&!this.enemyAt(x,y)&&!this.moveSending){
      await this.strikeSideEvent(x,y,dir);
     }else{
-     const actor=this.actors.get(this.packet.active?.id??'');
-     if(this.confirmedDungeonWalk&&!skill&&!this.moveSending&&!this.bossPlanning&&actor&&!actor.stepping&&this.time.now>=actor.attackUntil){
-      this.anticipation={dir,at:this.time.now};
-     }
      await this.action(skill?'skill':'attack',{dir});
     }
     if(skill)this.skillArmed=false;
@@ -1033,7 +1049,11 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
 
    const weapon=hit.weapon_key===undefined?actor?.weapon??(local?this.player.weapon:null):
     actor?.weaponKey===hit.weapon_key?actor?.weapon??null:this.visualWeapon(hit.weapon_key);
-   const type=weapon?.weaponType, timing=attackTiming(type,weapon?.key==='w_hero_sword');
+   const type=weapon?.weaponType;
+   const pending=local&&this.anticipation?.dir===hit.dir?this.anticipation:undefined;
+   const normal=hit.action_kind==='skill'?undefined:
+    attackTiming(type,hit.attack_ms??pending?.motion.cooldown??(local?this.playerAttackMs:undefined));
+   const timing=normal??skillTiming(type);
    let windup=timing.windup, skillImpact=0;
    if(animate&&actor){
     if(local)attackVoice(this,this.packet.active?.gender,hit.action_kind==='skill');
@@ -1050,14 +1070,14 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     }
     if(hitTiles?.length&&(type==='handgun'||type==='bow'))actor.attackPoint=hitTiles[0];
     if(hit.weapon_key!==undefined){actor.weapon=weapon;actor.weaponKey=hit.weapon_key;}
+    actor.attackMotion=normal;
     actor.attackWindup=windup;
-    actor.animation.attackFrameMs=26*timing.rate;
+    actor.animation.attackFrameMs=normal?(normal.duration-windup)/4:26*timing.rate;
     actor.animation.windupFrameMs=windup/2;
     actor.body.setData('attackRate',timing.rate);
     actor.body.setData('weaponSkill',hit.action_kind==='skill');
-    actor.body.setData('motionImpact',type==='bow'||type==='handgun'?windup:timing.impact);
-    const lead=local&&this.anticipation?.dir===hit.dir&&hit.action_kind!=='skill'
-     ?Math.min(Math.max(0,windup-1),this.time.now-this.anticipation.at):0;
+    actor.body.setData('motionImpact',normal?.contact??timing.impact);
+    const lead=normal&&pending?Math.min(windup,Math.max(0,this.time.now-pending.at)):0;
     if(local)this.anticipation=undefined;
     actor.attackStarted=this.time.now-lead;
     actor.attackUntil=actor.attackStarted+timing.duration;
@@ -1090,7 +1110,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const rangedSkill=hit.action_kind==='skill'&&(type==='bow'||type==='handgun');
     if(!rangedSkill&&Math.abs(actor.x-this.player.x)+Math.abs(actor.y-this.player.y)<=8){
      const cue=weapon?.key==='w_hero_sword'?'greatsword':type;
-     this.time.delayedCall(windup,()=>{if(!swingCue(this,cue,local,gain,this.inDungeon?'normal':'town'))playTownWeaponSound(this as Phaser.Scene,cue,gain)});
+     this.attackCue(normal,windup,()=>{if(!swingCue(this,cue,local,gain,this.inDungeon?'normal':'town'))playTownWeaponSound(this as Phaser.Scene,cue,gain)});
     }
    }
    if(hit.hit_target===false||hit.damage===0)return;
@@ -1099,9 +1119,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const delay=actor?skillImpact||Math.max(0,timing.impact-(local?Math.max(0,this.time.now-actor.attackStarted):0)):0;
    // A fresh volley must not keep the preceding enemy HP display frozen.
    if(this.inDungeon&&!this.combatImpactUntil)this.combatImpactUntil=this.time.now+delay;
-   this.time.delayedCall(delay,()=>{
+   this.attackCue(normal,delay,()=>{
     if(local){
-     playWeaponImpact(this as Phaser.Scene,type);
+     playWeaponImpact(this as Phaser.Scene,type,normal?offhandDelay(normal):undefined);
      this.log((critical?'会心！ ':'')+(this.inDungeon?`${hit.damage}ダメージ。`:`練習樽に${hit.damage}ダメージ。樽は壊れません。`));
     }
     const barrel=!this.inDungeon&&this.trainingBarrel?.active?this.trainingBarrel:undefined;
@@ -1358,7 +1378,13 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       this.player.x!==held.x||this.player.y!==held.y))this.heldAdventureInteraction=undefined;
    if(this.pendingBossWarp)return;
    this.combatFeedback?.update(time);
-   if(this.combatImpactUntil&&time>this.combatImpactUntil){
+   for(let i=0;i<this.attackCues.length;){
+    const cue=this.attackCues[i];
+    if(time<cue.at){i++;continue;}
+    this.attackCues.splice(i,1);
+    cue.run();
+   }
+   if(this.combatImpactUntil&&time>=this.combatImpactUntil){
     this.combatImpactUntil=0;
     this.adventureView?.sync();
    }
@@ -1423,20 +1449,27 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const dx=visualX-a.previousX,dy=visualY-a.previousY,moved=Math.hypot(dx,dy),dt=Math.max(0,Math.min(100,time-a.lastPoseTime));
     a.previousX=visualX;a.previousY=visualY;a.lastPoseTime=time;a.distance+=moved;
     const stamping=time<a.movingUntil;if(stamping&&moved<=.02)a.distance+=dt*TILE/(a.stepMs??this.moveStepMs);const walking=moved>.02||stamping||a.stepping||a.queue.length>0;a.weight+=(Number(walking)-a.weight)*Math.min(1,dt/65);
-    const attacking=time<a.attackUntil;if(attacking){if(time-a.attackStarted>=a.attackWindup&&a.animation.action!=='attack')a.animation.play('atk',time);}else a.animation.play(walking?'walk1':'idle',time);const pose=townWalkPose(a.distance,a.weight,a.dir);
+    const attacking=time<a.attackUntil;
+    if(attacking){
+     const release=a.attackStarted+a.attackWindup;
+     if(time>=release&&a.animation.action!=='attack')a.animation.play('atk',release);
+    }else a.animation.play(walking?'walk1':'idle',time);
+    const pose=townWalkPose(a.distance,a.weight,a.dir);
     // Show the local wind-up while awaiting confirmation. Never predict hits,
     // projectiles, sounds or cooldowns. A rejected action simply drops the pose.
     const prepare=!remote&&!attacking&&!walking?this.anticipation:undefined;
     const facing=prepare?.dir??a.dir;
-    const frame=prepare?(time-prepare.at<32?'atkWindup':'atkWindup2')
+    const frame=prepare?(time-prepare.at<prepare.motion.windup/2?'atkWindup':'atkWindup2')
      :attacking?a.animation.sample(time):walking?pose.frame:a.animation.sample(time);
     const strikeElapsed=time-a.attackStarted-a.attackWindup;
     const type=a.weapon?.weaponType,ranged=type==='bow'||type==='handgun';
     const verticalGreatsword=type==='greatsword'&&(a.dir==='up'||a.dir==='down');
     let attackPhase:number|undefined;
-    if(attacking){
-     // Preserve authoritative damage, cooldown and projectile times. Only remap
-     // the displayed keyframes so contact happens at the existing impact cue.
+    if(prepare){
+     attackPhase=attackPhaseAt(prepare.motion,Math.min(time-prepare.at,prepare.motion.windup*.96));
+    }else if(attacking&&a.attackMotion){
+     attackPhase=attackPhaseAt(a.attackMotion,time-a.attackStarted);
+    }else if(attacking){
      const duration=Math.max(1,a.attackUntil-a.attackStarted);
      const impact=Math.max(1,Math.min(duration-1,a.body.getData('motionImpact')??duration*.51));
      const age=time-a.attackStarted;
@@ -1444,8 +1477,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       ?volleyPhase(age/Number(a.body.getData('attackRate')??1))
       :age<impact?.51*age/impact:.51+.49*(age-impact)/(duration-impact);
     }
-    if(prepare)attackPhase=Math.min(.14,Math.max(0,time-prepare.at)*.003);
-    const lungeMs=(type==='greatsword'?130:116*.45)*Number(a.body.getData('attackRate')??1);
+    const lungeMs=a.attackMotion?a.attackMotion.impact-a.attackMotion.windup:
+     (type==='greatsword'?130:116*.45)*Number(a.body.getData('attackRate')??1);
     const lunge=attacking&&!ranged&&!verticalGreatsword&&strikeElapsed>=0&&strikeElapsed<lungeMs*2
      ?15*(1-Math.pow(1-Math.min(strikeElapsed,2*lungeMs-strikeElapsed)/lungeMs,2)):0;
     // Camera and sprite share this offset. Collision and actions use the confirmed tile.
@@ -1517,7 +1550,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      a.aura.destroy();
      a.aura=undefined;
     }
-    if(attacking&&!a.projectileLaunched&&time-a.attackStarted>=a.attackWindup&&ranged&&a.weapon){
+    if(attacking&&a.attackMotion&&!a.projectileLaunched&&time-a.attackStarted>=a.attackWindup&&
+       time-a.attackStarted<a.attackMotion.impact&&ranged&&a.weapon){
      a.projectileLaunched=true;
      const arrow=a.weapon.weaponType==='bow',key=arrow?`arrow_${a.weapon.key}`:'online_bullet';
      if(this.textures.exists(key)){
@@ -1526,7 +1560,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       const tx=vertical?origin.x:((a.attackPoint?.x??TRAINING_TARGET.x)+.5)*TILE;
       const ty=vertical?((a.attackPoint?.y??TRAINING_TARGET.y)+.5)*TILE:origin.y;
       this.combatFeedback?.projectile(key,origin.x,origin.y,tx,ty,origin.depth,
-       a.attackStarted+attackTiming(a.weapon.weaponType).impact-time,arrow);
+       a.attackStarted+a.attackMotion.impact-time,arrow);
      }
     }
 

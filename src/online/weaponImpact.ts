@@ -7,7 +7,7 @@ export function impactType(type?:string){
   if(type==='twin_daggers')return 'dual_sword';
   return IMPACT_TYPES.some(t=>t===type)?type!:'longsword';
 }
-export function playWeaponImpact(scene:Phaser.Scene,type?:string){
+export function playWeaponImpact(scene:Phaser.Scene,type?:string,secondHitMs=140){
   const selected=impactType(type);
   const play=(cue:string)=>{
     const volume=townSoundLevel(scene.registry.get('onlineAudio'),scene.sound.mute,
@@ -16,5 +16,5 @@ export function playWeaponImpact(scene:Phaser.Scene,type?:string){
     if(volume>0&&scene.cache.audio.exists(key))scene.sound.play(key,{volume,rate:1});
   };
   play(selected);
-  if(selected==='dual_sword')scene.time.delayedCall(140,()=>play('dual-second'));
+  if(selected==='dual_sword')scene.time.delayedCall(secondHitMs,()=>play('dual-second'));
 }

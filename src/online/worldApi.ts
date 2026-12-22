@@ -18,7 +18,7 @@ export interface WorldState {bossChestRewards?:Pick<GroundItem,'kind'|'category'
 export interface WorldState {sideEvent?:SideEvent|null;}
 export interface OnlineCharacter {panelSkillReadyAt?:number;}
 export interface WorldState {placedPanel?:NonNullable<AdventureState['snapshot']['effectPanels']>[number];}
-export interface TrainingHit {critical?:boolean;critical_damage?:number;hit_tiles?:{x:number;y:number}[];spirit_hits?:{x:number;y:number;damage:number}[];id:number;character_id:string;damage:number;dir:WorldPlayer['dir'];weapon_key?:string|null;origin_x?:number;origin_y?:number;action_kind?:string;skill_type?:string|null;hit_target?:boolean;}
+export interface TrainingHit {attack_ms?:number|null;critical?:boolean;critical_damage?:number;hit_tiles?:{x:number;y:number}[];spirit_hits?:{x:number;y:number;damage:number}[];id:number;character_id:string;damage:number;dir:WorldPlayer['dir'];weapon_key?:string|null;origin_x?:number;origin_y?:number;action_kind?:string;skill_type?:string|null;hit_target?:boolean;}
 export interface GuildRequest{id:string;guildId:string;guildName:string;characterId:string;name:string;kind:'invite'|'join';incoming:boolean;}
 export interface GuildState{flag?:number;id:string;name:string;description:string;leaderId:string;isLeader:boolean;limit:number;members:{id:string;name:string;gender:string;leader:boolean;online:boolean}[];}
 export interface PlayerInspection{characterId?:string;sameAccount?:boolean;friend?:{id:string;status:'pending'|'accepted';incoming:boolean}|null;guild?:{id:string;name:string}|null;guildRequest?:{id:string;kind:'invite'|'join';incoming:boolean}|null;name:string;gender:string;hp:number;equipment:{slot:EquipmentSlot;key:string;dur?:number;max?:number}[];}
