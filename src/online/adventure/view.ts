@@ -2,7 +2,7 @@ import {MAZE_LAMPS} from './scenery';
 import {mountSpiritRavine} from './spiritRavine';
 import {enemyLead} from '../soloMotion';
 import {MAX_DUNGEON_FLOOR, pathLabel} from './deepThemes';
-import {VESPER_ART,RETAINER_ART,VESPER_STRIKE_MS,VESPER_SWING_MS,prepareVesperMotion,applyVesperMotion,drawVesperSlash} from './vesperArt';
+import {VESPER_ART,RETAINER_ART,VESPER_STRIKE_MS,VESPER_SWING_MS,prepareVesperMotion,applyVesperMotion,drawVesperSlash,drawVesperSweep} from './vesperArt';
 import {mountArenaCombatEffects} from './arenaCombatEffects';
 import {applyVesperGroundStab,bossCinematicLocked} from './bossCinematic';
 import {mountBossDefeat} from './bossDefeat';
@@ -593,10 +593,17 @@ export function mountAdventureView(scene:any){
  const facing=activeSwing?(DIRECTION[n.swingDir as keyof typeof DIRECTION]??direction):direction;
  const stride=n.moving?Math.max(0,Math.min(1,(scene.time.now-n.strideAt)/n.stepDuration)):undefined;
  const rest=scene.packet.adventure.snapshot.bossEncounter?.smash,age=rest?railNow(scene)-rest.at:-1;
- if(id==='vesper'&&rest&&age>=0&&age<Math.min(1990,rest.duration))applyVesperGroundStab(n.body,age);
- else applyVesperMotion(n.body,facing,stride,swingAge,id!=='vesper');
- if(swingAge>=VESPER_STRIKE_MS&&activeSwing){
-  drawVesperSlash(swordArc,n.root.x,n.root.y-24,facing,(swingAge-VESPER_STRIKE_MS)/(VESPER_SWING_MS-VESPER_STRIKE_MS),id!=='vesper');
+ // A newer step or attack can interrupt the recovery. Never resume the stab after it.
+ const sinceRecovery=age-1990;
+ const stabbing=id==='vesper'&&rest&&age>=0&&age<rest.duration&&
+  (sinceRecovery<0||(!n.moving&&swingAge>=sinceRecovery&&scene.time.now-n.strideAt>=sinceRecovery));
+ if(stabbing)applyVesperGroundStab(n.body,age);
+ else{
+  applyVesperMotion(n.body,facing,stride,swingAge,id!=='vesper');
+  if(id==='vesper'&&activeSwing)drawVesperSweep(swordArc,n.root.x,n.root.y,facing,swingAge-VESPER_STRIKE_MS);
+  else if(swingAge>=VESPER_STRIKE_MS&&activeSwing){
+   drawVesperSlash(swordArc,n.root.x,n.root.y-24,facing,(swingAge-VESPER_STRIKE_MS)/(VESPER_SWING_MS-VESPER_STRIKE_MS),true);
+  }
  }
  }else if(id==='guardian'||id==='weaver')n.body.setFrame((id==='weaver'?4:0)+direction);else if(n.mob)n.body.setFrame(n.mob.row*4+direction+(n.moving?(1+Math.floor(scene.time.now/100)%2)*4:0));if(floor===1&&id!=='vesper'&&n.hitUntil<scene.time.now)n.body.y=n.moving?-Math.abs(Math.sin(scene.time.now*.02))*2:Math.sin(scene.time.now*.003+id.length)*.6;
  overhang.show(n.body,tileCovered,n.root);

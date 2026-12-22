@@ -1,53 +1,75 @@
 import type Phaser from 'phaser';
 
-// Each frame contains the complete painting, including the hands and blade.
-// Rows 0–5 face forward, rows 6–7 face left, row 8 faces away.
-export const VESPER_POSES='vesper_united_v1';
-const FRAME_WIDTH=664, FRAME_HEIGHT=432, SOLE=368;
+export const VESPER_POSES='vesper_united_v2';
+const FRAME_WIDTH=664, FRAME_HEIGHT=464, SOLE=416;
 export function preloadVesperPoses(scene:Phaser.Scene){
  if(!scene.textures.exists(VESPER_POSES)){
-  scene.load.spritesheet(VESPER_POSES,'assets/online/vesper-united-v1/poses.webp',{
+  scene.load.spritesheet(VESPER_POSES,'assets/online/vesper-united-v2/poses.webp',{
    frameWidth:FRAME_WIDTH,frameHeight:FRAME_HEIGHT
   });
  }
 }
 
 export const VESPER_LAND_MS=2750;
-const opening:readonly [number,number][] = [
- [0,14],[2550,12],[VESPER_LAND_MS,16],[2850,17],[3350,22],[3650,15],[3900,9],[4070,7],[4230,0],
- [6500,6],[6610,27],[6700,24],[6810,25],[6970,30],[7170,26],[7470,30],[7510,31],[7545,32],[7575,27],[7605,33],[7630,28],[7660,34],[7700,29],
- [7940,34],[8010,28],[8080,35],[8160,33],[8240,9],[8300,7],[8360,6],
- [8460,7],[8530,8],[8600,9],[8690,12],[8790,13],[8890,11],[9050,14],
- [9490,11],[9540,13],[9580,12],[9620,18],[9650,15],[9670,16],[9725,22],[9770,17],[9810,23],
- [10290,17],[10550,22],[11200,16],[12500,15],[12600,9],[12680,8],[12770,7],[12850,6],[13000,0]
-]
-const strideFrames=[[0,1,2,1,3,4,5,4],[36,37,38,39,40,41],[36,37,38,39,40,41],[48,49,48,50]];
-export function walkPose(direction:number,phase=0){
- const frames=strideFrames[direction];
- return frames[Math.floor(phase*frames.length)%frames.length];
+export const INTRO_SLASH_MS=7575, INTRO_STAB_MS=9670;
+type Timeline=readonly (readonly [number,number])[];
+function sample(t:number,keys:Timeline){
+ for(let i=keys.length-1;i>0;i--)if(t>=keys[i][0])return keys[i][1];
+ return keys[0][1];
 }
+
+// 0 guard, 1–3 descent, 4–12 point-down thrust, 13–22 sweep,
+// 23–34 marching, 35–42 profile, 43–46 rear. Mirror the profile for right.
+const landing:Timeline=[
+ [0,1],[2605,2],[2693,3],[2750,11],[2814,12],[3470,11],[3655,10],
+ [3780,7],[3850,6],[3935,5],[4030,4],[4220,0]
+];
+// Times relative to contact so the opening and both HP checkpoints share the same stab.
+const plunge:Timeline=[
+ [-1550,0],[-1270,4],[-1170,5],[-1060,6],[-945,7],[-820,8],[-620,9],
+ [-116,8],[-62,7],[-35,10],[0,11],[65,12],[1250,11],[1460,10],
+ [1610,7],[1680,6],[1750,5],[1840,4],[1960,0]
+];
+export function stabPose(sinceImpact:number){return sample(sinceImpact,plunge)}
+
+// The blade faces the viewer at phase 1, in both the cinematic and the fast combat cut.
+const sweep:Timeline=[
+ [0,0],[.09,4],[.21,13],[.36,14],[.69,16],[.865,15],[.936,17],[.982,18],
+ [1.084,19],[1.17,20],[1.47,19],[1.60,21],[1.73,22],[1.88,7],[1.96,6],
+ [2.06,5],[2.17,4],[2.27,0]
+];
+const profile:Timeline=[[0,35],[35,36],[86,37],[158,36],[181,39],[216,40],[291,38],[341,41],[435,42],[526,35]];
+const rear:Timeline=[[0,43],[34,44],[96,45],[180,46],[375,43]];
+
 export function openingPose(ms:number){
- for(let i=opening.length-1;i>=0;i--)if(ms>=opening[i][0])return opening[i][1];
- return 0;
+ if(ms<6500)return sample(ms,landing);
+ if(ms>=8370)return stabPose(ms-INTRO_STAB_MS);
+ const t=ms-INTRO_SLASH_MS;
+ return sample(1+t/(t<0?1075:795),sweep);
 }
 
-// Map the cinematic's long wind-up onto the combat strike and recovery windows.
+export function walkPose(direction:number,phase?:number){
+ if(phase===undefined)return direction===0?0:direction===3?43:35;
+ const start=direction===0?23:direction===3?31:27;
+ return start+Math.floor(phase*4)%4;
+}
+
 export function attackPose(direction:number,age:number,strike:number,duration:number){
- const windup=age/strike,follow=(age-strike)/(duration-strike);
- if(direction===0)return openingPose(age<strike?6500+windup*1075:7575+follow*795);
- if(direction===3)return age<strike?51:follow<.18?52:follow<.7?53:48;
- return age<strike?(windup<.16?42:windup<.45?43:44):follow<.14?45:follow<.58?46:47;
+ if(direction===0)return sample(age<strike?age/strike:1+1.32*(age-strike)/(duration-strike),sweep);
+ return sample(age,direction===3?rear:profile);
 }
 
-export function showVesperPose(body:Phaser.GameObjects.Image,frame:number,flip=false,scale=.304){
+export function showVesperPose(body:Phaser.GameObjects.Image,frame:number,flip=false,scale=.304,dx=0,dy=0){
  if(body.texture.key!==VESPER_POSES||Number(body.frame.name)!==frame){
   body.setTexture(VESPER_POSES,frame);
  }
- body.setOrigin(.5,SOLE/FRAME_HEIGHT).setFlipX(flip).setScale(scale/.855);
- // Keep the original 138 × 151 world-space target despite the transparent sword margins.
- if(body.input&&!body.input.customHitArea){
-  const w=138/body.scaleX,h=151/body.scaleY;
-  body.input.hitArea.setTo((FRAME_WIDTH-w)/2,SOLE-.91*h,w,h);
+ const factor=scale/.855;
+ // Move the painting within the cell, leaving the click target and server position fixed.
+ const cx=FRAME_WIDTH/2-dx/factor,cy=SOLE-dy/factor;
+ body.setOrigin(cx/FRAME_WIDTH,cy/FRAME_HEIGHT).setFlipX(flip).setScale(factor);
+ if(body.input){
+  const w=138/factor,h=151/factor;
+  body.input.hitArea.setTo(cx-w/2,cy-.91*h,w,h);
   body.input.customHitArea=true;
  }
 }

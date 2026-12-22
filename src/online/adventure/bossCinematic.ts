@@ -1,4 +1,5 @@
-import {VESPER_LAND_MS,openingPose,preloadVesperPoses,showVesperPose,VESPER_POSES} from './vesperPoses';
+import {drawVesperCharge,drawVesperSweep} from './vesperArt';
+import {VESPER_LAND_MS,INTRO_SLASH_MS,INTRO_STAB_MS,openingPose,stabPose,preloadVesperPoses,showVesperPose,VESPER_POSES} from './vesperPoses';
 import type Phaser from 'phaser';
 import {bossStage} from './stage';
 import {terrainFrame} from './scenery';
@@ -30,8 +31,8 @@ export function preloadBossCinematic(scene:Phaser.Scene){
 }
 const clamp=(n:number)=>Math.max(0,Math.min(1,n)),ease=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};
 function swordFX(g:Phaser.GameObjects.Graphics,t:number,x:number,y:number){
- if(t<9670||t>=12500)return;
- const hit=t-9670,glow=Math.max(0,1-hit/500)
+ if(t<INTRO_STAB_MS||t>=INTRO_STAB_MS+1610)return;
+ const hit=t-INTRO_STAB_MS,glow=Math.max(0,1-hit/500)
  g.fillStyle(0x160f28,.78).fillEllipse(x,y+1,29,7)
  g.lineStyle(1.6,0xe490ff,.72+glow*.27).strokeEllipse(x,y,23,4)
  if(hit>700)return
@@ -56,8 +57,7 @@ export function fracturedFloorTexture(scene:any,frame:number,stage=3){
  g.fillStyle='#030208';g.beginPath();g.ellipse(64,64,4,13,0,0,Math.PI*2);g.fill();scene.textures.addCanvas(key,c);return key;
 }
 export function applyVesperGroundStab(body:Phaser.GameObjects.Image,passed:number){
- const t=passed<SMASH_IMPACT_MS?8370+passed*1300/SMASH_IMPACT_MS:9670+passed-SMASH_IMPACT_MS;
- if(body.scene.textures.exists(VESPER_POSES))showVesperPose(body,openingPose(t));
+ if(body.scene.textures.exists(VESPER_POSES))showVesperPose(body,stabPose(passed-SMASH_IMPACT_MS));
  else body.setTexture('vesper_greatsword',0).setOrigin(.5,.91).setDisplaySize(138,151);
 }
 export function mountBossCinematic(scene:any){
@@ -73,7 +73,7 @@ export function mountBossCinematic(scene:any){
  return {introPose:body,falling:(start:number)=>now()-start<VESPER_LAND_MS,update(canSeeBody:(x:number,y:number)=>boolean){const a=scene.packet.adventure,b=a?.snapshot.bossEncounter,stamp=now(),active=b?.phase==='opening'&&bossCinematicLocked(a,stamp);body.setVisible(active);shadow.setVisible(active);fx.clear();
   const tiles=b?.phase==='battle'||b?.phase==='opening'?a?.snapshot.brokenFloors??[]:[];const needed=new Set<string>();
   for(const p of tiles){const id=p.x+','+p.y;needed.add(id);if(!rubble.has(id))rubble.set(id,scene.add.image((p.x+.5)*T,(p.y+.5)*T,fracturedFloorTexture(scene,terrainFrame(undefined,p.x,p.y))).setDisplaySize(T,T).setDepth(-3.8));}
-  if(bossStage(a)&&b?.phase==='opening'&&stamp-b.at>=9670){
+  if(bossStage(a)&&b?.phase==='opening'&&stamp-b.at>=INTRO_STAB_MS){
    const id='50,11';needed.add(id);
    if(!rubble.has(id))rubble.set(id,scene.add.image(50.5*T,11.5*T,fracturedFloorTexture(scene,terrainFrame(undefined,50,11))).setDisplaySize(T,T).setDepth(-3.8));
   }
@@ -115,17 +115,16 @@ export function mountBossCinematic(scene:any){
    }
    fx.fillStyle(0xffeadf,.72*(1-clamp(age/170))**2).fillEllipse(x,end-18,192,98);
   }
-  if(t>=6500&&t<7500){const p=clamp((t-6500)/1000);x+=ease(p)*6;}
-  if(t>=7500&&t<7720){const p=clamp((t-7500)/220);x+=6-15*(1-Math.pow(1-p,3));}
-  if(t>=7720&&t<8370){x-=9*(1-ease((t-7720)/650));}
+  if(t>=6500&&t<8370)x+=5*ease((t-6500)/1000)-13*ease((t-7500)/190)+8*ease((t-7690)/680);
   const seen=canSeeBody(bx,by);
   const pose=openingPose(t);
   if(scene.textures.exists(VESPER_POSES))showVesperPose(body,pose,false,.4*scale);
   else body.setOrigin(.5,.91).setDisplaySize(178.5*scale,195*scale);
   swordFX(fx,t,x,end+1);
   body.setPosition(x,y).setAlpha(opacity).setVisible(seen);shadow.setPosition(x,end-4).setScale(.4+.6*ease(t/land)).setAlpha(.15+.46*ease(t/land)).setVisible(seen);
-  if(t>=7440&&t<7970){const q=clamp((t-7440)/295),fade=1-clamp((t-7720)/250);for(let i=0;i<5;i++){const endAngle=.05+q*Math.PI,start=Math.max(.05,endAngle-(.35+q*1.7));fx.lineStyle(8-i*1.3,i?0xa65dff:0xf4deff,fade*(.6-i*.1));fx.beginPath();for(let n=0;n<=32;n++){const an=start+(endAngle-start)*n/32,px=(bx+.5)*T-Math.cos(an)*(117+i),py=end-70+Math.sin(an)*(40+i);if(n===0)fx.moveTo(px,py);else fx.lineTo(px,py);}fx.strokePath();}}
-  const hit=t-9670;if(hit>=0&&hit<1100){const q=hit/1100;fx.lineStyle(3,0xd0a0ff,(1-q)*.8).strokeEllipse((bx+.5)*T,(by+1.1)*T,35+q*350,12+q*90);for(let i=0;i<22;i++){const an=i*2.39996,d=(30+i%5*9)*Math.min(1,hit/400),lift=Math.sin(Math.min(1,hit/800)*Math.PI)*(18+i%4*6);fx.fillStyle(0xc4a4b6,(1-q)*.7).fillTriangle((bx+.5)*T+Math.cos(an)*d,(by+1.1)*T+Math.sin(an)*d*.3-lift,(bx+.5)*T+Math.cos(an)*d+4,(by+1.1)*T+Math.sin(an)*d*.3-lift+3,(bx+.5)*T+Math.cos(an)*d+1,(by+1.1)*T+Math.sin(an)*d*.3-lift-4);}
+  drawVesperSweep(fx,x,end,0,t-INTRO_SLASH_MS,true);
+  drawVesperCharge(fx,x,end,INTRO_STAB_MS-t,t);
+  const hit=t-INTRO_STAB_MS;if(hit>=0&&hit<1100){const q=hit/1100;fx.lineStyle(3,0xd0a0ff,(1-q)*.8).strokeEllipse((bx+.5)*T,(by+1.1)*T,35+q*350,12+q*90);for(let i=0;i<22;i++){const an=i*2.39996,d=(30+i%5*9)*Math.min(1,hit/400),lift=Math.sin(Math.min(1,hit/800)*Math.PI)*(18+i%4*6);fx.fillStyle(0xc4a4b6,(1-q)*.7).fillTriangle((bx+.5)*T+Math.cos(an)*d,(by+1.1)*T+Math.sin(an)*d*.3-lift,(bx+.5)*T+Math.cos(an)*d+4,(by+1.1)*T+Math.sin(an)*d*.3-lift+3,(bx+.5)*T+Math.cos(an)*d+1,(by+1.1)*T+Math.sin(an)*d*.3-lift-4);}
    const stamp=b.at+':impact';if(lastStamp!==stamp){lastStamp=stamp;scene.cameras.main.shake(260,.004);if(hit<250)playBossStab(scene);}}
  },destroy(){body.destroy();shadow.destroy();fx.destroy();for(const o of rubble.values())o.destroy();}};
 }

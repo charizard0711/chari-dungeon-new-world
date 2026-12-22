@@ -1,6 +1,7 @@
 import {Audio} from '../../audio/manager';
 import {actionSoundVolume,playBossStab} from '../actionAudio';
 import type {AdventureSnapshot} from './types';
+import {drawVesperCharge} from './vesperArt';
 import {railNow} from './railway';
 
 const TILE=48;
@@ -20,11 +21,7 @@ export function mountArenaCombatEffects(scene:any){
   const x=(smash.x+.5)*TILE,y=(smash.y+.86)*TILE;
   if(age<1800){
    const charge=Math.min(1,age/1350),pulse=.7+.3*Math.sin(age*.027);
-   const ax=x-23+charge*10,ay=y-55-charge*28;
-   for(const [width,color,alpha] of [[21,0x6537e9,.2],[9,0xbe86ff,.58],[3,0xffefff,.92]])
-    fx.lineStyle(width,color,alpha*charge*pulse).lineBetween(ax,ay,ax+7,ay-27);
-   fx.fillStyle(0xfef4ff,charge*pulse).fillCircle(ax+7,ay-27,4+charge*3);
-   fx.lineStyle(2,0xf2c7ff,.65*charge).lineBetween(ax-17,ay-21,ax+26,ay-33).lineBetween(ax+4,ay-43,ax+10,ay-9);
+   drawVesperCharge(fx,x,y+4,1800-age,age);
    for(const tile of smash.tiles){
     const px=tile.x*TILE,py=tile.y*TILE;
     fx.fillStyle(0x8d30d3,.16*charge).fillRect(px+2,py+2,TILE-4,TILE-4);

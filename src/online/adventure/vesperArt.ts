@@ -40,13 +40,29 @@ export function prepareVesperMotion(scene:Phaser.Scene){
  }
 }
 
+function ease(t:number){
+ t=Math.min(1,Math.max(0,t));
+ return t*t*(3-2*t);
+}
+
 export function applyVesperMotion(body:Phaser.GameObjects.Image,direction:number,stride:number|undefined,swingAge:number,retainer=false){
  const attacking=swingAge>=0&&swingAge<VESPER_SWING_MS;
  const sheet=attacking?swing:stride!==undefined?walk:undefined;
  const base=retainer?RETAINER_ART:VESPER_ART,scale=retainer?.52:1;
  if(!retainer&&body.scene.textures.exists(VESPER_POSES)){
   const frame=attacking?attackPose(direction,swingAge,VESPER_STRIKE_MS,VESPER_SWING_MS):walkPose(direction,stride);
-  showVesperPose(body,frame,direction===2);
+  let dx=0,dy=0,scale=.304;
+  if(attacking){
+   const lean=13*(ease((swingAge-100)/112)-ease((swingAge-262)/277));
+   if(direction===1||direction===2)dx=direction===1?-lean:lean;
+   else dy=(direction===0?1:-1)*lean*.6;
+  }else if(stride!==undefined){
+   dy=-1.55*(1-Math.cos(stride*4*Math.PI));
+   dx=1.5*Math.sin(stride*2*Math.PI);
+  }else{
+   scale*=1+Math.sin(body.scene.time.now*.0034)*.007;
+  }
+  showVesperPose(body,frame,direction===2,scale,dx,dy);
  }else if(retainer&&sheet&&body.scene.textures.exists(sheet.key)){
   const phase=Math.min(3,Math.floor((stride??0)*4));
   const row=attacking?(swingAge<76?0:swingAge<VESPER_STRIKE_MS?1:swingAge<260?2:3)
@@ -61,6 +77,36 @@ export function applyVesperMotion(body:Phaser.GameObjects.Image,direction:number
   const frame=direction+(attacking?(swingAge<VESPER_STRIKE_MS?8:12):stride!==undefined&&stride>=.5?4:0);
   if(body.texture.key===base&&String(body.frame.name)===String(frame))return;
   body.setTexture(base,frame).setOrigin(.5,.91).setDisplaySize(138*scale,151*scale);
+ }
+}
+
+// Elliptical trail in the plane of the blade. Contact occurs at age zero.
+export function drawVesperSweep(g:Phaser.GameObjects.Graphics,x:number,y:number,direction:number,age:number,intro=false){
+ const u=(age+(intro?119:68))/(intro?317:196);
+ if(u<0||u>=1.92)return;
+ const head=Math.min(u,1),tail=Math.max(0,(u-.58)/1.34);
+ const angle=[0,Math.PI/2,-Math.PI/2,Math.PI][direction];
+ const h=intro?155:118,scale=h/130,fade=1-ease((u-.77)/1.15);
+ const point=(n:number,r:number,first=false)=>{
+  const a=Math.PI*(1.03-n*1.02)+angle;
+  const px=x+Math.cos(a)*r*scale,py=y-h*.42+Math.sin(a)*r*scale*.56;
+  if(first)g.moveTo(px,py);else g.lineTo(px,py);
+ };
+ for(const [offset,width,color,alpha] of [[0,27,0x752cf6,.30],[2,14,0xa04cfe,.58],[4,5,0xffe8ff,.9],[6,1,0xddbaef,.56]]){
+  g.fillStyle(color,alpha*fade).beginPath();
+  for(let j=0;j<=36;j++)point(tail+(head-tail)*j/36,110+offset,j===0);
+  for(let j=36;j>=0;j--)point(tail+(head-tail)*j/36,110+offset-width*Math.sin(Math.PI*j/36));
+  g.closePath().fillPath();
+ }
+}
+
+export function drawVesperCharge(g:Phaser.GameObjects.Graphics,x:number,y:number,untilImpact:number,clock:number){
+ const amount=ease((900-untilImpact)/700)*(1-ease(-untilImpact/100));
+ if(amount<=0)return;
+ g.lineStyle(1.1,0xe0acff,amount*.86).strokeEllipse(x,y,146-52*amount,52-20*amount);
+ for(let i=0;i<28;i++){
+  const v=(clock*.001+i*.371)%1,u=i*2.4+v;
+  g.fillStyle(0xf7c4ff,amount*Math.sin(Math.PI*v)).fillEllipse(x+Math.cos(u)*(59-53*v),y+Math.sin(u)*22-47*v,2,4);
  }
 }
 
