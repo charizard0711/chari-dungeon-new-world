@@ -10,9 +10,9 @@ const loadouts = {
   ramil:{gender:'female',race:'prism',hair:'blue',armor:'weave_light_b',gloves:'gloves_weave_light_b',
     boots:'boots_weave_light_b',necklace:'n_sapphire',weapon:'w_light_longsword_b'},
   onyx:{gender:'male',race:'human',hair:'black',armor:'weave_special_sss',gloves:'gloves_weave_special_sss',
-    boots:'boots_weave_special_sss',weapon:'star_w_astral_lance'},
+    boots:'boots_weave_special_sss',necklace:'n_wolf',weapon:'star_w_astral_lance'},
   scarlet:{gender:'male',race:'human',hair:'black',armor:'weave_wa_sss',gloves:'gloves_weave_wa_sss',
-    boots:'boots_weave_wa_sss',weapon:'w_light_bow_sss'},
+    boots:'boots_weave_wa_sss',necklace:'n_ruby',weapon:'w_light_bow_sss'},
 } satisfies Record<string,MoonInput>;
 type Role=keyof typeof loadouts;
 type Context=CanvasRenderingContext2D;
