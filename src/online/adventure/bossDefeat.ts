@@ -1,13 +1,16 @@
 import {BOSS_ASCENT_MS,defeatedBoss} from './stage';
 import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
 
+const VESPER='vesper_kneel_v2';
 const ART='online_boss_kneel';
 const KNEEL_MS=850;
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const ease=(n:number)=>{const p=clamp(n);return p*p*(3-2*p);};
 
-export function preloadBossDefeat(scene:any){
- if(!scene.textures.exists(ART))scene.load.spritesheet(ART,'assets/online/snow-floor-polish-v1/boss-kneel.png',{frameWidth:192,frameHeight:192});
+export function preloadBossDefeat(scene:any,winter=false){
+ if(!winter){
+  if(!scene.textures.exists(VESPER))scene.load.image(VESPER,'assets/online/vesper-united-v2/kneel.webp');
+ }else if(!scene.textures.exists(ART))scene.load.spritesheet(ART,'assets/online/snow-floor-polish-v1/boss-kneel.png',{frameWidth:192,frameHeight:192});
  preloadBossDefeatSound(scene);
 }
 
@@ -16,7 +19,7 @@ export function preloadBossDefeatSound(scene:any){
 }
 
 export function mountBossDefeat(scene:any,bossId:string,winter:boolean,onDefeat:()=>void){
- const sprite=scene.add.image(0,0,ART,winter?1:0).setOrigin(.5,187/192).setDepth(BOSS_PRESENTATION_DEPTH).setVisible(false).setName('boss-defeat-pose');
+ const sprite=scene.add.image(0,0,winter?ART:VESPER,winter?1:undefined).setOrigin(.5,winter?187/192:.85).setDepth(BOSS_PRESENTATION_DEPTH).setVisible(false).setName('boss-defeat-pose');
  const glow=scene.add.graphics().setDepth(104).setVisible(false);
  let clearAt:number|undefined,start:number|undefined,completed=false;
  const stop=()=>{
@@ -44,9 +47,9 @@ export function mountBossDefeat(scene:any,bossId:string,winter:boolean,onDefeat:
    if(!canSeeBody(boss.x,boss.y)){stop();return true;}
    const rise=ease((age-KNEEL_MS)/1650),fade=ease((age-1360)/1570);
    const x=(boss.x+.5)*48,y=(boss.y+.94)*48;
-   const settle=1-ease(age/190),bodySize=winter?142:153;
+   const settle=1-ease(age/190),bodySize=winter?142:144;
    sprite.setVisible(true).setPosition(x,y-rise*112)
-    .setDisplaySize(bodySize*(1+settle*.07),bodySize*(1+settle*.15)).setAlpha(1-fade);
+    .setDisplaySize(bodySize*(1+settle*(winter?.07:.15)),bodySize*(1+settle*.15)).setAlpha(1-fade);
    if(age<KNEEL_MS)sprite.clearTint();
    else sprite.setTintFill(winter?0xc3f5ff:0xffedfa);
    glow.setVisible(true).clear().fillStyle(0x040709,.37*(1-rise)).fillEllipse(x,y-2,116,23);

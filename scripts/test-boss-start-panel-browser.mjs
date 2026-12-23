@@ -4,12 +4,12 @@ import {join} from 'node:path';
 import {chromium} from 'playwright';
 
 const [port='5694',screenshots]=process.argv.slice(2);
-const url=`http://localhost:${port}/snow-floor-check.html?mute=1&clean=1`;
+const url=`http://localhost:${port}/snow-floor-check.html?mute=1&noAudio=1&clean=1`;
 const themes=['maze','snow','magma','storm','dark'];
 const poses=['vesper-intro-pose','snow-intro-behemoth','magma-dragon-ceremony','storm-roc-ceremony','dark-lord-ceremony'];
 const plans=await Promise.all(themes.map(async (theme,index)=>
  JSON.parse(await readFile(new URL(`../src/online/adventure/floor${index+1}-${theme}.json`,import.meta.url),'utf8'))));
-const browser=await chromium.launch({channel:'chrome',headless:true});
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
 try{
  if(screenshots)await mkdir(screenshots,{recursive:true});
  const page=await browser.newPage({viewport:{width:1440,height:960}});
@@ -69,7 +69,7 @@ try{
    const scene=window.__game.scene.keys.OnlineTownScene;
    const camera=scene.cameras.main,focus=scene.children.getByName('boss-intro-focus');
    const title=scene.children.getByName('boss-intro-name'),pose=scene.children.getByName(poseName);
-   if(!title?.visible||title.text!==name||!pose?.visible||pose.alpha<.7||camera._follow!==focus)return false;
+   if(!title?.visible||!pose?.visible||title.style.color!=='#ff5159'||title.y>=pose.y||title.text!==name||pose.alpha<.7||camera._follow!==focus)return false;
    const bounds=pose.getBounds(),view=camera.worldView;
    return camera.zoom===1&&Math.abs(view.centerX-focus.x)<1&&Math.abs(view.centerY-focus.y)<1&&
     bounds.left>=view.left&&bounds.right<=view.right&&bounds.top>=view.top&&bounds.bottom<=view.bottom;
@@ -90,7 +90,7 @@ try{
   await page.waitForFunction(()=>{
    const scene=window.__game.scene.keys.OnlineTownScene;
    const actor=scene.actors.get(scene.packet.active?.id),camera=scene.cameras.main;
-   return camera.zoom===1&&camera._follow===actor?.anchor&&
+   return camera.zoom===1&&camera._follow&&actor?.anchor&&camera._follow!==scene.children.getByName('boss-intro-focus')&&
     Math.abs(camera.worldView.centerX-actor.anchor.x)<1&&Math.abs(camera.worldView.centerY-actor.anchor.y)<1&&
     !scene.children.getByName('boss-intro-name')?.visible&&!scene.bossCinematicActive;
   });
@@ -155,7 +155,7 @@ try{
    await tab.waitForFunction(id=>{
     const scene=window.__game.scene.keys.OnlineTownScene;
     const self=scene.actors?.get(id)?.anchor,camera=scene.cameras?.main;
-    return self&&camera?._follow===self&&Math.abs(camera.worldView.centerX-self.x)<1&&
+    return self&&camera?._follow&&camera._follow!==scene.children.getByName('boss-intro-focus')&&Math.abs(camera.worldView.centerX-self.x)<1&&
      Math.abs(camera.worldView.centerY-self.y)<1&&!scene.children.getByName('boss-intro-name')?.visible;
    },member.id);
   }catch(error){

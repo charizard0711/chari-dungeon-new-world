@@ -123,6 +123,10 @@ export async function createRamilCast(scene:Phaser.Scene){
   const buffer=document.createElement('canvas');
   buffer.width=480;buffer.height=504;
   const pass=buffer.getContext('2d')!;
+  // Keep the passenger and supporting arms together behind the cloak on the stairs.
+  const farSide=document.createElement('canvas');
+  farSide.width=buffer.width;farSide.height=buffer.height;
+  const far=farSide.getContext('2d')!;
   const freeHands={...onyx,held:null};
   function actor(role:Role){
     const suit=cast[role];
@@ -150,7 +154,14 @@ export async function createRamilCast(scene:Phaser.Scene){
         const g=pass;
         g.clearRect(0,0,480,504);g.save();g.translate(240,408);
         const head=paint(g,role,role==='onyx'&&(lift!==undefined||motion==='sit')?freeHands:suit,dir,motion,progress,ms);
-        if(lift!==undefined)carry(g,freeHands,patient,head,lift,dir,progress);
+        if(lift!==undefined&&dir==='up'){
+          far.clearRect(0,0,farSide.width,farSide.height);
+          far.save();far.translate(240,408);
+          carry(far,freeHands,patient,head,lift,dir,progress);
+          far.restore();
+          g.globalCompositeOperation='destination-over';
+          g.drawImage(farSide,-240,-408);
+        }else if(lift!==undefined)carry(g,freeHands,patient,head,lift,dir,progress);
         g.restore();
         const out=texture.context;
         out.clearRect(0,0,160,168);

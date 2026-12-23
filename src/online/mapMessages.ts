@@ -35,7 +35,7 @@ function mount(scene:any){
   const slot=slots.get(kind)!;if(!slot.last)return;clearTimeout(slot.timer);slot.last=undefined;
   slot.el.classList.remove('shown');
  }
- function show(kind:Kind,text:string,color:string,ms:number,credit='',items?:{label:string;image?:HTMLImageElement}[]){
+ function show(kind:Kind,text:string,color:string,ms:number,items?:{label:string;image?:HTMLImageElement}[]){
   const slot=slots.get(kind)!,el=slot.el;
   if(!text){if(slot.last)clear(kind);return}
   if(kind!=='gain'&&kind!=='speech'&&slot.last===text)return;
@@ -49,7 +49,6 @@ function mount(scene:any){
     if(el.childElementCount>4)el.firstElementChild?.remove();
    }
   }else el.textContent=translate(text);
-  if(credit){const by=document.createElement('small');by.textContent=credit;el.append(by)}
   if(el.hidden){el.hidden=false;void el.offsetWidth}
   el.classList.add('shown');
   if(ms)slot.timer=window.setTimeout(()=>el.classList.remove('shown'),ms);

@@ -10,6 +10,13 @@ create or replace function public.zero_party_blocked(m public.online_adventure_m
 returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
 declare ally uuid; stamp timestamptz; since timestamptz;
 begin
+ -- Ramil's waiting tile cannot be bypassed by holding a direction.
+ if m.floor=1 and exists(
+  select 1 from online_adventure_rooms r where r.id=m.room_id
+   and r.snapshot#>>'{bossEncounter,phase}'='waiting'
+   and ((px,py)=(45,15) or (not online_in_boss_room(px,py)
+    and (px,py)=((r.snapshot#>>'{ramil,x}')::int,(r.snapshot#>>'{ramil,y}')::int)))
+ ) then return true;end if;
  select a.character_id into ally from online_adventure_members a
  join online_presence p on p.character_id=a.character_id
  join online_characters c on c.id=a.character_id

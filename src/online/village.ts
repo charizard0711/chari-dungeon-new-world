@@ -43,7 +43,7 @@ export function mountVillage(gs:any){
  type Gain={label:string;image?:HTMLImageElement};
  function notify(msg:string,color='#ffda84',items?:Gain[]){
   if(!live)return;
-  gs.chat?.system(msg,color);messages.show('gain',msg,color,3200,'',items);
+  gs.chat?.system(msg,color);messages.show('gain',msg,color,3200,items);
  }
  const error=(e:any)=>notify(e.message||String(e),'#ff8989');
  function theme(){setVillageRace(info?.race??art);if(info){gs.packet.village=info;gs.events.emit('village-refresh',info.levels);gs.events.emit('village-shops');gs.events.emit('decor',info.decor)}}

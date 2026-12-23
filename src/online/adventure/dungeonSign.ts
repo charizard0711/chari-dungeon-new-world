@@ -9,19 +9,19 @@ export function mountDungeonSign(scene: Phaser.Scene, x: number, y: number, name
  const station = fare !== undefined;
  const title = scene.add.text(0, 0, name, {
   fontFamily: '"Yu Gothic", Meiryo, sans-serif',
-  fontSize: '15px',
+  fontSize: '16px',resolution: 3,stroke:'#10151a',strokeThickness:2,
   fontStyle: 'bold',
   color: '#fff0cc',
  }).setOrigin(.5);
  const price = station ? scene.add.text(0, 0, `${fare}G`, {
   fontFamily: 'Meiryo, sans-serif',
-  fontSize: '12px',
+  fontSize: '13px',resolution: 2,
   fontStyle: 'bold',
   color: '#ffd185',
  }).setOrigin(0, .5) : undefined;
  const detail = station || initialMessage ? scene.add.text(0, 0, '', {
   fontFamily: 'Meiryo, sans-serif',
-  fontSize: '12px',
+  fontSize: '13px',resolution: 2,
   color: '#efdfc1',
   align: 'center',
   lineSpacing: 3,

@@ -78,7 +78,7 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     if(disposed||current!==content)return;
     if(town===null){if(currentCharacters)characters(currentCharacters);return;}
     if(town)setTownMode('solo');
-    const entryLoading=mountTownLoading(scene);
+    const entryLoading=mountTownLoading(scene,undefined,town?.mode==='join'?undefined:hero?.race);
     try{const state=await world('join',{character_id:characterId,town});if(disposed){entryLoading.destroy();void world('leave');return;}
     close();scene.scene.start('OnlineTownScene',{state,entryLoading});return;}catch(error){entryLoading.destroy();if(!dedicated||disposed)throw error;feedback=error instanceof Error?error.message:'入場できませんでした。';}
     }

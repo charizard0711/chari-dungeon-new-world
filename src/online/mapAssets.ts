@@ -152,7 +152,8 @@ const arena: AssetGroup = {
 
 // The bridge atlas ('snow_props') belongs to both early floors.
 const bridge: AssetGroup = {preload: preloadFloorMechanisms};
-const defeat: AssetGroup = {preload: preloadBossDefeat};
+const defeat: AssetGroup = {preload: scene=>preloadBossDefeat(scene)};
+const winterDefeat: AssetGroup = {preload: scene=>preloadBossDefeat(scene,true)};
 const snow: AssetGroup = {
   preload: preloadSnowArt,
   generated: ['snow-hearth-flames', 'snow-structure-glow', 'snow-structure-grate'],
@@ -211,7 +212,7 @@ function groupsFor(state: WorldState): readonly AssetGroup[] {
   if (!state.adventure?.inside) return [town];
   if(isElementalFloor(state.adventure.floor))return [dungeon, railway, summerRail, elemental[state.adventure.floor-7]];
   switch (state.adventure.floor) {
-    case 2: return [dungeon, railway, winterRail, bridge, defeat, snow];
+    case 2: return [dungeon, railway, winterRail, bridge, winterDefeat, snow];
     case 3: return [dungeon, railway, summerRail, magma];
     case 4: return [dungeon, railway, summerRail, storm];
     case 5: return [dungeon, railway, summerRail, dark];

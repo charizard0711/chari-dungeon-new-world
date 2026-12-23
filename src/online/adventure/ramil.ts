@@ -3,7 +3,7 @@ import {mountAmbush} from './ambush';
 import {drawSeal} from './ramilStun';
 import {mountRamilEffects} from './ramilAudio';
 import {createRamilCast} from './ramilCast';
-import {attacks,impact,healerStep,waitingSpot,partyMarks,paths,rescue,rescueHit,walkPath} from './ramilBlocking';
+import {attacks,impact,healerStep,ramilPost,partyMarks,paths,rescue,rescueHit,walkPath} from './ramilBlocking';
 import {mountVoices} from './ramilVoices';
 import type {AdventureSnapshot} from './types';
 import type {Dir} from '../../types';
@@ -21,7 +21,7 @@ export function mountRamil(sc:any,arena=true){
  function dispose(c:Cast){c.ramil.destroy();c.onyx.destroy();c.scarlet.destroy()}
  void createRamilCast(sc).then(c=>{if(disposed)dispose(c);else cast=c}).catch(e=>{if(!disposed)console.warn('Ramil',e)});
  const voice=mountVoices(sc),effects=mountRamilEffects(sc);
- let spot=waitingSpot([]),stepGoal=spot;
+ let spot=ramilPost,stepGoal=spot;
  function occupiedTiles(){
   const cells=sc.packet.players.map(({x,y}:any)=>({x,y}));
   for(const actor of sc.actors.values()){
@@ -202,7 +202,7 @@ export function mountRamil(sc:any,arena=true){
      cast.ramil.pose(rx,ry,dir,step?'walk':age<1.27?'chant':'idle',!step&&age<1.27?age/1.27:walked,t);
     }else cast.ramil.pose(rx,ry,dir,'idle',0,t);
    }else{
-    spot=waitingSpot(occupiedTiles(),spot);stepGoal=spot;
+    spot=ramilPost;stepGoal=spot;
     rx=(spot.x+.5)*48;ry=(spot.y+1)*48;
     if(heal)voice.say(heal.count%2?'heal':'second',heal.at,now);
     cast.ramil.pose(rx,ry,'down',age<1.27?'chant':'idle',age<1.27?age/1.27:0,t);

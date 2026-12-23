@@ -111,6 +111,23 @@ export class CharacterRig {
     this.retryAt=this.scene.time.now+8000;
    });
  }
+ private localWalk=false;
+ primeWalk(index:number){
+   const suit=this.suit;
+   if(this.disposed||!suit||this.charged||suit.weapon.grade==='SSS'||suit.mantleGrade)return;
+   this.localWalk=true;
+   const dir=(['down','up','left','right'] as const)[index];
+   const feet=dir==='up'?NORTH_FEET:FEET;
+   const width=this.texture.width,pass=portraitContext();
+   pass.clearRect(0,0,width*SAMPLE,SIZE*SAMPLE);
+   renderActor(pass,width*SAMPLE/2,feet*SAMPLE,HEIGHT*SAMPLE,suit,dir,'walk',0,this.scene.time.now,false,false);
+   const cel=document.createElement('canvas');
+   cel.width=width;cel.height=SIZE;
+   const g=cel.getContext('2d')!;
+   g.imageSmoothingQuality='high';
+   g.drawImage(pass.canvas,0,0,width*SAMPLE,SIZE*SAMPLE,0,0,width,SIZE);
+   this.walkFrames.set(index*6,cel);
+ }
  private draw(dir:Dir,motion:Motion,t:number,x:number,y:number,depth:number,width:number){
    const suit=this.suit!;
    const combat=motion==='attack'||motion==='skill';
@@ -140,9 +157,10 @@ export class CharacterRig {
      const g=this.texture.context;
      g.clearRect(0,0,this.texture.width,SIZE);
      this.lastCharge=charge;
-     if(this.lastDir!==dir)this.walkFrames.clear();
+     if(!this.localWalk&&this.lastDir!==dir)this.walkFrames.clear();
+     const key=['down','up','left','right'].indexOf(dir)*6+step;
      const cacheWalk=motion==='walk'&&!wings&&charge<0&&!suit.mantleGrade;
-     const cached=cacheWalk&&this.walkFrames.get(step);
+     const cached=cacheWalk&&this.walkFrames.get(key);
      if(cached)g.drawImage(cached,0,0);
      else{
        const pass=portraitContext(),width=this.texture.width;
@@ -154,7 +172,7 @@ export class CharacterRig {
          const cel=document.createElement('canvas');
          cel.width=width;cel.height=SIZE;
          cel.getContext('2d')!.drawImage(g.canvas,0,0);
-         this.walkFrames.set(step,cel);
+         this.walkFrames.set(key,cel);
        }
      }
      this.texture.refresh();

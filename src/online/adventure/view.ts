@@ -202,7 +202,7 @@ export function mountAdventureView(scene:any){
    if(e.boss)body.setTint(0xacc9fa);
   }
   else if(e.boss||e.retainer)body.setOrigin(.5,.91).setDisplaySize(e.retainer?72:138,e.retainer?78:151);
-  const shadow=scene.add.ellipse(0,-2,size*(isWisp?.37:.45),8,0x000000,isWisp?.2:.25),bar=scene.add.graphics().setY(isWisp?-15:0),label=scene.add.text(0,-size-(isWisp?26:12),e.name,{fontFamily:'Meiryo',fontSize:e.boss?'14px':'10px',color:e.boss?'#ff6565':e.elite?'#c388ff':'#e4d9bd',stroke:'#081018',strokeThickness:3}).setOrigin(.5,1),root=scene.add.container((e.x+.5)*T,(e.y+.95)*T,[shadow,body,bar,label]).setDepth(e.y+.85).setName('adventure-enemy-'+e.id);
+  const shadow=scene.add.ellipse(0,-2,size*(isWisp?.37:.45),8,0x000000,isWisp?.2:.25),bar=scene.add.graphics().setY(isWisp?-15:0),label=scene.add.text(0,-size-(isWisp?26:12),e.name,{fontFamily:'Meiryo',fontSize:e.boss?'16px':'13px',fontStyle:'bold',resolution:2,color:e.boss?'#ff5159':e.elite?'#e5baff':'#fff1cf',stroke:'#070c16',strokeThickness:4}).setOrigin(.5,1),root=scene.add.container((e.x+.5)*T,(e.y+.95)*T,[shadow,body,bar,label]).setDepth(e.y+.85).setName('adventure-enemy-'+e.id);
   if(e.id==='vesper'){
    label.setY(-131);bar.setY(-7);
   }

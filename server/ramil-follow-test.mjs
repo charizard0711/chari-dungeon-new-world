@@ -16,6 +16,10 @@ try{
  await db.query("update online_characters set hp=case when id=$1 then 50 else 10 end where id in ($1,$2)",[host.cid,guest.cid]);
  const start=await tick(400);
  assert.deepEqual([start.x,start.y],[47,77]);
+ const blocked=async(x,y)=>(await db.query("select zero_party_blocked(m,$2,$3,'tap') as hit from online_adventure_members m where m.room_id=$1 and character_id=$4",[room,x,y,host.cid])).rows[0].hit;
+ assert.equal(await blocked(47,77),true);
+ assert.equal(await blocked(45,15),true);
+ assert.equal(await blocked(46,15),false);
  assert.equal(start.heal.id,guest.cid);assert.equal(await hp(guest),66);
  await move(host,51,77);
  const step=await tick(800);
