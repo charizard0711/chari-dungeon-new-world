@@ -10,7 +10,7 @@ export const CHAT_HISTORY_LIMIT=20;
 export function mountTownChat(scene:Phaser.Scene,send:(message:string,channel:'chat'|'guild')=>Promise<void>){
  const root=document.createElement('section');root.className='town-chat';root.setAttribute('aria-label','ログと町のチャット');
  const tabs=document.createElement('nav');tabs.className='town-chat-tabs';tabs.setAttribute('aria-label','ログとチャットの切り替え');root.append(tabs);
- const guildTab=document.createElement('button');guildTab.textContent='ギルド';
+ const guildTab=document.createElement('button');guildTab.textContent='クラン';
  const logTab=document.createElement('button'),chatTab=document.createElement('button'),toggle=document.createElement('button');
  logTab.textContent='ログ';chatTab.textContent='チャット';toggle.textContent='✕ 閉じる';toggle.setAttribute('aria-label','ログとチャットを開閉');
  for(const b of [logTab,chatTab,guildTab,toggle]){b.type='button';tabs.append(b);}
@@ -37,7 +37,7 @@ export function mountTownChat(scene:Phaser.Scene,send:(message:string,channel:'c
    }
   }
   if(s.friends)diff('friends',s.friends.filter(p=>p.status==='accepted'&&p.online),'フレンド','がログインしました。','#7fe4ff');
-  if(s.guild)diff('guild:'+s.guild.id,s.guild.members.filter(p=>p.online),'ギルド','がログインしました。','#93ed9b');
+  if(s.guild)diff('guild:'+s.guild.id,s.guild.members.filter(p=>p.online),'クラン','がログインしました。','#93ed9b');
   const a=s.adventure;
   if(!a?.inside&&s.active?.location==='town')diff('town',s.players.map(p=>({id:p.character_id,name:p.name})),'町','が町に入りました。','#ffda84');
   else seen.delete('town');
@@ -45,7 +45,7 @@ export function mountTownChat(scene:Phaser.Scene,send:(message:string,channel:'c
   if(a?.members)diff('dungeon:'+a.id,a.members.filter(p=>p.inside).map(p=>({id:p.name,name:p.name})),'冒険','がダンジョンに入りました。','#dfafff');
   if(changed){cue(scene,'arrival');feed.splice(0,Math.max(0,feed.length-CHAT_HISTORY_LIMIT));if(mode==='chat'){const bottom=list.scrollHeight-list.scrollTop-list.clientHeight<32;render();if(bottom)list.scrollTop=list.scrollHeight;syncBar();}}
  };
- const render=()=>{const rows=mode==='log'?logs:mode==='chat'?feed:channels.filter(m=>m.channel===mode&&!emoteFromMessage(m.message)).slice(-CHAT_HISTORY_LIMIT).map(m=>`${m.name}：${emoteText(m.message)}`);list.replaceChildren(...rows.map(text=>{const row=document.createElement('p');row.textContent=typeof text==='string'?text:text.localized?.()??text.text;if(typeof text!=='string'&&text.color)row.style.color=text.color;row.translate=false;return row;}));list.style.color=mode==='guild'?'#77ed96':'';input.style.color=list.style.color;list.setAttribute('aria-label',mode==='log'?'行動ログ':mode==='guild'?'ギルドの発言':'周囲の発言');form.hidden=mode==='log';input.setAttribute('aria-label',mode==='guild'?'ギルドにメッセージ':'周囲にメッセージ');input.placeholder=mode==='guild'?'ギルドメンバーに話す':'周囲にメッセージを送る…';for(const [tab,key] of [[logTab,'log'],[chatTab,'chat'],[guildTab,'guild']] as const)tab.setAttribute('aria-pressed',String(mode===key));};
+ const render=()=>{const rows=mode==='log'?logs:mode==='chat'?feed:channels.filter(m=>m.channel===mode&&!emoteFromMessage(m.message)).slice(-CHAT_HISTORY_LIMIT).map(m=>`${m.name}：${emoteText(m.message)}`);list.replaceChildren(...rows.map(text=>{const row=document.createElement('p');row.textContent=typeof text==='string'?text:text.localized?.()??text.text;if(typeof text!=='string'&&text.color)row.style.color=text.color;row.translate=false;return row;}));list.style.color=mode==='guild'?'#77ed96':'';input.style.color=list.style.color;list.setAttribute('aria-label',mode==='log'?'行動ログ':mode==='guild'?'クランの発言':'周囲の発言');form.hidden=mode==='log';input.setAttribute('aria-label',mode==='guild'?'クランにメッセージ':'周囲にメッセージ');input.placeholder=mode==='guild'?'クランメンバーに話す':'周囲にメッセージを送る…';for(const [tab,key] of [[logTab,'log'],[chatTab,'chat'],[guildTab,'guild']] as const)tab.setAttribute('aria-pressed',String(mode===key));};
  const relabel=()=>{if(mode==='chat'){const top=list.scrollTop;render();list.scrollTop=top;}};window.addEventListener('chari-language-changed',relabel);
  const drafts={chat:'',guild:''};
  const select=(next:typeof mode)=>{scroll[mode]=list.scrollTop;if(mode!=='log')drafts[mode]=input.value;mode=next;if(mode!=='log')input.value=drafts[mode];expanded=true;status.textContent='';render();fit();list.scrollTop=scroll[mode];syncBar();};

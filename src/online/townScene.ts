@@ -60,6 +60,7 @@ import {onlineCameraFollow} from './cameraFollow';
 import {mountDeathTransition} from './deathTransition';
 import {ACTOR_FALL_DURATION,actorFallPose,type ActorFall} from './actorFall';
 import {mountActorFallArt,prepareActorFallArt,type ActorFallLook} from './actorFallArt';
+import {crestKey} from './crest';
 import {GUILD_FLAGS} from './guildFlags';
 import {openCommerce} from './commerceUI';
 import {openBarber,drawBarber} from './barber';
@@ -352,6 +353,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    // Wait only for the local player. Visible teammates stream independently.
    const hero=this.packet.active, gear=hero?.gear;
    this.rigReady=hero&&gear?Promise.allSettled([prepareOutfit(equippedLook(hero))]):Promise.resolve();
+   if(!this.textures.exists('abyss-eye'))this.load.svg('abyss-eye','assets/online/clan-flags-v2/abyss.svg',{width:100,height:116});
    for(const flag of GUILD_FLAGS)if(!this.textures.exists('guild_flag_'+flag.id))this.load.svg('guild_flag_'+flag.id,flag.path,{width:48,height:56});
    this.load.image('ui_nav_guild','assets/online/guild-v1.svg');
    this.load.image('ui_online_map','assets/terrain/objects/room-props/map-table.png');
@@ -1507,7 +1509,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      }
     }
     a.body.setPosition(a.anchor.x+leadX+(attacking||prepare?(facing==='left'?-lunge:facing==='right'?lunge:0):pose.sway),a.anchor.y+leadY+(attacking||prepare?(facing==='up'?-lunge:facing==='down'?lunge:0):pose.bob)).setAngle(attacking?0:pose.angle).setFrame(playerFrameIndex(facing,frame));
-    a.label.setPosition(a.anchor.x+leadX,a.anchor.y+leadY+30);const flag=appearance?.guild_flag;if(a.guildFlag){const key='guild_flag_'+(flag??1);if(a.guildFlag.texture.key!==key)a.guildFlag.setTexture(key).setDisplaySize(14,16);a.guildFlag.setVisible(!!flag).setPosition(a.label.x-a.label.width/2-10,a.label.y);}
+    a.label.setPosition(a.anchor.x+leadX,a.anchor.y+leadY+30);const flag=appearance?.guild_flag;if(a.guildFlag){const base='guild_flag_'+(flag??1),key=appearance?.guild_crest?crestKey(this.textures,appearance.guild_crest,base):base;if(a.guildFlag.texture.key!==key)a.guildFlag.setTexture(key).setDisplaySize(14,16);a.guildFlag.setVisible(!!flag).setPosition(a.label.x-a.label.width/2-10,a.label.y);}
     const depth=a.anchor.y/TILE+.2;a.shadow.setPosition(a.anchor.x+leadX,a.anchor.y+leadY+27);if(a.shadow.depth!==depth-.03)a.shadow.setDepth(depth-.03);
     a.leftFoot.setPosition(a.anchor.x+leadX-7,a.anchor.y+leadY+28+pose.footOffset).setAlpha(pose.leftFoot);if(a.leftFoot.depth!==depth-.02)a.leftFoot.setDepth(depth-.02);
     a.rightFoot.setPosition(a.anchor.x+leadX+7,a.anchor.y+leadY+28-pose.footOffset).setAlpha(pose.rightFoot);if(a.rightFoot.depth!==depth-.02)a.rightFoot.setDepth(depth-.02);

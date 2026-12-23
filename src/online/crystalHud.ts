@@ -110,7 +110,7 @@ export function crystalMenu(h:any,mobile=false){
  const inventory={frame:0,label:'持ち物',run:()=>h.openInventory()},codex={frame:1,label:'冒険図鑑',run:()=>h.setOverlay('codex')};
  const items=[inventory,codex,
   {frame:2,label:'フレンド',run:()=>h.townUI?.open('friends')},
-  {frame:3,label:'ギルド',run:()=>h.townUI?.open('guild')},
+  {frame:3,label:'クラン',run:()=>h.townUI?.open('guild')},
   {frame:4,label:'スキル',run:()=>h.townUI?.open('skills')},
   {frame:5,label:'エモート',run:()=>h.inboxUI?.emotes()},
  ];

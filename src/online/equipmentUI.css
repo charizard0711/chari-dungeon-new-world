@@ -463,3 +463,11 @@
  .gear-stats b{font-size:15px}
  .gear-pane .gear-info p{font-size:12px}
 }
+
+.guild-flag-picker{display:grid;gap:8px;margin-bottom:8px}
+.clan-pages,.clan-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.clan-options{grid-template-columns:repeat(5,minmax(0,1fr))}
+.town-guild-body .guild-flag-picker button{display:grid;place-items:center;min-width:0;padding:6px 0;border:1px solid #486578;border-radius:5px;color:#c3dbe7;background:#071927;cursor:pointer}
+.town-guild-body .guild-flag-picker button:hover{border-color:#8fe2f5;background:#123049}
+.town-guild-body .guild-flag-picker button[aria-pressed=true]{border-color:#f4cc71;color:#ffe396;background:#403220;box-shadow:inset 0 0 8px #eca44a36}
+.clan-current{display:flex;gap:8px;align-items:center;justify-content:center;color:#ffdf94;font-size:14px}

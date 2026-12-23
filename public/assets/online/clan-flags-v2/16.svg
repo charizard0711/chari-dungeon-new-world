@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
+ <linearGradient id="cloth" x2="0" y2="1"><stop stop-color="#b63363"/><stop offset="1" stop-color="#b63363" stop-opacity=".34"/></linearGradient>
+ <path d="M4 3H44V33Q44 46 24 53Q4 46 4 33Z" fill="#0c1023" stroke="#f5ce7a" stroke-width="2"/>
+ <path d="M5 4H43V33Q43 45 24 52Q5 45 5 33Z" fill="url(#cloth)"/>
+ <path d="M8 7H40M10 39L24 48 38 39" stroke="#ffdf96" opacity=".53" fill="none"/>
+ <path fill="#ffe3ef" fill-rule="evenodd" d="M24,13L28,10Q33,15,27,22Q34,17,40,20L38,25L39,29Q34,32,28,28Q34,35,31,40L27,38L24,41Q21,37,23,30Q19,38,13,37L13,32L9,30Q11,25,20,25Q12,23,11,17L16,16L18,12L21,21L20,10ZM24,22A3,3,0,1,0,24.1,22"/>
+</svg>

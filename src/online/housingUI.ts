@@ -21,7 +21,7 @@ export function mountHousingUI(scene:any){
    root.append(shop,node('h3','入室設定'));
 
    const friends=node('input');friends.type='checkbox';friends.checked=h.allowFriends;const guild=node('input');guild.type='checkbox';guild.checked=h.allowGuild;
-   const f=node('label','フレンドの入室を許可する '),g=node('label','同じギルドのメンバーの入室を許可する ');f.prepend(friends);g.prepend(guild);root.append(f,g,node('p','両方OFFなら持ち主だけが入れます。権限を外した訪問者は次の更新で外に戻ります。'));
+   const f=node('label','フレンドの入室を許可する '),g=node('label','同じクランのメンバーの入室を許可する ');f.prepend(friends);g.prepend(guild);root.append(f,g,node('p','両方OFFなら持ち主だけが入れます。権限を外した訪問者は次の更新で外に戻ります。'));
    const save=node('button','設定を保存');save.disabled=pending;save.onclick=()=>void act('house_settings',{allow_friends:friends.checked,allow_guild:guild.checked});root.append(save,node('p',confirm));return;
   }
   root.append(node('p',`所持金 ${(scene.packet.active?.gold??0).toLocaleString()} G · キャラクターごとに1軒 · 持ち主本人はここで購入価格の70％で売却できます`));

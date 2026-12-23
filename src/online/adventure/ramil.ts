@@ -44,8 +44,16 @@ export function mountRamil(sc:any,arena=true){
  let rx=(spot.x+.5)*48,ry=(spot.y+1)*48,walked=0,dir:Dir='down',last=0;
  const front=sc.add.graphics().setDepth(1090),floor=sc.add.graphics().setDepth(1),veil=sc.add.graphics().setDepth(1200)
  const labels=new Map()
+ // One story clan for both attackers. Its crest is never in the player catalog.
+ const abyssClan=new Set(['onyx','scarlet']);
+
  const label=(id:string,value:string,x:number,y:number,color:string,size=16,alpha=1)=>{
   if(!labels.has(id))labels.set(id,sc.add.text(0,0,'',{fontFamily:'Meiryo,sans-serif',fontSize:size+'px',fontStyle:'bold',stroke:'#100917',strokeThickness:4,resolution:2}).setOrigin(.5).setDepth(1100))
+  if(abyssClan.has(id)&&sc.textures.exists('abyss-eye')){
+   const key=id+'-crest';
+   if(!labels.has(key))labels.set(key,sc.add.image(0,0,'abyss-eye').setName(key).setDepth(1100).setDisplaySize(18,21));
+   labels.get(key).setVisible(true).setPosition(x-35,y).setAlpha(alpha*(.88+.12*Math.cos(t*3.4)));
+  }
   return labels.get(id).setVisible(true).setPosition(x,y).setText(value).setColor(color).setAlpha(alpha)
  }
 
@@ -307,7 +315,7 @@ export function mountRamil(sc:any,arena=true){
    const lift=at(30.83,1.32);
    cast.onyx.pose(x+13*(1-lift),y,go>0?t<34.76?'left':'up':'down',go>0?'walk':lift<.84?'sit':'idle',
     go>0?go*552+sink*104:1-lift,t,1-sink,sink,lift);
-   label('onyx','？？？',x,y+9,'#ff3548',15,1-at(37,.5));
+   label('onyx','？？？',x+13*(1-lift),y+9,'#ff3548',15,1-at(37,.5));
   }
   if(t>38.48)veil.fillStyle(0x040812,at(38.48,.5)).fillRect(36*48,0,30*48,24*48);
  }

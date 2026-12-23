@@ -28,7 +28,7 @@ function hood(g:Context,role:Role,dir:Dir,head:Point){
   const [dark,mid,light,edge]=red?['#430811','#a1121c','#ff4637','#ffbd54']:['#080912','#1c192d','#514768','#af93d3'];
   g.save();
   g.translate(...head);
-  g.scale(.85,.85);
+  g.scale(.76,.76);
   if(dir==='left')g.scale(-1,1);
   const cloth=g.createLinearGradient(-39,-20,40,8);
   for(const [p,c] of [[0,dark],[.26,mid],[.52,light],[.74,mid],[1,dark]] as const)cloth.addColorStop(p,c);
