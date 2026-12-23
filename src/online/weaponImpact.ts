@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import {townSoundLevel} from './presentation';
 
 export const IMPACT_TYPES=['longsword','dagger','katana','greatsword','lance','bow','crossbow','handgun','dual_sword','dual-second'] as const;
-export const impactPath=(type:string)=>`assets/online/se-v1/weapon-impact/hit-c-${type}.wav`;
+export const impactPath=(type:string)=>`assets/online/weapon-impact-v2/hit-c-${type}.wav`;
 export function impactType(type?:string){
   if(type==='twin_daggers')return 'dual_sword';
   return IMPACT_TYPES.some(t=>t===type)?type!:'longsword';
