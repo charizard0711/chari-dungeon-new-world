@@ -55,6 +55,7 @@ export function adventureBlocked(x:number,y:number,state?:CollisionState,opened?
  if(state?.floor===4)return stormBlocked(x,y,state,opened);
  if(state?.floor===5)return darkBlocked(x,y,state,opened);
  const rock=bridgeRock(state);if(rock.x===x&&rock.y===y)return true;
+ if((y===72&&(x===45||x===46))||(y===73&&(x===53||x===54)))return true;
  if(MAZE_LAMPS.some(tile=>tile.x===x&&tile.y===y))return true;
  if(MAP_A.rows[y]?.[x]!=='.'&&!northStationFloor(x,y))return true;
  if(ADVENTURE_PROPS.some(p=>p.x===x&&p.y===y&&

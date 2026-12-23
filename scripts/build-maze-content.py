@@ -21,7 +21,9 @@ def prop(id,kind,x,y,frame=0,atlas='detail',w=.9,h=.9):return dict(id=id,kind=ki
 props=[prop('entry_crystal','portal',49,74,14,w=2,h=2),prop('blessing','blessing',5,35,w=2,h=2),prop('spring','heal',22,62,9,w=3,h=3),prop('merchant','merchant',77,65,4,'npc',1.3,1.3),prop('stairs','stairs',50,6,6,'old',2,2)]
 # Preserve legacy chest ids where possible so already-opened rewards stay opened.
 legacy=['shrine','treasure','garden_chest','spider_chest','treasure_west','treasure_east']
-for i,(x,y) in enumerate(d['chestCandidates']):props.append(prop(legacy[i] if i<len(legacy) else 'maze_chest_'+str(i),'chest',x,y,0,'chest'))
+for i,(x,y) in enumerate(d['chestCandidates']):
+ if (x,y) in {(46,72),(53,77)}:continue
+ props.append(prop(legacy[i] if i<len(legacy) else 'maze_chest_'+str(i),'chest',x,y,0,'chest'))
 props.append(prop('coop_gold','chest',101,34,0,'chest'));props[-1]['chestType']='rare'
 gates=[dict(id='amber',x=68,y=12,w=1,h=2,key='amber',visual=dict(atlas='old',frame=2,x=68,y=13,w=1,h=2,ground=False)),dict(id='boss',x=49,y=24,w=2,h=1,key='both',visual=dict(atlas='old',frame=2,x=49.5,y=24,w=2,h=2,ground=False))]
 oldsource=(root/'src/online/adventure/mapAConfig.ts').read_text(encoding='utf-8')

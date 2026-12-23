@@ -120,6 +120,9 @@ const maze: AssetGroup = {
     scene.load.spritesheet('adventure_bridges_v3', 'assets/online/exploration-v3/bridges.webp', {frameWidth: 512, frameHeight: 512});
     scene.load.spritesheet('adventure_arch_v2', 'assets/online/adventure-v2/architecture.webp', {frameWidth: 256, frameHeight: 256});
     scene.load.spritesheet('adventure_guardians_v2', 'assets/online/adventure-v2/guardians.webp', {frameWidth: 256, frameHeight: 256});
+    scene.load.spritesheet('entry-fire','assets/online/sanctuary-v1/fire.webp',{frameWidth:144,frameHeight:192});
+    scene.load.spritesheet('entry-camp','assets/online/sanctuary-v1/camp.webp',{frameWidth:256,frameHeight:256});
+    scene.load.image('entry-bench','assets/online/town-garden-v2/bench.webp');
     scene.load.image('crystal-pillar','assets/online/sanctuary-v1/pillar.webp');
     for(const unit of ['guard','moss'])scene.load.spritesheet(unit+'-strike','assets/online/sanctuary-v1/'+unit+'.webp',{frameWidth:256,frameHeight:256});
     scene.load.image('store-rock-shape','assets/online/snow-encounter-v2/ice-rock.png');

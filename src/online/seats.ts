@@ -15,6 +15,7 @@ function bench(id:string,x:number,y:number,width:number,bottom:number,height:num
   cushionX:x+width*(i+.5)/slots,cushionY,
   bounds:{left:x,top:bottom-height,right:x+width,bottom}}));
 }
+export const entrySeats=bench('entry:camp',45,72,2,73,1.3,2,72.58);
 const publicSeats=benches.flatMap(([x,y])=>bench(`public:${x}:${y}`,x,y,2,y+1,1.3,2,y+.58));
 const aquaSeats=[
  ...bench('aqua:north',10,8,1,8.87,.77,1,8.58),
