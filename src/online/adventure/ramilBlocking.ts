@@ -47,13 +47,28 @@ export function attacks(count:number){
 // Remain beside the activation panel, leaving its four approaches open.
 // Include interpolation anchors as well as the latest confirmed player tiles.
 type Tile={x:number;y:number};
-const waitingSpots:Tile[]=[
- {x:45,y:15},{x:47,y:13},{x:49,y:15},{x:47,y:17},
- {x:45,y:17},{x:45,y:13},{x:49,y:13},{x:49,y:17},
- {x:44,y:15},{x:50,y:15}
-];
-export function waitingSpot(occupied:Tile[],previous?:Tile){
- const distance=(p:Tile)=>occupied.reduce((min,a)=>Math.min(min,Math.hypot(a.x-p.x,a.y-p.y)),Infinity);
- if(previous&&distance(previous)>=1.43)return previous;
- return waitingSpots.find(p=>distance(p)>=1.95)??waitingSpots.reduce((best,p)=>distance(p)>distance(best)?p:best);
+export function waitingSpot(occupied:Tile[],previous:Tile={x:45,y:15}){
+ // A neighboring player can stand beside her. Yield only the actual tile.
+ const free=(p:Tile)=>!occupied.some(a=>Math.round(a.x)===p.x&&Math.round(a.y)===p.y);
+ if(free(previous))return previous;
+ return [{x:45,y:16},{x:45,y:14},{x:44,y:15},{x:44,y:16},{x:44,y:14}]
+  .filter(free).sort((a,b)=>distance(previous,a)-distance(previous,b))[0]??previous;
+}
+const distance=(a:Tile,b:Tile)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+export function healerStep(from:Tile,goal:Tile,occupied:Tile[]){
+ const blocked=new Set(occupied.map(p=>Math.round(p.x)+64*Math.round(p.y)));
+ const queue=[{...from,first:from,steps:0}],seen=new Set([from.x+64*from.y]);
+ let best=Infinity,choice=from;
+ for(let i=0;i<queue.length;i++){
+  const p=queue[i];
+  const score=distance(p,goal)*2+p.steps*.2;
+  if(score<best&&!blocked.has(p.x+64*p.y)){best=score;choice=p.first}
+  if(score===best&&distance(p,goal)===0)break;
+  for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){
+   const x=p.x+dx,y=p.y+dy,id=x+64*y;
+   if(x<43||x>56||y<7||y>18||seen.has(id)||blocked.has(id))continue;
+   seen.add(id);queue.push({x,y,first:i?p.first:{x,y},steps:p.steps+1});
+  }
+ }
+ return choice;
 }

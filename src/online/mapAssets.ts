@@ -130,6 +130,8 @@ const maze: AssetGroup = {
     for (const kind of ['healing', 'silver', 'gold']) {
       scene.load.image('maze_fountain_' + kind, `assets/terrain/objects/${kind}-fountain-pixel.png`);
     }
+    if(!scene.game.config.audio.noAudio && !scene.cache.audio.exists('veil_cross'))
+      scene.load.audio('veil_cross','assets/online/sanctuary-v1/veil-cross.wav');
     scene.load.audio('maze_motor', 'assets/online/se-v1/maze/motor.wav');
     scene.load.image('scarlet-phoenix','assets/online/sanctuary-v1/phoenix.webp');
     preloadRamilEffects(scene);

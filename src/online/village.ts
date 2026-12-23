@@ -1,3 +1,4 @@
+import {mapMessages} from './mapMessages';
 import {playTownSound} from './presentation';
 import furnishings from './furnishings.json';
 import {online} from './api';
@@ -24,13 +25,12 @@ export function mountVillage(gs:any){
  let live=true,info=gs.packet.village,last='',busy=false,checking=false;
  const root=document.documentElement,art=raceOf(gs.packet.active?.race).id;
  root.style.setProperty('--race-art','url("/assets/villages/'+art+'.webp")');
- const banner=node('div'),invite=node('aside'),panel=node('dialog');
- banner.className='village-notice';invite.className='village-invite';panel.className='village-panel';
- document.body.append(banner,invite,panel);
+ const messages=mapMessages(gs),invite=node('aside'),panel=node('dialog');
+ invite.className='village-invite';panel.className='village-panel';
+ document.body.append(invite,panel);
  const canvas=gs.game.canvas;
  const fit=()=>{
   const r=canvas.getBoundingClientRect(),sx=r.width/GAME_W,sy=r.height/GAME_H;
-  banner.style.left=(r.left+r.width*.425)+'px';banner.style.top=(r.top+r.height*.085)+'px';banner.style.maxWidth=r.width*.36+'px';
   // Anchor inside the playable map, clear of the sidebar and shortcut bar.
   const inset=12;
   invite.style.right=innerWidth-r.left-(MAP_X+MAP_W)*sx+inset+'px';
@@ -39,20 +39,11 @@ export function mountVillage(gs:any){
  };
  const resize=new ResizeObserver(fit);
  resize.observe(canvas);fit();window.addEventListener('resize',fit);window.addEventListener('scroll',fit);
- let hide=0,checked=0;
+ let checked=0;
  type Gain={label:string;image?:HTMLImageElement};
  function notify(msg:string,color='#ffda84',items?:Gain[]){
   if(!live)return;
-  gs.chat?.system(msg,color);banner.textContent=msg;banner.style.color=color;
-  if(items?.length){
-   banner.replaceChildren();
-   for(const {label,image} of items){
-    const part=node('span');part.className='village-gain';
-    if(image?.src){image.onerror=()=>image.remove();part.append(image);}
-    part.append(node('span',label));banner.append(part);
-   }
-  }
-  clearTimeout(hide);hide=window.setTimeout(()=>banner.textContent='',3200)
+  gs.chat?.system(msg,color);messages.show('gain',msg,color,3200,'',items);
  }
  const error=(e:any)=>notify(e.message||String(e),'#ff8989');
  function theme(){setVillageRace(info?.race??art);if(info){gs.packet.village=info;gs.events.emit('village-refresh',info.levels);gs.events.emit('village-shops');gs.events.emit('decor',info.decor)}}
@@ -314,9 +305,9 @@ export function mountVillage(gs:any){
   display(start);gs.clearMoveInput();gs.busy=true;panel.onclose=()=>gs.busy=false;panel.showModal()
  }
  gs.events.once('shutdown',()=>{
-  live=false;clearInterval(poll);clearTimeout(hide);window.removeEventListener('resize',fit);window.removeEventListener('zero-invite',send);
+  live=false;clearInterval(poll);window.removeEventListener('resize',fit);window.removeEventListener('zero-invite',send);
   resize.disconnect();window.removeEventListener('scroll',fit);
-  clearInvite();banner.remove();invite.remove();panel.remove();root.style.removeProperty('--race-art')
+  clearInvite();invite.remove();panel.remove();root.style.removeProperty('--race-art')
  });
  return {snapshot:()=>info,services:()=>!info||info.host||info.facilities,sync,music,notify,visit,open,storage:()=>info?.storage??300}
 }

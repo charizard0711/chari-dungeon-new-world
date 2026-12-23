@@ -1,3 +1,4 @@
+import {mapMessages} from '../mapMessages';
 import {IS_MOBILE} from '../../layout';
 import {createRailAudio} from './railAudio';
 import {mountDungeonSign} from './dungeonSign';
@@ -55,7 +56,7 @@ export function mountRailStations(scene:any){
   objects.push(gate,sign);
   return {s,gate,sign,opened:false};
  });
- const status=scene.add.text(20,160,'',{fontFamily:'Meiryo',fontSize:'14px',color:'#e8dba6',backgroundColor:'#07121bcc',padding:{x:8,y:6}}).setScrollFactor(0).setDepth(2102);objects.push(status);
+ const messages=mapMessages(scene);
  return{update(canSee:(x:number,y:number)=>boolean){const a=scene.packet.adventure;
  for(const {p,g,text}of pads){
   const show=canSee(p.x,p.y);g.setVisible(show);text.setVisible(show);
@@ -73,8 +74,8 @@ export function mountRailStations(scene:any){
    scene.tweens.add({targets:gate,alpha:{from:.6,to:1},duration:300});
   }
  }
- const trip=a.railTrip;audio.update(trip,railNow(scene));status.setVisible(!!trip);if(trip){const p=railPose(trip,railNow(scene),floor);status.setText(`魔導列車 · ${stops[trip.reverse?0:1].name}へ\n${Math.round(p.progress*100)}% · 運賃500G`);}
- },destroy(){audio.destroy();architecture?.destroy();objects.forEach(o=>o.destroy());}};
+ const trip=a.railTrip;audio.update(trip,railNow(scene));if(!trip)messages.clear('travel');if(trip){const p=railPose(trip,railNow(scene),floor);messages.show('travel',`魔導列車 · ${stops[trip.reverse?0:1].name}へ\n${Math.round(p.progress*100)}% · 運賃500G`,'#e8dba6',0);}
+ },destroy(){messages.clear('travel');audio.destroy();architecture?.destroy();objects.forEach(o=>o.destroy());}};
 }
 export function renderRailActor(scene:any,a:any,p:any){
  if(!p?.railTrip){

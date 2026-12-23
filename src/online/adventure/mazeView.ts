@@ -1,3 +1,4 @@
+import {mapMessages} from '../mapMessages';
 import {mountEntry} from './entryGate';
 import {mountGuardianPortal} from './guardianPortal';
 import {mountEffectPanels} from './effectPanels';
@@ -56,14 +57,14 @@ export function mountMazeMechanics(scene:any){
  const startPanel=mountTriggerPanel(scene,bossPad.x,bossPad.y,'boss');
  const bars=scene.add.graphics().setDepth(27);
  const scenery=bossStage(scene.packet.adventure)?mountVesperArenaScenery(scene):undefined;
- const buff=scene.add.text(12,75,'',{fontFamily:'Meiryo',fontSize:'14px',color:'#ceffe1',backgroundColor:'#16382ee8',padding:{x:8,y:7}}).setScrollFactor(0).setDepth(2101),notice=scene.add.text(12,125,'',{fontFamily:'Meiryo',fontSize:'13px',color:'#ffe8ad',backgroundColor:'#15202ce0',padding:{x:8,y:7}}).setScrollFactor(0).setDepth(2101);
+ const messages=mapMessages(scene);
  let lastBridge='',initial=true;
  function motor(x:number,y:number){if(Math.abs(scene.player.x-x)+Math.abs(scene.player.y-y)>12)return;const volume=townSoundLevel(scene.registry.get('onlineAudio'),scene.sound.mute,scene.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1','equip');if(volume>0)scene.sound.play('maze_motor',{volume});}
  return {introPose:cinematic.introPose,update(stairsOpen:boolean,canSee:(x:number,y:number)=>boolean,canSeeBody=canSee){const a=scene.packet.adventure;if(!a||a.floor!==1)return;const s=a.snapshot,bridge=s.bridge??{phase:'down',at:0},boss=s.bossEncounter??{phase:'waiting',at:0};
   if(!initial&&bridge.phase!==lastBridge)motor(switchTile.x,switchTile.y);lastBridge=bridge.phase;initial=false;
   bars.clear();
   const arena=bossStage(a),phase=boss.phase;
-  const fallen=!arena&&s.keys?.includes('amber')&&(s.enemies.find((m:{id:string;hp:number})=>m.id==='guardian'&&m.hp<=0)??s.guardianPortal);
+  const fallen=!arena&&s.keys?.includes('amber')&&(s.enemies.some((m:{id:string;hp:number})=>m.id==='guardian'&&m.hp<=0)||s.guardianPortal)&&{x:24,y:12};
   const visible=fallen&&canSee(fallen.x,fallen.y),ready=phase==='waiting'||phase==='cleared';
   portal.update(visible?fallen:undefined,ready);
   const nearPortal=visible&&Math.hypot(scene.player.x-fallen.x,scene.player.y-fallen.y)<=5;
@@ -75,11 +76,10 @@ export function mountMazeMechanics(scene:any){
   scenery?.update(canSee);
   if(['opening','battle','returning'].includes(phase)){const rear=C.boss.rear;bars.fillStyle(0x342934).fillRect(rear.x*T,rear.y*T,rear.w*T,T);bars.lineStyle(4,0xd3b57d);for(let x=rear.x*T+6;x<(rear.x+rear.w)*T;x+=12)bars.lineBetween(x,rear.y*T,x,(rear.y+1)*T);
   }
-  buff.setVisible(false);
+
   const nearBridge=hasBridge&&scene.player.x>=70&&scene.player.x<crossing.x+crossing.w+C.cooperative.room.w&&Math.abs(scene.player.y-crossing.y)<=4;
   const nearSealedEntry=!arena&&['opening','battle','returning'].includes(phase)&&
    [C.boss.rear].some(door=>Math.abs(scene.player.x-door.x-(door.w-1)*.5)+Math.abs(scene.player.y-door.y)<=5);
-  notice.setVisible(arena&&(phase!=='opening'||cinematic.falling(boss.at))&&(phase!=='cleared'||stairsOpen)||nearSealedEntry||nearBridge||nearPortal)
-   .setText(nearPortal?(ready?'転送陣の中央を踏むとボス部屋へ進みます（一方通行）':BOSS_ENTRY_SEALED):nearSealedEntry?BOSS_ENTRY_SEALED:arena?(phase==='waiting'?'「ボス開始」を踏むと戦闘開始':phase==='opening'?'頭上から守護者が降ってくる！':phase==='battle'?'ボス戦中：出口は封鎖されています':phase==='returning'?'全滅：守護者が姿を消す…':'討伐成功：出口を開放しました'):(bridge.phase==='down'?'岩を攻撃して右のスイッチまで押そう':bridge.phase==='rising'?'道がせり上がっています…':'橋が開いた！　宝物室へ進もう'));
- },destroy(){entry?.destroy();portal.destroy();panels.destroy();cinematic.destroy();bridgeView?.destroy();bridgePanel?.destroy();startPanel.destroy();scenery?.destroy();bars.destroy();buff.destroy();notice.destroy();}};
+  messages.show('hint',(arena&&(phase!=='opening'||cinematic.falling(boss.at))&&(phase!=='cleared'||stairsOpen)||nearSealedEntry||nearBridge||nearPortal)?(nearPortal?(ready?'転送陣の中央を踏むとボス部屋へ進みます（一方通行）':BOSS_ENTRY_SEALED):nearSealedEntry?BOSS_ENTRY_SEALED:arena?(phase==='waiting'?'「ボス開始」を踏むと戦闘開始':phase==='opening'?'頭上から守護者が降ってくる！':phase==='battle'?'ボス戦中：出口は封鎖されています':phase==='returning'?'全滅：守護者が姿を消す…':'討伐成功：出口を開放しました'):(bridge.phase==='down'?'岩を攻撃して右のスイッチまで押そう':bridge.phase==='rising'?'道がせり上がっています…':'橋が開いた！　宝物室へ進もう')):'','#ffe8ad',4000);
+ },destroy(){entry?.destroy();portal.destroy();panels.destroy();cinematic.destroy();bridgeView?.destroy();bridgePanel?.destroy();startPanel.destroy();scenery?.destroy();bars.destroy();messages.clear('hint');}};
 }

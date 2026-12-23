@@ -31,7 +31,7 @@ export function mountTriggerPanel(scene:Phaser.Scene,x:number,y:number,kind:'bos
  if(boss)base.setName('boss-start-panel');
  const glow=scene.add.graphics().setDepth(-.88).setVisible(false);
  const badge=scene.add.text(px,py-26,boss?'ボス開始':'橋を上げる',{
-  fontFamily:'Meiryo',fontSize:'12px',fontStyle:'bold',
+  fontFamily:'Meiryo',fontSize:'13px',resolution:3,fontStyle:'bold',
   color:boss?'#f1e8ff':'#e3fcff',backgroundColor:'#091221e8',padding:{x:5,y:3}
  }).setOrigin(.5,1).setDepth(y+.4).setVisible(false);
  let lastGloss=-Infinity;

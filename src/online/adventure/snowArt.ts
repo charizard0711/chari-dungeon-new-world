@@ -1,5 +1,6 @@
+import {mapMessages} from '../mapMessages';
 import type Phaser from 'phaser';
-import {MAP_X,MAP_Y,MAP_W} from '../../layout';
+
 import frames from './snowFrames.json';
 import encounterFrames from './snowEncounterFrames.json';
 import {SNOW_FLOOR as F, SNOW_RAIL_CELLS, inSnowArena, inSnowStation, snowTile, snowWallSurface} from './snowLayout';
@@ -121,7 +122,7 @@ export function mountSnowScenery(scene:any){
  const flash=scene.add.graphics().setDepth(52);
  const heal=scene.add.graphics().setDepth(54);
  const walls=new Map<string,Phaser.GameObjects.Image>();
- let introText:Phaser.GameObjects.Text|undefined;
+ const messages=mapMessages(scene);
  const impactPool:{sprite:Phaser.GameObjects.Image;row:number;at:number;size:number;duration:number;tile:{x:number;y:number}}[]=[];
  const introPulse=scene.add.image(0,0,'snow_fx','8').setBlendMode(1).setDepth(41).setVisible(false).setName('snow-intro-frost');
  const chargeRing=scene.add.image(0,0,'snow_fx','8').setBlendMode(1).setDepth(41).setVisible(false).setName('snow-cast-frost');
@@ -199,11 +200,7 @@ export function mountSnowScenery(scene:any){
    const sealed=phase==='opening'||phase==='battle';
    const nearSealedEntry=!inArena&&sealed&&seals.some(({p})=>near(p)<=5);
    const showCue=scene.hud?.overlayMode==='none'&&(nearSealedEntry||inArena&&!intro&&(phase==='cleared'?stairsOpen:phase!=='battle'));
-   if(showCue&&!introText)introText=scene.hud.add.text(MAP_X+MAP_W/2,MAP_Y+12,'',{
-    fontFamily:'Meiryo',fontSize:'16px',color:'#e4faff',backgroundColor:'#081523e5',padding:{x:13,y:7},
-   }).setOrigin(.5,0).setDepth(890).setName('snow-cinematic-cue');
-   introText?.setVisible(showCue);
-   if(showCue)introText?.setText(nearSealedEntry?BOSS_ENTRY_SEALED:phase==='cleared'?'討伐成功　地下への階段が開きました':'「ボス開始」を踏むと戦闘開始');
+   messages.show('hint',showCue?(nearSealedEntry?BOSS_ENTRY_SEALED:phase==='cleared'?'討伐成功　地下への階段が開きました':'「ボス開始」を踏むと戦闘開始'):'','#e4faff',4000);
    for(const {p,img} of props)img.setVisible((p.id!=='snow_bell'||!s.stairs)&&canSee(p.x,p.y));
    titles.forEach((label,i)=>{
     const a=F.areas[i],fighting=a.id==='boss'&&(phase==='opening'||phase==='battle');
@@ -323,7 +320,7 @@ export function mountSnowScenery(scene:any){
   },
   destroy(){structures.destroy();panels.destroy();bridgeView.destroy();bridgePanel.destroy();startPanel.destroy();
    for(const {gate} of [...gates,...seals])gate.destroy();
-   introText?.destroy();
+   messages.clear('hint');
    [...props.map(p=>p.img),...titles,bossBody,particles,lights,flash,heal,introPulse,chargeRing,...impactPool.map(n=>n.sprite),...walls.values()].forEach(o=>o.destroy());}
  };
 }

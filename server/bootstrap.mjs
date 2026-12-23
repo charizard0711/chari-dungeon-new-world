@@ -35,6 +35,7 @@ try {
  await db.query((await fs.readFile(new URL('./entry-rock.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query((await fs.readFile(new URL('./entry-rock-owner.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query((await fs.readFile(new URL('./combat-pace.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
+ await db.query((await fs.readFile(new URL('./stone-hall.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query(`
  grant usage on schema auth to zero_gateway;
  grant insert(id) on auth.users to zero_gateway;`);

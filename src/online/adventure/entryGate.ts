@@ -1,3 +1,4 @@
+import {townSoundLevel} from '../presentation';
 import {startTapAction} from '../tapActions';
 import {entrySafe,bridgeRock} from './layout';
 import type Phaser from 'phaser';
@@ -40,6 +41,10 @@ export function mountEntry(scene:any,motor:(x:number,y:number)=>void){
  function animateGate(visible:boolean){
   const {x:px,y:py}=scene.player,now=scene.time.now;
   if(visible&&Math.abs(px-lastX)===1&&Math.min(px,lastX)===55&&py>=76&&py<=78){
+   if(now-burst>=230 && !scene.game.config.audio.noAudio && scene.cache.audio.exists('veil_cross')){
+    const volume=townSoundLevel(scene.registry.get('onlineAudio'),scene.sound.mute,new URLSearchParams(location.search).get('mute')==='1','equip');
+    if(volume>0)scene.sound.play('veil_cross',{volume:volume*1.45});
+   }
    burst=now;crossY=(py-77)*T;
   }
   lastX=px;
