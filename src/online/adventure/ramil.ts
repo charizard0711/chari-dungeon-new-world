@@ -1,3 +1,4 @@
+import {mountAmbush} from './ambush';
 import {inBossRoom} from './stage';
 import {drawSeal} from './ramilStun';
 import {mountRamilEffects} from './ramilAudio';
@@ -75,16 +76,10 @@ export function mountRamil(sc:any,arena=true){
    if(i%3===0)star(X,Y,6,0xfffffe,a)
   }
  }
- function projectile(x:number,y:number,X:number,Y:number,p:number,c:number){
-  if(p<0||p>1)return
-  const u=mix(x,X,p),v=mix(y,Y,p)
-  for(const w of [15,6,2])line(front,mix(x,X,p-.54),mix(y,Y,p-.54),u,v,w===2?0xffffff:c,w,w===15?.22:1)
-  star(u,v,13,0xffffff)
- }
-
+ const ambush=arena?mountAmbush(sc):undefined;
  function update(now:number,visible=(x:number,y:number)=>true){
   if(!cast||disposed)return;
-  front.clear();floor.clear();veil.clear();
+  front.clear();floor.clear();veil.clear();ambush?.hide();
   labels.forEach(v=>v.setVisible(false));
   cast.ramil.hide();cast.onyx.hide();cast.scarlet.hide();
   const state:AdventureSnapshot=sc.packet.adventure.snapshot,b=state.bossEncounter;
@@ -232,6 +227,7 @@ export function mountRamil(sc:any,arena=true){
   sc.cameraFollow?.focus(cam);
   camera.setZoom(Math.min(camera.width/510,camera.height/335,1.11+.19*at(19,2)+.25*at(25,2)-.16*pull));
   voice.update(now);
+  ambush?.fog(t);
   const count=Math.min(party.length,partyMarks.length);
   const strikes=impact;
   // Only the presentation anchors move. Never write staged positions back to the room.
@@ -297,7 +293,7 @@ export function mountRamil(sc:any,arena=true){
   }
   for(const c of cues){
    const x=c.target[0]*48,y=c.target[1]*48-32;
-   if(c.role==='scarlet')projectile(c.x*48-24,c.y*48-32,x,y,(t-c.contact)/(c.hit-c.contact),0xffab36);
+   if(c.role==='scarlet')ambush?.fire(c.x*48-24,y,x,t-c.contact,c.hit-c.contact);
    else if(between(c.hit-.09,c.hit+.16)){
     const p=cap((t-c.hit+.09)/.12);
     const X=c.x*48,Y=c.y*48-32;
@@ -306,10 +302,10 @@ export function mountRamil(sc:any,arena=true){
    if(c.index>=0||c.role==='onyx')flare(x,y,(t-c.hit)/.52,c.index<0?0xff7061:0xffc039);
   }
   if(between(30.83,38.7)){
-   const go=at(33.48,4.05),sink=at(37.53,1.17);
-   const x=mix(hx+9,50.5*48,at(33.48,.73)),y=mix(hy,6.45*48,at(34.21,3.32))+sink*16;
+   const go=at(34.15,3.38),sink=at(37.53,1.17);
+   const x=mix(hx+9,50.5*48,at(34.15,.61)),y=mix(hy,6.45*48,at(34.76,2.77))+sink*16;
    const lift=at(30.83,1.32);
-   cast.onyx.pose(x+13*(1-lift),y,go>0?t<34.21?'left':'up':'down',go>0?'walk':lift<.84?'sit':'idle',
+   cast.onyx.pose(x+13*(1-lift),y,go>0?t<34.76?'left':'up':'down',go>0?'walk':lift<.84?'sit':'idle',
     go>0?go*552+sink*104:1-lift,t,1-sink,sink,lift);
    label('onyx','？？？',x,y+9,'#ff3548',15,1-at(37,.5));
   }
@@ -317,7 +313,7 @@ export function mountRamil(sc:any,arena=true){
  }
  function destroy(){
   if(disposed)return;
-  disposed=true;reset();effects.stop();voice.destroy();cam.destroy();
+  disposed=true;reset();effects.stop();voice.destroy();cam.destroy();ambush?.destroy();
   if(cast)dispose(cast);
   labels.forEach(l=>l.destroy());front.destroy();floor.destroy();veil.destroy();
   sc.events.off('shutdown',destroy);

@@ -131,6 +131,7 @@ const maze: AssetGroup = {
       scene.load.image('maze_fountain_' + kind, `assets/terrain/objects/${kind}-fountain-pixel.png`);
     }
     scene.load.audio('maze_motor', 'assets/online/se-v1/maze/motor.wav');
+    scene.load.image('scarlet-phoenix','assets/online/sanctuary-v1/phoenix.webp');
     preloadRamilEffects(scene);
     preloadRamilVoices(scene);
     preloadVesper(scene);
