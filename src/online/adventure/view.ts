@@ -617,7 +617,7 @@ export function mountAdventureView(scene:any){
  }
  }else if(id==='guardian'||id==='weaver')n.body.setFrame((id==='weaver'?4:0)+direction);else if(n.mob)n.body.setFrame(n.mob.row*4+direction+(n.moving?(1+Math.floor(scene.time.now/100)%2)*4:0));if(floor===1&&id!=='vesper'&&n.hitUntil<scene.time.now)n.body.y=n.moving?-Math.abs(Math.sin(scene.time.now*.02))*2:Math.sin(scene.time.now*.003+id.length)*.6;
  if(floor===1&&enemy&&armedStrike(enemy.key)){
-  const swing=drawArmedStrike(n,enemy.key,scene.time.now);
+  const swing=drawArmedStrike(n,enemy.key,scene.time.now,swordArc);
   if(swing){overhang.show(swing,tileCovered,n.root);continue;}
  }else if(floor===1&&enemy&&!enemy.boss&&!enemy.retainer)drawFirstStrike(n,enemy.key,scene.time.now,swordArc);
  overhang.show(n.body,tileCovered,n.root);
