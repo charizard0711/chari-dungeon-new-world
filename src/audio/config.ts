@@ -171,7 +171,7 @@ export const SE_DEFS = {
   hurtHeavy: { key: 'se_hurt_heavy', path: 'assets/online/se-v1/common/se_hurt_heavy.wav', volume: 0.46 },
   kill:    { key: 'se_kill',    path: 'assets/online/se-v1/common/se_kill.wav',    volume: 0.6 },  // 敵撃破
   coin:    { key: 'se_coin',    path: 'assets/online/se-v1/common/se_coin.wav',    volume: 0.5 },  // コイン・宝石
-  pickup:  { key: 'se_pickup',  path: 'assets/online/se-v1/common/se_pickup-p6.wav',  volume: 0.5 },  // アイテム取得
+  pickup:  { key: 'se_pickup',  path: 'assets/online/se-v1/common/se_pickup-p6-level.wav',  volume: 0.5 },  // アイテム取得
   chest:   { key: 'se_chest',   path: 'assets/online/se-v1/common/se_chest.wav',   volume: 0.6 },  // 宝箱
   stairs:  { key: 'se_stairs',  path: 'assets/audio/se_stairs.mp3',  volume: 0.6 },  // 階段
   levelup: { key: 'se_levelup', path: 'assets/online/se-v1/common/se_levelup.wav', volume: 0.65 }, // レベルアップ

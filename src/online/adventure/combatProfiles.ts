@@ -1,22 +1,24 @@
 import type {WeaponType} from '../../types';
 import {MONSTER_DEFS} from '../../data';
-export const WEAPON_COOLDOWN_MS:Record<WeaponType,number>={dagger:280,twin_daggers:300,dual_sword:360,katana:380,longsword:420,lance:470,bow:650,handgun:260,greatsword:760};
+export const WEAPON_COOLDOWN_MS:Record<WeaponType,number>={dagger:625,twin_daggers:667,dual_sword:769,katana:833,longsword:1000,lance:1111,bow:1250,handgun:556,greatsword:1538};
 /** A cadence value; initiative is no longer decided by a movement turn. */
 export const WEAPON_ATTACK_SPEED=Object.fromEntries(Object.entries(WEAPON_COOLDOWN_MS).map(([key,ms])=>[key,Math.round(100000/ms)]))as Record<WeaponType,number>;
-export const weaponAttackSpeed=(type?:WeaponType)=>type?WEAPON_ATTACK_SPEED[type]??90:90;
+export const weaponAttackSpeed=(type?:WeaponType)=>type?WEAPON_ATTACK_SPEED[type]??100:100;
 export function baseAttackMs(type?:WeaponType){
- return type?WEAPON_COOLDOWN_MS[type]??420:420;
+ return type?WEAPON_COOLDOWN_MS[type]??1000:1000;
 }
 
 // Snapshot the server interval once per swing. The final 20% is idle time.
 export function attackTiming(type?:WeaponType,intervalMs?:number){
- const cooldown=intervalMs&&Number.isFinite(intervalMs)&&intervalMs>0?intervalMs:Math.round(baseAttackMs(type)*1.15);
+ const cooldown=intervalMs&&Number.isFinite(intervalMs)&&intervalMs>0?intervalMs:baseAttackMs(type);
  const duration=cooldown*.8,impact=cooldown*.3;
  const ranged=type==='bow'||type==='handgun';
  // A heavy cut spends more of its approach overhead. For ranged weapons
  // the release, not the arrival of the projectile, is the contact drawing.
- const windup=impact*(type==='bow' ? .65 : type==='handgun' ? .4 : type==='greatsword' ? .74 :
+ const preparation=impact*(type==='bow' ? .65 : type==='handgun' ? .4 : type==='greatsword' ? .74 :
   type==='dagger'||type==='twin_daggers' ? .48 : type==='lance' ? .55 : .62);
+ // Extra time goes into anticipation. Keep the actual cut short.
+ const windup=ranged?preparation:Math.max(preparation,impact-(type==='greatsword'?106:85));
  const flight=ranged?impact-windup:0;
  return {cooldown,duration,rate:duration/268,windup,flight,impact,contact:ranged?windup:impact};
 }

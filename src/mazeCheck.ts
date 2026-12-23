@@ -2,7 +2,7 @@ import panelConfig from './online/adventure/panelConfig.json';
 import {showLoading,finishLoading} from './loadingScreen';
 import './main';
 import {installOnlineScenes}from './online/townScene';
-import {ADVENTURE_CONFIG as C,adventureBlocked}from './online/adventure/layout';
+import {ADVENTURE_CONFIG as C,entrySafe,adventureBlocked}from './online/adventure/layout';
 if((import.meta as any).env.DEV){
  const state:any={serverTime:Date.now(),clockReceivedAt:performance.now(),characters:[],active:{id:'qa',slot:1,name:'無音テスト',gender:'male',hp:100,gold:2000,inventory:{potion:3,warp:3,invis:3},gear:{weapon:true,weapon_key:'w_iron_dagger',armor:true,armor_key:'leather'},equipment:{weapon:['w_iron_dagger'],armor:['leather'],shield:[],boots:['boots_leather','boots_aqua']}},players:[{character_id:'qa',name:'無音テスト',gender:'male',x:49,y:77,dir:'up',armor:'leather',weapon:'w_iron_dagger'}],messages:[],drops:[],superAccount:false,adventure:{id:'qa-room',name:'新迷宮QA',creator:true,status:'active',inside:true,floor:1,x:49,y:77,members:[],snapshot:{version:5,effectPanels:panelConfig,panelBuffs:{},panelParalysis:{},panelShocks:{},panelHealUsed:{},enemies:C.enemies.map(e=>({...e,hp:e.boss?0:e.hp})),keys:['amber'],opened:[],discovered:['entry'],tick:0,telegraphs:[],events:[],seq:0,stairs:false,trapDisabled:true,messages:[],goldChests:['maze_chest_9','maze_chest_20'],fountainKind:'gold',fountainBuffs:{qa:1.5},bossEncounter:{phase:'waiting',at:Date.now(),padCount:2},bridge:{phase:'down',at:0}}}};state.characters=[state.active];
  const routeMode=new URLSearchParams(location.search).has('route');
@@ -12,7 +12,7 @@ if((import.meta as any).env.DEV){
   bar.style.cssText='position:fixed;bottom:0;left:0;width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;z-index:999999;background:#081625eb;padding:6px;color:#bed0df;font:13px system-ui;align-items:center';
   bar.textContent='移動　WASD / 矢印';
  }
- for(const [name,x,y]of [['入口',49,77],['精霊の渓谷',61,77],['物資庫',77,66],['調査員',75,69],['昇降橋',82,66],['泉',49,49],['石守',24,16],['転送陣',25,13],['ボス',49,16],['入口駅',49,82],['列車前',51,101],['ボス裏口駅',56,-4],['裏口通路',54,1]]as const){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{state.players[0].x=state.adventure.x=x;state.players[0].y=state.adventure.y=y;town?.scene.restart({state,preview:true});};bar.append(b);}
+ for(const [name,x,y]of [['入口',49,77],['精霊の渓谷',61,77],['物資庫',77,66],['調査員',91,65],['昇降橋',82,66],['泉',49,49],['石守',24,16],['転送陣',25,13],['ボス',49,16],['入口駅',49,82],['列車前',51,101],['ボス裏口駅',56,-4],['裏口通路',54,1]]as const){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{state.players[0].x=state.adventure.x=x;state.players[0].y=state.adventure.y=y;town?.scene.restart({state,preview:true});};bar.append(b);}
  if(routeMode){
   const key=document.createElement('button');
   key.textContent='石守を討伐';
@@ -31,14 +31,15 @@ if((import.meta as any).env.DEV){
    town?.scene.restart({state,preview:true});
   };
   bar.append(key);
-  const hold=document.createElement('button');
-  hold.textContent='仲間が橋を操作';
-  let helper=false;
-  hold.onclick=()=>{
-   helper=!helper;
-   hold.textContent=helper?'仲間を離す':'仲間が橋を操作';
+  const push=document.createElement('button');
+  push.textContent='岩を右に押す（確認用）';
+  push.onclick=()=>{
+   const s=town.packet.adventure.snapshot,b=s.bridge,x=(b.rock?.x??72)+1;
+   if(x>82||adventureBlocked(x,67,s)||s.enemies.some((e:any)=>e.hp>0&&e.x===x&&e.y===67))return;
+   b.rock={x,y:67};
+   if(x===82){b.phase='rising';b.at=Date.now();}
   };
-  bar.append(hold);
+  bar.append(push);
   // Offline QA has no server frames. Exercise the real enemy sprite queues
   // without applying combat damage to the map viewer.
   const deadlines=new Map<string,number>();
@@ -50,7 +51,7 @@ if((import.meta as any).env.DEV){
    for(const e of s.enemies){
     if(e.hp<=0||e.boss||e.elite||(deadlines.get(e.id)??0)>now)continue;
     const dx=p.x-e.x,dy=p.y-e.y,d=Math.abs(dx)+Math.abs(dy);
-    if(!d||d>9)continue;
+    if(entrySafe(p.x,p.y)||!d||d>9)continue;
     const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
     if(d===1){
      e.dir=dir;e.attackBeat=(e.attackBeat??0)+1;e.target='qa';
@@ -62,7 +63,7 @@ if((import.meta as any).env.DEV){
      const x=e.x+u,y=e.y+v;
      const home=C.enemies.find(m=>m.id===e.id);
      if(home&&Math.max(Math.abs(home.x-x),Math.abs(home.y-y))>9)continue;
-     if(!(u||v)||adventureBlocked(x,y,s)||s.enemies.some((other:any)=>other.hp>0&&other.x===x&&other.y===y))continue;
+     if(!(u||v)||entrySafe(x,y)||adventureBlocked(x,y,s)||s.enemies.some((other:any)=>other.hp>0&&other.x===x&&other.y===y))continue;
      e.x=x;e.y=y;e.dir=u?(u>0?'right':'left'):(v>0?'down':'up');
      e.moveIntervalMs=e.key==='m_bat'?130:152;
      deadlines.set(e.id,now+e.moveIntervalMs);dirty=true;break;
@@ -81,13 +82,8 @@ if((import.meta as any).env.DEV){
     town.scene.restart({state:packet,preview:true});
     return;
    }
-   const {room,bridge,panel}=C.cooperative;
-   const inside=(r:typeof room)=>player.x>=r.x&&player.x<r.x+r.w&&player.y>=r.y&&player.y<r.y+r.h;
-   const b=snapshot.bridge,now=Date.now();
-   if(inside(room)||inside(bridge))b.phase='up';
-   else if(!helper&&(player.x!==panel.x||player.y!==panel.y))b.phase='down';
-   else if(b.phase==='down'){b.phase='rising';b.at=now;}
-   else if(b.phase==='rising'&&now-b.at>=1200)b.phase='up';
+   const b=snapshot.bridge;
+   if(b.phase==='rising'&&Date.now()-b.at>=1200)b.phase='up';
   },50);
   bar.addEventListener('click',()=>{const canvas=document.querySelector('canvas');if(canvas){canvas.tabIndex=-1;canvas.focus({preventScroll:true})}});
 

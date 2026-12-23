@@ -81,7 +81,7 @@ import {mountAdventureView} from './adventure/view';
 import {SURVEYOR_ID} from './adventure/surveyor';
 import {mergeSideEvent,requestSideEvent,sameSideTile,sideEventBlocked,sideEventStrikeTarget,type SideEventAction} from './adventure/sideEvents';
 import {openSideEventShop} from './adventure/sideEventShop';
-import {adventureBlocked,ADVENTURE_W,ADVENTURE_H,ADVENTURE_MONSTERS,ADVENTURE_PROPS} from './adventure/layout';
+import {entrySafe,adventureBlocked,ADVENTURE_W,ADVENTURE_H,ADVENTURE_MONSTERS,ADVENTURE_PROPS} from './adventure/layout';
 import {equipmentIconTexture} from '../artRefresh';
 import {NPC_DIRECTION_FRAME,NPC_GESTURE_CYCLE_MS,NPC_IDLE_INTERVAL,npcGestureFrame} from './npcPresentation';
 import {BOOTS_DEFS,NECKLACE_DEFS,expansionEquipmentKey,expansionArt} from '../townEquipment';
@@ -137,7 +137,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   private pendingBossWarp?:{revision:number;retryAt:number;failures:number;requesting:boolean};
   private heldAdventureInteraction?:{id:string;direction:string;x:number;y:number};
   combatPulseTimer?:ReturnType<typeof setInterval>;combatPulseBusy=false;lastWorldSnapshotAt=0;
-  get playerAttackMs(){return this.packet.active?.attackCooldownMs??Math.round(baseAttackMs(this.player.weapon?.weaponType)*1.15);}
+  get playerAttackMs(){return this.packet.active?.attackCooldownMs??baseAttackMs(this.player.weapon?.weaponType);}
   get moveStepMs(){return movementStepMs(this.packet?.active?.moveStepMs,this.speedPanelActive(this.packet?.active?.id));}
   speedPanelActive(id?:string){const a=this.packet?.adventure;return !!(id&&a?.inside&&a.floor<=2&&(a.snapshot.speedPanelUntil?.[id]??0)>railNow(this));}
   lastMotionReplyAt=0;motionPause=false;attackPending=false;motionSession=crypto.randomUUID();motionSequence=0;
@@ -924,6 +924,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(!this.destination){const options=[[0,1],[-1,0],[1,0],[0,-1]].map(([dx,dy])=>({x:TRAINING_TARGET.x+dx,y:TRAINING_TARGET.y+dy})).filter(p=>!townBlocked(p.x,p.y)&&!this.occupiedByOther(p.x,p.y));options.sort((a,b)=>Math.abs(a.x-this.player.x)+Math.abs(a.y-this.player.y)-Math.abs(b.x-this.player.x)-Math.abs(b.y-this.player.y));this.destination=options[0];if(!this.destination){this.attackTarget=false;this.log('樽の周りが埋まっています。');}}
   }
   private canAttack(){
+   if(this.inDungeon&&this.packet.adventure?.floor===1&&entrySafe(this.player.x,this.player.y))return false;
    return !this.inHouse&&!this.busy&&!this.requestBusy&&!this.attackPending&&
     this.hud?.overlayMode==='none'&&this.time.now>=this.attackVisualUntil;
   }
@@ -1479,8 +1480,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     }
     const lungeMs=a.attackMotion?a.attackMotion.impact-a.attackMotion.windup:
      (type==='greatsword'?130:116*.45)*Number(a.body.getData('attackRate')??1);
+    const swing=a.attackMotion??prepare?.motion;
+    const pullback=swing&&!ranged&&!walking
+     ?Math.min(type==='greatsword'?10:7,swing.cooldown/145)*Math.sin(Math.PI*Math.min(1,Math.max(0,(time-(prepare?.at??a.attackStarted))/swing.windup)))
+     :0;
     const lunge=attacking&&!ranged&&!verticalGreatsword&&strikeElapsed>=0&&strikeElapsed<lungeMs*2
-     ?15*(1-Math.pow(1-Math.min(strikeElapsed,2*lungeMs-strikeElapsed)/lungeMs,2)):0;
+     ?(type==='greatsword'?19:15)*(1-Math.pow(1-Math.min(strikeElapsed,2*lungeMs-strikeElapsed)/lungeMs,2)):-pullback;
     // Camera and sprite share this offset. Collision and actions use the confirmed tile.
     let leadX=0,leadY=0;
     if(!remote){
@@ -1501,7 +1506,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       leadY=this.stepLead.y+=(dy*scale-this.stepLead.y)*mix;
      }
     }
-    a.body.setPosition(a.anchor.x+leadX+(attacking?(a.dir==='left'?-lunge:a.dir==='right'?lunge:0):pose.sway),a.anchor.y+leadY+(attacking?(a.dir==='up'?-lunge:a.dir==='down'?lunge:0):pose.bob)).setAngle(attacking?0:pose.angle).setFrame(playerFrameIndex(facing,frame));
+    a.body.setPosition(a.anchor.x+leadX+(attacking||prepare?(facing==='left'?-lunge:facing==='right'?lunge:0):pose.sway),a.anchor.y+leadY+(attacking||prepare?(facing==='up'?-lunge:facing==='down'?lunge:0):pose.bob)).setAngle(attacking?0:pose.angle).setFrame(playerFrameIndex(facing,frame));
     a.label.setPosition(a.anchor.x+leadX,a.anchor.y+leadY+30);const flag=appearance?.guild_flag;if(a.guildFlag){const key='guild_flag_'+(flag??1);if(a.guildFlag.texture.key!==key)a.guildFlag.setTexture(key).setDisplaySize(14,16);a.guildFlag.setVisible(!!flag).setPosition(a.label.x-a.label.width/2-10,a.label.y);}
     const depth=a.anchor.y/TILE+.2;a.shadow.setPosition(a.anchor.x+leadX,a.anchor.y+leadY+27);if(a.shadow.depth!==depth-.03)a.shadow.setDepth(depth-.03);
     a.leftFoot.setPosition(a.anchor.x+leadX-7,a.anchor.y+leadY+28+pose.footOffset).setAlpha(pose.leftFoot);if(a.leftFoot.depth!==depth-.02)a.leftFoot.setDepth(depth-.02);

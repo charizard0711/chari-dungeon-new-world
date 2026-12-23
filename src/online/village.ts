@@ -1,3 +1,4 @@
+import {playTownSound} from './presentation';
 import furnishings from './furnishings.json';
 import {online} from './api';
 import {world} from './worldApi';
@@ -78,6 +79,7 @@ export function mountVillage(gs:any){
     gains.push({image,label:name+(gain>1?' ×'+gain:'')});
    }
    if(gains.length){
+    playTownSound(gs,'pickup');
     const suffix=tr('を入手しました。');
     const msg=gains.map(g=>g.label).join('、')+suffix;
     gains[gains.length-1].label+=suffix;

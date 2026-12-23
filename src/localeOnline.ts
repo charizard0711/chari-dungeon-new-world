@@ -1,5 +1,10 @@
 import type {Language} from './localeCore';
 const labels:Record<string,[string,string,string]>={
+ '安全地帯':['Safe zone','안전 지대','安全区'],
+ '安全地帯では攻撃できません。':['You cannot attack in the safe zone.','안전 지대에서는 공격할 수 없습니다.','安全区内无法攻击。'],
+ '岩を置く':['Place rock','바위 놓기','放置岩石'],
+ '岩を攻撃して右のスイッチまで押そう':['Hit the rock to push it onto the switch on the right.','바위를 공격해서 오른쪽 스위치 위로 미세요.','攻击岩石，将它推到右侧的开关上。'],
+ '橋が開いた！　宝物室へ進もう':['Bridge raised! Enter the treasury.','다리가 열렸어요! 보물방으로 가세요.','桥已升起！前往宝物室。'],
  'テレポート':['Teleport','순간이동','传送'],
  '頭上から守護者が降ってくる！':['The guardian is falling from above!','수호자가 위에서 떨어진다!','守护者从天而降！'],
  '全滅：守護者が姿を消す…':['Party defeated. The guardian vanishes…','전멸… 수호자가 사라진다…','全队倒下了，守护者消失了…'],

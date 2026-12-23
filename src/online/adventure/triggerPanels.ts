@@ -47,7 +47,7 @@ export function mountTriggerPanel(scene:Phaser.Scene,x:number,y:number,kind:'bos
    if(boss&&t-lastGloss<40)return;
    lastGloss=t;
    base.setPosition(px,py+(pressed?3:0)).setAlpha(pressed?.72:1);
-   badge.setText(boss?'ボス開始':pressed?'橋を保持中':'橋を上げる');
+   badge.setText(boss?'ボス開始':pressed?'橋を保持中':sideLabel?'岩を置く':'橋を上げる');
    glow.clear();
    if(boss){
     drawPanelGloss(glow,px-19,py-19,t,.35,38);

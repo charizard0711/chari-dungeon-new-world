@@ -120,6 +120,7 @@ const maze: AssetGroup = {
     scene.load.spritesheet('adventure_bridges_v3', 'assets/online/exploration-v3/bridges.webp', {frameWidth: 512, frameHeight: 512});
     scene.load.spritesheet('adventure_arch_v2', 'assets/online/adventure-v2/architecture.webp', {frameWidth: 256, frameHeight: 256});
     scene.load.spritesheet('adventure_guardians_v2', 'assets/online/adventure-v2/guardians.webp', {frameWidth: 256, frameHeight: 256});
+    scene.load.image('store-rock-shape','assets/online/snow-encounter-v2/ice-rock.png');
     scene.load.image('adventure_web', 'assets/online/web-v1/web.png');
     scene.load.image('spirit_ravine','assets/online/maze-v1/spirit-ravine.webp');
     scene.load.spritesheet('ravine_slate','assets/online/maze-v1/ravine-slate.webp',{frameWidth:96,frameHeight:96});

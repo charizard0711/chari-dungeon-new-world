@@ -10,7 +10,7 @@ export const growthBudget=(lv:number)=>3*(lv-1)+5*Math.floor(lv/10);
 const sum=(points:number[])=>points.reduce((a,b)=>a+b,0);
 const rows=[
  ['STR','筋力','攻撃力',.5,'#ff887c'],
- ['DEX','器用さ','攻撃速度',.3,'#ffbe70'],
+ ['DEX','器用さ','攻撃速度',1.6,'#ffbe70'],
  ['VIT','体力','最大HP',3,'#72e3ad'],
  ['DEF','防御力','被ダメージ',-.2,'#78cfff'],
  ['INT','知力','武器スキル威力',.7,'#d2acff'],

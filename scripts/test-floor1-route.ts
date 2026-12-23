@@ -3,13 +3,22 @@ import {readFileSync} from 'node:fs';
 import {ADVENTURE_CONFIG as map,adventureBlocked} from '../src/online/adventure/layout';
 import panels from '../src/online/adventure/panelConfig.json';
 const sql=readFileSync('supabase/migrations/202612180002_online_floor1_route.sql','utf8');
-assert.deepEqual(JSON.parse(sql.split('$route$')[1]),map);
+// Apply the later server/ramil.sql and server/entry-rock.sql layout changes.
+const route=JSON.parse(sql.split('$route$')[1]);
+route.props=route.props.filter((p:{id:string})=>p.id!=='spring');
+Object.assign(route.props.find((p:{id:string})=>p.id==='surveyor'),{x:92,y:65});
+for(const e of route.enemies){
+ if(!e.elite&&!e.boss)e.hp=e.max=Math.round(e.max*7/10);
+ if(e.id==='m1')e.x=65;
+ if(e.id==='m2')e.x=74;
+}
+assert.deepEqual(route,map);
 assert.deepEqual(JSON.parse(sql.split('$panels$')[1]),panels);
 const key=(x:number,y:number)=>x+','+y;
 function reach(keys:string[],start=map.spawn,phase='waiting',bridge='down'){
  const seen=new Set<string>(),queue=[start];
  for(const {x,y} of queue){
-  if(seen.has(key(x,y))||adventureBlocked(x,y,{keys,bridge:{phase:bridge},bossEncounter:{phase}}))continue;
+  if(seen.has(key(x,y))||adventureBlocked(x,y,{keys,bridge:{phase:bridge,rock:bridge==='up'?map.cooperative.panel:undefined},bossEncounter:{phase}}))continue;
   seen.add(key(x,y));
   queue.push({x:x+1,y},{x:x-1,y},{x,y:y+1},{x,y:y-1});
  }
@@ -29,6 +38,9 @@ for(const e of [...map.enemies,...panels]){
 }
 const raised=reach([],map.spawn,'waiting','up');
 assert.ok(before.has(key(map.cooperative.panel.x,map.cooperative.panel.y)));
+assert.ok(!before.has('72,67')&&before.has('71,67'));
+assert.ok(!before.has('91,65')&&raised.has('91,65')&&!raised.has('92,65'));
+for(let x=73;x<=82;x++)assert.ok(before.has(key(x,67)));
 for(const a of map.areas){
  if(a.id==='coop'){
   assert.ok(!after.has(key(a.sx,a.sy))&&raised.has(key(a.sx,a.sy)));

@@ -18,7 +18,7 @@ const fakeAttack=payload=>new Promise(resolve=>attackNetwork.push({payload,resol
 const src=(await transpile('src/online/townScene.ts')).replace(/export /g,'').replaceAll('import.meta','({env:{DEV:true}})');
 const sounds=[],network=[];class Base{constructor(key){this.sys={settings:{key}};}}class Host extends Base{}class Hud extends Base{}
 const host=new Host();const scenes={};host.scene={manager:{keys:{}},get:()=>new Hud(),add:(k,v)=>scenes[k]=v};
-const updateRuntime={DEEP_THEMES:(await load('src/online/adventure/deepThemes.ts')).DEEP_THEMES,SURVEYOR_ID:'surveyor',MapAssetCache:class{},isElementalFloor:f=>f>=7&&f<=30,MAX_DUNGEON_FLOOR:30,BOSS_CHEST_IDS,bossChestBlocks,CHEST_REACH,startTapAction,advanceTapAction,walkoverDrop,adventureBgm:()=>''};
+const updateRuntime={canInteract:(await load('src/online/townInteractions.ts')).canInteract,...(await load('src/online/seats.ts')),entrySafe:(await load('src/online/adventure/layout.ts')).entrySafe,DEEP_THEMES:(await load('src/online/adventure/deepThemes.ts')).DEEP_THEMES,SURVEYOR_ID:'surveyor',MapAssetCache:class{},isElementalFloor:f=>f>=7&&f<=30,MAX_DUNGEON_FLOOR:30,BOSS_CHEST_IDS,bossChestBlocks,CHEST_REACH,startTapAction,advanceTapAction,walkoverDrop,adventureBgm:()=>''};
 const install=new Function('reconcileWorldMetadata','playPanelChanges','bossCinematicLocked','railNow','movementStepMs','TOWN_STEP_MS','Player','predictedWorld','movementAccepted','lootSoundForAction','playTownSound','innInteractionAt','mergeCombatPulse','dungeonAttack','world','dungeonWalk','backgroundRetryDelay',...Object.keys(updateRuntime),src+';return installOnlineScenes;')(reconcileWorldMetadata,()=>{},()=>false,()=>0,(v)=>v??152,150,class {},helper.predictedWorld,helper.movementAccepted,helper.lootSoundForAction,(_s,kind)=>sounds.push(kind),()=>undefined,mergeCombatPulse,fakeAttack,(action,payload)=>new Promise(resolve=>fullNetwork.push({action,payload,resolve})),payload=>new Promise(resolve=>walkNetwork.push({payload,resolve})),()=>320,...Object.values(updateRuntime));install(host,()=>{});
 const scene=scenes.OnlineTownScene;scene.preview=true;scene.registry={get:()=>((action,payload)=>new Promise((resolve,reject)=>network.push({action,payload,resolve,reject})))};scene.syncPlayer=()=>{};scene.drawPlayers=()=>{const p=scene.packet.players[0];scene.player.x=p.x;scene.player.y=p.y;};scene.log=()=>{};scene.tweens={killTweensOf:()=>{}};scene.time={now:0};scene.scene={};
 const state=(x,y=10)=>({active:{id:'self',inventory:{potion:3}},players:[{character_id:'self',x,y,dir:'right'}],messages:[],characters:[],superAccount:false});
@@ -55,6 +55,7 @@ assert.ok(scene.lastWorldSnapshotAt>0);
 console.log('PASS compact attack acknowledgement and fallback to the previous full response');
 scene.lastWorldSnapshotAt=performance.now()-5000;
 attack=scene.action('attack',{dir:'right'});
+await Promise.resolve(); // optional session poll resolves before fallback RPC
 assert.deepEqual([fullNetwork[0].action,fullNetwork[0].payload],['attack',{dir:'right'}]);
 fullNetwork[0].resolve({...olderServerState,serverTime:103});
 await attack;
@@ -144,7 +145,7 @@ scene.action=async(action,payload)=>{
  throw Error('装備がいっぱいです。空きを作るとダイヤの宝箱を開けられます。');
 };
 let direction='right';
-scene.movementKeys={direction:()=>direction};
+scene.movementKeys={fresh:()=>false,take:()=>direction,direction:()=>direction};
 for(let frame=200;frame<=1400;frame+=200){
  scene.update(frame);
  await new Promise(resolve=>setImmediate(resolve));

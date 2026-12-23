@@ -11,9 +11,10 @@ export interface TownAudioSettings {seOn:boolean;seVolume:number;}
 /** Read the shared audio settings at playback time, including after opening settings. */
 export function townSoundLevel(audio:TownAudioSettings|undefined,muted:boolean,noAudio:boolean,kind:'hit'|'step'|'equip'|'jingle'|'pickup'|'drop'|'deny') {
   if(!audio?.seOn||muted||noAudio)return 0;
-  return Math.max(0,Math.min(1,audio.seVolume))*(kind==='step'?.12:kind==='hit'?.5:kind==='deny'?.30:.35);
+  return Math.max(0,Math.min(1,audio.seVolume))*(kind==='pickup'?.80:kind==='step'?.12:kind==='hit'?.5:kind==='deny'?.30:.35);
 }
 
+const lastPickup=new WeakMap<Phaser.Scene,number>();
 const footIndex = new WeakMap<Phaser.Scene,number>();
 export function preloadFootsteps(scene:Phaser.Scene,dungeon:boolean){
   if(scene.game.config.audio.noAudio)return;
@@ -43,6 +44,12 @@ export function playTownSound(scene:Phaser.Scene,kind:'hit'|'step'|'equip'|'jing
     if(kind==='stairs')return;
   }
   const key=`online_charia_${kind}`;
+  // The same grant can arrive in both the action response and the inventory update.
+  if(kind==='pickup'&&scene.cache.audio.exists(key)){
+    const now=performance.now();
+    if(now-(lastPickup.get(scene)??-Infinity)<90)return;
+    lastPickup.set(scene,now);
+  }
   if(volume>0&&scene.cache.audio.exists(key))scene.sound.play(key,{volume,rate:kind==='hit'?.92+Math.random()*.16:kind==='step'?.96+Math.random()*.08:1});
 }
 

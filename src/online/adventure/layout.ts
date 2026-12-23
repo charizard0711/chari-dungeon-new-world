@@ -28,7 +28,7 @@ type CollisionState={
  keys?:string[];
  floor?:number;
  stairs?:boolean;
- bridge?:{phase:string};
+ bridge?:AdventureSnapshot['bridge']|{phase:string;rock?:{x:number;y:number}};
  brokenFloors?:{x:number;y:number}[];
  bossEncounter?:{phase:string};
  snowGateOpen?:boolean;
@@ -42,6 +42,8 @@ type CollisionState={
  bossChest?:AdventureSnapshot['bossChest'];
 };
 
+export const entrySafe=(x:number,y:number)=>x>=39&&x<=55&&y>=70;
+export const bridgeRock=(s?:CollisionState)=>s?.bridge?.rock??{x:72,y:67};
 export function adventureBlocked(x:number,y:number,state?:CollisionState,opened?:readonly string[]){
  if(bossChestBlocks(state?.bossChest,x,y))return true;
  if(state?.floor!==2&&state?.brokenFloors?.some(p=>p.x===x&&p.y===y))return true;
@@ -52,6 +54,7 @@ export function adventureBlocked(x:number,y:number,state?:CollisionState,opened?
  if(state?.floor===3)return magmaBlocked(x,y,state,opened);
  if(state?.floor===4)return stormBlocked(x,y,state,opened);
  if(state?.floor===5)return darkBlocked(x,y,state,opened);
+ const rock=bridgeRock(state);if(rock.x===x&&rock.y===y)return true;
  if(MAZE_LAMPS.some(tile=>tile.x===x&&tile.y===y))return true;
  if(MAP_A.rows[y]?.[x]!=='.'&&!northStationFloor(x,y))return true;
  if(ADVENTURE_PROPS.some(p=>p.x===x&&p.y===y&&

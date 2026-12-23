@@ -1,3 +1,4 @@
+import {mountEntry} from './entryGate';
 import {mountGuardianPortal} from './guardianPortal';
 import {mountEffectPanels} from './effectPanels';
 import {BOSS_ENTRY_SEALED,mountRisingBridge,mountTriggerPanel} from './triggerPanels';
@@ -51,6 +52,7 @@ export function mountMazeMechanics(scene:any){
  const {bridge:crossing,panel:switchTile}=C.cooperative,bossPad=C.boss.pads[0];
  const hasBridge=C.areas.some(area=>area.id==="coop");
  const bridgeView=hasBridge?mountRisingBridge(scene,crossing,false):null,bridgePanel=hasBridge?mountTriggerPanel(scene,switchTile.x,switchTile.y,'bridge',true):null;
+ const entry=bossStage(scene.packet.adventure)?null:mountEntry(scene,motor);
  const startPanel=mountTriggerPanel(scene,bossPad.x,bossPad.y,'boss');
  const bars=scene.add.graphics().setDepth(27);
  const scenery=bossStage(scene.packet.adventure)?mountVesperArenaScenery(scene):undefined;
@@ -65,6 +67,7 @@ export function mountMazeMechanics(scene:any){
   const visible=fallen&&canSee(fallen.x,fallen.y),ready=phase==='waiting'||phase==='cleared';
   portal.update(visible?fallen:undefined,ready);
   const nearPortal=visible&&Math.hypot(scene.player.x-fallen.x,scene.player.y-fallen.y)<=5;
+  entry?.update(canSee);
   bridgeView?.update(bridge.phase,(x,y)=>!arena&&canSee(x,y));
   bridgePanel?.update(!arena&&canSee(switchTile.x,switchTile.y),bridge.phase==='rising'||bridge.phase==='up');
   startPanel.update(arena&&phase==='waiting'&&canSee(bossPad.x,bossPad.y));
@@ -73,10 +76,10 @@ export function mountMazeMechanics(scene:any){
   if(['opening','battle','returning'].includes(phase)){const rear=C.boss.rear;bars.fillStyle(0x342934).fillRect(rear.x*T,rear.y*T,rear.w*T,T);bars.lineStyle(4,0xd3b57d);for(let x=rear.x*T+6;x<(rear.x+rear.w)*T;x+=12)bars.lineBetween(x,rear.y*T,x,(rear.y+1)*T);
   }
   buff.setVisible(false);
-  const nearBridge=hasBridge&&scene.player.x>=switchTile.x-3&&scene.player.x<crossing.x+crossing.w+C.cooperative.room.w&&Math.abs(scene.player.y-crossing.y)<=4;
+  const nearBridge=hasBridge&&scene.player.x>=70&&scene.player.x<crossing.x+crossing.w+C.cooperative.room.w&&Math.abs(scene.player.y-crossing.y)<=4;
   const nearSealedEntry=!arena&&['opening','battle','returning'].includes(phase)&&
    [C.boss.rear].some(door=>Math.abs(scene.player.x-door.x-(door.w-1)*.5)+Math.abs(scene.player.y-door.y)<=5);
   notice.setVisible(arena&&(phase!=='opening'||cinematic.falling(boss.at))&&(phase!=='cleared'||stairsOpen)||nearSealedEntry||nearBridge||nearPortal)
-   .setText(nearPortal?(ready?'転送陣の中央を踏むとボス部屋へ進みます（一方通行）':BOSS_ENTRY_SEALED):nearSealedEntry?BOSS_ENTRY_SEALED:arena?(phase==='waiting'?'「ボス開始」を踏むと戦闘開始':phase==='opening'?'頭上から守護者が降ってくる！':phase==='battle'?'ボス戦中：出口は封鎖されています':phase==='returning'?'全滅：守護者が姿を消す…':'討伐成功：出口を開放しました'):(bridge.phase==='down'?'仲間に「橋を上げる」を踏んでもらおう':bridge.phase==='rising'?'道がせり上がっています…':'道・宝物室に仲間がいる間は道を保持します'));
- },destroy(){portal.destroy();panels.destroy();cinematic.destroy();bridgeView?.destroy();bridgePanel?.destroy();startPanel.destroy();scenery?.destroy();bars.destroy();buff.destroy();notice.destroy();}};
+   .setText(nearPortal?(ready?'転送陣の中央を踏むとボス部屋へ進みます（一方通行）':BOSS_ENTRY_SEALED):nearSealedEntry?BOSS_ENTRY_SEALED:arena?(phase==='waiting'?'「ボス開始」を踏むと戦闘開始':phase==='opening'?'頭上から守護者が降ってくる！':phase==='battle'?'ボス戦中：出口は封鎖されています':phase==='returning'?'全滅：守護者が姿を消す…':'討伐成功：出口を開放しました'):(bridge.phase==='down'?'岩を攻撃して右のスイッチまで押そう':bridge.phase==='rising'?'道がせり上がっています…':'橋が開いた！　宝物室へ進もう'));
+ },destroy(){entry?.destroy();portal.destroy();panels.destroy();cinematic.destroy();bridgeView?.destroy();bridgePanel?.destroy();startPanel.destroy();scenery?.destroy();bars.destroy();buff.destroy();notice.destroy();}};
 }
