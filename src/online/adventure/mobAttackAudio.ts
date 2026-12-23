@@ -10,8 +10,8 @@ type Attacker=Tile&{key:string;attackBeat?:number};
 const PATH='assets/online/se-v1/mob-attack-audio/';
 const key=(name:Cue)=>'online-mob-attack-'+name;
 const profiles:readonly Record<string,Profile>[]=[
- {m_jelly:['gel'],m_moss:['brush',.87],m_mush:['brush',1.15],m_bat:['bat'],m_spider:['skitter'],
-  m_ghost:['shade',1.14],m_wisp:['pulse'],m_guard:['blade'],m_golem:['stone'],boss_vesper:['blade',.69],
+ {m_jelly:['gel'],m_moss:['blade',1.12],m_mush:['brush',1.15],m_bat:['bat'],m_spider:['skitter'],
+  m_ghost:['shade',1.14],m_wisp:['pulse'],m_guard:['blade',.82],m_golem:['stone'],boss_vesper:['blade',.69],
   vesper_retainer:['blade',.88]},
  {snow_wolf:['fang'],snow_raven:['raven'],snow_hare:['skitter',1.29],snow_golem:['stone',1.12],
   snow_bear:['beast',1.13],snow_behemoth:['beast',.86],snow_glacio:['beast',.86],snow_retainer:['frost',.96],

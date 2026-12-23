@@ -56,6 +56,7 @@ import {mountDungeonLights,propLight} from './dungeonLights';
 import {cardinalMob,drawCardinalMob,releaseCardinalMobs} from './mobCardinalArt';
 import {BOSS_CHEST_IDS} from './chests';
 import {mountSideEventArt} from './sideEventArt';
+import {armedStrike,contactMs,drawArmedStrike} from './knightStrike';
 import {drawFirstStrike} from './firstStrike';
 import {mountSurveyorSpeech,SURVEYOR_ID,SURVEYOR_TEXTURE} from './surveyor';
 const MOB_FRAMES:Record<string,{sheet:string;row:number}>={m_jelly:{sheet:'a',row:0},m_bat:{sheet:'a',row:3},m_moss:{sheet:'b',row:0},m_ghost:{sheet:'b',row:3},m_spider:{sheet:'c',row:0},m_guard:{sheet:'c',row:3},m_wisp:{sheet:'d',row:0},m_mush:{sheet:'d',row:3}};
@@ -319,6 +320,14 @@ export function mountAdventureView(scene:any){
      if(e.id==='vesper'||e.retainer){
       n.swingAt=scene.time.now;n.swingDir=e.dir??n.dir;
       enemyEffects.sound(e,target);
+      return;
+     }
+     if(floor===1&&armedStrike(e.key)&&!e.rangedAttack){
+      const beat=n.attackBeat,point={x:target.x,y:target.y},dir=n.swingDir;
+      scene.time.delayedCall(contactMs(e.key),()=>{
+       if(n.root.active&&n.root.visible&&!n.dead&&beat===n.attackBeat)
+        enemyEffects.attack(e,n.root,point,(x:number,y:number)=>scene.elementImpacts?.hit(enemyAttackElement(e),x,y,dir,25));
+      });
       return;
      }
      enemyEffects.attack(e,n.root,target,(x:number,y:number)=>scene.elementImpacts?.hit(enemyAttackElement(e),x,y,n.dir,25));if(floor>1&&floor<6&&!n.art&&!(floor===2&&e.boss)&&n.hitUntil<scene.time.now){scene.tweens.killTweensOf(n.body);scene.tweens.add({targets:n.body,angle:n.dir==='left'?-12:12,duration:75,yoyo:true,onComplete:()=>n.body.active&&n.body.setAngle(0)});}};respond();}
@@ -607,7 +616,10 @@ export function mountAdventureView(scene:any){
   }
  }
  }else if(id==='guardian'||id==='weaver')n.body.setFrame((id==='weaver'?4:0)+direction);else if(n.mob)n.body.setFrame(n.mob.row*4+direction+(n.moving?(1+Math.floor(scene.time.now/100)%2)*4:0));if(floor===1&&id!=='vesper'&&n.hitUntil<scene.time.now)n.body.y=n.moving?-Math.abs(Math.sin(scene.time.now*.02))*2:Math.sin(scene.time.now*.003+id.length)*.6;
- if(floor===1&&enemy&&!enemy.boss&&!enemy.retainer)drawFirstStrike(n,enemy.key,scene.time.now,swordArc);
+ if(floor===1&&enemy&&armedStrike(enemy.key)){
+  const swing=drawArmedStrike(n,enemy.key,scene.time.now);
+  if(swing){overhang.show(swing,tileCovered,n.root);continue;}
+ }else if(floor===1&&enemy&&!enemy.boss&&!enemy.retainer)drawFirstStrike(n,enemy.key,scene.time.now,swordArc);
  overhang.show(n.body,tileCovered,n.root);
  }
  if(darkCombat){
