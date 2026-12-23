@@ -1,3 +1,4 @@
+import {townSignStyle} from './townSign';
 import type Phaser from 'phaser';
 import {MAP_X,MAP_Y,MAP_W,MAP_H,IS_MOBILE} from '../layout';
 import {TOWN_TILE as TILE} from './townLayout';
@@ -26,8 +27,8 @@ export function mountInnInterior(scene:Phaser.Scene){
  scene.tweens.add({targets:light,alpha:.45,yoyo:true,repeat:-1,duration:1280});
  const patron=scene.add.image((PATRON.x+.5)*TILE,(PATRON.y+1)*TILE,'inn_patron').setOrigin(.5,1).setDepth(PATRON.y+.85);
  patron.setScale(57/patron.height);
- const label={fontFamily:'Meiryo',fontSize:'11px',color:'#ffdfad',backgroundColor:'#21170dcc',padding:{x:4,y:2}};
- scene.add.text(patron.x,patron.y+1,'黒いフードの人物',label).setOrigin(.5,0).setDepth(PATRON.y+1);
- scene.add.text(light.x,light.y-8,'町へ',label).setOrigin(.5,0).setDepth(10);
+
+ scene.add.text(patron.x,patron.y+1,'黒いフードの人物',townSignStyle).setOrigin(.5,0).setDepth(PATRON.y+1);
+ scene.add.text(light.x,light.y-8,'町へ',townSignStyle).setOrigin(.5,0).setDepth(10);
  return patron;
 }

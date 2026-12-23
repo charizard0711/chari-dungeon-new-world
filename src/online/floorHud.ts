@@ -14,7 +14,10 @@ export const floorItemEffects:Record<string,string>={
 export function attachFloorTooltip(button:HTMLButtonElement,text:string,tooltip:HTMLElement){
  const initialized=button.dataset.floorTooltip!==undefined;
  button.dataset.floorTooltip=text;
- if(initialized)return;
+ if(initialized){
+  if(!tooltip.hidden&&button.matches(':hover, :focus'))tooltip.textContent=text;
+  return;
+ }
  const show=()=>{
   const rect=button.getBoundingClientRect();
   tooltip.textContent=button.dataset.floorTooltip??'';tooltip.hidden=false;

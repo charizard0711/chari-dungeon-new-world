@@ -17,7 +17,8 @@ const crystals=[[150,71],[559,34],[1445,83],[1662,56],[158,807],[741,755],[1140,
 export function mountSpiritRavine(scene:Phaser.Scene,fog:Phaser.GameObjects.Graphics){
  const camera=scene.cameras.main,mask=fog.createGeometryMask();
  const river=scene.add.image(0,0,'spirit_ravine').setDepth(PARTY_FOG_DEPTH+.1).setMask(mask);
- const edge=scene.add.image(0,0,'spirit_ravine').setDepth(-100);
+ // The north station floor is at -100 and mounts before this backdrop.
+ const edge=scene.add.image(0,0,'spirit_ravine').setDepth(-101);
  const fx=scene.add.graphics().setDepth(PARTY_FOG_DEPTH+.2).setMask(mask);
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const trails=currents.map(points=>{

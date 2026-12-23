@@ -1,3 +1,4 @@
+import {townSignStyle} from './townSign';
 import type Phaser from 'phaser';
 import {SHOP_LOTS,villageShopLayout} from './villageShops';
 const T=48;
@@ -19,7 +20,7 @@ export function mountVillageShopView(scene:any){
     });
     images.push(art);
    }
-   const label=scene.add.text((position.x+.5)*T,30*T+3,(shop?.label??'空き区画')+(shop?'':` ${slot+1}`),{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe4ae',backgroundColor:'#10231bba',padding:{x:5,y:3}}).setOrigin(.5,0).setDepth(90);
+   const label=scene.add.text((position.x+.5)*T,30*T+3,(shop?.label??'空き区画')+(shop?'':` ${slot+1}`),townSignStyle).setOrigin(.5,0).setDepth(90);
    images.push(label);
   }
  };

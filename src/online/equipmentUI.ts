@@ -16,7 +16,7 @@ import {baseAttackMs} from './adventure/combatProfiles';
 import {weaponSkill} from '../weaponSkills';
 import {weaponTraits} from '../weaponProgression';
 import {weaponCriticalStats,weaponPassiveDetails} from './weaponPassives';
-import {onlineEquipmentDescription} from './equipmentDefence';
+import {equipmentDefence,onlineEquipmentDescription} from './equipmentDefence';
 import {railNow} from './adventure/railway';
 import {SKILL_ICON_ART,skillIconKey} from '../skillArt';
 import {crestCall,crestSupport,reportCrest,showCrest} from './crest';
@@ -225,13 +225,29 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    badge.style.setProperty('--passive-color',passive.color);badge.setAttribute('aria-hidden','true');b.append(badge);
   }
   if(spiritEggElement(e.key))b.classList.add('spirit-egg-icon');
-  b.append(itemImage(e.key,e.definition.textureKey));
+  const image=itemImage(e.key,e.definition.textureKey);
+  b.append(image);
+  const radiant=e.category==='weapon'&&e.key.startsWith('star_');
+  if(radiant){
+   const fx=node('span');fx.className='weapon-sparkles';fx.setAttribute('aria-hidden','true');
+   fx.style.setProperty('--offset',(-.31*(e.index%9))+'s');
+   if(image instanceof HTMLImageElement&&image.src){
+    const shine=node('span');shine.className='weapon-sheen';
+    shine.style.maskImage='url("'+image.src+'")';
+    fx.append(shine);
+   }
+   for(let i=0;i<4;i++)fx.append(node('i'));
+   b.append(fx);
+  }
   if(e.instance?.plus){const tag=node('span','+'+e.instance.plus);tag.className='forge-plus';b.append(tag);}
   if(e.equipped){const eq=node('span','E');eq.className='town-equipped';b.append(eq);}if(e.key==='gold')b.title=e.count.toLocaleString()+' G';else if(e.count>1){const count=node('span',String(e.count));count.className='town-count';b.append(count);}
-  if(e.key.startsWith('star_')){const glints=node('span');glints.className='town-glints';glints.setAttribute('aria-hidden','true');for(let i=0;i<7;i++){const dot=node('i');dot.style.setProperty('--i',String(i));dot.style.left=(9+(i*31)%81)+'%';dot.style.top=(8+(i*23)%80)+'%';glints.append(dot);}b.append(glints);}
+  if(!radiant&&e.key.startsWith('star_')){const glints=node('span');glints.className='town-glints';glints.setAttribute('aria-hidden','true');for(let i=0;i<7;i++){const dot=node('i');dot.style.setProperty('--i',String(i));dot.style.left=(9+(i*31)%81)+'%';dot.style.top=(8+(i*23)%80)+'%';glints.append(dot);}b.append(glints);}
   return b;
  }
  function quickRef(e:QuickEntry):QuickSlot{return {category:e.category,key:e.key,...e.instance?{instanceId:e.instance.id}:{}};}
+ function clearShortcut(index:number){
+  return run(()=>gs.action('set_quick_slot',{index,ref:null}));
+ }
  function attachDrag(button:HTMLButtonElement,e:QuickEntry,sourceSlot?:number,onTap?:()=>void,onRegistered?:(text:string)=>void){
   button.draggable=false;button.style.touchAction='none';let suppressClick=false;
   button.addEventListener('click',event=>{if(suppressClick){event.preventDefault();event.stopImmediatePropagation();suppressClick=false;}},true);
@@ -244,6 +260,12 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    cancelDrag=trackPointerDrag(window,event,{move:ev=>{if(!moved&&Math.hypot(ev.clientX-startX,ev.clientY-startY)>6){moved=true;floorTooltip.hidden=true;button.classList.add('drag-source');quick.classList.add('quick-dragging');ghost=makeIcon(e);ghost.classList.add('town-drag-ghost');ghost.setAttribute('aria-hidden','true');document.body.append(ghost);}if(!moved)return;ev.preventDefault();ghost!.style.left=ev.clientX+'px';ghost!.style.top=ev.clientY+'px';const drop=target(ev.clientX,ev.clientY);if(drop!==hovered){hovered?.classList.remove('drag-over');drop?.classList.add('drag-over');hovered=drop;if(drop){dragHint.textContent=`${drop.querySelector('.town-quick-label')?.textContent} の枠にドロップ`;}dragHint.hidden=!drop;}},end:ev=>{
     const drop=ev&&moved?target(ev.clientX,ev.clientY):undefined;suppressClick=moved||sourceSlot!==undefined||!!onTap;clear();
     if(drop){const index=Number(drop.dataset.quickSlot),ref=quickRef(e);if(resolve(ref))void run(async()=>{const command=shortcutDrop(index,ref,sourceSlot);if(!command)return;await gs.action(command.action,command.payload);const message=sourceSlot===undefined?`${e.definition.name}をショートカットに登録しました。`:'ショートカットを入れ替えました。';say(message);onRegistered?.(message);});}
+    else if(ev&&moved&&sourceSlot!==undefined){
+     // Gaps between slots and cancelled drags must leave the binding intact.
+     const r=quick.getBoundingClientRect();
+     if(!quick.hidden&&r.width>0&&(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom))
+      void clearShortcut(sourceSlot);
+    }
     else if(ev&&!moved&&sourceSlot!==undefined){void use(e,true);}
     else if(ev&&!moved&&onTap){onTap();}
     else if(ev&&!moved){selected=keyOf(e);for(const a of grid.children)a.classList.toggle('selected',(a as HTMLElement).dataset.entryId===selected);renderDetail();}
@@ -255,12 +277,13 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function resolve(ref:QuickSlot|null|undefined, available?:Entry[]):QuickEntry|undefined{if(ref?.category==='emote')return emoteEntry(ref.key);return ref?(available??entries()).find(e=>e.category===ref.category&&e.key===ref.key&&(e.category==='item'||e.instance?.id===ref.instanceId)):undefined;}
  function renderQuick(){
   const available=entries();
-  floorTooltip.hidden=true;
+  // Only shortcut buttons are replaced here. Other HUD slots keep their tooltip.
+  if(quick.querySelector(':hover, :focus'))floorTooltip.hidden=true;
   const c=character();const refs=quickSlots(c?.quickSlots);quick.replaceChildren();
   for(const i of quickIndices){
    const e=resolve(refs[i],available),b=e?makeIcon(e):node('button');b.classList.add('town-icon','town-quick-slot');b.type='button';b.dataset.quickSlot=String(i);b.dataset.occupied=String(!!e);if(e)b.title+=String.fromCharCode(10)+'ドラッグで移動・入れ替え';b.setAttribute('aria-label',`ショートカット ${i<10?'':'Shift+'}${(i+1)%10}${e?' '+e.definition.name:' 空き'}`);
    const number=node('span',`${i>=10?'⇧':''}${(i+1)%10}`);number.className='town-quick-label';b.append(number);b.onclick=()=>{if(e)void use(e,true);};
-   b.oncontextmenu=event=>{event.preventDefault();void run(()=>gs.action('set_quick_slot',{index:i,ref:null}));};
+   b.oncontextmenu=event=>{event.preventDefault();void clearShortcut(i);};
    b.ondragover=event=>{event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='copy';b.classList.add('drag-over');};b.ondragleave=()=>b.classList.remove('drag-over');
    b.ondrop=event=>{event.preventDefault();b.classList.remove('drag-over');try{const ref=JSON.parse(event.dataTransfer?.getData('application/x-chari-item')||'null');if(resolve(ref))void run(()=>gs.action('set_quick_slot',{index:i,ref}));}catch{say('所持品からドラッグしてください。');}};
    if(e){attachDrag(b,e,i);const effect=spiritEggElement(e.key)?e.definition.description:floorItemEffects[e.key]??e.definition.summary??e.definition.description;const passive=weaponPassiveDetails(e.instance?.passive);
@@ -290,9 +313,31 @@ export function mountTownEquipmentUI(hud:any,gs:any){
     ?missing.map(s=>label[s]).join('・')+'で発動'
     :'HP +'+set.hp+'　防御 +'+set.defence);
   }else summary.textContent='服・靴・手袋でセット発動';
-  const c=character(),n=c?.gear.necklace?NECKLACE_DEFS.find(n=>n.key===baseKey(c.gear.necklace_key??'')):undefined;neck.replaceChildren();
-  if(n){const img=node('img');img.alt=n.name;const url=iconURL(c?.gear.necklace_key??n.key);if(url)img.src=url;neck.append(img);neck.title=`${n.name} [${n.grade}] スキル威力 ×${NECKLACE_SKILL[n.grade]}`;}else neck.title='マント 未装備';neck.append(node('span','マント'));
-  const b=c?.gear.boots?BOOTS_DEFS.find(b=>b.key===baseKey(c.gear.boots_key??'')):undefined;boots.replaceChildren();if(b){const img=node('img');img.alt=b.name;const url=iconURL(c?.gear.boots_key??b.key);if(url)img.src=url;boots.append(img);}boots.title=b?`${b.name} [${b.grade}] 移動速度 +${Math.round(EQUIPMENT_HASTE[b.grade]*100)}%`:'靴 未装備';boots.append(node('span','靴'));const glove=c?.gear.gloves?GLOVES_DEFS.find(g=>g.key===baseKey(c.gear.gloves_key??'')):undefined;gloves.replaceChildren();if(glove){const img=node('img');img.alt=glove.name;const url=iconURL(c?.gear.gloves_key??glove.key);if(url)img.src=url;gloves.append(img);}gloves.title=glove?`${glove.name} 攻撃速度 +${Math.round(EQUIPMENT_HASTE[glove.grade]*100)}%`:'手袋 未装備';gloves.append(node('span','手袋'));for(const [element,key]of [[neck,c?.gear.necklace_key],[boots,c?.gear.boots_key],[gloves,c?.gear.gloves_key]] as const){const variant=isEquipmentVariant(key)&&!!element.querySelector('img');element.classList.toggle('town-slot-variant',variant);if(variant)element.title+=' ★ 最大HP +50';}shine.hidden=!gs.player.weapon?.starred;
+  const gearSlots=[
+   [neck,'necklace',NECKLACE_DEFS],
+   [boots,'boots',BOOTS_DEFS],
+   [gloves,'gloves',GLOVES_DEFS],
+  ] as const;
+  for(const [button,slot,defs] of gearSlots){
+   const key=gear?.[slot]?gear[`${slot}_key`]:undefined;
+   const item=typeof key==='string'?defs.find(d=>d.key===baseKey(key)):undefined;
+   const variant=!!item&&isEquipmentVariant(key);
+   button.replaceChildren();
+   button.classList.toggle('town-slot-variant',variant);
+   let tip=label[slot]+' 未装備';
+   if(item&&typeof key==='string'){
+    const img=node('img'),url=iconURL(key);
+    img.alt=item.name;if(url)img.src=url;button.append(img);
+    const effect=slot==='necklace'?`スキル威力 ×${NECKLACE_SKILL[item.grade]}`:
+     `${slot==='boots'?'移動速度':'攻撃速度'} +${Math.round(EQUIPMENT_HASTE[item.grade]*100)}%`;
+    tip=[`${item.name} [${item.grade}]`,effect,`防御力 +${equipmentDefence(slot,item.grade)}`].join('\n');
+    if(variant)tip+='\n★ 最大HP +50';
+   }
+   button.append(node('span',label[slot]));
+   button.removeAttribute('title');
+   attachFloorTooltip(button,tip,floorTooltip);
+  }
+  shine.hidden=!gs.player.weapon?.starred;
  }
  function shopEntries():Entry[]{return (gs.packet.shopCatalog??[]).flatMap((s:{key:string;price:number})=>{
   const item=catalogByKey.get(s.key);
@@ -338,14 +383,22 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   if(!cached||cached.signature!==cacheSig){
    const icons=list.map(e=>{
     const b=makeIcon(e);
-    b.onclick=()=>{
+    let firstClick=false;
+    b.onclick=event=>{
      if(selling()&&picking){
       if(!eligible(e)||pending||review)return;
       const id=keyOf(e);if(marks.has(id))marks.delete(id);else marks.add(id);
       b.classList.toggle('sale-checked',marks.has(id));b.setAttribute('aria-pressed',String(marks.has(id)));
       renderDetail();return;
      }
-     selected=keyOf(e);for(const a of grid.children)a.classList.toggle('selected',(a as HTMLElement).dataset.entryId===selected);renderDetail(e);};
+     selected=keyOf(e);for(const a of grid.children)a.classList.toggle('selected',(a as HTMLElement).dataset.entryId===selected);renderDetail(e);
+     if(mode!=='inventory'||pending||e.key==='gold')return;
+     const activate=firstClick&&event.detail===2;
+     firstClick=event.detail===1;
+     if(!activate)return;
+     const current=resolve(quickRef(e));
+     if(current&&(current.category!=='item'||canUseOrdinaryItem(current.key)))void use(current);
+    };
     b.dataset.entryId=keyOf(e);
     if(e.key!=='gold'&&(mode!=='shop'||shopTab!=='buy'))attachDrag(b,e);
     return b;

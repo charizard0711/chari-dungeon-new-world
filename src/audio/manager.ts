@@ -18,7 +18,7 @@ class AudioManagerImpl {
   private pendingAudio = new Map<string, Promise<boolean>>();
 
   bgmVolume = 0.2;  // 初期音量20%
-  seVolume = 0.2;   // 初期音量20%
+  seVolume = 0.5;   // 初期音量50%
   bgmOn = true;
   seOn = true;
 

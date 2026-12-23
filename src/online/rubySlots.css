@@ -54,3 +54,24 @@ body .town-equipment-ui.town-equipment-ui:not(.mobile) .town-necklace-slot img{m
 .mobile .town-set-links i:before,.mobile .town-set-links i:after{display:none}
 
 body .town-equipment-ui .town-star-overlay{display:none!important}
+
+/* Use the same grid cell and contain sizing as the transparent weapon icon. */
+.town-icon:has(.weapon-sparkles)>img,.town-icon>.weapon-sparkles{grid-area:1/1}
+.town-icon>.weapon-sparkles{position:relative;width:100%;height:100%;pointer-events:none}
+.weapon-sheen{position:absolute;inset:0;mask:center/contain no-repeat;overflow:hidden}
+.weapon-sheen::after{content:'';position:absolute;inset:-30%;background:linear-gradient(112deg,transparent 34%,#64eaff66 43%,#fffdf0ed 49%,#ffe9a866 54%,transparent 63%);animation:blade-flash 4.1s var(--offset) ease-in-out infinite}
+@keyframes blade-flash{0%,55%{transform:translateX(-90%)}85%,100%{transform:translateX(90%)}}
+.weapon-sparkles i{position:absolute;left:22%;top:26%;width:21%;aspect-ratio:1;background:radial-gradient(circle,#fff 18%,#fff3ac 37%,#ffb442 75%);clip-path:polygon(50% 0,60% 38%,100% 50%,60% 60%,50% 100%,39% 60%,0 50%,39% 38%);animation:blade-star 3.3s ease-in-out infinite;animation-delay:calc(var(--offset) - var(--lag,0s))}
+.weapon-sparkles i:nth-last-child(3){left:75%;top:53%;width:17%;--lag:1.2s}
+.weapon-sparkles i:nth-last-child(2){left:39%;top:79%;width:13%;--lag:2.1s}
+.weapon-sparkles i:last-child{left:60%;top:12%;width:14%;--lag:2.7s}
+.weapon-sparkles{filter:drop-shadow(0 0 2px #ffcb64)}
+@keyframes blade-star{
+ 0%,58%,100%{opacity:0;transform:translate(-50%,-20%) scale(.15) rotate(-24deg)}
+ 73%{opacity:1;transform:translate(-50%,-52%) scale(1.12) rotate(0)}
+ 90%{opacity:0;transform:translate(-50%,-95%) scale(.25) rotate(24deg)}
+}
+@media(prefers-reduced-motion:reduce){
+ .weapon-sheen,.weapon-sparkles i:nth-last-child(even){display:none}
+ .weapon-sparkles i{animation:none;opacity:.85;transform:translate(-50%,-50%) scale(.78)}
+}

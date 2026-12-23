@@ -1,3 +1,4 @@
+import {townSignStyle} from './townSign';
 import {translate as translateVillage} from '../i18n';
 import {mountVillage} from './village';
 import {loadCues,cue as actionCue,proximity} from './actionCues';
@@ -446,15 +447,15 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const garden=mountHousingTown(this);
    {const door=garden.plaza.get('倉庫')!.setInteractive();door.on('pointerover',()=>this.hoverInteraction=WAREHOUSE_DOOR);door.on('pointerout',()=>this.hoverInteraction=undefined);door.on('pointerdown',(p:any,_x:any,_y:any,event:any)=>{if(!this.acceptsTownArtClick(p))return;event?.stopPropagation();this.approachWarehouse();});}
    const board=this.add.image((aqua?13:3.5)*TILE,(aqua?9.98:10)*TILE,aqua?'aq-props':'adventure_props',aqua?'p6':8).setOrigin(.5,1).setDisplaySize(aqua?92:98,aqua?108:100).setDepth(10).setInteractive();board.on('pointerdown',(p:any,_x:any,_y:any,e:any)=>{if(!this.acceptsTownArtClick(p))return;e?.stopPropagation();this.approachAdventureBoard();});
-   this.add.text((aqua?13:3.5)*TILE,(aqua?7.68:10)*TILE+3,aqua?'冒険のクリスタル':'冒険の掲示板',{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe3a2',backgroundColor:'#0d2020ba',padding:{x:4,y:2}}).setOrigin(.5).setDepth(90);
+   this.add.text((aqua?13:3.5)*TILE,(aqua?7.68:10)*TILE+3,aqua?'冒険のクリスタル':'冒険の掲示板',townSignStyle).setOrigin(.5).setDepth(90);
    this.warehousePending=false;
    this.cursorTile=this.add.rectangle(0,0,TILE,TILE,0xffffff,.12).setStrokeStyle(1,0xffffff,.3).setDepth(34).setName('cursor-tile').setVisible(false);
-   for(const n of townInteractions(this.packet.village)){if(n.shop)continue;if(n.id==='guide'||n.id==='merchant')this.addNpc(n,n.id==='guide'?0:1,n.id==='guide'?64:56);else{const art=(n.id==='inn'?garden.innDoor:garden.plaza.get(n.label)!).setInteractive();art.on('pointerover',()=>this.hoverInteraction=n);art.on('pointerout',()=>this.hoverInteraction=undefined);art.on('pointerdown',(p:any,_x:any,_y:any,e:any)=>{if(p.rightButtonDown()||isPrimaryAction(p)){if(!this.acceptsTownArtClick(p))return;e?.stopPropagation();if(isPrimaryAction(p))this.tapNpc(n);else this.tryInteract(n);}});}this.add.text((n.x+.5)*TILE,(n.y+1)*TILE+(aqua&&(n.y===21||n.id==='merchant')?-24:4),n.label,{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe4ae',backgroundColor:'#10231bba',padding:{x:4,y:2}}).setOrigin(.5).setDepth(90);}
-   if(aqua)this.add.text(22.5*TILE,21.5*TILE,'倉庫',{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe4ae',backgroundColor:'#10231bba'}).setOrigin(.5).setDepth(90);
-   if(!aqua)for(const [x,y,label]of [[3,3,'冒険者の宿'],[22,3,'倉庫 · 入口'],[7,3,'住宅案内所']] as const)this.add.text((x+.5)*TILE,(y+1)*TILE+4,label,{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe4ae',backgroundColor:'#10231bba',padding:{x:4,y:2}}).setOrigin(.5).setDepth(90);
+   for(const n of townInteractions(this.packet.village)){if(n.shop)continue;if(n.id==='guide'||n.id==='merchant')this.addNpc(n,n.id==='guide'?0:1,n.id==='guide'?64:56);else{const art=(n.id==='inn'?garden.innDoor:garden.plaza.get(n.label)!).setInteractive();art.on('pointerover',()=>this.hoverInteraction=n);art.on('pointerout',()=>this.hoverInteraction=undefined);art.on('pointerdown',(p:any,_x:any,_y:any,e:any)=>{if(p.rightButtonDown()||isPrimaryAction(p)){if(!this.acceptsTownArtClick(p))return;e?.stopPropagation();if(isPrimaryAction(p))this.tapNpc(n);else this.tryInteract(n);}});}this.add.text((n.x+.5)*TILE,(n.y+1)*TILE+(aqua&&(n.y===21||n.id==='merchant')?-24:4),n.label,townSignStyle).setOrigin(.5).setDepth(90);}
+   if(aqua)this.add.text(22.5*TILE,21.5*TILE,'倉庫',townSignStyle).setOrigin(.5).setDepth(90);
+   if(!aqua)for(const [x,y,label]of [[3,3,'冒険者の宿'],[22,3,'倉庫 · 入口'],[7,3,'住宅案内所']] as const)this.add.text((x+.5)*TILE,(y+1)*TILE+4,label,townSignStyle).setOrigin(.5).setDepth(90);
    this.trainingBarrel=garden.plaza.get('訓練用の樽')!.setInteractive({useHandCursor:true});
    this.trainingBarrel.on('pointerdown',(pointer:any,_x:any,_y:any,event:any)=>{if(pointer.rightButtonDown()||!this.acceptsTownArtClick(pointer))return;event?.stopPropagation();if(isTap(pointer))this.tapEnemy(TRAINING_TARGET.x,TRAINING_TARGET.y);else startTapAction(this,{x:TRAINING_TARGET.x,y:TRAINING_TARGET.y,reach:1,run:()=>{}});});
-   this.add.text((TRAINING_TARGET.x+.5)*TILE,(TRAINING_TARGET.y+1)*TILE-82,aqua?'練習樽':'練習樽 · 壊れません',{fontFamily:'Meiryo',fontSize:'12px',color:'#ffe3a4',backgroundColor:'#10231bbb',padding:{x:4,y:3}}).setOrigin(.5,1).setDepth(90);
+   this.add.text((TRAINING_TARGET.x+.5)*TILE,(TRAINING_TARGET.y+1)*TILE-82,aqua?'練習樽':'練習樽 · 壊れません',townSignStyle).setOrigin(.5,1).setDepth(90);
    }
    if(!this.inHouse&&!this.inDungeon&&(aqua||publicPlaza))mountVillageShopView(this);
    this.skillPreview=this.add.graphics().setDepth(33);
