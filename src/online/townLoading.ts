@@ -6,7 +6,7 @@ import './online.css';
 export type TownLoading=ReturnType<typeof mountTownLoading>;
 export function mountTownLoading(scene:Phaser.Scene,destination?:string,race?:string){
   const root=document.createElement('section');root.className='town-entry-loading';root.classList.toggle('town-plaza',!destination);root.setAttribute('aria-label',destination?'冒険を読み込み中':'町を読み込み中');root.setAttribute('aria-busy','true');
-  const painting=document.createElement('img');painting.alt='';painting.className='town-entry-painting';root.append(painting);
+  const painting=document.createElement('img');painting.fetchPriority='high';painting.alt='';painting.className='town-entry-painting';root.append(painting);
   const panel=document.createElement('div');panel.className='town-entry-caption';
   const eyebrow=document.createElement('p');eyebrow.textContent=destination?'DUNGEON':'TOWN';eyebrow.className='town-entry-eyebrow';
   const title=document.createElement('h2');title.textContent=destination??'';
@@ -22,7 +22,7 @@ export function mountTownLoading(scene:Phaser.Scene,destination?:string,race?:st
     root.classList.toggle('town-plaza',!floor);
     root.setAttribute('aria-label',label);
     bar.setAttribute('aria-label',label);
-    const key=floor?'floor-'+floor:inn?'inn':raceOf(hostRace).id;
+    const key=floor===1?'floor-1-hd':floor?'floor-'+floor:inn?'inn':raceOf(hostRace).id;
     const url=new URL('assets/online/journeys-v1/'+key+'.webp',scene.game.canvas.ownerDocument.baseURI).href;
     if(painting.src!==url)painting.src=url;
   };
@@ -30,7 +30,7 @@ export function mountTownLoading(scene:Phaser.Scene,destination?:string,race?:st
   else if(!destination)eyebrow.textContent='';
   let disposed=false,timer:ReturnType<typeof setTimeout>|undefined;
   const destroy=()=>{if(disposed)return;disposed=true;clearTimeout(timer);root.remove();};
-  const update=(progress:number,label='町の画像と冒険者を読み込み中…')=>{if(disposed)return;const value=Math.round(Math.max(0,Math.min(1,progress))*100);fill.style.width=`${value}%`;bar.setAttribute('aria-valuenow',String(value));percent.textContent=`${value}%`;status.textContent=label;};
+  const update=(progress:number,label=root.classList.contains('town-plaza')?'町の画像と冒険者を読み込み中…':'遺跡と冒険者を準備中…')=>{if(disposed)return;const value=Math.round(Math.max(0,Math.min(1,progress))*100);fill.style.width=`${value}%`;bar.setAttribute('aria-valuenow',String(value));percent.textContent=`${value}%`;status.textContent=label;};
   update(.03,'サーバーに接続中…');
   const delay=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
   async function finish(done:()=>void,prime?:(step:number)=>void){

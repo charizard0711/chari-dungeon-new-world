@@ -36,13 +36,13 @@ const voices={
  ],
  "praise": [
   "よくやった。",
-  3.24
+  1.57
  ]
 } as const;
 export function preloadRamilVoices(scene:Phaser.Scene){
  if(scene.game.config.audio.noAudio)return;
  for(const key of Object.keys(voices)){
-  if(!scene.cache.audio.exists('ramil_line_'+key))scene.load.audio('ramil_line_'+key,'assets/online/ramil-v2/'+(key==='praise'?'praise-a2.mp3':key+'.wav'));
+  if(!scene.cache.audio.exists('ramil_line_'+key))scene.load.audio('ramil_line_'+key,'assets/online/ramil-v2/'+(key==='praise'?'praise-a2-single.wav':key+'.wav'));
  }
 }
 export function mountVoices(scene:any){
