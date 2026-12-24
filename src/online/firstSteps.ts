@@ -1,10 +1,11 @@
 import {dedicated} from './gameSocket';
 import {mountLessonGuide} from './lessonGuide';
-import {sanctuaryWater} from './sanctuaryWater';
+import {playGuide} from './prologue';
+import {tourProgress} from './ramilGuide';
 import {online} from './api';
 import {world,type OnlineCharacter,type WorldState,type WorldPlayer} from './worldApi';
 import {Audio} from '../audio/manager';
-import {MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
+import {IS_MOBILE,MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
 import {planSkill} from '../weaponSkills';
 import {mountEffectPanels,preloadEffectPanels} from './adventure/effectPanels';
 
@@ -20,7 +21,7 @@ const progressKey=(cid:string)=>'zero:lesson:3:'+cid;
 type Lesson={stage:number,x:number,y:number,dir:WorldPlayer['dir'],blade:boolean,coat:boolean,hp:number,enemy:number,panel:boolean,warning:number,column:number,kingX:number,kingY:number};
 type Training=WorldState&{lesson:Lesson};
 export const objects=[{id:'lessonChest',kind:'chest',x:15,y:21},{id:'lessonExit',kind:'crystal',x:16,y:2}];
-const hints=['W・↑ で光の印へ進もう','スライムへ進み、素手で２回攻撃しよう','左の宝箱に近づいて開けよう','持ち物 → 兵士の直剣・旅人の革装を装備','３体の正面中央に立ち、上向きで Q「扇斬り」','R「回復」でパネルを置き、緑のマスへ','正面・左右から攻撃！ 赤い列の外へ避けよう','奥のクリスタルに触れて町へ','町の選択へ移動中…'];
+const hints=[IS_MOBILE?'光の輪をタップして進もう':'W・↑ で光の印へ進もう',IS_MOBILE?'スライムをタップして２回攻撃':'左クリックで敵を確認。近づいてスペースで２回攻撃','左の宝箱に近づいて開けよう','持ち物 → 兵士の直剣・旅人の革装を装備','３体の正面中央に立ち、上向きで Q「扇斬り」','R「回復」でパネルを置き、緑のマスへ','正面・左右から攻撃！ 赤い列の外へ避けよう','奥のクリスタルに触れて町へ','町の選択へ移動中…'];
 const cell=(n:number)=>(n+.5)*48;
 function radius(y:number){
  if(y<2||y>30)return -1;
@@ -39,7 +40,7 @@ export function lessonBlocked(state:Training,x:number,y:number){
  const l=state.lesson;
  if(Math.abs(x-16)>radius(y)||y<[27,26,21,21,17,13,l.kingY,2,2][l.stage])return true;
  if(kingAt(l,x,y))return true;
- if(l.stage===5&&!l.panel&&y<14)return true;
+ if(l.stage===5&&y<14&&(!l.panel||x!==16))return true;
  if(y===27&&!l.stage&&x!==16)return true;
  return (x===15&&y===21&&l.stage<=2)||(x===16&&y===2)||!!state.adventure!.snapshot.enemies.find(e=>e.x===x&&e.y===y);
 }
@@ -50,7 +51,7 @@ function rebuild(state:Training){
  c.equipment={weapon:l.stage>=3?[sword]:[],armor:l.stage>=3?['leather']:[],shield:[]};
  c.gear={weapon:l.blade,weapon_key:l.blade?sword:undefined,armor:l.coat,armor_key:l.coat?'leather':undefined};
  a.x=l.x;a.y=l.y;
- const mob=(x:number,y:number,hp:number,max:number,boss=false)=>({id:boss?'lessonKing':'mob'+x,key:'slime',x,y,hp,max,atk:5,def:0,boss,name:boss?'苔むしたスライムキング':'スライム'});
+ const mob=(x:number,y:number,hp:number,max:number,boss=false)=>({id:boss?'lessonKing':'mob'+x,key:'slime',x,y,hp,max,atk:boss?24:0,def:0,boss,name:boss?'苔むしたスライムキング':'スライム'});
  s.enemies=l.stage<=1?[mob(16,25,l.enemy,2)]:l.stage===4?[15,16,17].map(x=>mob(x,16,1,1)):l.stage===6?[mob(l.kingX,l.kingY,l.enemy,3,true)]:[];
  s.effectPanels=l.panel?[{id:'lesson',x:16,y:13,kind:'heal',placed:true,ownerId:c.id}]:[];
  s.personalChests={[c.id]:l.stage>=3?['lessonChest']:[]};
@@ -79,7 +80,8 @@ export function sanctuaryState(hero:OnlineCharacter):Training{
 }
 export function preloadSanctuary(gs:any){
  preloadEffectPanels(gs);
- for(const [key,file] of Object.entries({sky:root+'sanctuary0.webp',actors:root+'sanctuary1.webp',box:'assets/items/chests-centered/treasure-chest-rare.png',opened:'assets/items/chests-centered/treasure-chest-rare-open.png'})){
+ gs.load.spritesheet('san-slate','assets/online/maze-v1/ravine-slate.webp',{frameWidth:96,frameHeight:96});
+ for(const [key,file] of Object.entries({sky:'assets/online/maze-v1/spirit-ravine.webp',pillar:'assets/online/sanctuary-v1/pillar.webp',actors:root+'sanctuary1.webp',box:'assets/items/chests-centered/treasure-chest-rare.png',opened:'assets/items/chests-centered/treasure-chest-rare-open.png'})){
   if(!gs.textures.exists('san-'+key))gs.load.image('san-'+key,file);
  }
 }
@@ -87,16 +89,33 @@ export function mountSanctuary(gs:any){
  const state=gs.packet as Training,l=state.lesson,c=state.active!,me=state.players[0];
  const panels=mountEffectPanels(gs);
  gs.cameras.main.setViewport(MAP_X,MAP_Y,MAP_W,MAP_H).setBounds(cell(16)-Math.max(512,MAP_W/2),0,Math.max(1024,MAP_W),1536).setBackgroundColor('#183853');
- gs.add.image(cell(16),0,'san-sky').setOrigin(.5,0).setDepth(-10);
- const water=sanctuaryWater(gs,cell(16)-512);
+ gs.add.tileSprite(cell(16),768,Math.max(MAP_W,1152),1536,'san-sky').setDepth(-10);
  const grid=gs.add.graphics().setDepth(-6);
  for(let y=2;y<=30;y++){
   const span=radius(y);
   for(let x=16-span;x<=16+span;x++){
    const u=x*48,v=y*48;
-   if(y>10&&y<29)grid.fillStyle(0xfff4e3,.28).fillRect(u,v,48,48);
-   grid.lineStyle(1,0x534032,.45).strokeRect(u+.5,v+.5,47,47);
-   grid.lineStyle(1,0xfffcda,.67).strokeRect(u+1.5,v+1.5,45,45);
+   gs.add.image(u+24,v+24,'san-slate',(x*5+y*7)%36).setDisplaySize(48,48).setDepth(-7);
+   grid.lineStyle(1,0x06151d,.92).strokeRect(u+.5,v+.5,47,47);
+   for(const d of [-1,1]){
+    if(Math.abs(x+d-16)>span){
+     const edge=u+(d<0?0:42);
+     grid.fillStyle(0x071420).fillRect(edge,v,6,48);
+     grid.fillStyle(0x47dce8,.76).fillRect(edge+2,v,1.5,48);
+     grid.fillStyle(0xafffff).fillCircle(edge+3,v+24,2);
+    }
+    if(Math.abs(x-16)>radius(y+d)){
+     grid.fillStyle(0x061929).fillRect(u,v+(d<0?0:43),48,5);
+     grid.fillStyle(0x49dadc).fillRect(u,v+(d<0?2:45),48,1);
+    }
+   }
+  }
+ }
+ for(const y of [29,21,17,10,4]){
+  for(const side of [-1,1]){
+   const x=cell(16)+side*(radius(y)+.72)*48;
+   gs.add.ellipse(x,cell(y)-3,82,74,0x29e6ff,.12).setDepth(-5);
+   gs.add.image(x,cell(y)+14,'san-pillar').setDisplaySize(50,69).setOrigin(.5,1).setDepth(-4);
   }
  }
  const atlas=gs.textures.get('san-actors');
@@ -129,17 +148,24 @@ export function mountSanctuary(gs:any){
  const label=(x:number,y:number,t:string)=>gs.add.text(x,y,t,{fontFamily:'Meiryo,sans-serif',fontSize:'14px',fontStyle:'bold',color:'#ffefae',stroke:'#07101b',strokeThickness:4}).setOrigin(.5).setDepth(40);
  const name=label(cell(16),cell(7)-216,'苔むしたスライムキング');
  const slimes=[[16,25],[15,16],[16,16],[17,16]].map(([x,y])=>gs.add.image(cell(x),cell(y),'san-actors','slime').setDisplaySize(47,40));
+ for(const [i,sprite] of [...slimes,king].entries()){
+  sprite.setInteractive({useHandCursor:true}).on('pointerdown',(p:any,_x:number,_y:number,event:any)=>{
+   if(gs.busy||gs.hud?.overlayMode!=='none'||!(p.leftButtonDown()||p.wasTouch))return;
+   const target=state.adventure!.snapshot.enemies.find(e=>e.id===(i===4?'lessonKing':'mob'+[16,15,16,17][i]));
+   if(!target)return;
+   event.stopPropagation();gs.dossier?.select(target.id,()=>sprite.visible);
+   if(p.wasTouch)gs.tapEnemy(target.x,target.y);
+  });
+ }
  const petals=gs.add.graphics().setDepth(21);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const marks=gs.add.graphics().setDepth(-2);
  const guide=mountLessonGuide(gs,say);
- const skip=label(MAP_W-48,24,'スキップ').setScrollFactor(0).setBackgroundColor('#06192add').setPadding(7,4).setInteractive({useHandCursor:true});
+ const skip=label(MAP_W-52,IS_MOBILE?90:MAP_H-34,'スキップ').setScrollFactor(0).setBackgroundColor('#06192add').setPadding(7,4).setInteractive({useHandCursor:true});
  const voice=new window.Audio();
  let last=-1,ended=false,reported='',until=0;
  function say(){
-  voice.pause();
-  if(!Audio.seOn||!Audio.seVolume||document.hidden||new URLSearchParams(location.search).get('mute')==='1')return;
-  voice.volume=Math.min(1,Audio.seVolume*1.8);voice.src=root+(l.stage===3?'kuon-3-v2.mp3':'kuon-'+l.stage+'.mp3');void voice.play().catch(()=>{});
+  playGuide(gs,voice,l.stage===8?-1:l.stage);
  }
  function hint(message:string){reported=message;until=gs.time.now+2200;gs.log(message)}
  function save(){
@@ -191,7 +217,7 @@ export function mountSanctuary(gs:any){
   try{
    const reply=await online!.rpc('online_sanctuary',{cid:c.id,choice});
    if(reply.error)throw reply.error;
-   markTraining(c.id,false);
+   markTraining(c.id,false);tourProgress(c.id,choice==='finish'?0:-1);
    try{sessionStorage.removeItem(progressKey(c.id))}catch{}
    if(dedicated){
     gs.registry.set('sanctuaryTownChoice',c.id);
@@ -282,15 +308,15 @@ export function mountSanctuary(gs:any){
   }
   const skill=l.stage===4&&l.x===16&&l.y===17?'weapon':l.stage===5&&!l.panel&&l.x===16&&l.y===14?'panel':undefined;
   guide.update(l.stage,l.warning?'赤い列の外へ移動！':t<until?reported:l.panel?'緑の回復パネルを踏もう':hints[l.stage],l.blade,l.coat,skill,l.dir==='up');
-  skip.setVisible(!ended&&gs.hud?.overlayMode==='none');
-  water(t);
+  skip.setVisible(!gs.busy&&!ended&&gs.hud?.overlayMode==='none');
+
   marks.clear();panels.update();
   if(!reduced){
    petals.clear();
    for(let i=0;i<48;i++){
     const x=cell(16)-600+(i*143+t*.024)%1200+16*Math.sin(i+t*.002);
     const y=(i*227+t*(.025+i%3*.01))%1536;
-    petals.fillStyle(i%3?0xfffbea:0xffda6b,.83).fillEllipse(x,y,6,2+2*Math.cos(i+t*.004));
+    petals.fillStyle(i%3?0xcbfffe:0x5dcfe1,.83).fillEllipse(x,y,6,2+2*Math.cos(i+t*.004));
    }
   }
   box.setTexture(l.stage>=3?'san-opened':'san-box');

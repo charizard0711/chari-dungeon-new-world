@@ -1,5 +1,6 @@
 import {GAME_W,GAME_H,IS_MOBILE,MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
 import './firstSteps.css';
+import {getLanguage,translate} from '../i18n';
 
 export function mountLessonGuide(gs:any,replay:()=>void){
  const root=document.createElement('section');
@@ -13,7 +14,7 @@ export function mountLessonGuide(gs:any,replay:()=>void){
  const canvas=gs.game.canvas as HTMLCanvasElement;
  const find=(s:string)=>document.querySelector<HTMLElement>(s);
  return {destroy(){root.remove()},update(stage:number,message:string,blade:boolean,coat:boolean,skill:'weapon'|'panel'|undefined,facingUp:boolean){
-  const mode=gs.hud?.overlayMode, key=[stage,message,mode,blade,coat,skill,facingUp].join('|');
+  const mode=gs.hud?.overlayMode, key=[getLanguage(),stage,message,mode,blade,coat,skill,facingUp].join('|');
   if(key===prev&&performance.now()<next)return;
   prev=key;next=performance.now()+75;
   const rect=canvas.getBoundingClientRect(),dx=rect.width/GAME_W,dy=rect.height/GAME_H;
@@ -50,9 +51,9 @@ export function mountLessonGuide(gs:any,replay:()=>void){
   const center=rect.left+(MAP_X+MAP_W/2)*dx;
   const top=bag?rect.top+rect.height*.48:rect.top+(MAP_Y+MAP_H-37)*dy;
   Object.assign(bar.style,{left:center+'px',top:top+'px',fontSize:Math.max(13,Math.min(23,17*dx))+'px',maxWidth:MAP_W*dx-14+'px'});
-  if(label.textContent!==text)label.textContent=text;
+  bar.title=translate('もう一度聞く');text=translate(text);if(label.textContent!==text)label.textContent=text;
   const number=stage===4&&bag&&inBag?4:stage+1;
   const count=stage===8?'完了':String(number).padStart(2,'0')+' / 08';
-  if(step.textContent!==count)step.textContent=count;
+  const speaker=translate('ラミル')+'　'+count;if(step.textContent!==speaker)step.textContent=speaker;
  }};
 }

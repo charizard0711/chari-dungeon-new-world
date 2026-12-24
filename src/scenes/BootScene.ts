@@ -242,7 +242,7 @@ export class BootScene extends Phaser.Scene {
       updateLoading(this.loadingStage === '画像' ? progress * .65 : .68 + progress * .07,
         this.loadingStage === '画像' ? '冒険の舞台を準備中…' : '冒険の音を準備中…');
     });
-    for (const weapon of WEAPON_DEFS.filter(w => w.weaponType === 'bow')) this.load.image(`arrow_${weapon.key}`, expansionEquipmentKey(weapon.key)?`assets/online/equipment-v2/arrow_${weapon.key}.webp`:`assets/bow-arrows-v1/arrow_${weapon.key}.webp`);
+    for (const weapon of WEAPON_DEFS.filter(w => w.weaponType === 'bow')) this.load.image(`arrow_${weapon.key}`, weapon.key==='w_forged_bow_ss'?'assets/online/equipment-v2/arrow_w_light_bow_s.webp':expansionEquipmentKey(weapon.key)?`assets/online/equipment-v2/arrow_${weapon.key}.webp`:`assets/bow-arrows-v1/arrow_${weapon.key}.webp`);
     for (const weapon of WEAPON_DEFS.filter(w => w.weaponType === 'katana')) {
       for (const prefix of ['']) this.load.image(`sheath_${prefix}${weapon.key}`, expansionEquipmentKey(weapon.key)?`assets/online/equipment-v2/sheath_${prefix}${weapon.key}.webp`:`assets/katana-sheaths-v1/sheath_${prefix}${weapon.key}.webp`);
     }

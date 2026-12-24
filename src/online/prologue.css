@@ -1,0 +1,31 @@
+.zero-intro{position:absolute;inset:0;z-index:2147483645;background:#030813;overflow:hidden;isolation:isolate;container-type:inline-size;color:#fff6dc;font-family:"Yu Mincho","Noto Serif JP",serif}
+.zero-intro .vista,.zero-intro canvas,.zero-intro .vista img,.zero-intro:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.zero-intro .vista img{opacity:0;transition:opacity .65s ease;transform:scale(1.02)}
+.zero-intro .vista .current{opacity:1;animation:vista-drift 12s ease-out forwards}
+@keyframes vista-drift{to{transform:scale(1.16) translate(-1%,1%)}}
+.zero-intro:after{content:"";background:linear-gradient(#01061399,transparent 28%,transparent 53%,#000716de 92%),radial-gradient(ellipse,transparent 46%,#0009139c);border-block:4cqw solid #030812;box-sizing:border-box}
+.zero-intro p,.zero-intro strong,.zero-intro>img{position:absolute;left:50%;transform:translate(-50%,-50%);margin:0;z-index:1;text-align:center;text-shadow:0 2px 6px #000,0 0 16px #000}
+.zero-intro p{font-size:clamp(15px,2cqw,38px);font-weight:bold;top:84%;width:90%;letter-spacing:.06em;text-wrap:balance}
+.zero-intro strong{font-size:7cqw;top:46%;letter-spacing:.08em}
+.zero-intro>img{opacity:0;width:46%;top:45%;transition:opacity 1s;filter:drop-shadow(0 4px 16px #000)}
+.zero-intro.end>img{opacity:1}
+.zero-intro.end .vista{opacity:.28;transition:opacity 1.5s}
+.zero-intro button,.escort-guide button{color:#ffe7ae;border:1px solid #b2915c;background:#081424db;padding:.55em 1em;cursor:pointer;border-radius:4px}
+.zero-intro button{position:absolute;right:3%;top:4%;font:bold clamp(13px,1.2cqw,24px) Meiryo,sans-serif;z-index:3}
+.zero-intro .intro-resume{top:50%;right:50%;transform:translate(50%,-50%)}
+.zero-intro progress{position:absolute;bottom:2%;left:6%;width:88%;height:3px;z-index:2;accent-color:#ffda8e}
+@media(prefers-reduced-motion:reduce){.zero-intro .vista .current{animation:none}}
+.escort-guide,.enemy-dossier{position:absolute;z-index:1150;box-sizing:border-box;color:#f9f7df;background:linear-gradient(115deg,#071729fa,#0e273af5);border:1px solid #c7a56b;border-radius:6px;box-shadow:inset 0 0 0 3px #050f19,0 3px 14px #0008;pointer-events:none;font:700 clamp(12px,1vw,18px)/1.55 Meiryo,sans-serif}
+.escort-guide{transform:translate(-50%,-100%);display:flex;align-items:center;gap:.8em;padding:.65em .9em;width:max-content}
+.escort-guide[hidden],.enemy-dossier[hidden]{display:none}
+.escort-guide b{color:#76ffed;white-space:nowrap}
+.escort-guide button,.enemy-dossier button{pointer-events:auto;cursor:pointer}
+.escort-guide button{padding:.36em .7em;white-space:nowrap}
+.enemy-dossier{transform:translateX(-100%);width:15.6em;padding:.76em 1em;line-height:1.6}
+.enemy-dossier b{display:block;color:#ffdd92;font-size:1.11em;padding-right:1.2em}
+.enemy-dossier button{position:absolute;right:.34em;top:.25em;background:none;border:none;color:white;font-size:1.32em}
+.enemy-dossier small{color:#94e9ff;letter-spacing:.11em}
+.enemy-dossier i{display:block;height:6px;border-radius:3px;background:#020910;overflow:hidden}
+.enemy-dossier em{height:100%;display:block;background:linear-gradient(90deg,#bb1845,#ff7154);transition:width .16s}
+.enemy-dossier div{font-size:.87em;font-variant-numeric:tabular-nums;color:#cae7f6;white-space:pre-line}
+@media(max-width:650px){.enemy-dossier{font-size:11px}.escort-guide{gap:.4em;padding:.5em}}
