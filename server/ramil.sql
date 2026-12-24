@@ -6,7 +6,7 @@ returns jsonb language plpgsql set search_path=public,pg_temp as $$
 declare
  leader record; patient record; cfg jsonb; busy jsonb; dest record;
  x0 int:=coalesce((r->>'x')::int,47); y0 int:=coalesce((r->>'y')::int,77);
- dist int; charge bigint:=(r->>'castAt')::bigint; amount int;
+ side_gap int; dist int; charge bigint:=(r->>'castAt')::bigint; amount int;
  last_heal bigint:=coalesce((r#>>'{heal,at}')::bigint,0);
 begin
  if r is null then
@@ -23,19 +23,20 @@ begin
  and p.location='dungeon' and p.seen_at>statement_timestamp()-interval '5 seconds'
  order by (m.character_id=host) desc,m.character_id limit 1;
  if not found then return r;end if;
+ side_gap:=case when online_in_boss_room(leader.x,leader.y) then 1 else 2 end;
  dist:=abs(leader.x-x0)+abs(leader.y-y0);
  r:=r||jsonb_build_object('next',stamp+145);
  if charge is not null and stamp-charge<1100 then return r;end if;
  if charge is null and (dist>8 or online_in_boss_room(x0,y0)<>online_in_boss_room(leader.x,leader.y)) then
   return r||jsonb_build_object('castAt',stamp);
  end if;
- if charge is null and dist=2 then
+ if charge is null and dist=2 and side_gap=2 then
   select data into cfg from online_adventure_config where id='floor1';
   if not online_frame_los(leader.x,leader.y,x0,y0,s,cfg) then
    return r||jsonb_build_object('castAt',stamp);
   end if;
  end if;
- if charge is not null or dist>2 or dist=0 or exists(
+ if charge is not null or dist>side_gap or dist=0 or exists(
    select 1 from online_adventure_members m where m.room_id=rid and m.floor=1 and m.finished_at is null and (m.x,m.y)=(x0,y0)
  ) or exists(select 1 from jsonb_array_elements(s->'enemies') e where (e->>'hp')::int>0 and ((e->>'x')::int,(e->>'y')::int)=(x0,y0)) then
   select data into cfg from online_adventure_config where id='floor1';
@@ -48,12 +49,12 @@ begin
     union all select leader.x+a,leader.y+b from generate_series(-3,3) a,generate_series(-3,3) b
      where charge is not null and abs(a)+abs(b) between 1 and 3
   ) candidates
-  where (charge is not null or dist<=2 or abs(x-leader.x)+abs(y-leader.y)<dist)
+  where (charge is not null or dist<=side_gap or abs(x-leader.x)+abs(y-leader.y)<dist)
     and not (busy ? (x||','||y)) and (x,y)<>(47,15)
     and online_in_boss_room(x,y)=online_in_boss_room(leader.x,leader.y)
     and (charge is null or online_frame_los(leader.x,leader.y,x,y,s,cfg))
     and not online_frame_blocked(x,y,1,s,cfg)
-  order by abs(abs(x-leader.x)+abs(y-leader.y)-2),y desc,x limit 1;
+  order by abs(abs(x-leader.x)+abs(y-leader.y)-side_gap),abs(y-leader.y),y desc,x limit 1;
   if not found then
    if charge is not null then return r;end if;
    if stamp-coalesce((r->>'stuck')::bigint,stamp)>=750 then return r||jsonb_build_object('castAt',stamp);end if;
@@ -96,8 +97,43 @@ language plpgsql set search_path=public,pg_temp as $$
 declare
  prev jsonb:=old.snapshot->'bossEncounter';
  boss jsonb:=new.snapshot->'bossEncounter';
- stamp bigint; target record; party jsonb; amount int;
+ guided boolean; stamp bigint; target record; party jsonb; amount int;
 begin
+ -- One difficulty for the shared room. Freeze it at activation through the entire fight.
+ if boss->>'phase' in ('opening','battle','cleared') then
+  if prev->>'phase' in ('opening','battle','cleared') then
+   guided:=coalesce((prev->>'tutorial')::boolean,false);
+  else
+   guided:=boss->>'phase'<>'cleared' and exists(
+    select 1 from online_characters where id=new.creator and not (1=any(xp_bosses)))
+    and not exists(select from online_room_boss_clears where room_id=new.id and floor=1);
+  end if;
+  if guided then boss:=boss||'{"tutorial":true}'::jsonb;end if;
+ end if;
+ -- Never halve an already scaled enemy on a subsequent room tick.
+ if guided and boss->>'phase'='battle' and
+  (prev->>'phase' is distinct from 'battle' or boss->'retainersSpawned' is distinct from prev->'retainersSpawned'
+   or jsonb_array_length(new.snapshot->'enemies') is distinct from jsonb_array_length(old.snapshot->'enemies')) then
+  new.snapshot:=jsonb_set(new.snapshot,'{enemies}',coalesce((
+   select jsonb_agg(case when (e->>'id'='vesper' or e->>'retainer'='true') and not e?'lessonBase'
+     then e||jsonb_build_object('lessonBase',jsonb_build_object('max',e->'max','atk',e->'atk'),
+     'max',greatest(1,((e->>'max')::int+1)/2),'hp',((e->>'hp')::int+1)/2,'atk',greatest(1,((e->>'atk')::int+1)/2))
+     else e end order by i) from jsonb_array_elements(new.snapshot->'enemies') with ordinality a(e,i)
+  ),'[]'::jsonb));
+ end if;
+ if guided and boss->>'phase'='battle' and new.snapshot->'telegraphs' is distinct from old.snapshot->'telegraphs'
+  and jsonb_array_length(new.snapshot->'telegraphs')>0 then
+  new.snapshot:=jsonb_set(new.snapshot,'{telegraphs}',(
+   select jsonb_agg(case when (v->>'source'='vesper' or v->>'source' like 'vesper-retainer-%')
+    and v?'damage' and not v?'lessonScaled' then v||jsonb_build_object('lessonScaled',true,'damage',((v->>'damage')::int+1)/2)
+    else v end order by n) from jsonb_array_elements(new.snapshot->'telegraphs') with ordinality a(v,n)));
+ end if;
+ if boss->>'phase' in ('waiting','returning') and prev->>'tutorial'='true' then
+  new.snapshot:=jsonb_set(new.snapshot,'{enemies}',(
+   select jsonb_agg(case when e?'lessonBase' then (e-'lessonBase')||(e->'lessonBase') else e end order by i)
+   from jsonb_array_elements(new.snapshot->'enemies') with ordinality a(e,i)));
+  new.snapshot:=jsonb_set(new.snapshot,'{bossEncounter}',boss-'tutorial');
+ end if;
  -- Broken tiles are encounter terrain, never persistent obstacles after a win or wipe.
  if boss->>'phase' in ('cleared','returning','waiting') then
   new.snapshot:=new.snapshot-'brokenFloors';
@@ -138,11 +174,11 @@ begin
     and online_in_boss_room(m.x,m.y) and p.location='dungeon' and p.seen_at>clock_timestamp()-interval '5 seconds'
     and (prev->'participants') ? c.id::text and c.hp>0;
   if party is not null then
-   boss:=boss||jsonb_build_object('captives',party,'untilMs',(boss->>'at')::bigint+22000);
+   boss:=boss||jsonb_build_object('captives',party,'untilMs',(boss->>'at')::bigint+case when guided then 33000 else 22000 end);
   end if;
  elsif boss->>'phase'='cleared' and prev ? 'captives' then
   boss:=prev;
- else return new;
+ elsif boss->>'phase' is distinct from 'opening' then return new;
  end if;
  if boss is distinct from new.snapshot->'bossEncounter' then
   new.snapshot:=jsonb_set(new.snapshot,'{bossEncounter}',boss);
@@ -152,7 +188,8 @@ end $$;
 revoke all on function zero_ramil_scene() from public;
 drop trigger if exists zero_ramil on online_adventure_rooms;
 create trigger zero_ramil before update of snapshot on online_adventure_rooms
- for each row when (new.snapshot#>>'{bossEncounter,phase}' in ('battle','cleared')
+ for each row when (new.snapshot#>>'{bossEncounter,phase}' in ('opening','battle','cleared')
+  or old.snapshot#>>'{bossEncounter,tutorial}'='true'
   or (new.snapshot#>>'{bossEncounter,phase}'='waiting' and new.snapshot->>'realtimeAt' is distinct from old.snapshot->>'realtimeAt')
   or (new.snapshot ? 'brokenFloors' and new.snapshot#>>'{bossEncounter,phase}' in ('waiting','returning')))
  execute function zero_ramil_scene();

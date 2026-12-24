@@ -4,6 +4,7 @@ import {mountGuardianPortal} from './guardianPortal';
 import {mountEffectPanels} from './effectPanels';
 import {BOSS_ENTRY_SEALED,mountRisingBridge,mountTriggerPanel} from './triggerPanels';
 import {mountBossCinematic} from './bossCinematic';
+import {railNow} from './railway';
 import {bossStage} from './stage';
 import {streamTerrain,TERRAIN_CHUNK} from './terrainChunks';
 import {drawContinuousWalls} from './continuousWalls';
@@ -80,6 +81,20 @@ export function mountMazeMechanics(scene:any){
   const nearBridge=hasBridge&&scene.player.x>=70&&scene.player.x<crossing.x+crossing.w+C.cooperative.room.w&&Math.abs(scene.player.y-crossing.y)<=4;
   const nearSealedEntry=!arena&&['opening','battle','returning'].includes(phase)&&
    [C.boss.rear].some(door=>Math.abs(scene.player.x-door.x-(door.w-1)*.5)+Math.abs(scene.player.y-door.y)<=5);
-  messages.show('hint',(arena&&(phase!=='opening'||cinematic.falling(boss.at))&&(phase!=='cleared'||stairsOpen)||nearSealedEntry||nearBridge||nearPortal)?(nearPortal?(ready?'転送陣の中央を踏むとボス部屋へ進みます（一方通行）':BOSS_ENTRY_SEALED):nearSealedEntry?BOSS_ENTRY_SEALED:arena?(phase==='waiting'?(scene.ramilTour?'準備ができたら「ボス開始」を踏んでください。回復は私に任せて！':'「ボス開始」を踏むと戦闘開始'):phase==='opening'?'頭上から守護者が降ってくる！':phase==='battle'?'ボス戦中：出口は封鎖されています':phase==='returning'?'全滅：守護者が姿を消す…':'討伐成功：出口を開放しました'):(bridge.phase==='down'?(scene.ramilTour?'岩は攻撃した方向に動きます。スイッチに乗せると橋が開きますよ。':'岩を攻撃して右のスイッチまで押そう'):bridge.phase==='rising'?'道がせり上がっています…':'橋が開いた！　宝物室へ進もう')):'','#ffe8ad',4000);
+  const afterStory=phase==='cleared'&&stairsOpen&&(!boss.tutorial||railNow(scene)>=(boss.untilMs??0));
+  let hint='';
+  if(nearPortal)hint=ready?'転送陣の中央を踏むとボス部屋へ進みます（一方通行）':BOSS_ENTRY_SEALED;
+  else if(nearSealedEntry)hint=BOSS_ENTRY_SEALED;
+  else if(arena){
+   if(phase==='waiting'&&!scene.ramilTour)hint='「ボス開始」を踏むと戦闘開始';
+   if(phase==='opening'&&cinematic.falling(boss.at)&&!boss.tutorial)hint='頭上から守護者が降ってくる！';
+   if(phase==='battle')hint='ボス戦中：出口は封鎖されています';
+   if(phase==='returning')hint='全滅：守護者が姿を消す…';
+   if(afterStory)hint=boss.tutorial&&boss.captives?.some((p:any)=>p.id===scene.packet.active?.id)
+    ?'２層に行ってみよう！':'討伐成功：出口を開放しました';
+  }else if(nearBridge){
+   hint=bridge.phase==='down'?'岩を攻撃して右のスイッチまで押そう':bridge.phase==='rising'?'道がせり上がっています…':'橋が開いた！　宝物室へ進もう';
+  }
+  messages.show('hint',hint,'#ffe8ad',hint==='２層に行ってみよう！'?8500:4000);
  },destroy(){entry?.destroy();portal.destroy();panels.destroy();cinematic.destroy();bridgeView?.destroy();bridgePanel?.destroy();startPanel.destroy();scenery?.destroy();bars.destroy();messages.clear('hint');}};
 }

@@ -1,5 +1,3 @@
-import {mapMessages} from './mapMessages';
-import {bossStage} from './adventure/stage';
 import {GAME_W,GAME_H,MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
 import {translate as tr} from '../i18n';
 import {createRamilCast} from './adventure/ramilCast';
@@ -118,36 +116,17 @@ export function mountGuide(gs:any,training:boolean){
  gs.events.on('postupdate',update);gs.events.once('shutdown',destroy);
 }
 
-// The room owns Ramil's position and healing in the actual dungeon.
-// Only add local hints for the adventurer's first guided expedition.
 export function mountFloorHints(gs:any){
  const cid=gs.packet.active.id;
- if(tourProgress(cid)===null)return;
- tourProgress(cid,2);gs.ramilTour=true;
- const messages=mapMessages(gs);
- const seen=new Set<string>();
- let next=0;
  function update(){
-  const a=gs.packet.adventure,s=a?.snapshot;
-  if(!s||gs.busy||gs.hud?.overlayMode!=='none')return;
+  const s=gs.packet.adventure?.snapshot;
+  if(!s)return;
   if(s.bossEncounter?.phase==='cleared'||s.ramil?.done){
    tourProgress(cid,-1);gs.ramilTour=false;gs.events.off('postupdate',update);return;
   }
-  if(s.bossEncounter?.phase!=='waiting'||a.railTrip||!s.ramil||gs.time.now<next)return;
-  const {x,y}=gs.player;
-  const area=(l:number,r:number,t:number,b:number)=>x>=l&&x<=r&&y>=t&&y<=b;
-  if(bossStage(a))return;
-  const hint=
-   area(44,55,70,79)?'ここは安全地帯です。右の門を抜けて、物資庫へ行きましょう。':
-
-   area(43,58,42,55)?'泉でひと休みしましょう。この先は石守の間です。':
-   area(16,31,4,19)?s.keys?.includes('amber')?'中央の金色の魔法陣から、守護者のもとへ！':'石守の攻撃に気をつけて。赤いマスから離れましょう！':'';
-  if(hint&&!seen.has(hint)){
-   seen.add(hint);next=gs.time.now+6000;
-   messages.show('travel',hint,'#acfbea',5200);
-  }
+  if(s.ramil&&!gs.ramilTour){tourProgress(cid,2);gs.ramilTour=true}
  }
  gs.events.on('postupdate',update);
+ update();
  gs.events.once('shutdown',()=>{gs.ramilTour=false;gs.events.off('postupdate',update)});
 }
-

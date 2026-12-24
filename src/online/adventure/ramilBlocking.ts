@@ -49,7 +49,7 @@ export function attacks(count:number){
 type Tile={x:number;y:number};
 export const ramilPost={x:45,y:15};
 export const ramilBlocks=(x:number,y:number,floor:number,phase?:string,escort?:Tile)=>
- floor===1&&phase==='waiting'&&(inBossRoom(x,y)?x===ramilPost.x&&y===ramilPost.y:x===escort?.x&&y===escort.y);
+ floor===1&&phase==='waiting'&&(inBossRoom(x,y)&&(!escort||!inBossRoom(escort.x,escort.y))?x===ramilPost.x&&y===ramilPost.y:x===escort?.x&&y===escort.y);
 const distance=(a:Tile,b:Tile)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export function healerStep(from:Tile,goal:Tile,occupied:Tile[]){
  const blocked=new Set(occupied.map(p=>Math.round(p.x)+64*Math.round(p.y)));

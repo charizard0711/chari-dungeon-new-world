@@ -1,3 +1,5 @@
+import {floorLines,ambushTime,dialogue} from './firstFloorLines';
+import {inBossRoom} from './stage';
 import {mountAmbush} from './ambush';
 
 import {drawSeal} from './ramilStun';
@@ -16,11 +18,12 @@ const mix=(a:number,b:number,p:number)=>a+(b-a)*cap(p)
 type Cast=Awaited<ReturnType<typeof createRamilCast>>;
 const choreography=[1,2,3,4].map(attacks);
 export function mountRamil(sc:any,arena=true){
- let greeted=false,positioned=false,recall=-1,foot=0,lastWarp=-1;
+ let positioned=false,recall=-1,foot=0,lastWarp=-1;
  let cast:Cast|undefined,disposed=false,t=0;
  function dispose(c:Cast){c.ramil.destroy();c.onyx.destroy();c.scarlet.destroy()}
  void createRamilCast(sc).then(c=>{if(disposed)dispose(c);else cast=c}).catch(e=>{if(!disposed)console.warn('Ramil',e)});
  const voice=mountVoices(sc),effects=mountRamilEffects(sc);
+ const guide=floorLines(voice.say);
  let spot=ramilPost,stepGoal=spot;
  function occupiedTiles(){
   const cells=sc.packet.players.map(({x,y}:any)=>({x,y}));
@@ -100,20 +103,22 @@ export function mountRamil(sc:any,arena=true){
   cast.ramil.hide();cast.onyx.hide();cast.scarlet.hide();
   const state:AdventureSnapshot=sc.packet.adventure.snapshot,b=state.bossEncounter;
   const escort=state.ramil&&'x' in state.ramil?state.ramil:undefined;
-  const follow=!arena&&escort&&b?.phase==='waiting'?escort:undefined;
+  const follow=escort&&inBossRoom(escort.x,escort.y)===arena&&b?.phase==='waiting'?escort:undefined;
   if(!b||!arena&&!follow||sc.packet.adventure.railTrip){reset();effects.stop();voice.stop();return}
   const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;
   const party=b.captives??[];
   const finale=b.phase==='cleared'&&now<(b.untilMs??0)&&party.some(p=>p.id===sc.packet.active?.id);
   const battle=b.phase==='battle';
   const heal=battle?b.heal:b.phase==='waiting'?escort?.heal:undefined;
-  effects.update(now,heal?.at,finale?b.at:undefined,party.length);
-  t=finale?17+(now-b.at)/1000:now/1000;
+  const extended=finale&&b.tutorial===true;
+  t=finale?(extended?ambushTime(now-b.at):17+(now-b.at)/1000):now/1000;
+  effects.update(now,heal?.at,finale?b.at:undefined,party.length,t);
   const at=(start:number,dur:number)=>ease((t-start)/dur);
   const between=(a:number,z:number)=>t>=a&&t<z;
   if(!finale){
    reset();
    if(b.phase==='cleared'||b.phase==='returning'){voice.stop();return}
+   if(!sc.busy&&!sc.lessonView&&(escort||b.tutorial))guide(state,now,sc.player.x,sc.player.y,arena);
    const age=heal?(now-heal.at)/1000:Infinity;
    if(follow){
     // Interpolate only toward confirmed tiles. A delayed frame or recall must
@@ -148,11 +153,6 @@ export function mountRamil(sc:any,arena=true){
      }
      voice.update(now);return;
     }
-    if(!greeted&&!arena){
-     greeted=true;
-     if(Math.abs(follow.x-49)+Math.abs(follow.y-77)<5&&age>3)voice.say('intro',now,now);
-    }
-    if(heal)voice.say(heal.count%2?'heal':'second',heal.at,now);
     if(step&&Math.floor(walked/75)>foot){foot=Math.floor(walked/75);effects.step(foot%2===1)}
     const progress=casting?cap((now-recall)/1100):0;
     const arrival=warp>0?(now-warp)/650:2;
@@ -167,11 +167,11 @@ export function mountRamil(sc:any,arena=true){
     const chant=casting||age>=0&&age<1.27;
     cast.ramil.pose(rx,ry,dir,chant?'chant':step?'walk':'idle',casting?progress:chant?age/1.27:walked,t,
      casting?1-ease((progress-.77)/.23):ease(arrival*4));
+    if(arena){spot={x:follow.x,y:follow.y};stepGoal=spot}
    }else if(battle){
-    if(!escort)voice.say('intro',b.at,now);
-    voice.say('sweep',b.at+3500,now);
-    if(b.smash)voice.say('stab',b.smash.at,now);
-    if(heal)voice.say(heal.count%2?'heal':'second',heal.at,now);
+    if(!positioned||Math.abs(rx-(spot.x+.5)*48)+Math.abs(ry-(spot.y+1)*48)>96){
+     rx=(spot.x+.5)*48;ry=(spot.y+1)*48;positioned=true;
+    }
     const group=(b.participants??[]).map(id=>sc.actors.get(id)).filter(a=>a&&!a.fall);
     const boss=state.enemies.find(e=>e.id==='vesper');
     if(group.length&&boss){
@@ -202,9 +202,9 @@ export function mountRamil(sc:any,arena=true){
      cast.ramil.pose(rx,ry,dir,step?'walk':age<1.27?'chant':'idle',!step&&age<1.27?age/1.27:walked,t);
     }else cast.ramil.pose(rx,ry,dir,'idle',0,t);
    }else{
-    spot=ramilPost;stepGoal=spot;
+    spot=escort&&inBossRoom(escort.x,escort.y)?{x:escort.x,y:escort.y}:ramilPost;stepGoal=spot;
     rx=(spot.x+.5)*48;ry=(spot.y+1)*48;
-    if(heal)voice.say(heal.count%2?'heal':'second',heal.at,now);
+
     cast.ramil.pose(rx,ry,'down',age<1.27?'chant':'idle',age<1.27?age/1.27:0,t);
    }
    label('ramil','ラミル',rx,ry+9,'#84ffe7',14);
@@ -237,11 +237,14 @@ export function mountRamil(sc:any,arena=true){
 
    return;
   }
-  for(const [key,delay] of [['win',870],['who',3480],['warn',8040],['praise',15360]] as const)
-   voice.say(key,b.at+delay,now);
+  if(extended){
+   for(const [key,delay] of dialogue)voice.say(key,b.at+delay,now);
+  }
+  else voice.say('black',b.at+15360,now);
   if(oldZoom===undefined)oldZoom=camera.zoom;
   const pull=at(32.35,3.05);
-  cam.setPosition((50.5+at(18,2)*.55-.55*pull)*48,(12.16+.24*at(19,2)-.61*at(25.2,1.8)-4.30*pull)*48);
+  const look=extended?ease((now-b.at-2550)/700)*(1-ease((now-b.at-6200)/1100)):0;
+  cam.setPosition((50.5+at(18,2)*.55-.55*pull)*48,(12.16+.24*at(19,2)-.61*at(25.2,1.8)-4.30*pull-4.5*look)*48);
   sc.cameraFollow?.focus(cam);
   camera.setZoom(Math.min(camera.width/510,camera.height/335,1.11+.19*at(19,2)+.25*at(25,2)-.16*pull));
   voice.update(now);
@@ -255,8 +258,10 @@ export function mountRamil(sc:any,arena=true){
    if(!staged.has(a))staged.set(a,{dir:a.dir});
    const original=staged.get(a)!;
    const startX=player.x+.5,startY=player.y+1;
-   const split=17+2.6*Math.abs(tx-startX)/(Math.abs(tx-startX)+Math.abs(ty-startY)||1);
-   const path=walkPath(t,[[17,startX,startY],[split,tx,startY],[19.6,tx,ty]],'up');
+   const gather=extended?tx+[2,1,3,2][i]:tx;
+   const split=17+2.6*Math.abs(gather-startX)/(Math.abs(gather-startX)+Math.abs(ty-startY)||1);
+   const path=walkPath(t,[[17,startX,startY],[split,gather,startY],[19.6,gather,ty],
+    [20.95,gather,ty],[Math.min(22.1,strikes[i]-.45),tx,ty]],'up');
    const x=path.x*48,y=path.y*48;
    a.anchor.setPosition(x,y-26);
    a.attackUntil=0;a.dir=path.moving?path.dir:t<20?'up':'right';

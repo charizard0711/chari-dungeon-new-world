@@ -34,7 +34,7 @@ export function mountRamilEffects(scene:Phaser.Scene){
  }
  return {stop,recall:()=>play({fx:'recall',at:0,level:.58,pan:0,rate:1}),
   step:(alternate:boolean)=>play({fx:'stride',at:0,level:.16,pan:0,rate:alternate?1.01:.99}),
-  update(now:number,healAt?:number,start?:number,count=0){
+  update(now:number,healAt?:number,start?:number,count=0,sceneTime?:number){
   if(active.size){
    const gain=actionSoundVolume(scene);
    if(!gain)stop();
@@ -46,7 +46,7 @@ export function mountRamilEffects(scene:Phaser.Scene){
   }
   if(start===undefined||count<1)return;
   if(epoch!==start){epoch=start;next=0}
-  const timeline=tracks[Math.min(4,count)-1],t=17+(now-start)/1000;
+  const timeline=tracks[Math.min(4,count)-1],t=sceneTime??17+(now-start)/1000;
   while(next<timeline.length&&timeline[next].at<=t){
    const cue=timeline[next++];
    if(t-cue.at<.32)play(cue);

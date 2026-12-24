@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {effectCues} from '../src/online/adventure/ramilCues';
-import {waitingSpot,attacks,paths,walkPath,rescueHit} from '../src/online/adventure/ramilBlocking';
+import {ramilBlocks,attacks,paths,walkPath,rescueHit} from '../src/online/adventure/ramilBlocking';
 for(let n=1;n<=4;n++){
  const cues=attacks(n);
  const sound=effectCues(n);
@@ -24,13 +24,21 @@ for(let n=1;n<=4;n++){
   }
  }
 }
-const group=[{x:46,y:15},{x:47,y:15},{x:45,y:15},{x:47,y:13}];
-let spot=waitingSpot([]);
-for(let i=0;i<20;i++){
- spot=waitingSpot(group,spot);
- assert(group.every(p=>Math.hypot(spot.x-p.x,spot.y-p.y)>1.4));
- assert(Math.hypot(spot.x-47,spot.y-15)>=2);
- group.shift();group.push(spot);
+import {ambushTime,dialogue,floorLines} from '../src/online/adventure/firstFloorLines';
+import {voices} from '../src/online/adventure/noxScript';
+assert(ramilBlocks(48,16,1,'waiting',{x:48,y:16}));
+assert(!ramilBlocks(45,15,1,'waiting',{x:48,y:16}));
+for(const [i,[name,at]] of dialogue.entries()){
+ assert(at+voices[name][1]*1000<(dialogue[i+1]?.[1]??33000));
 }
-console.log('PASS staggered sound cues, avoiding players and panel');
-console.log('PASS 1–4 participants: cardinal attacks, stationary aim, range');
+assert(ambushTime(15020)<22.18);
+assert(ambushTime(23200)>rescueHit);
+assert.equal(ambushTime(33000),39);
+const said:string[]=[];
+const guide=floorLines(key=>said.push(key));
+for(let ms=0;ms<145000;ms+=200){
+ const at=ms-ms%6000;
+ guide({bossEncounter:{phase:'waiting',at:0},ramil:{heal:{at,amount:40}},enemies:[]} as any,ms,62,70,false);
+}
+assert.deepEqual(said,['healA','healB','healC']);
+console.log('PASS voice timing, healing cooldown, 1–4 participants and cardinal attacks');

@@ -35,7 +35,7 @@ try{
  assert.equal(end.phase,'cleared');
  assert.equal(await broken(),null);
  assert.equal(killed.adventure.snapshot.brokenFloors?.length??0,0);
- assert.equal(end.captives.length,2);assert.equal(end.untilMs,end.at+22000);
+ assert.equal(end.captives.length,2);assert.equal(end.untilMs,end.at+33000);
  for(const u of [a,b]){
   const s=await u.world('poll');
   assert.deepEqual(s.adventure.snapshot.bossEncounter,end);
@@ -47,7 +47,7 @@ try{
  assert.equal(await walk(1),0);
  assert.equal((await db.query("select zero_ramil_locked(snapshot,$2,$3) as locked from online_adventure_rooms where id=$1",[room,a.cid,end.untilMs])).rows[0].locked,false);
  await set({bossEncounter:battle,brokenFloors:holes});
- await set({bossEncounter:{phase:'cleared',at:at-23000}});
+ await set({bossEncounter:{phase:'cleared',at:at-34000}});
  await sleep(380);assert.equal(await walk(2),1);
  console.log('PASS floor restoration, heal priority, cooldown, synchronized scene, input lock and unlock');
 }finally{await app.close();await db.end()}
