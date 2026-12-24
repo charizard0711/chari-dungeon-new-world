@@ -1,3 +1,4 @@
+import {createFromLobby} from './lobbyCreation';
 import {setTownMode} from './townMode';
 import {dedicated} from './gameSocket';
 import {chooseTown} from './townChoice';
@@ -257,7 +258,7 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     fields.append(originLabel,origins,choices,label,hairLabel,palette,node('small','作成時は無料。後から床屋で変更できます（1,000 G）。'),submit);
     form.append(stage,fields);refresh();
     const validate=installFormValidation(form);
-    form.onsubmit=e=>{e.preventDefault();void run(async()=>{if(!validate())return;if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用のためキャラクターは保存しません。';return;}const updated=await world('create_character',{name:name.value.trim(),gender,race:race.id,hair_color:color.key});const created=updated.characters.find(c=>!state.characters.some(old=>old.id===c.id));if(!created)throw Error('キャラクター一覧を更新してください。');markTraining(created.id,true);
+    form.onsubmit=e=>{e.preventDefault();void run(async()=>{if(!validate())return;if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用のためキャラクターは保存しません。';return;}const updated=await createFromLobby(world,{name:name.value.trim(),gender,race:race.id,hair_color:color.key},()=>!disposed&&form.isConnected);const created=updated.characters.find(c=>!state.characters.some(old=>old.id===c.id));if(!created)throw Error('キャラクター一覧を更新してください。');markTraining(created.id,true);
       characters({...updated,characters:updated.characters.map(c=>({...c,level:c.id===created.id?c.level??1:c.level??state.characters.find(old=>old.id===c.id)?.level}))});
       await enter(created.id,true);});};
     content.append(form,notice,button('キャラクター選択へ戻る',()=>characters(state)));
