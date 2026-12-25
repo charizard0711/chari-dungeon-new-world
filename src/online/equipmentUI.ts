@@ -103,7 +103,8 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  }
  const sortButton=node('button','レア順');sortButton.type='button';sortButton.setAttribute('aria-pressed','true');sortButton.title='レアリティ・装備の種類・名前の順に整列';
  const capacity=node('span');capacity.className='town-equipment-capacity';
- inventoryControls.append(search,rarity,sortButton,capacity);
+ const organize=node('button','自動整理');organize.type='button';organize.setAttribute('aria-pressed','false');
+ inventoryControls.append(search,rarity,sortButton,organize,capacity);
  const selling=()=>mode==='shop'&&shopTab==='sell';
  const sellOrder=node('select');sellOrder.setAttribute('aria-label','売却の並べ替え');
  const sellSlot=node('select');sellSlot.setAttribute('aria-label','装備の種類');
@@ -117,7 +118,12 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function resetSale(){marks.clear();picking=false;review=false}
  bulk.onclick=()=>{if(pending)return;const next=!picking;resetSale();picking=next;renderInventory()};
  sellSlot.onchange=sellOrder.onchange=updateInventoryFilters;
- let sorted=true;
+ let sorted=true,organized=false;
+ organize.onclick=()=>{
+  organized=true;sorted=false;
+  organize.setAttribute('aria-pressed','true');sortButton.setAttribute('aria-pressed','false');
+  updateInventoryFilters();
+ };
  function updateInventoryFilters(){
   if(modal.hidden||mode!=='inventory'&&!selling())return;
   if(selling()){marks.clear();review=false;category=sellSlot.value}
@@ -126,6 +132,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  search.oninput=updateInventoryFilters;
  rarity.onchange=updateInventoryFilters;
  sortButton.onclick=()=>{
+  organized=false;organize.setAttribute('aria-pressed','false');
   sorted=!sorted;sortButton.setAttribute('aria-pressed',String(sorted));updateInventoryFilters();
  };
  const body=node('div');body.className='town-inventory-body';const grid=node('div');grid.className='town-icon-grid';grid.setAttribute('aria-label','アイテム一覧');const detail=node('section');detail.className='town-item-detail';detail.setAttribute('aria-label','選択したアイテムの詳細');
@@ -362,6 +369,12 @@ export function mountTownEquipmentUI(hud:any,gs:any){
     case 'plus':return list.sort((a,b)=>(b.instance?.plus??0)-(a.instance?.plus??0)||rankOrder(a,b));
     default:return list;
    }
+  }
+  if(organized&&mode==='inventory'){
+   const group=(e:Entry)=>e.key==='gold'?-1:e.category==='item'?slots.length+Number(!!spiritEggElement(e.key)):slots.indexOf(e.category);
+   return list.sort((a,b)=>group(a)-group(b)||Number(b.equipped)-Number(a.equipped)||
+    rankOrder(a,b)||Number(isEquipmentVariant(b.key))-Number(isEquipmentVariant(a.key))||
+    (b.instance?.plus??0)-(a.instance?.plus??0)||a.index-b.index);
   }
   return sorted?list.sort(rankOrder):list;
  }
@@ -812,13 +825,13 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   for(const [i,socket] of masterSockets.entries()){
    socket.button.hidden=!master;
    if(!master||!held)continue;
-   const {k,need,locked,name,family,desc}=slotInfo(held,i,c?.gear.learnedSkills);
+   const {k,need,locked,name,family,desc,variant}=slotInfo(held,i,c?.gear.learnedSkills);
    const sec=Math.max(0,Math.ceil(((c?.masteryReady?.[k]??0)-railNow(gs))/1000),k==='base'?remaining:0);
    const label=locked?'Lv.'+need:sec?sec+'s':k==='heal'?masteryText('ヒール'):name;
    const tip=locked?'Lv.'+need:name+' · '+desc;
    if(socket.button.dataset.master!==label+tip+inDungeon+family+k){
     socket.button.dataset.master=label+tip+inDungeon+family+k;
-    socket.art.replaceChildren(skillPortrait(k,family,locked,locked&&need>=40));
+    socket.art.replaceChildren(skillPortrait(k,family,locked,locked&&need>=40,variant));
     setSkillStatus(socket,!locked&&!sec&&(inDungeon||k==='base'),locked||sec?0:1,label,sockets[i]+' '+tip,tip);
    }
   }

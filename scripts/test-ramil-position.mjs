@@ -10,8 +10,8 @@ try{
  await build({stdin:{contents:"export * from './src/online/adventure/ramilCues';export * from './src/online/adventure/ramilBlocking'",resolveDir:process.cwd()},outfile,platform:'node',format:'esm',bundle:true});
  const {ramilPost,ramilBlocks,healerStep,effectCues,attacks}=await import(pathToFileURL(outfile));
  const spot=ramilPost;
- assert(ramilBlocks(47,77,1,'waiting',{x:47,y:77}));
- assert(ramilBlocks(47,14,1,'waiting',{x:47,y:14}));
+ assert(!ramilBlocks(47,77,1,'waiting',{x:47,y:77}));
+ assert(!ramilBlocks(47,14,1,'waiting',{x:47,y:14}));
  assert(!ramilBlocks(45,15,1,'waiting',{x:47,y:14}));
  assert(ramilBlocks(45,15,1,'waiting'));
  for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]])assert(!ramilBlocks(spot.x+dx,spot.y+dy,1,'waiting'));

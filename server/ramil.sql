@@ -143,7 +143,7 @@ begin
  elsif boss->>'phase'='waiting' and old.snapshot#>>'{ramil,done}' is distinct from 'true'
   and new.snapshot->>'realtimeAt' is distinct from old.snapshot->>'realtimeAt' and new.snapshot->>'realtimeAt' is not null then
   new.snapshot:=jsonb_set(new.snapshot,'{ramil}',zero_ramil_follow(new.id,new.creator,new.snapshot,
-    old.snapshot->'ramil',(new.snapshot->>'realtimeAt')::bigint));
+    coalesce(new.snapshot->'ramil',old.snapshot->'ramil'),(new.snapshot->>'realtimeAt')::bigint));
  end if;
  if boss->>'phase'='battle' then
   stamp:=(new.snapshot->>'realtimeAt')::bigint;

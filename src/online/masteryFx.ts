@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import {TOWN_TILE as tile} from './townLayout';
 
-export interface Spell {code:string; family:string; amount?:number; x:number;y:number;target?:string;wake:number}
+export interface Spell {code:string;variant?:boolean;distance?:number|null; family:string; amount?:number; x:number;y:number;target?:string;wake:number}
 interface Cast {mastery?:Spell;character_id:string;dir:string}
 const tau=Math.PI*2;
 const colors:Record<string,number>={hammer:0xffab35,greatsword:0xff6a47,katana:0xe9afff,bow:0xff6d25,handgun:0xffd772,lance:0x89deff,dagger:0x9976ff,twin_daggers:0xfa529e,dual_sword:0x29bcff,longsword:0xffe482};

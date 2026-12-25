@@ -321,7 +321,7 @@
 }
 .town-inventory-toolbar .town-tabs {padding:0;gap:4px;flex-wrap:wrap}
 .town-inventory-toolbar .town-tabs button {min-height:32px;font-size:12px;padding:5px 8px}
-.town-inventory-toolbar .town-inventory-controls {grid-template-columns:minmax(105px,1fr) minmax(112px,.42fr) auto auto;gap:5px;padding:0}
+.town-inventory-toolbar .town-inventory-controls {grid-template-columns:minmax(105px,1fr) minmax(112px,.42fr) auto auto auto;gap:5px;padding:0}
 .town-inventory-toolbar .town-inventory-controls :is(input,select,button) {min-height:32px;font-size:12px;padding:5px 7px}
 .town-inventory-toolbar .town-inventory-controls button {min-width:52px}
 .town-window[data-mode="inventory"] .town-inventory-body {

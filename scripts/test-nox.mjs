@@ -20,7 +20,11 @@ try{
  await set({realtimeAt:at+4000});
  const w=await set({realtimeAt:at+5500});
  assert.equal(Math.abs(w.ramil.x-49)+Math.abs(w.ramil.y-17),1);
- assert.ok((await db.query("select zero_party_blocked(m,$1,$2,'tap') blocked from online_adventure_members m where character_id=$3",[w.ramil.x,w.ramil.y,id])).rows[0].blocked);
+ assert.ok(!(await db.query("select zero_party_blocked(m,$1,$2,'tap') blocked from online_adventure_members m where character_id=$3",[w.ramil.x,w.ramil.y,id])).rows[0].blocked);
+ await db.exec("update online_presence set moved_at='epoch',seen_at=clock_timestamp()");
+ const swap=(await db.query('select online_dungeon_walk($1::jsonb) value',[JSON.stringify({roomId:room,floor:1,session:randomUUID(),sequence:1,steps:[{x:w.ramil.x,y:w.ramil.y}]})])).rows[0].value;
+ assert.deepEqual([swap.snapshot.ramil.x,swap.snapshot.ramil.y],[49,17]);
+ assert.deepEqual((await db.query('select x,y from online_adventure_members where room_id=$1',[room])).rows[0],{x:w.ramil.x,y:w.ramil.y});
  await db.query('update online_adventure_members set x=47,y=16 where room_id=$1',[room]);
  await db.exec("update online_presence set moved_at='epoch',seen_at=clock_timestamp()");
  await set({keys:['amber','violet'],stairs:false,enemies:[{...enemies[0],boss:true,key:'boss_vesper',hp:0,x:50,y:10}]});

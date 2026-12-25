@@ -10,13 +10,12 @@ create or replace function public.zero_party_blocked(m public.online_adventure_m
 returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
 declare ally uuid; stamp timestamptz; since timestamptz;
 begin
- -- Ramil's waiting tile cannot be bypassed by holding a direction.
- if m.floor=1 and exists(
+ -- Only reserve the stand-in when the real escort is outside the arena.
+ if m.floor=1 and (px,py)=(45,15) and exists(
   select 1 from online_adventure_rooms r where r.id=m.room_id
    and r.snapshot#>>'{bossEncounter,phase}'='waiting'
-   and ((px,py)=((r.snapshot#>>'{ramil,x}')::int,(r.snapshot#>>'{ramil,y}')::int)
-    or ((px,py)=(45,15) and not coalesce(online_in_boss_room(
-     (r.snapshot#>>'{ramil,x}')::int,(r.snapshot#>>'{ramil,y}')::int),false)))
+   and not coalesce(online_in_boss_room(
+     (r.snapshot#>>'{ramil,x}')::int,(r.snapshot#>>'{ramil,y}')::int),false)
  ) then return true;end if;
  select a.character_id into ally from online_adventure_members a
  join online_presence p on p.character_id=a.character_id
@@ -74,4 +73,26 @@ begin
  end loop;
  if n<>8 then raise exception 'expected 8 movement functions, found %',n; end if;
 end $patch$;
+-- Exchange only on a successful ordinary step, after collision and warp checks.
+do $swap$
+declare f regprocedure; src text; actor text; hook text;
+ step constant text:=$body$
+      if @.floor=1 and s#>>'{bossEncounter,phase}'='waiting'
+       and (nx,ny)=((s#>>'{ramil,x}')::int,(s#>>'{ramil,y}')::int)
+       and abs(nx-@.x)+abs(ny-@.y)=1 then
+        s:=jsonb_set(s,'{ramil}',((s->'ramil')-'castAt'-'stuck')||
+         jsonb_build_object('x',@.x,'y',@.y,'at',online_adventure_now_ms(),
+          'next',online_adventure_now_ms()+260,'swapAt',online_adventure_now_ms()));
+      end if;
+      $body$;
+begin
+ foreach f in array array['online_dungeon_walk(jsonb)'::regprocedure,'online_world_adventures(text,jsonb)'::regprocedure] loop
+  src:=pg_get_functiondef(f);
+  if strpos(src,'swapAt')>0 then continue;end if;
+  actor:=case when f='online_dungeon_walk(jsonb)'::regprocedure then 'm' else 'member' end;
+  hook:='update online_adventure_members set x=nx,y=ny,dir=case when nx>'||actor||'.x';
+  if strpos(src,hook)=0 then raise exception 'missing escort exchange hook %',f;end if;
+  execute replace(src,hook,replace(step,'@',actor)||hook);
+ end loop;
+end $swap$;
 commit;

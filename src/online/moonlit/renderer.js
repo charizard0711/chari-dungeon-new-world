@@ -165,10 +165,10 @@ function heldItem(c,info,suit,q,off=false){
  if(rear?q.cel!==9:q.cel<12)return;
  const cs=Math.cos(heading),sn=Math.sin(heading);
  const tips=suit.ends.map(([u,v])=>[hand[0]+u*cs-v*sn,hand[1]+u*sn+v*cs]);
- // Viewed from behind, the nock draws back behind the hood and releases
+ // In front and rear views, keep the string centered and release
  // on the same axis as the projectile, not across the shoulders.
  const pull=info.t>.508?31:31+44*Math.min(1,Math.max(0,(info.t-.28)/.18));
- const end=rear||info.t>.508?[hand[0]-cs*pull,hand[1]-sn*pull]:q.offHand;
+ const end=rear||info.dir==='down'||info.t>.508?[hand[0]-cs*pull,hand[1]-sn*pull]:q.offHand;
  c.save();
  c.lineWidth=1.6;c.strokeStyle='#ffeed3da';c.beginPath();c.moveTo(...tips[0]);c.lineTo(...end);c.lineTo(...tips[1]);c.stroke();
  if(info.t<.51){

@@ -3,7 +3,7 @@ import {translate as tr} from '../i18n';
 import {createRamilCast} from './adventure/ramilCast';
 import {playGuide} from './prologue';
 import {aqua} from './aquabelle';
-import {townInteractions} from './townInteractions';
+import {canInteract,townInteractions} from './townInteractions';
 import type {Dir} from '../types';
 
 const pct=(x:number,w:number)=>100*x/w+'%';
@@ -46,6 +46,25 @@ export function mountDossier(gs:any){
 }
 
 // Follow the player's actual trail. A local guide never occupies a server tile.
+type Point={x:number;y:number};
+function guideRoute(start:Point,arrived:(tile:Point)=>boolean,blocked:(x:number,y:number)=>boolean){
+ const queue=[{x:start.x,y:start.y,parent:-1}],seen=new Set([start.x+','+start.y]);
+ for(let i=0;i<queue.length&&i<4096;i++){
+  const {x,y}=queue[i];
+  if(arrived(queue[i])){
+   const path:Point[]=[];
+   for(let j=i;j>0;j=queue[j].parent)path.push(queue[j]);
+   return path.reverse();
+  }
+  for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+   const key=nx+','+ny;
+   if(seen.has(key)||blocked(nx,ny))continue;
+   seen.add(key);queue.push({x:nx,y:ny,parent:i});
+  }
+ }
+ return [];
+}
+
 export function mountGuide(gs:any,training:boolean){
  const cid=gs.packet.active.id;
  const saved=tourProgress(cid);
@@ -56,6 +75,8 @@ export function mountGuide(gs:any,training:boolean){
  function release(c:NonNullable<typeof cast>){c.ramil.destroy();c.onyx.destroy();c.scarlet.destroy()}
  void createRamilCast(gs).then(c=>{if(disposed)release(c);else cast=c}).catch(e=>{if(!disposed)console.warn('Ramil',e)});
  const panel=document.createElement('section'),voice=new window.Audio();
+ const lights=gs.add.graphics().setDepth(8);
+ let route:Point[]=[],routeKey='';
  const pin=gs.add.graphics().setDepth(87);
  panel.className='escort-guide';panel.hidden=true;
  panel.innerHTML='<b></b><span></span><button type="button"></button>';
@@ -90,17 +111,35 @@ export function mountGuide(gs:any,training:boolean){
   if(training)return;
   const shop=merchant;
   const board={x:aqua?13:3,y:9};
-  const near=(a:typeof board)=>Math.abs(a.x-p.x)+Math.abs(a.y-p.y)<=3;
-  if(stage===0&&near(shop)){stage=1;tourProgress(cid,1)}
-  const atDoor=near(board)&&stage===1;
+  const nearBoard=(a:Point)=>Math.abs(a.x-board.x)+Math.abs(a.y-board.y)<=3;
+  if(stage===0&&canInteract(p,shop)){stage=1;tourProgress(cid,1)}
+  const atDoor=nearBoard(p)&&stage===1;
   const line=stage===0?8:atDoor?10:9;
   const dest=stage===0?shop:board;
   const hint=stage===0?'商人ミラのところへ行こう':atDoor?'「冒険を始める」で第1層へ':'回復薬はここで買えます。次は冒険の入口へ';
-  const deltaX=dest.x-p.x,deltaY=dest.y-p.y;
+  if(routeKey!==cell+':'+stage){
+   routeKey=cell+':'+stage;
+   route=guideRoute(p,stage===0?tile=>canInteract(tile,shop):nearBoard,(x,y)=>gs.blocked(x,y));
+  }
+  const next=route[0]??dest,deltaX=next.x-p.x,deltaY=next.y-p.y;
+  lights.clear();
+  route.forEach((tile,i)=>{
+   const prev=i?route[i-1]:p;
+   const dx=tile.x-prev.x,dy=tile.y-prev.y;
+   const x=(tile.x+.5)*48,y=(tile.y+.55)*48;
+   const pulse=.5+.5*Math.cos(now*.005-i*.85);
+   lights.fillStyle(0x003546,.45).fillCircle(x,y,14);
+   lights.fillStyle(0x23faff,.16+.18*pulse).fillCircle(x,y,16+3*pulse);
+   for(const [width,color,alpha] of [[9,0x007583,.7],[6,0x4dffff,.74],[3,0xffffde,.84+.16*pulse]]){
+    lights.lineStyle(width,color,alpha).beginPath()
+     .moveTo(x-5*dx-8*dy,y-5*dy+8*dx).lineTo(x+5*dx,y+5*dy)
+     .lineTo(x-5*dx+8*dy,y-5*dy-8*dx).strokePath();
+   }
+  });
   const arrow=['→','↘','↓','↙','←','↖','↑','↗'][(8+Math.round(Math.atan2(deltaY,deltaX)*4/Math.PI))%8];
   panel.hidden=gs.hud?.overlayMode!=='none'||!!document.querySelector('.adventure-board:not([hidden])');
   if(!panel.hidden&&line>spoken){spoken=line;playGuide(gs,voice,line)}
-  const text=tr(hint)+'　'+arrow+' '+(Math.abs(deltaX)+Math.abs(deltaY));
+  const text=tr(hint)+(atDoor?'':'　'+arrow+' '+(route.length||Math.abs(deltaX)+Math.abs(deltaY)));
   if(panel.querySelector('span')!.textContent!==text){
    panel.querySelector('span')!.textContent=text;panel.querySelector('b')!.textContent=tr('ラミル');
    panel.querySelector('button')!.textContent=tr('スキップ');
@@ -111,7 +150,7 @@ export function mountGuide(gs:any,training:boolean){
  }
  function destroy(){
   if(disposed)return;disposed=true;gs.events.off('postupdate',update);
-  if(cast)release(cast);label.destroy();pin.destroy();panel.remove();voice.pause();
+  if(cast)release(cast);label.destroy();lights.destroy();pin.destroy();panel.remove();voice.pause();
  }
  gs.events.on('postupdate',update);gs.events.once('shutdown',destroy);
 }

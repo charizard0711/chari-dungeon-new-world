@@ -148,7 +148,15 @@ export function mountRedesignedModals(h:any){
   if(!h.gs.packet.superAccount){close();return;}
   const box=shell('スキル一覧'),rows=skillCatalog(h.gs.packet.active);
   const tools=el('div','','skill-index-tools'),list=el('div','','skill-index-list');
-  const search=el('input'),category=el('select'),count=el('strong');
+  const search=el('input'),category=el('select'),weapon=el('select'),count=el('strong');
+  const variant=button('色違い',()=>{
+   variant.setAttribute('aria-pressed',String(variant.getAttribute('aria-pressed')!=='true'));
+   const top=list.scrollTop;filterSkills();list.scrollTop=top;
+  });
+  variant.setAttribute('aria-pressed','false');
+  weapon.setAttribute('aria-label',translate('武器種'));
+  weapon.append(new Option(translate('全武器種'),''));
+  for(const row of rows)if(row.type&&row.key==='base')weapon.append(new Option(row.note,row.type));
   search.type='search';search.placeholder=translate('スキル名・武器種で検索');
   search.setAttribute('aria-label',search.placeholder);
   category.setAttribute('aria-label',translate('スキル一覧'));
@@ -159,23 +167,30 @@ export function mountRedesignedModals(h:any){
    const normalize=(text:string)=>text.normalize('NFKC').toLowerCase().trim();
    const query=normalize(search.value);
    const matches=rows.filter(row=>(!category.value||row.group===category.value)&&
-    normalize([row.name,row.note,row.description,translate(row.group)].join(' ')).includes(query));
+    (!weapon.value||row.type===weapon.value)&&
+    normalize([row.name,row.note,row.description,row.bonus,translate(row.group)].join(' ')).includes(query));
+   variant.disabled=!matches.some(row=>row.type);
+   const showVariant=variant.getAttribute('aria-pressed')==='true';
    count.textContent=matches.length+' / '+rows.length;
    list.replaceChildren();
    let previous='';
    for(const row of matches){
     if(row.group!==previous){list.append(el('h3',translate(row.group)));previous=row.group;}
     const card=el('article'),info=el('div'),line=el('div');
-    line.append(el('strong',row.name),el('span',row.note),el('small','Lv.'+row.level));
+    const unlock=!row.type?'Lv.'+row.level:translate(row.key==='base'?'Lv.1 確定':'抽選候補');
+    line.append(el('strong',row.name),el('span',row.note),el('small',unlock));
     info.append(line,el('p',row.description));
-    card.append(skillPortrait(row.key,row.type),info);
+    if(row.bonus)info.append(el('p','✦ '+translate('色違い')+' · '+row.bonus,'skill-bonus'));
+    card.append(skillPortrait(row.key,row.type,false,false,showVariant),info);
     list.append(card);
    }
    if(!matches.length)list.append(el('p',translate('該当するスキルがありません。')));
    list.scrollTop=0;
   }
-  search.oninput=category.onchange=filterSkills;
-  tools.append(category,search,count);
+  search.oninput=filterSkills;
+  category.onchange=()=>{if(category.value!=='武器固有スキル')weapon.value='';filterSkills();};
+  weapon.onchange=()=>{if(weapon.value)category.value='武器固有スキル';filterSkills();};
+  tools.append(category,weapon,search,variant,count);
   const footer=el('footer','','redesign-footer');
   footer.append(button('専用操作へ戻る',()=>{mode='super';superActions();}),el('small',translate('閲覧専用です。習得状態は変わりません。')));
   box.append(tools,list,footer);filterSkills();category.focus();
@@ -302,8 +317,10 @@ export function mountRedesignedModals(h:any){
    return;
   }
   if(mode==='settings')settings();else if(mode==='super')superActions();else if(mode==='superEggs')superEggs();else if(mode==='superSkills')superSkills();else if(mode==='superWeapons')superWeapons();else codex();}
+ const relabelSkills=()=>{if(!host.hidden&&mode==='superSkills')superSkills();};
+ window.addEventListener('chari-language-changed',relabelSkills);
  const textureAdded=(key:string)=>{if(host.hidden)return;renderedArt.delete(key);for(const image of host.querySelectorAll<HTMLImageElement>('img[data-texture]'))if(image.dataset.texture===key){const fresh=art(image.dataset.equipmentKey??key);if(fresh.src){image.src=fresh.src;image.dataset.texture=fresh.dataset.texture;}}};h.textures.on('addtexture',textureAdded);
  host.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===host&&!pending)close();});host.addEventListener('contextmenu',e=>e.preventDefault());
  host.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!pending){e.preventDefault();close();}if(e.key==='Tab'&&panel){const controls=Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled),input,select:not(:disabled),a[href]')),first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
- return {open,close,get visible(){return !host.hidden;},destroy(){active=false;resume();resize.disconnect();window.removeEventListener('resize',fit);h.textures.off('addtexture',textureAdded);host.remove();}};
+ return {open,close,get visible(){return !host.hidden;},destroy(){active=false;resume();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('chari-language-changed',relabelSkills);h.textures.off('addtexture',textureAdded);host.remove();}};
 }

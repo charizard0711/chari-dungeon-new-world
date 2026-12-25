@@ -82,6 +82,8 @@ export async function loadItem(item,star=false){
    }else image=await painted(item,star);
    const {width,height}=image;
    const reg=(star?item.starMeasure:item.measure)??{grip:[width/2,height/2],angle:-Math.PI/2,length:Math.max(width,height),tip:[width/2,0]};
+   // Orion was measured along its string. Aim normal to the string, through the crystal.
+   if(item.key==='w_forged_bow_ss')return {image,grip:[127,136],angle:Math.atan2(-232,-278),length:364,tip:[25,14],colors:star?item.starColors:item.colors};
    return {image,...reg,colors:star?item.starColors:item.colors};
  });
 }

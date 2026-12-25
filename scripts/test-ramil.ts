@@ -26,7 +26,7 @@ for(let n=1;n<=4;n++){
 }
 import {ambushTime,dialogue,floorLines} from '../src/online/adventure/firstFloorLines';
 import {voices} from '../src/online/adventure/noxScript';
-assert(ramilBlocks(48,16,1,'waiting',{x:48,y:16}));
+assert(!ramilBlocks(48,16,1,'waiting',{x:48,y:16}));
 assert(!ramilBlocks(45,15,1,'waiting',{x:48,y:16}));
 for(const [i,[name,at]] of dialogue.entries()){
  assert(at+voices[name][1]*1000<(dialogue[i+1]?.[1]??33000));

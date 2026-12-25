@@ -21,7 +21,7 @@ const progressKey=(cid:string)=>'zero:lesson:3:'+cid;
 type Lesson={stage:number,x:number,y:number,dir:WorldPlayer['dir'],blade:boolean,coat:boolean,hp:number,enemy:number,panel:boolean,warning:number,column:number,kingX:number,kingY:number};
 type Training=WorldState&{lesson:Lesson};
 export const objects=[{id:'lessonChest',kind:'chest',x:15,y:21},{id:'lessonExit',kind:'crystal',x:16,y:2}];
-const hints=[IS_MOBILE?'光の輪をタップして進もう':'W・↑ で光の印へ進もう',IS_MOBILE?'スライムをタップして２回攻撃':'左クリックで敵を確認。近づいてスペースで２回攻撃','左の宝箱に近づいて開けよう','持ち物 → 兵士の直剣・旅人の革装を装備','３体の正面中央に立ち、上向きで Q「扇斬り」','F「回復」でパネルを置き、緑のマスへ','正面・左右から攻撃！ 赤い列の外へ避けよう','奥のクリスタルに触れて町へ','町の選択へ移動中…'];
+const hints=[IS_MOBILE?'光の輪をタップして進もう':'W・↑ で光の印へ進もう',IS_MOBILE?'スライムをタップして２回攻撃':'左クリックで敵を確認。近づいてスペースで２回攻撃','左の宝箱に近づいて開けよう','持ち物 → 兵士の直剣・旅人の革装を装備','３体の正面中央に立ち、上向きで Q「扇斬り」','F「回復」でパネルを置き、緑のマスへ','正面・左右から攻撃！ 赤い列の外へ避けよう','奥のクリスタルに触れて町へ','自分の村へ移動中…'];
 const cell=(n:number)=>(n+.5)*48;
 function radius(y:number){
  if(y<2||y>30)return -1;

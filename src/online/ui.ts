@@ -59,10 +59,10 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
   };
   const notice=node('p');notice.className='lobby-notice';notice.setAttribute('role','status');
   const error=(e:unknown)=>{notice.classList.add('is-error');notice.setAttribute('role','alert');notice.textContent=e instanceof Error?e.message:'接続できませんでした。';};
-  const enter=async(characterId:string,fresh=false)=>{
+  const enter=async(characterId:string,fresh=false,ownTown=false)=>{
     if((import.meta as any).env.DEV&&previewState){notice.textContent='デザイン確認用です。本番ではこのキャラクターで町に入場します。';return;}
     const hero=currentCharacters?.characters.find(c=>c.id===characterId);
-    if(hero&&(fresh||needsTraining(characterId)||(hero.level??1)<=1)){
+    if(!ownTown&&hero&&(fresh||needsTraining(characterId)||(hero.level??1)<=1)){
       const pending=fresh?{data:true,error:null}:await online!.rpc('online_sanctuary',{cid:characterId,choice:'check'});
       if(disposed)return;
       if(pending.error)throw Error('進行状況を確認できませんでした。再度入場してください。');
@@ -73,15 +73,15 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
     }
     let feedback='';
     for(;;){
-    if(dedicated)shell('町を選択','towns');
+    if(dedicated&&!ownTown)shell('町を選択','towns');
     const current=content;
-    const town=await chooseTown(content,feedback);
+    const town=ownTown?{mode:'solo' as const}:await chooseTown(content,feedback);
     if(disposed||current!==content)return;
     if(town===null){if(currentCharacters)characters(currentCharacters);return;}
     if(town)setTownMode('solo');
     const entryLoading=mountTownLoading(scene,undefined,town?.mode==='join'?undefined:hero?.race);
     try{const state=await world('join',{character_id:characterId,town});if(disposed){entryLoading.destroy();void world('leave');return;}
-    close();scene.scene.start('OnlineTownScene',{state,entryLoading});return;}catch(error){entryLoading.destroy();if(!dedicated||disposed)throw error;feedback=error instanceof Error?error.message:'入場できませんでした。';}
+    close();scene.scene.start('OnlineTownScene',{state,entryLoading});return;}catch(error){entryLoading.destroy();if(ownTown&&currentCharacters&&!disposed)characters(currentCharacters);if(ownTown||!dedicated||disposed)throw error;feedback=error instanceof Error?error.message:'入場できませんでした。';}
     }
   };
   const characters=(state:WorldState)=>{
@@ -274,8 +274,10 @@ export function mountOnlineLobby(scene:Phaser.Scene,previewState?:WorldState) {
       if(!disposed&&token===revision){
         const next=scene.registry.get('sanctuaryTownChoice');
         scene.registry.remove('sanctuaryTownChoice');
-        characters(state);
-        if(dedicated&&next&&state.characters.some(c=>c.id===next))void run(()=>enter(next));
+        if(dedicated&&next&&state.characters.some(c=>c.id===next)){
+          currentCharacters=state;
+          void run(()=>enter(next,false,true));
+        }else characters(state);
       }
     }).catch(()=>{
       if(disposed||token!==revision)return;

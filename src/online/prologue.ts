@@ -49,7 +49,7 @@ export function openPrologue(gs:any,done:()=>void){
  const images=new Map<string,HTMLImageElement>();
  for(const [,name] of scenes){
   if(images.has(name))continue;
-  const img=new Image();img.src=name==='ramil'?base+'ramil.webp':'assets/online/journeys-v1/'+name+'.webp';
+  const img=new Image();img.src=name==='ramil'?base+'ramil-prism.png':'assets/online/journeys-v1/'+name+'.webp';
   img.alt='';images.set(name,img);sky.append(img);
  }
  sound.stopBgm();gs.musicName='';

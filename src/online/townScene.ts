@@ -1,4 +1,5 @@
-import {wielded,slotInfo,sockets} from './mastery';
+import {castTime,playSix,preloadSix,sixPose,technique} from './sixCast';
+import {wielded,slotInfo,sockets,describeSkill} from './mastery';
 import {showMastery} from './masteryFx';
 import {mountDossier,mountGuide,mountFloorHints} from './ramilGuide';
 import {openPrologue} from './prologue';
@@ -356,6 +357,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   private readonly mapAssets=new MapAssetCache();
   preload(){
    this.mapAssets.preload(this,this.packet);
+   if(this.inDungeon)preloadSix(this as Phaser.Scene);
    preloadZeroAudio(this,this.inDungeon);
    this.load.image('online_emotes_v1',EMOTE_ART);preloadEmoteVoices(this);loadCues(this);
    this.load.svg('crystal_corner','assets/ui/auth-corner.svg',{width:64,height:64});
@@ -975,7 +977,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      await this.strikeSideEvent(x,y,dir);
     }else{
      const held=wielded(this.packet.active);
-     await this.action(skill?'skill':'attack',skill&&held?{dir,masterSlot,masterId:held.id}:{dir});
+     await this.action(skill?'skill':'attack',skill&&held?{dir,masterSlot,masterId:held.id,six:true}:{dir});
     }
     if(skill)this.skillArmed=false;
    }catch(e){if(skill)this.skillWarning((e as Error).message);else this.log((e as Error).message);}
@@ -1078,7 +1080,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    catch(error){this.skillWarning((error as Error).message);}
   }
   showTrainingHit(hit:TrainingHit){
-   if(showMastery(this as Phaser.Scene,this.actors,hit)){
+   const six=technique(this as Phaser.Scene,hit);
+   if(!six&&showMastery(this as Phaser.Scene,this.actors,hit)){
     void Audio.playSe('heal');return;
    }
    if(hit.action_kind==='spirit_skill'){
@@ -1104,6 +1107,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const normal=hit.action_kind==='skill'?undefined:
     attackTiming(type,hit.attack_ms??pending?.motion.cooldown??(local?this.playerAttackMs:undefined));
    const timing=normal??skillTiming(type);
+   const cast=six&&playSix(this as Phaser.Scene,six,hit,actor?.renderer.characterRig.image);
    let windup=timing.windup, skillImpact=0;
    if(animate&&actor){
     if(local)attackVoice(this,this.packet.active?.gender,hit.action_kind==='skill');
@@ -1135,7 +1139,17 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     actor.animation.play('atkWindup',actor.attackStarted);
     windup-=lead;
     const skill=hit.action_kind==='skill'&&type?weaponSkill(type):undefined;
-    if(skill&&weapon&&type){
+    actor.body.setData('sixCast',cast??null);
+    if(six){
+     const clock=castTime(six);
+     actor.attackWindup=windup=clock.windup;
+     actor.attackUntil=this.time.now+clock.duration;
+     skillImpact=clock.impact;
+     this.attackCue(undefined,windup,()=>{
+      if(!swingCue(this,type,local,gain,'skill'))playTownWeaponSound(this as Phaser.Scene,type,gain);
+     });
+     if(local)this.log((six.variant?'✦ ':'')+describeSkill(six.type,six.key)[0]+'！');
+    }else if(skill&&weapon&&type){
      const plan=planSkill(type,origin,hit.dir,{
       blocked:(x,y)=>this.blocked(x,y)&&!(!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y),
       enemyAt:(x,y)=>this.enemyAt(x,y)??null,canHit:()=>true,
@@ -1160,7 +1174,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       (!this.inDungeon&&type==='dagger'&&hit.skill_type!=='dagger_finish'?' 5回の移動・足踏み後に正面へ追撃します。':''));
     }
     const rangedSkill=hit.action_kind==='skill'&&(type==='bow'||type==='handgun');
-    if(!rangedSkill&&Math.abs(actor.x-this.player.x)+Math.abs(actor.y-this.player.y)<=8){
+    if(!six&&!rangedSkill&&Math.abs(actor.x-this.player.x)+Math.abs(actor.y-this.player.y)<=8){
      const cue=weapon?.key==='w_hero_sword'?'greatsword':type;
      this.attackCue(normal,windup,()=>{if(!swingCue(this,cue,local,gain,this.inDungeon?'normal':'town'))playTownWeaponSound(this as Phaser.Scene,cue,gain)});
     }
@@ -1511,14 +1525,17 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     // Show the local wind-up while awaiting confirmation. Never predict hits,
     // projectiles, sounds or cooldowns. A rejected action simply drops the pose.
     const prepare=!remote&&!attacking&&!walking?this.anticipation:undefined;
-    const facing=prepare?.dir??a.dir;
+    const poseSix=attacking?sixPose(a.body.getData('sixCast'),time-a.attackStarted):undefined;
+    const facing=poseSix?.facing??prepare?.dir??a.dir;
     const frame=prepare?(time-prepare.at<prepare.motion.windup/2?'atkWindup':'atkWindup2')
      :attacking?a.animation.sample(time):walking?pose.frame:a.animation.sample(time);
     const strikeElapsed=time-a.attackStarted-a.attackWindup;
     const type=a.weapon?.weaponType,ranged=type==='bow'||type==='handgun';
     const verticalGreatsword=type==='greatsword'&&(a.dir==='up'||a.dir==='down');
     let attackPhase:number|undefined;
-    if(prepare){
+    if(poseSix){
+     attackPhase=poseSix.phase;
+    }else if(prepare){
      attackPhase=attackPhaseAt(prepare.motion,Math.min(time-prepare.at,prepare.motion.windup*.96));
     }else if(attacking&&a.attackMotion){
      attackPhase=attackPhaseAt(a.attackMotion,time-a.attackStarted);
@@ -1536,7 +1553,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const pullback=swing&&!ranged&&!walking
      ?Math.min(type==='greatsword'?10:7,swing.cooldown/145)*Math.sin(Math.PI*Math.min(1,Math.max(0,(time-(prepare?.at??a.attackStarted))/swing.windup)))
      :0;
-    const lunge=attacking&&!ranged&&!verticalGreatsword&&strikeElapsed>=0&&strikeElapsed<lungeMs*2
+    const lunge=poseSix?poseSix.lunge:attacking&&!ranged&&!verticalGreatsword&&strikeElapsed>=0&&strikeElapsed<lungeMs*2
      ?(type==='greatsword'?19:15)*(1-Math.pow(1-Math.min(strikeElapsed,2*lungeMs-strikeElapsed)/lungeMs,2)):-pullback;
     // Camera and sprite share this offset. Collision and actions use the confirmed tile.
     let leadX=0,leadY=0;
@@ -1558,7 +1575,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       leadY=this.stepLead.y+=(dy*scale-this.stepLead.y)*mix;
      }
     }
-    a.body.setPosition(a.anchor.x+leadX+(attacking||prepare?(facing==='left'?-lunge:facing==='right'?lunge:0):pose.sway),a.anchor.y+leadY+(attacking||prepare?(facing==='up'?-lunge:facing==='down'?lunge:0):pose.bob)).setAngle(attacking?0:pose.angle).setFrame(playerFrameIndex(facing,frame));
+    a.body.setPosition(a.anchor.x+leadX+(attacking||prepare?(facing==='left'?-lunge:facing==='right'?lunge:0):pose.sway),a.anchor.y+leadY-(poseSix?.height??0)+(attacking||prepare?(facing==='up'?-lunge:facing==='down'?lunge:0):pose.bob)).setAngle(attacking?0:pose.angle).setFrame(playerFrameIndex(facing,frame));
     a.label.setPosition(a.anchor.x+leadX,a.anchor.y+leadY+30);const flag=appearance?.guild_flag;if(a.guildFlag){const base='guild_flag_'+(flag??1),key=appearance?.guild_crest?crestKey(this.textures,appearance.guild_crest,base):base;if(a.guildFlag.texture.key!==key)a.guildFlag.setTexture(key).setDisplaySize(14,16);a.guildFlag.setVisible(!!flag).setPosition(a.label.x-a.label.width/2-10,a.label.y);}
     const depth=a.anchor.y/TILE+.2;a.shadow.setPosition(a.anchor.x+leadX,a.anchor.y+leadY+27);if(a.shadow.depth!==depth-.03)a.shadow.setDepth(depth-.03);
     a.leftFoot.setPosition(a.anchor.x+leadX-7,a.anchor.y+leadY+28+pose.footOffset).setAlpha(pose.leftFoot);if(a.leftFoot.depth!==depth-.02)a.leftFoot.setDepth(depth-.02);

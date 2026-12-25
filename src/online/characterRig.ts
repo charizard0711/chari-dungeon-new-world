@@ -165,7 +165,7 @@ export class CharacterRig {
      else{
        const pass=portraitContext(),width=this.texture.width;
        pass.clearRect(0,0,width*SAMPLE,SIZE*SAMPLE);
-       renderActor(pass,width*SAMPLE/2,feet*SAMPLE,HEIGHT*SAMPLE,suit,dir,motion,t,this.scene.time.now,combat,this.charged&&charge>=0);
+       renderActor(pass,width*SAMPLE/2,feet*SAMPLE,HEIGHT*SAMPLE,suit,dir,motion,t,this.scene.time.now,combat&&!(motion==='skill'&&this.bound?.getData('sixCast')),this.charged&&charge>=0);
        g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
        g.drawImage(pass.canvas,0,0,width*SAMPLE,SIZE*SAMPLE,0,0,width,SIZE);
        if(cacheWalk){
