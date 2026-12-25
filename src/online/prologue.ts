@@ -24,7 +24,7 @@ export function muted(gs:any){
 export function playGuide(gs:any,voice:HTMLAudioElement,n:number){
  voice.pause();
  if(n<0||n>10||muted(gs)||!sound.seOn||!sound.seVolume||document.hidden)return;
- voice.src=base+n+'.mp3';voice.volume=Math.min(1,sound.seVolume*1.6);
+ voice.src=base+(n===4?'4-arc':n)+'.mp3';voice.volume=Math.min(1,sound.seVolume*1.6);
  void voice.play().catch(()=>{});
 }
 export function openPrologue(gs:any,done:()=>void){

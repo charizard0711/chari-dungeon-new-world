@@ -168,7 +168,7 @@ export function mountRedesignedModals(h:any){
    const query=normalize(search.value);
    const matches=rows.filter(row=>(!category.value||row.group===category.value)&&
     (!weapon.value||row.type===weapon.value)&&
-    normalize([row.name,row.note,row.description,row.bonus,translate(row.group)].join(' ')).includes(query));
+    normalize([row.name,row.previousName,row.note,row.description,row.bonus,translate(row.group)].join(' ')).includes(query));
    variant.disabled=!matches.some(row=>row.type);
    const showVariant=variant.getAttribute('aria-pressed')==='true';
    count.textContent=matches.length+' / '+rows.length;

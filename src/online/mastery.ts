@@ -6,7 +6,8 @@ import {gear,iconURL} from './moonlit/gear.js';
 import {WEAPON_DEFS} from '../data';
 import {arcadiaArt} from '../astralWeapons';
 import {weaponSkill} from '../weaponSkills';
-import {translate as tr} from '../i18n';
+import {getLanguage,translate as tr} from '../i18n';
+import {skillName} from './skillNames';
 import type {EquipmentInstance, OnlineCharacter} from './worldApi';
 import './mastery.css';
 
@@ -47,7 +48,7 @@ function book(w:Weapon,known:string[]=[]){
 function describe(w:Weapon,k:string){
  return describeSkill(family(w),k);
 }
-export function describeSkill(type:string,k:string){
+function localizedSkill(type:string,k:string){
  const basic=type==='hammer'?null:weaponSkill(type as WeaponType);
  if(k==='base')return [tr(type==='hammer'?'地砕き':basic?.name??'武器'),tr(type==='hammer'?'周囲8マスに衝撃波を放つ':basic?.description??'')];
  if(k==='second'){
@@ -59,20 +60,27 @@ export function describeSkill(type:string,k:string){
  const extra=sixSkill(type,k);
  return [tr(extra?.name??'？？？'),tr(extra?.description??'')];
 }
+// Keep the original localized strings as dictionary keys and searchable aliases.
+// Gameplay and the voice library both identify a skill by its family and key.
+export function describeSkill(type:string,k:string){
+ const [previousName,description]=localizedSkill(type,k);
+ const name=getLanguage()==='ja'?skillName(type,k)??previousName:previousName;
+ return [name,description,previousName];
+}
 // A read-only view of every roll, independent of the equipped weapon.
 export function skillCatalog(c?:OnlineCharacter){
  const names:Record<string,string>={hammer:'ハンマー',longsword:'片手剣',greatsword:'大剣',katana:'刀',dagger:'短剣',lance:'槍',bow:'弓',handgun:'銃',dual_sword:'二刀流',twin_daggers:'双短剣'};
  const unlock:Record<string,number>={heal:5,burst:15,line:15,nova:30,pierce:30,drain:50,surge:50,starfall:75,eclipse:75,force:10,guard:30,grace:50,prism:20};
- const rows:{group:string;type:string;key:string;name:string;description:string;level:number|null;note:string;bonus?:string}[]=[];
+ const rows:{group:string;type:string;key:string;name:string;previousName?:string;description:string;level:number|null;note:string;bonus?:string}[]=[];
  for(const [key,level] of Object.entries(unlock)){
-  const [name,description]=describeSkill('',key);
+  const [name,description,previousName]=describeSkill('',key);
   const note=passive(key)?key==='prism'?tr('色違い限定'):'':tr(c?.gear.learnedSkills?.includes(key)?'習得済み':'未習得');
-  rows.push({group:passive(key)?'パッシブスキル':'共通スキル',type:'',key,name,description,level,note});
+  rows.push({group:passive(key)?'パッシブスキル':'共通スキル',type:'',key,name,previousName,description,level,note});
  }
  for(const type of families){
   for(const {key,bonus} of weaponSix[type]){
-   const [name,description]=describeSkill(type,key);
-   rows.push({group:'武器固有スキル',type,key,name,description,level:key==='base'?1:null,note:tr(names[type]),bonus:tr(bonus)});
+   const [name,description,previousName]=describeSkill(type,key);
+   rows.push({group:'武器固有スキル',type,key,name,previousName,description,level:key==='base'?1:null,note:tr(names[type]),bonus:tr(bonus)});
   }
  }
  for(const [key,p] of Object.entries(PANEL_SKILL_OPTIONS)){
@@ -119,7 +127,7 @@ export function masteryPanel(c:OnlineCharacter,send:(payload:Record<string,unkno
   root.append(el('p',tr('武器を装備してください。')));
   heading('習得済みの共通スキル',known.length);
   for(const k of known){
-   const row=el('div');row.append(skillPortrait(k),el('strong',' '+tr(details[k][0])));root.append(row);
+   const row=el('div');row.append(skillPortrait(k),el('strong',' '+describeSkill('',k)[0]));root.append(row);
   }
   return root;
  }

@@ -29,6 +29,16 @@ try {
   const cards=p.locator('.skill-index-list article');
   assert.equal(await cards.count(),76);
   assert.equal(await cards.locator('.sealed').count(),0);
+  const skillLabels=await cards.locator('strong').allTextContents();
+  const calls=skillLabels.filter(s=>/^[ァ-ヺー]+$/.test(s));
+  assert.equal(calls.length,73);
+  assert.equal(new Set(calls).size,73);
+  assert.deepEqual(skillLabels.filter(s=>!calls.includes(s)),['回復パネル','攻撃アップパネル','防御アップパネル']);
+  for(const text of ['鳳凰雨','フェニックスレイン']){
+   await p.locator('.skill-index-tools input').fill(text);
+   assert.deepEqual(await cards.locator('strong').allTextContents(),['フェニックスレイン']);
+  }
+  await p.locator('.skill-index-tools input').fill('');
   // Every weapon cell has its own position, on one of the two 6×5 sheets.
   const icons=await cards.locator('.weapon-six-a,.weapon-six-b').evaluateAll(async arts=>{
    const sources=new Set(),cells=new Set();
@@ -122,6 +132,29 @@ try {
   });
   await wait(()=>document.querySelectorAll('.master-bar .skill-variant').length===2);
   assert.equal(await p.locator('.master-bar .panel-portrait').count(),1);
+  assert.deepEqual(await p.locator('.master-bar .town-skill-socket:not([hidden]) strong').allTextContents(),
+   ['ピアシングアロー','フロストブルーム','スターフォール','回復']);
+  await p.evaluate(async()=>{
+   const {skillNames}=await import('/src/online/skillNames.ts');
+   const {setLanguage}=await import('/src/i18n.ts');
+   const {describeSkill}=await import('/src/online/mastery.ts');
+   for(const lang of ['en','ko','zh-CN','ja']){
+    setLanguage(lang);
+    const q=document.querySelector('.master-bar [data-skill-socket=Q] strong');
+    if(q.textContent!==describeSkill('bow','base')[0])throw Error('stale skill label '+lang);
+   }
+   const labels=[...document.querySelectorAll('.master-bar .town-skill-socket:not([hidden]) strong')].slice(0,3);
+   for(const text of Object.values(skillNames)){
+    for(const label of labels){
+     const clone=label.cloneNode();
+     clone.textContent=text;
+     clone.classList.toggle('long-call',text.length>=9);
+     label.replaceWith(clone);
+     if(clone.scrollWidth>clone.clientWidth+1||clone.scrollHeight>clone.clientHeight+1)throw Error('clipped '+text+' '+[clone.scrollWidth,clone.clientWidth,clone.scrollHeight,clone.clientHeight]);
+     clone.replaceWith(label);
+    }
+   }
+  });
   await p.evaluate(()=>t.hud.townUI.open('skills'));
   await wait(()=>document.querySelector('.zm-list'));
   assert.equal(await p.locator('.zm-list .skill-bonus').count(),2);

@@ -47,7 +47,7 @@
 .skill-portrait.sealed{background:radial-gradient(#294461,#091422);color:#b2c6de;font:bold 18px Georgia}
 .zm-list .rare .skill-portrait{box-shadow:inset 0 0 0 1px #ffdc81,0 0 6px #ffab3350}
 .zm-loadout>span{display:flex;align-items:center;gap:6px;min-width:0;--portrait-size:30px}
-.zm-loadout b{margin:0}.zm-loadout>span>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zm-loadout b{margin:0}.zm-loadout>span>span:last-child{overflow-wrap:anywhere;text-wrap:balance}
 .zm-list>div>div:first-of-type{min-width:0;overflow-wrap:anywhere}
 .zm-list>div>div:nth-child(3){flex:none}
 .town-skill-glyph .skill-portrait{--portrait-size:calc(var(--slot-icon-size)*var(--skill-sx,1));display:grid}
@@ -92,3 +92,17 @@ body .town-skill-layer:not(.mobile) .town-skill-dock .town-skill-socket[data-ski
 }
 .town-skill-layer:not(.mobile) .town-skill-socket kbd{display:none}
 .town-skill-layer:not(.mobile) .town-skill-socket strong{font-size:calc(13 * var(--u));line-height:1.25;color:#fff9ec}
+/* A long katakana name needs two lines without shifting the icons or hiding the suffix. */
+html:lang(ja) body .town-skill-layer:not(.mobile) .town-skill-dock .town-skill-socket:not([hidden]){
+ gap:calc(6 * var(--u))
+}
+html:lang(ja) .town-skill-layer:not(.mobile) .town-skill-socket strong{
+ display:grid;place-content:center;white-space:normal;text-wrap:balance;line-height:1.12;
+ height:calc(28 * var(--u));font-size:calc(12 * var(--u));text-align:center
+}
+html:lang(ja) .town-skill-layer.mobile .town-skill-socket strong{
+ font-size:calc(10px*var(--skill-sx,1));line-height:1
+}
+html:lang(ja) .town-skill-layer.mobile .town-skill-socket strong.long-call{
+ font-size:calc(9px*var(--skill-sx,1));letter-spacing:-.07em
+}

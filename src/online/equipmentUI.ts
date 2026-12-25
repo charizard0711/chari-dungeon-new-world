@@ -1,5 +1,5 @@
 import {getLanguage,translate as masteryText} from '../i18n';
-import {masteryPanel,wielded,slotInfo,sockets} from './mastery';
+import {masteryPanel,wielded,slotInfo,sockets,describeSkill} from './mastery';
 import {cue} from './actionCues';
 import {townName} from './townMode';
 import {zeroCue} from './zeroAudio';
@@ -805,7 +805,10 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   socket.button.setAttribute('aria-disabled',String(!ready));
   socket.button.setAttribute('aria-label',label);
   socket.button.style.setProperty('--skill-charge',`${Math.max(0,Math.min(1,charge))*100}%`);
-  if(socket.status.textContent!==status)socket.status.textContent=status;
+  if(socket.status.textContent!==status){
+   socket.status.textContent=status;
+   socket.status.classList.toggle('long-call',status.length>=9);
+  }
   attachFloorTooltip(socket.button,tip,floorTooltip);
  }
  for(const socket of emptySockets){socket.art.textContent='–';socket.button.disabled=true;socket.status.textContent=masteryText('空き');}
@@ -827,7 +830,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    if(!master||!held)continue;
    const {k,need,locked,name,family,desc,variant}=slotInfo(held,i,c?.gear.learnedSkills);
    const sec=Math.max(0,Math.ceil(((c?.masteryReady?.[k]??0)-railNow(gs))/1000),k==='base'?remaining:0);
-   const label=locked?'Lv.'+need:sec?sec+'s':k==='heal'?masteryText('ヒール'):name;
+   const label=locked?'Lv.'+need:sec?sec+'s':k==='heal'&&getLanguage()!=='ja'?masteryText('ヒール'):name;
    const tip=locked?'Lv.'+need:name+' · '+desc;
    if(socket.button.dataset.master!==label+tip+inDungeon+family+k){
     socket.button.dataset.master=label+tip+inDungeon+family+k;
@@ -835,20 +838,22 @@ export function mountTownEquipmentUI(hud:any,gs:any){
     setSkillStatus(socket,!locked&&!sec&&(inDungeon||k==='base'),locked||sec?0:1,label,sockets[i]+' '+tip,tip);
    }
   }
-  const weaponSignature=`${type}:${remaining}:${inHouse}:${armed}`;
+  const baseFamily=gs.player.weapon?.key?.includes('w_hammer_')?'hammer':type;
+  const weaponSignature=`${getLanguage()}:${baseFamily}:${remaining}:${inHouse}:${armed}`;
   if(lastWeapon!==weaponSignature){
    lastWeapon=weaponSignature;
    const wp=weaponSocket.button;
-   if(wp.dataset.weaponType!==String(type)){
-    wp.dataset.weaponType=String(type);
-    if(type)weaponSocket.art.replaceChildren(skillPortrait('base',type));
+   const [name,description]=weapon&&baseFamily?describeSkill(baseFamily,'base'):[];
+   if(wp.dataset.weaponType!==String(baseFamily)){
+    wp.dataset.weaponType=String(baseFamily);
+    if(baseFamily)weaponSocket.art.replaceChildren(skillPortrait('base',baseFamily));
     else weaponSocket.art.textContent='–';
    }
    const current=inHouse?'建物内では使えません':remaining?`あと ${remaining} 秒で使用可能`:'';
    wp.dataset.armed=String(armed);
    setSkillStatus(weaponSocket,!!weapon&&!inHouse&&remaining===0,weapon?1-remaining/Math.ceil(weapon.chargeSteps/5):0,
-    remaining?`${remaining}s`:weapon?.name??'空き',`Q 武器 · ${weapon?.name??'未装備'}`,
-    ['Q · 武器',weapon?.name,weapon?.description,current].filter(Boolean).join('\n'));
+    remaining?`${remaining}s`:name??'空き',`Q 武器 · ${name??'未装備'}`,
+    ['Q · 武器',name,description,current].filter(Boolean).join('\n'));
   }
   const kind=readPanelSkill(c?.id,c?.level),option=PANEL_SKILL_OPTIONS[kind];
   const remainingMs=Math.max(0,(c?.panelSkillReadyAt??0)-railNow(gs));
@@ -940,6 +945,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  skillLayer.addEventListener('pointerdown',e=>e.stopPropagation());skillLayer.addEventListener('contextmenu',e=>e.preventDefault());
  const boardUI=mountAdventureBoard(root,gs,()=>{clearMap();modal.hidden=true;pauseGameInput();hud.overlayMode='adventureBoard';quick.hidden=true;skillDock.hidden=true;neck.hidden=boots.hidden=gloves.hidden=setLinks.hidden=true;shine.style.display='none';gs.destination=undefined;},()=>{resumeGameInput();hud.overlayMode='none';refresh();},refresh);
  const warehouseUI=mountWarehouseUI(root,gs,entries,makeIcon,refresh);
+ window.addEventListener('chari-language-changed',refresh);
  const textureAdded=(key:string)=>{if(!iconKeys.has(key))return;urls.delete(key);gridCache.clear();if(textureRefresh)return;textureRefresh=requestAnimationFrame(()=>{textureRefresh=0;signature='';refresh();});};hud.textures.on('addtexture',textureAdded);refresh();
- return {pickupItem,attachEmote(button:HTMLButtonElement,id:string,onTap:()=>void,onRegistered:(text:string)=>void){const entry=emoteEntry(id);if(entry)attachDrag(button,entry,undefined,onTap,onRegistered);},cancelExternalDrag(){cancelDrag?.();},openForge,openFriendIcon,openMap,inspectPlayer,openBoard(){if(!gacha?.running)boardUI.open();},open,openGuide,close,refresh,destroy(){floorTooltip.remove();active=false;cancelAnimationFrame(textureRefresh);boardUI.destroy();warehouseUI.destroy();cancelDrag?.();clearGacha();clearMap();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',onKey);hud.textures.off('addtexture',textureAdded);root.remove();skillLayer.remove();}};
+ return {pickupItem,attachEmote(button:HTMLButtonElement,id:string,onTap:()=>void,onRegistered:(text:string)=>void){const entry=emoteEntry(id);if(entry)attachDrag(button,entry,undefined,onTap,onRegistered);},cancelExternalDrag(){cancelDrag?.();},openForge,openFriendIcon,openMap,inspectPlayer,openBoard(){if(!gacha?.running)boardUI.open();},open,openGuide,close,refresh,destroy(){floorTooltip.remove();active=false;cancelAnimationFrame(textureRefresh);boardUI.destroy();warehouseUI.destroy();cancelDrag?.();clearGacha();clearMap();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',onKey);window.removeEventListener('chari-language-changed',refresh);hud.textures.off('addtexture',textureAdded);root.remove();skillLayer.remove();}};
 }

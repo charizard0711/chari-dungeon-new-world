@@ -1,6 +1,11 @@
 import {GAME_W,GAME_H,IS_MOBILE,MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
 import './firstSteps.css';
 import {getLanguage,translate} from '../i18n';
+import {skillName} from './skillNames';
+
+export const lessonSkillName=()=>getLanguage()==='ja'?skillName('longsword','base')??'扇斬り':translate('扇斬り');
+
+export function lessonMessage(text:string){return translate(text).replace('{skill}',lessonSkillName())}
 
 export function mountLessonGuide(gs:any,replay:()=>void){
  const root=document.createElement('section');
@@ -26,7 +31,7 @@ export function mountLessonGuide(gs:any,replay:()=>void){
    const button=find('.town-skill-socket[data-skill-socket="'+skill+'"]');
    if(button?.offsetWidth)target=button.getBoundingClientRect();
    text=skill==='panel'?'F キーか、光っている「回復」を押そう'
-    :facingUp?'Q キーか、光っている「扇斬り」を押そう':'上を向いてから Q で「扇斬り」を使おう';
+    :facingUp?'Q または「{skill}」を押そう':'上を向いて Q で「{skill}」を使おう';
   }else if(stage===3&&mode==='none'){
    text='光っている「持ち物」を開こう';
    target=new DOMRect(rect.left+(IS_MOBILE?12:1044)*dx,rect.top+(IS_MOBILE?802:420)*dy,(IS_MOBILE?42:108)*dx,(IS_MOBILE?32:41)*dy);
@@ -51,7 +56,7 @@ export function mountLessonGuide(gs:any,replay:()=>void){
   const center=rect.left+(MAP_X+MAP_W/2)*dx;
   const top=bag?rect.top+rect.height*.48:rect.top+(MAP_Y+MAP_H-37)*dy;
   Object.assign(bar.style,{left:center+'px',top:top+'px',fontSize:Math.max(13,Math.min(23,17*dx))+'px',maxWidth:MAP_W*dx-14+'px'});
-  bar.title=translate('もう一度聞く');text=translate(text);if(label.textContent!==text)label.textContent=text;
+  bar.title=translate('もう一度聞く');text=lessonMessage(text);if(label.textContent!==text)label.textContent=text;
   const number=stage===4&&bag&&inBag?4:stage+1;
   const count=stage===8?'完了':String(number).padStart(2,'0')+' / 08';
   const speaker=translate('ラミル')+'　'+count;if(step.textContent!==speaker)step.textContent=speaker;

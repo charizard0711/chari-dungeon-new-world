@@ -1,8 +1,14 @@
 import {voiceMarker} from './emotes';
+import calls from './skillCallMarkers.json';
 import type Phaser from 'phaser';
 import {actionSoundVolume} from './actionAudio';
 import markers from './sfxMarkers.json';
 import renewed from './seMarkers.json';
+
+type CallGender='male'|'female';
+type SkillCall={id:number;family:string;code:string};
+const callMarkers:Record<CallGender,Record<string,number[]>>=calls;
+const callPack=(gender:CallGender)=>'zero-skill-calls-'+gender;
 
 const selected:Partial<Record<keyof typeof markers,number[]>>=renewed;
 const renewedPack='zero-combat-se-v2';
@@ -14,10 +20,22 @@ const weather=['','water','wind','lava','rain','wind','water','wind','wind','wat
 const states=new WeakMap<Phaser.Scene,ReturnType<typeof createState>>();
 function createState(){
  return {sounds:new Set<Phaser.Sound.BaseSound>(),previous:new Map<string,number>(),
+   voice:undefined as {sound:Phaser.Sound.BaseSound;gain:number}|undefined,
+   lastCall:undefined as {id:number;at:number}|undefined,
    voiceAt:-Infinity,skillAt:-Infinity,remoteAt:-Infinity,elementAt:-Infinity,weaponAt:-Infinity,levelAt:-Infinity};
 }
-export function preloadZeroAudio(scene:Phaser.Scene,dungeon:boolean){
+function stopVoice(state:ReturnType<typeof createState>){
+ if(!state.voice)return;
+ const {sound}=state.voice;
+ state.voice=undefined;
+ state.sounds.delete(sound);
+ sound.destroy();
+}
+export function preloadZeroAudio(scene:Phaser.Scene,dungeon:boolean,gender?:CallGender){
  if(scene.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1')return;
+ if(gender&&!scene.cache.audio.exists(callPack(gender))){
+  scene.load.audio(callPack(gender),'assets/online/skill-calls/'+gender+'.mp3');
+ }
  if(!scene.cache.audio.exists(pack))scene.load.audio(pack,root+'combat.mp3');
  if(!scene.cache.audio.exists(renewedPack))scene.load.audio(renewedPack,'assets/online/se-v1/combat-v2.wav');
  if(dungeon)for(const kind of ['rain','lava','water','wind']){
@@ -36,6 +54,10 @@ export function mountZeroAudio(scene:Phaser.Scene,currentFloor:()=>number){
   if(now-last<120)return;
   last=now;
   const level=actionSoundVolume(scene);
+  if(state.voice){
+   if(!level)stopVoice(state);
+   else if(previousLevel!==level)(state.voice.sound as Phaser.Sound.WebAudioSound).setVolume(level*state.voice.gain);
+  }
   if(!level&&previousLevel!==0){
    for(const sound of state.sounds)sound.destroy();
    state.sounds.clear();
@@ -52,11 +74,11 @@ export function mountZeroAudio(scene:Phaser.Scene,currentFloor:()=>number){
   loop=scene.sound.add(pack+kind,{loop:true,volume:level*.21});
   if(loop.play())previous=kind;else stop();
  }
- function hide(){if(document.hidden){stop();for(const s of state.sounds)s.destroy();state.sounds.clear()}}
+ function hide(){if(document.hidden){stop();stopVoice(state);for(const s of state.sounds)s.destroy();state.sounds.clear()}}
  document.addEventListener('visibilitychange',hide);
  scene.events.on('update',update);
  scene.events.once('shutdown',()=>{
-  stop();scene.events.off('update',update);document.removeEventListener('visibilitychange',hide);
+  stop();stopVoice(state);scene.events.off('update',update);document.removeEventListener('visibilitychange',hide);
   for(const s of state.sounds)s.destroy();
   state.sounds.clear();states.delete(scene);
  });
@@ -89,21 +111,48 @@ function variant(state:ReturnType<typeof createState>,kind:string,count:number){
  state.previous.set(kind,n);
  return (kind+n) as keyof typeof markers;
 }
-export function attackVoice(scene:Phaser.Scene,gender:string|undefined,skill:boolean){
+export function attackVoice(scene:Phaser.Scene,gender:CallGender|undefined,skill:boolean,call?:SkillCall){
  const state=states.get(scene);
- if(!state||!gender||!actionSoundVolume(scene))return;
+ if(!state||!gender||scene.sound.locked)return;
+ const level=actionSoundVolume(scene);
+ if(!level)return;
  const now=scene.time.now;
- if(now<(skill?state.skillAt:state.voiceAt)||scene.sound.locked||state.sounds.size>=5)return;
- // A skill can follow a normal cry as soon as the longest sample finishes.
+ if(call){
+  const {id,code,family}=call;
+  if(code.startsWith('panel_')||['force','guard','grace','prism','dagger_finish'].includes(code))return;
+  if(state.lastCall?.id===id&&now-state.lastCall.at<2500)return;
+  state.lastCall={id,at:now};
+  const clips=callMarkers[gender],key=callPack(gender);
+  const name=Object.hasOwnProperty.call(clips,family+'/'+code)?family+'/'+code:code;
+  const clip=Object.hasOwnProperty.call(clips,name)?clips[name]:undefined;
+  if(clip&&clip[0]>=0&&clip[1]>0&&scene.cache.audio.exists(key)){
+   // Only a confirmed new cast can interrupt the player. Never queue stale cries.
+   const [start,duration]=clip,gain=1.8;
+   stopVoice(state);
+   const sound=scene.sound.add(key);
+   state.voice={sound,gain};
+   sound.once('complete',()=>{if(state.voice?.sound===sound)stopVoice(state);});
+   if(sound.addMarker({name,start,duration,config:{volume:level*gain}})&&sound.play(name)){
+    state.skillAt=now+duration*1000;
+    state.voiceAt=state.skillAt+250;
+    return;
+   }
+   stopVoice(state);
+  }
+ }
+ if(now<(skill?state.skillAt:state.voiceAt)||state.sounds.size>=5)return;
+ // Keep the original race-specific cry for ordinary attacks and missing packs.
  state.skillAt=now+(skill?1100:800);
  state.voiceAt=now+1450+Math.random()*850;
  const id=skill?'skill':variant(state,'hit',3) as 'hit1'|'hit2'|'hit3';
- const {key,marker}=voiceMarker((scene as any).packet?.active??{gender},id,actionSoundVolume(scene)*.85);
+ const {key,marker}=voiceMarker((scene as any).packet?.active??{gender},id,level*.85);
  if(!scene.cache.audio.exists(key))return;
- const cry=scene.sound.add(key);
- const dispose=()=>{state.sounds.delete(cry);cry.destroy()};
- state.sounds.add(cry);cry.once('complete',dispose);
- if(!cry.addMarker(marker)||!cry.play(marker.name))dispose();
+ stopVoice(state);
+ const sound=scene.sound.add(key);
+ state.sounds.add(sound);
+ state.voice={sound,gain:.85};
+ sound.once('complete',()=>{if(state.voice?.sound===sound)stopVoice(state);});
+ if(!sound.addMarker(marker)||!sound.play(marker.name))stopVoice(state);
 }
 export function swingCue(scene:Phaser.Scene,type:string|undefined,local:boolean,gain=1,bowMode:'normal'|'town'|'skill'='normal'){
  const state=states.get(scene);

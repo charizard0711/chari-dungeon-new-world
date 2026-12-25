@@ -358,7 +358,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   preload(){
    this.mapAssets.preload(this,this.packet);
    if(this.inDungeon)preloadSix(this as Phaser.Scene);
-   preloadZeroAudio(this,this.inDungeon);
+   preloadZeroAudio(this,this.inDungeon,this.packet.active?.gender);
    this.load.image('online_emotes_v1',EMOTE_ART);preloadEmoteVoices(this);loadCues(this);
    this.load.svg('crystal_corner','assets/ui/auth-corner.svg',{width:64,height:64});
    this.bench=undefined;
@@ -1080,16 +1080,17 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    catch(error){this.skillWarning((error as Error).message);}
   }
   showTrainingHit(hit:TrainingHit){
+   const local=hit.character_id===this.packet.active?.id;
    const six=technique(this as Phaser.Scene,hit);
    if(!six&&showMastery(this as Phaser.Scene,this.actors,hit)){
+    if(local&&hit.mastery?.code==='heal')attackVoice(this,this.packet.active?.gender,true,{id:hit.id,...hit.mastery});
     void Audio.playSe('heal');return;
    }
    if(hit.action_kind==='spirit_skill'){
-    if(hit.character_id===this.packet.active?.id)attackVoice(this,this.packet.active?.gender,true);
+    if(local)attackVoice(this,this.packet.active?.gender,true);
     this.showSpiritSkill(hit);return;
    }
    const actor=this.actors.get(hit.character_id);
-   const local=hit.character_id===this.packet.active?.id;
    if(hit.action_kind==='wait'){
     if(actor)actor.movingUntil=this.time.now+TOWN_STEP_MS;
     if(local)this.time.delayedCall(TOWN_STEP_MS/2,()=>playTownSound(this as Phaser.Scene,'step'));
@@ -1103,6 +1104,13 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const weapon=hit.weapon_key===undefined?actor?.weapon??(local?this.player.weapon:null):
     actor?.weaponKey===hit.weapon_key?actor?.weapon??null:this.visualWeapon(hit.weapon_key);
    const type=weapon?.weaponType;
+   // Town practice events carry only a weapon. Use the actual item to distinguish
+   // hammers and twin daggers from the families they share in the server catalogue.
+   const family=hit.mastery?.family??(weapon?.key.includes('w_hammer_')?'hammer':type??hit.skill_type??'');
+   const code=hit.mastery?.code??'base';
+   if(local&&hit.action_kind==='skill'&&hit.skill_type!=='dagger_finish'){
+    attackVoice(this,this.packet.active?.gender,true,{id:hit.id,family,code});
+   }
    const pending=local&&this.anticipation?.dir===hit.dir?this.anticipation:undefined;
    const normal=hit.action_kind==='skill'?undefined:
     attackTiming(type,hit.attack_ms??pending?.motion.cooldown??(local?this.playerAttackMs:undefined));
@@ -1110,7 +1118,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const cast=six&&playSix(this as Phaser.Scene,six,hit,actor?.renderer.characterRig.image);
    let windup=timing.windup, skillImpact=0;
    if(animate&&actor){
-    if(local)attackVoice(this,this.packet.active?.gender,hit.action_kind==='skill');
+    if(local&&hit.action_kind!=='skill')attackVoice(this,this.packet.active?.gender,false);
     actor.dir=hit.dir;
     const origin={x:hit.origin_x??Math.round(actor.anchor.x/TILE-.5),y:hit.origin_y??Math.round(actor.anchor.y/TILE-.45)};
     actor.attackPoint=origin;
@@ -1170,7 +1178,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       (weapon.starred?'star_':'')+weapon.key,weapon.element?ELEMENT_INFO[weapon.element].color:skill.color,TILE,timing.rate,
       type==='bow'||type==='handgun'?this.projectileOrigin(actor):undefined,()=>{if(!swingCue(this,type,local,gain,'skill'))playTownWeaponSound(this as Phaser.Scene,type,gain)},
      ));
-     if(local&&!extra)this.log((hit.skill_type==='dagger_finish'?'零刻領域の追撃':skill.name)+'！'+
+     if(local&&!extra)this.log((hit.skill_type==='dagger_finish'?describeSkill('dagger','base')[0]+'の追撃':describeSkill(family,code)[0])+'！'+
       (!this.inDungeon&&type==='dagger'&&hit.skill_type!=='dagger_finish'?' 5回の移動・足踏み後に正面へ追撃します。':''));
     }
     const rangedSkill=hit.action_kind==='skill'&&(type==='bow'||type==='handgun');

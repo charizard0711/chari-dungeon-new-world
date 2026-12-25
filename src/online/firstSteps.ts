@@ -1,5 +1,5 @@
 import {dedicated} from './gameSocket';
-import {mountLessonGuide} from './lessonGuide';
+import {lessonMessage,lessonSkillName,mountLessonGuide} from './lessonGuide';
 import {playGuide} from './prologue';
 import {tourProgress} from './ramilGuide';
 import {online} from './api';
@@ -21,7 +21,7 @@ const progressKey=(cid:string)=>'zero:lesson:3:'+cid;
 type Lesson={stage:number,x:number,y:number,dir:WorldPlayer['dir'],blade:boolean,coat:boolean,hp:number,enemy:number,panel:boolean,warning:number,column:number,kingX:number,kingY:number};
 type Training=WorldState&{lesson:Lesson};
 export const objects=[{id:'lessonChest',kind:'chest',x:15,y:21},{id:'lessonExit',kind:'crystal',x:16,y:2}];
-const hints=[IS_MOBILE?'光の輪をタップして進もう':'W・↑ で光の印へ進もう',IS_MOBILE?'スライムをタップして２回攻撃':'左クリックで敵を確認。近づいてスペースで２回攻撃','左の宝箱に近づいて開けよう','持ち物 → 兵士の直剣・旅人の革装を装備','３体の正面中央に立ち、上向きで Q「扇斬り」','F「回復」でパネルを置き、緑のマスへ','正面・左右から攻撃！ 赤い列の外へ避けよう','奥のクリスタルに触れて町へ','自分の村へ移動中…'];
+const hints=[IS_MOBILE?'光の輪をタップして進もう':'W・↑ で光の印へ進もう',IS_MOBILE?'スライムをタップして２回攻撃':'左クリックで敵を確認。近づいてスペースで２回攻撃','左の宝箱に近づいて開けよう','持ち物 → 兵士の直剣・旅人の革装を装備','３体の正面中央に立ち、上向きで Q「{skill}」','F「回復」でパネルを置き、緑のマスへ','正面・左右から攻撃！ 赤い列の外へ避けよう','奥のクリスタルに触れて町へ','自分の村へ移動中…'];
 const cell=(n:number)=>(n+.5)*48;
 function radius(y:number){
  if(y<2||y>30)return -1;
@@ -167,7 +167,7 @@ export function mountSanctuary(gs:any){
  function say(){
   playGuide(gs,voice,l.stage===8?-1:l.stage);
  }
- function hint(message:string){reported=message;until=gs.time.now+2200;gs.log(message)}
+ function hint(message:string){reported=message;until=gs.time.now+2200;gs.log(lessonMessage(message))}
  function save(){
   try{sessionStorage.setItem(progressKey(c.id),JSON.stringify({...l,stage:Math.min(7,l.stage)}))}catch{}
  }
@@ -252,17 +252,15 @@ export function mountSanctuary(gs:any){
      gs.tweens.add({targets:ghost,delay:145,alpha:0,y:ghost.y-23,duration:360,onStart:()=>ghost.setTintFill(0xfff0bc),onComplete:()=>ghost.destroy()});
     }
    }
-   const targets=fan?[15,16,17]:[near.x];
+   const x=fan?16:near.x;
    gs.time.delayedCall(150,()=>{
-    for(const x of targets){
-     const pop=label(cell(x),cell(fan?16:near.y)-38,fan?'扇斬り！':'10');
-     gs.tweens.add({targets:pop,y:pop.y-40,alpha:0,duration:640,onComplete:()=>pop.destroy()});
-    }
+    const pop=label(cell(x),cell(fan?16:near.y)-38,fan?lessonSkillName()+'！':'10');
+    gs.tweens.add({targets:pop,y:pop.y-40,alpha:0,duration:640,onComplete:()=>pop.destroy()});
    });
   }
   if(l.stage===4){
    if(fan){l.hp=70;advance();void Audio.playSe('hurt')}
-   else if(near||skill)hint('３体の中央の下から、上向きで Q「扇斬り」');
+   else if(near||skill)hint(hints[4]);
   }else if(near&&--l.enemy<=0){if(l.stage===6)void Audio.playSe('levelup');advance()}
   else if(near&&l.stage===6){l.warning=Date.now()+1800;l.column=l.x}
   else if(near)hint('あと一撃！');
@@ -298,7 +296,7 @@ export function mountSanctuary(gs:any){
  };
  function sync(){
   const t=gs.time.now;
-  if(!gs.busy&&last!==l.stage){last=l.stage;gs.log(hints[last]);say()}
+  if(!gs.busy&&last!==l.stage){last=l.stage;gs.log(lessonMessage(hints[last]));say()}
   if(l.stage===6)moveKing(t);
   if(l.warning&&Date.now()>=l.warning){
    slamAt=t;nextHop=t+750;readyAt=t+3200;
