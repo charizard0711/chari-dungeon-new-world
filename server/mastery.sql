@@ -13,7 +13,7 @@ create or replace function zero_master_level(m jsonb) returns int language sql i
  select least(100,1+floor(sqrt(coalesce((m->>'xp')::numeric,0)/20))::int)
 $$;
 create or replace function zero_master_new() returns jsonb language sql volatile as $$
- select jsonb_build_object('xp',0,'wake',0,'bar','["base","heal","burst","line"]'::jsonb,
+ select jsonb_build_object('xp',0,'wake',0,'bar','["base","heal","burst"]'::jsonb,
  'traits','["force","guard","grace"]'::jsonb,
  'roll',jsonb_build_array(case when random()<.5 then 'nova' else 'pierce' end,
  case when random()<.5 then 'drain' else 'surge' end,case when random()<.05 then 'eclipse' else 'starfall' end))
@@ -82,10 +82,12 @@ begin
  if i is null then raise exception '町で武器を選んでください。';end if;
  m:=w->'master';l:=zero_master_level(m);
  if op='bind' then
-  if coalesce((zero_master_book(w)->>k)::int,999)>l or k in ('ultimate','prism') then raise exception '未解放です。';end if;
+  if coalesce((zero_master_book(w)->>k)::int,999)>l or k='prism' then raise exception '未解放です。';end if;
   b:=case when k in ('force','guard','grace','prism') then 'traits' else 'bar' end;
   pos:=(p->>'slot')::int;
-  if pos is null or pos<0 or pos>=jsonb_array_length(m->b) then raise exception 'スロットを選択してください。';end if;
+  if pos is null or pos<0 or pos>=3 or pos>=jsonb_array_length(m->b) then raise exception 'スロットを選択してください。';end if;
+  -- Retire the legacy fourth binding on first edit. Unlocks live in the book.
+  if b='bar' then m:=jsonb_set(m,'{bar}',(m->'bar')-3);end if;
   old:=m->b->>pos;
   select ordinality-1 into idx from jsonb_array_elements_text(m->b) with ordinality where value=k;
   if idx is not null then m:=jsonb_set(m,array[b,idx::text],to_jsonb(old));end if;
@@ -118,10 +120,10 @@ declare w jsonb; m jsonb; l int; k text; pos int:=coalesce((p->>'masterSlot')::i
  nowms bigint:=online_adventure_now_ms(); cd int; target record; amount int; fx jsonb; family text;
 begin
  select value into w from jsonb_array_elements(c.instances->'weapon') where value->>'id'=c.gear->>'weapon_instance_id';
- if w is null or c.gear->>'weapon' is distinct from 'true' or c.hp<=0 or me.rail_trip is not null or pos not between 0 and 4
+ if w is null or c.gear->>'weapon' is distinct from 'true' or c.hp<=0 or me.rail_trip is not null or pos not between 0 and 2
  or (p?'masterId' and p->>'masterId' is distinct from w->>'id') then raise exception '武器を確認してください。';end if;
  m:=w->'master';l:=zero_master_level(m);
- k:=case when pos=4 then 'ultimate' else m->'bar'->>pos end;
+ k:=m->'bar'->>pos;
  if coalesce((zero_master_book(w)->>k)::int,999)>l then raise exception '未解放です。';end if;
  if k<>'base' and coalesce((c.mastery_ready->>k)::bigint,0)>nowms then raise exception 'チャージ中です。';end if;
  select case when key like 'w_hammer_%' then 'hammer' else weapon_type end into family from online_catalog where key=regexp_replace(w->>'key','^star_','');

@@ -25,7 +25,7 @@ export function mountLessonGuide(gs:any,replay:()=>void){
   if(skill&&mode==='none'){
    const button=find('.town-skill-socket[data-skill-socket="'+skill+'"]');
    if(button?.offsetWidth)target=button.getBoundingClientRect();
-   text=skill==='panel'?'R キーか、光っている「回復」を押そう'
+   text=skill==='panel'?'F キーか、光っている「回復」を押そう'
     :facingUp?'Q キーか、光っている「扇斬り」を押そう':'上を向いてから Q で「扇斬り」を使おう';
   }else if(stage===3&&mode==='none'){
    text='光っている「持ち物」を開こう';

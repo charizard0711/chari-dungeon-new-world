@@ -780,10 +780,10 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   skillDock.append(button);
   return {button,art,status};
  }
- const weaponSocket=makeSkillSocket('Q','weapon','武器',()=>gs.castWeaponSkill());
- const randomSocket=makeSkillSocket('E','random','ランダムスキル',()=>gs.skillWarning('ランダムスキルは準備中です。'));
+ const weaponSocket=makeSkillSocket('Q','weapon','Q',()=>gs.castWeaponSkill());
+ const emptySockets=['E','R'].map(key=>makeSkillSocket(key,'empty',key));
  const masterSockets=sockets.map((k,i)=>makeSkillSocket(k,k,k,()=>gs.castMaster(i)));
- const panelSocket=makeSkillSocket('Shift+R','panel','⇧R',()=>{
+ const panelSocket=makeSkillSocket('F','panel','F',()=>{
   const c=character();gs.usePanelSkill(readPanelSkill(c?.id,c?.level));
  });
  type SkillSocket=ReturnType<typeof makeSkillSocket>;
@@ -795,8 +795,8 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   if(socket.status.textContent!==status)socket.status.textContent=status;
   attachFloorTooltip(socket.button,tip,floorTooltip);
  }
- randomSocket.art.textContent='◇';
- setSkillStatus(randomSocket,false,0,'準備中','E ランダムスキル · 準備中','E · ランダムスキルは準備中です。');
+ for(const socket of emptySockets){socket.art.textContent='–';socket.button.disabled=true;socket.status.textContent=masteryText('空き');}
+
 
  let lastWeapon='',lastPanel='';
  function renderSkillDock(){
@@ -804,13 +804,13 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const remaining=gs.skillStepsRemaining??0,inDungeon=!!gs.inDungeon,inHouse=!!gs.inHouse,armed=!!gs.skillArmed;
   const held=wielded(c);
   const master=!!held&&!gs.lessonView;
-  const panelTitle=panelSocket.button.querySelector('small')!,panelKey=master?'⇧R':'R';
-  if(panelTitle.textContent!==panelKey)panelTitle.textContent=panelKey;
+
+
   skillDock.classList.toggle('master-bar',master);
-  weaponSocket.button.hidden=randomSocket.button.hidden=master;
-  weaponSocket.button.style.display=randomSocket.button.style.display=master?'none':'';
+  for(const socket of [weaponSocket,...emptySockets])socket.button.hidden=master;
+
   for(const [i,socket] of masterSockets.entries()){
-   socket.button.style.display=master?'':'none';
+   socket.button.hidden=!master;
    if(!master||!held)continue;
    const {k,need,locked,name,family,desc}=slotInfo(held,i);
    const sec=Math.max(0,Math.ceil(((c?.masteryReady?.[k]??0)-railNow(gs))/1000),k==='base'?remaining:0);
@@ -848,8 +848,8 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    }
    const seconds=Math.ceil(wait/1000),available=inDungeon?(seconds?`あと ${seconds} 秒で使用可能`:'設置できます'):'ダンジョン内で使用可能';
    setSkillStatus(panelSocket,inDungeon&&wait===0,1-wait/PANEL_SKILL_COOLDOWN_MS,
-    seconds?`${seconds}秒`:panelSkillNames[kind],`Shift+R パネルスキル · ${option.name} · ${available}`,
-    [`Shift+R · ${option.name}`,option.description,panelSkillUsage,panelSkillCooldown,available].join('\n'));
+    seconds?`${seconds}秒`:panelSkillNames[kind],`F パネルスキル · ${option.name} · ${available}`,
+    [`F · ${option.name}`,option.description,panelSkillUsage,panelSkillCooldown,available].join('\n'));
   }
  }
  function renderSkills(){
@@ -858,7 +858,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   if(c)body.append(masteryPanel(c,p=>void run(()=>gs.action('mastery',p))));
   const equipped=readPanelSkill(c?.id,level);
   const header=node('div');header.className='town-panel-skill-header';
-  header.append(node('h3','Shift+R　パネルスキル'),node('p',panelSkillUsage+' '+panelSkillCooldown+'。'));
+  header.append(node('h3','F　パネルスキル'),node('p',panelSkillUsage+' '+panelSkillCooldown+'。'));
   body.append(header);
   for(const kind of PANEL_SKILL_KINDS){
    const option=PANEL_SKILL_OPTIONS[kind],row=node('section'),info=node('div');
@@ -871,7 +871,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    b.setAttribute('aria-label',`${option.name} · ${b.textContent}`);
    b.onclick=()=>{
     if(chosen||!c||!savePanelSkill(c.id,level,kind))return;
-    say(`${option.name}をShift+Rに設定しました。`);refresh();
+    say(`${option.name}をFに設定しました。`);refresh();
     body.querySelector<HTMLButtonElement>(`[data-panel-choice="${kind}"]`)?.focus();
    };
    row.append(panelSkillIcon(kind),info,b);body.append(row);
@@ -901,7 +901,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function renderGuide(){tabs.replaceChildren();body.className='town-guide';body.replaceChildren(node('p','案内人リーフ「ようこそ、'+townName()+'へ。\n商人ミラから買い物や装備の修理ができます。\n東のガチャ機では、新しい装備が手に入ります。\nNPCや機械の近くで、右クリックしてみてください。」'));}
  function open(next:'inventory'|'shop'|'gacha'|'friends'|'guild'|'skills',filter?:string){
   if(next==='shop'||next==='gacha'){const npc=TOWN_INTERACTIONS.find(n=>n.id===(next==='shop'?'merchant':'gacha'))!;if(!canInteract(gs.player,npc)){gs.log('町の設備に近づいて右クリックしてください。');return;}}
-  if(gacha?.running)return;cue(gs,'panel');cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;category=filter??'all';selected='';notice='';resetSale();modal.classList.remove('selling','picking');if(next==='shop'||next==='inventory'){search.value='';rarity.value='all';sellSlot.value='all';}hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.destination=undefined;gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=next==='inventory'?'所持品':next==='shop'?'商人ミラ · 取引と修理':next==='friends'?'フレンド':next==='skills'?'スキル':next==='guild'?'クラン':'魔法のガチャ';modal.setAttribute('aria-label',title.textContent);body.className='town-inventory-body';body.replaceChildren(gridWrapper,detailWrapper);footer.textContent=next==='inventory'?'アイテムを選択して詳細を確認。下の枠にドラッグすると登録できます。':next==='friends'?'キャラクター名から申請できます。相手の承認でフレンドになります。':'町の所持金で利用できます。';if(next==='gacha')renderGacha();else if(next==='friends'){renderFriends();void loadFriendIcons();}else if(next==='skills'){footer.textContent='選んだパネルを Shift+R キーかスキル欄から設置できます。';renderSkills();}else if(next==='guild'){
+  if(gacha?.running)return;cue(gs,'panel');cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;category=filter??'all';selected='';notice='';resetSale();modal.classList.remove('selling','picking');if(next==='shop'||next==='inventory'){search.value='';rarity.value='all';sellSlot.value='all';}hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.destination=undefined;gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=next==='inventory'?'所持品':next==='shop'?'商人ミラ · 取引と修理':next==='friends'?'フレンド':next==='skills'?'スキル':next==='guild'?'クラン':'魔法のガチャ';modal.setAttribute('aria-label',title.textContent);body.className='town-inventory-body';body.replaceChildren(gridWrapper,detailWrapper);footer.textContent=next==='inventory'?'アイテムを選択して詳細を確認。下の枠にドラッグすると登録できます。':next==='friends'?'キャラクター名から申請できます。相手の承認でフレンドになります。':'町の所持金で利用できます。';if(next==='gacha')renderGacha();else if(next==='friends'){renderFriends();void loadFriendIcons();}else if(next==='skills'){footer.textContent='選んだパネルを F キーかスキル欄から設置できます。';renderSkills();}else if(next==='guild'){
    if(!guildDraft.expandedFlags)void crestSupport().then(ok=>{
     if(ok){guildDraft.expandedFlags=true;if(active&&mode==='guild'&&!modal.hidden)renderGuild()}
    });

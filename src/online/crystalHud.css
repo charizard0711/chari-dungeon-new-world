@@ -15,8 +15,8 @@
 .zero-hud-caption.centered{justify-content:center}
 .zero-hud-caption.muted{color:#a4b5c2}
 
-.town-equipment-ui:not(.mobile) .town-quickbar{left:756px;top:594px;width:506px;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}
-.town-equipment-ui:not(.mobile) .town-quick-slot{height:69px}
+.town-equipment-ui:not(.mobile) .town-quickbar{left:857px;top:601px;width:404px;gap:4px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.town-equipment-ui:not(.mobile) .town-quick-slot{height:65px}
 .town-equipment-ui:not(.mobile) .town-necklace-slot{left:1054px;top:279px;width:100px;height:60px;padding:5px 48px 5px 3px!important}
 .town-equipment-ui:not(.mobile) .town-necklace-slot span{left:49px;right:2px;bottom:23px;font-size:8px}
 .town-equipment-ui .town-quick-slot,.town-equipment-ui .town-necklace-slot{background:linear-gradient(140deg,#14334d,#09192e)!important;border:1px solid #80bcd8!important;box-shadow:inset 0 0 9px #488cc329;border-radius:7px!important}

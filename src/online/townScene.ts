@@ -483,7 +483,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.cameraFollow=this.inInn&&!IS_MOBILE?undefined:onlineCameraFollow(this.cameras.main,this.inDungeon&&!this.lessonView,this.inHouse,this.stepLead);this.scene.launch('OnlineUIScene');this.hud=this.scene.get('OnlineUIScene');
    this.housingUI=mountHousingUI(this);this.events.once('shutdown',()=>this.housingUI?.destroy());
    this.chat=mountTownChat(this as Phaser.Scene,async (message,channel)=>{await this.action(channel==='chat'?'chat':'channel_chat',{message,channel});});this.chat.updateChannels(this.packet);if(!this.preview&&!this.lessonView)this.villageUI=mountVillage(this);if(this.inHouse){const label=this.inInn?'酒場':'家';const input=this.chat.root.querySelector('input');if(input){input.placeholder=label+'の中にメッセージ';input.setAttribute('aria-label',input.placeholder);}this.chat.root.setAttribute('aria-label',label+'のログとチャット');}const stopTextInput=installTownTextInput(this);this.events.once('shutdown',stopTextInput);
-   this.log(this.lessonView?'始まりの聖域':this.inInn?'冒険者の宿の酒場に入りました。南の扉から町へ戻れます。':this.inHouse?`${this.packet.house!.ownerName}の家に入りました。クリスタルで家具と入室を管理できます。南の扉で町へ戻れます。`:this.inDungeon?'冒険を再開しました。Qで武器、Rでパネルスキル。':townName()+'に入場しました。落ちたアイテムはそのマスに乗ると拾えます。');
+   this.log(this.lessonView?'始まりの聖域':this.inInn?'冒険者の宿の酒場に入りました。南の扉から町へ戻れます。':this.inHouse?`${this.packet.house!.ownerName}の家に入りました。クリスタルで家具と入室を管理できます。南の扉で町へ戻れます。`:this.inDungeon?'冒険を再開しました。Q・E・Rで武器、Fでパネルスキル。':townName()+'に入場しました。落ちたアイテムはそのマスに乗ると拾えます。');
    const groundLoot=mountGroundLootView(this,item=>this.groundItemInfo(item).texture,(item,pointer,event)=>{
     if(!isPrimaryAction(pointer)||this.busy||this.housingModal||this.hud?.overlayMode!=='none')return;
     event?.stopPropagation();
@@ -986,14 +986,14 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const doc=this.game.canvas.ownerDocument;
    const clear=()=>{this.queuedSkill=undefined;};
    const down=(event:KeyboardEvent)=>{
-    if(!['KeyQ','KeyE','KeyR','KeyF','KeyX'].includes(event.code)||event.defaultPrevented||event.repeat||
-       event.isComposing||event.ctrlKey||event.metaKey||event.altKey||!this.allowSkillInput())return;
+    if(!['KeyQ','KeyE','KeyR','KeyF'].includes(event.code)||event.defaultPrevented||event.repeat||
+       event.isComposing||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||!this.allowSkillInput())return;
     event.preventDefault();
-    if(event.shiftKey&&event.code==='KeyR'){void this.usePanelSkill();return;}
+    if(event.code==='KeyF'){this.queuedSkill=undefined;void this.usePanelSkill();return;}
     if(wielded(this.packet.active)&&!this.lessonView){
      this.queuedSkill={code:event.code,until:performance.now()+Math.min(850,this.playerAttackMs+150)};return;
     }
-    if(event.code==='KeyE'){this.skillWarning('ランダムスキルは準備中です。');return;}
+    if(event.code!=='KeyQ')return;
     if(event.code==='KeyQ'&&this.skillStepsRemaining>0){
      this.skillWarning(`武器スキルはあと${this.skillStepsRemaining}秒で使えます。`);return;
     }
@@ -1030,7 +1030,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.queuedSkill=undefined;
    if(wielded(this.packet.active)&&!this.lessonView)this.castMaster(sockets.indexOf(press.code.slice(3)));
    else if(press.code==='KeyQ')this.castWeaponSkill();
-   else if(press.code==='KeyR')void this.usePanelSkill();
+
 
   }
   private warningAt=-Infinity;
@@ -1049,7 +1049,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   castMaster(i:number){
    this.queuedSkill=undefined;
    const c=this.packet.active,w=wielded(c);
-   if(!w||!c||i<0||i>4||!this.allowSkillInput())return;
+   if(!w||!c||i<0||i>=sockets.length||!this.allowSkillInput())return;
    const {k,need,locked}=slotInfo(w,i);
    if(locked)return this.skillWarning('Lv.'+need);
    if(!this.inDungeon&&k!=='base')return this.skillWarning('ダンジョン内で使用可能');
@@ -1865,8 +1865,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   buildBottom(){
    this.panel(8,568,450,184);this.logTexts=[];this.panel(466,568,GAME_W-474,184);
    const scene=this as unknown as Phaser.Scene;
-   hudCaption(scene,514,572,'スキル',{width:204,height:21,size:13});
-   hudCaption(scene,756,572,'ショートカット（ドラッグで登録）',{width:476,height:21,size:13});
+   hudCaption(scene,476,576,'武器スキル',{width:258,height:21,size:14,center:true});
+   hudCaption(scene,742,576,'パネル',{width:94,height:21,size:14,center:true});
+   hudCaption(scene,846,576,'ショートカット',{width:426,height:21,size:14,center:true});
    this.itemContainer=this.add.container(0,0);
   }
   submitCode(){if(this.gs.requestBusy)return;const code=this.codeDigits;this.codeMessage='確認中…';this.rebuildOverlay();void this.gs.redeemOnlineCode(code).then(()=>{this.codeDigits='';this.codeMessage='';if(code===ITEM_CATALOG_CODE){this.catalogCategory='all';this.catalogPageIndex=0;this.catalogDetail=null;this.setOverlay('itemcatalog');}else{this.codeMessage='体力を全回復しました';this.rebuildOverlay();}}).catch((e:Error)=>{this.codeMessage=e.message;this.rebuildOverlay();});}

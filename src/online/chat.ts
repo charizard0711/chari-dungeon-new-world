@@ -14,6 +14,7 @@ export function mountTownChat(scene:Phaser.Scene,send:(message:string,channel:'c
  const logTab=document.createElement('button'),chatTab=document.createElement('button'),toggle=document.createElement('button');
  logTab.textContent='ログ';chatTab.textContent='チャット';toggle.textContent='✕ 閉じる';toggle.setAttribute('aria-label','ログとチャットを開閉');
  for(const b of [logTab,chatTab,guildTab,toggle]){b.type='button';tabs.append(b);}
+ if(!IS_MOBILE)toggle.style.display='none';
  const list=document.createElement('div');list.className='town-chat-log';list.setAttribute('role','log');const viewport=document.createElement('div');viewport.className='town-chat-viewport';viewport.append(list);root.append(viewport);const bar=document.createElement('div'),up=document.createElement('button'),track=document.createElement('div'),thumb=document.createElement('div'),down=document.createElement('button');bar.className='town-chat-scroll';up.textContent='▲';down.textContent='▼';up.type=down.type='button';up.setAttribute('aria-label','過去の発言へ');down.setAttribute('aria-label','新しい発言へ');track.className='town-chat-track';thumb.className='town-chat-thumb';thumb.setAttribute('role','scrollbar');thumb.setAttribute('aria-label','履歴のスクロール位置');thumb.tabIndex=0;track.append(thumb);bar.append(up,track,down);viewport.append(bar);
  const status=document.createElement('div');status.className='town-chat-status';status.setAttribute('role','status');root.append(status);
  const form=document.createElement('form'),input=document.createElement('input'),submit=document.createElement('button');

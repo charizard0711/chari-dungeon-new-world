@@ -23,8 +23,8 @@
 .field-edge{left:8px;top:47px;width:1028px;height:513px}
 .equipment-edge{left:1044px;top:224px;width:228px;height:188px}
 .map-edge{left:1044px;top:47px;width:228px;height:129px}
-.skills-edge{left:465px;top:568px;width:281px;height:184px}
-.shortcuts-edge{left:746px;top:568px;width:526px;height:184px}
+.skills-edge{left:465px;top:568px;width:381px;height:184px}
+.shortcuts-edge{left:846px;top:568px;width:426px;height:184px}
 .combat-readout{left:1044px;top:179px;width:228px;height:42px;display:grid;grid-template-columns:1.25fr .85fr 1fr 1fr;align-items:center;text-align:center;font-size:10px;background:linear-gradient(#091e2e,#030d18);padding:2px 5px}
 .combat-readout div+div{border-left:1px solid #89623e80}
 .combat-readout b{display:block;font:600 14px/18px Arial,sans-serif;font-variant-numeric:lining-nums tabular-nums;color:#fff3d7}

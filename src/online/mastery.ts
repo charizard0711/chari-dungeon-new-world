@@ -9,7 +9,7 @@ import './mastery.css';
 
 export interface Mastery {xp:number;wake:number;bar:string[];traits:string[];roll:string[];legacy?:string}
 type Weapon=EquipmentInstance & {master:Mastery};
-export const sockets=['Q','E','R','F','X'];
+export const sockets=['Q','E','R'];
 const ultimate:Record<string,string>={hammer:'天墜震砕',greatsword:'断界',longsword:'聖輪',lance:'天穿',dual_sword:'双星乱舞',twin_daggers:'幻影葬',bow:'鳳凰雨',handgun:'流星弾',katana:'月華一閃',dagger:'夜葬'};
 const details:Record<string,[string,string]>={
  heal:['ラミルのヒール','6マス以内でHP割合が最低の味方を回復（自分含む）'],
@@ -36,7 +36,7 @@ function describe(w:Weapon,k:string){
  return details[k].map(s=>tr(s).replace(/^(周囲|直線)/,word=>tr(word)));
 }
 export function slotInfo(w:Weapon,i:number){
- const k=i===4?'ultimate':w.master.bar[i],need=book(w)[k]??999;
+ const k=w.master.bar[i],need=book(w)[k]??999;
  const [name,desc]=describe(w,k);
  return {k,need,locked:level(w)<need,name,desc,family:family(w)};
 }
@@ -74,10 +74,10 @@ export function masteryPanel(c:OnlineCharacter,send:(payload:Record<string,unkno
  top.append(info);root.append(top);
  const act=(op:string,p:Record<string,unknown>={})=>send({op,id:w.id,...p});
  const summary=el('div');summary.className='zm-loadout';
- const assigned=[...m.bar,'ultimate',...m.traits,...(levels.prism?['prism']:[])];
+ const assigned=[...m.bar.slice(0,sockets.length),...m.traits,...(levels.prism?['prism']:[])];
  assigned.forEach((k,i)=>{
   const b=el('span'),locked=levels[k]>l;
-  b.append(skillPortrait(k,family(w),locked,locked&&levels[k]>=40),el('b',i<5?sockets[i]:'P'+(i-4)),el('span',locked?'Lv.'+levels[k]:describe(w,k)[0]));summary.append(b);
+  b.append(skillPortrait(k,family(w),locked,locked&&levels[k]>=40),el('b',i<sockets.length?sockets[i]:'P'+(i-sockets.length+1)),el('span',locked?'Lv.'+levels[k]:describe(w,k)[0]));summary.append(b);
  });
  root.append(summary,el('small',tr(town?'キーを選んでセット。武器ごとに保存されます。':'町でスキルを変更できます。')));
  const list=el('div');list.className='zm-list';
@@ -86,9 +86,9 @@ export function masteryPanel(c:OnlineCharacter,send:(payload:Record<string,unkno
   row.className=locked?'locked':k==='ultimate'||k==='eclipse'?'rare':'';
   const text=el('div');text.append(el('strong',locked&&n>=40?'？？？':name),el('small',locked?'Lv.'+n:desc));
   row.append(skillPortrait(k,family(w),locked,locked&&n>=40),text);
-  if(!locked&&k!=='ultimate'&&k!=='prism'){
+  if(!locked&&k!=='prism'){
    const choices=el('div');
-   (passive(k)?['P1','P2','P3']:sockets.slice(0,4)).forEach((key,slot)=>{
+   (passive(k)?['P1','P2','P3']:sockets).forEach((key,slot)=>{
     const btn=el('button',key);btn.type='button';btn.disabled=!town;
     btn.className=(passive(k)?m.traits:m.bar)[slot]===k?'selected':'';
     btn.onclick=()=>act('bind',{slot,skill:k});choices.append(btn);
