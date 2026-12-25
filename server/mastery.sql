@@ -212,13 +212,16 @@ begin
   if body_hit and action<>'spirit_skill' then$q$);
   d:=replace(d,'n:=round(n*public.online_maze_buff(c.id))',$q$if action='skill' then n:=round(n*zero_master_scale(mastery_fx));end if;
   n:=round(n*public.online_maze_buff(c.id))$q$);
-  d:=replace(d,$q$'action_kind',action,'attack_ms',swing_ms,'skill_type'$q$,$q$'action_kind',action,'attack_ms',swing_ms,'mastery',mastery_fx,'skill_type'$q$);
+  -- Preserve both the original event shape and servers with a per-swing clock.
+  hook:=$q$'skill_type',case when action='spirit_skill' then c.spirit_element when action='skill' then attack_type end$q$;
+  if strpos(d,hook)=0 then raise exception 'skill event metadata hook';end if;
+  d:=replace(d,hook,$q$'mastery',mastery_fx,$q$||hook);
   d:=replace(d,$q$elsif action='skill' then update online_characters set weapon_ready_at=$q$,$q$elsif mastery_fx->>'code'='drain' then
     update online_characters set hp=least(online_equipment_hp(gear)+online_growth_hp(adventure_xp,growth),hp+damage/5) where id=c.id;
    elsif action='skill' and mastery_fx->>'code'='base' then update online_characters set weapon_ready_at=$q$);
   hook:=$q$elsif action='chat' then$q$;
   if strpos(d,'zero_master_hit')=0 or strpos(d,'zero_master_scale')=0 or strpos(d,$q$'mastery',mastery_fx,'skill_type'$q$)=0
-    or strpos(d,$q$mastery_fx->>'code'='drain'$q$)=0 or strpos(d,hook)=0 then raise exception 'master damage hook';end if;
+    or strpos(d,$q$mastery_fx->>'code'='drain'$q$)=0 or strpos(d,hook)=0 then raise exception 'master damage hook (hit %, scale %, event %, drain %, chat %)',strpos(d,'zero_master_hit'),strpos(d,'zero_master_scale'),strpos(d,'mastery_fx,''skill_type'''),strpos(d,'drain'),strpos(d,hook);end if;
   execute replace(d,hook,'end if; '||hook);
  end if;
  -- Run after the existing super-account check and item grant. Only the newly

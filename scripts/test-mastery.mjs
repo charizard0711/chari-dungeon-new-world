@@ -4,7 +4,7 @@ import {makeHousingDb} from './housing-test-db.mjs';
 import {randomUUID} from 'node:crypto';
 const {db,login,rpc}=await makeHousingDb({extensions:{pgcrypto:(await import('@electric-sql/pglite/contrib/pgcrypto')).pgcrypto}});
 try{
- for(const f of ['towns','aquabelle','aquabelle-market','town-layouts','adventure-refresh','party-passage','villages','cooldown','village-expansion','ramil','jelly-split','attack-motion','entry-rock','entry-rock-owner','combat-pace','stone-hall','entry-camp','mastery'])await db.exec(await readFile('server/'+f+'.sql','utf8'));
+ for(const f of ['towns','aquabelle','aquabelle-market','town-layouts','adventure-refresh','party-passage','villages','cooldown','village-expansion','ramil','jelly-split',...(process.env.ZERO_TEST_ORIGINAL_CLOCK?[]:['attack-motion']),'entry-rock','entry-rock-owner','combat-pace','stone-hall','entry-camp','mastery'])await db.exec(await readFile('server/'+f+'.sql','utf8'));
  const uid=randomUUID();
  await db.query('insert into auth.users values($1)',[uid]);await login(uid);
  const {characters:[{id}]}=await rpc('create_character',{name:'TestNoX',gender:'male'});
