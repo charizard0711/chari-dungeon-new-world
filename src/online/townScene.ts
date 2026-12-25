@@ -1,3 +1,5 @@
+import {wielded,slotInfo,sockets} from './mastery';
+import {showMastery} from './masteryFx';
 import {mountDossier,mountGuide,mountFloorHints} from './ramilGuide';
 import {openPrologue} from './prologue';
 import {townSignStyle} from './townSign';
@@ -954,7 +956,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    return !this.inHouse&&!this.busy&&!this.requestBusy&&!this.attackPending&&
     this.hud?.overlayMode==='none'&&this.time.now>=this.attackVisualUntil;
   }
-  async performAttack(dir:WorldPlayer['dir'],skill=this.skillArmed,training=false){
+  async performAttack(dir:WorldPlayer['dir'],skill=this.skillArmed,training=false,masterSlot=0){
    if(!this.canAttack())return;
    this.attackPending=true;
    const interval=this.playerAttackMs;
@@ -972,7 +974,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     if(!skill&&sameSideTile(target,x,y)&&!this.enemyAt(x,y)&&!this.moveSending){
      await this.strikeSideEvent(x,y,dir);
     }else{
-     await this.action(skill?'skill':'attack',{dir});
+     const held=wielded(this.packet.active);
+     await this.action(skill?'skill':'attack',skill&&held?{dir,masterSlot,masterId:held.id}:{dir});
     }
     if(skill)this.skillArmed=false;
    }catch(e){if(skill)this.skillWarning((e as Error).message);else this.log((e as Error).message);}
@@ -983,9 +986,13 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const doc=this.game.canvas.ownerDocument;
    const clear=()=>{this.queuedSkill=undefined;};
    const down=(event:KeyboardEvent)=>{
-    if(!['KeyQ','KeyE','KeyR'].includes(event.code)||event.defaultPrevented||event.repeat||
+    if(!['KeyQ','KeyE','KeyR','KeyF','KeyX'].includes(event.code)||event.defaultPrevented||event.repeat||
        event.isComposing||event.ctrlKey||event.metaKey||event.altKey||!this.allowSkillInput())return;
     event.preventDefault();
+    if(event.shiftKey&&event.code==='KeyR'){void this.usePanelSkill();return;}
+    if(wielded(this.packet.active)&&!this.lessonView){
+     this.queuedSkill={code:event.code,until:performance.now()+Math.min(850,this.playerAttackMs+150)};return;
+    }
     if(event.code==='KeyE'){this.skillWarning('ランダムスキルは準備中です。');return;}
     if(event.code==='KeyQ'&&this.skillStepsRemaining>0){
      this.skillWarning(`武器スキルはあと${this.skillStepsRemaining}秒で使えます。`);return;
@@ -1019,9 +1026,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(!press)return;
    if(performance.now()>press.until||!this.allowSkillInput()){this.queuedSkill=undefined;if(this.allowSkillInput())this.skillWarning('今はスキルを使えません。');return;}
    if(this.requestBusy||this.motionPause||this.attackPending||
-      (press.code==='KeyQ'&&this.time.now<this.attackVisualUntil))return;
+      ((press.code==='KeyQ'||!!wielded(this.packet.active))&&this.time.now<this.attackVisualUntil))return;
    this.queuedSkill=undefined;
-   if(press.code==='KeyQ')this.castWeaponSkill();
+   if(wielded(this.packet.active)&&!this.lessonView)this.castMaster(sockets.indexOf(press.code.slice(3)));
+   else if(press.code==='KeyQ')this.castWeaponSkill();
    else if(press.code==='KeyR')void this.usePanelSkill();
 
   }
@@ -1037,6 +1045,18 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     padding:{x:14,y:7},align:'center',wordWrap:{width:MAP_W-50}
    }).setOrigin(.5,1).setDepth(2000).setScrollFactor(0);
    this.hud.tweens.add({targets:label,delay:1500,duration:320,alpha:0,onComplete:()=>label.destroy()});
+  }
+  castMaster(i:number){
+   this.queuedSkill=undefined;
+   const c=this.packet.active,w=wielded(c);
+   if(!w||!c||i<0||i>4||!this.allowSkillInput())return;
+   const {k,need,locked}=slotInfo(w,i);
+   if(locked)return this.skillWarning('Lv.'+need);
+   if(!this.inDungeon&&k!=='base')return this.skillWarning('ダンジョン内で使用可能');
+   const cd=Math.max(k==='base'?this.skillStepsRemaining:0,Math.ceil(((c.masteryReady?.[k]??0)-railNow(this))/1000));
+   if(cd>0)return this.skillWarning(cd+'s');
+   if(!this.canAttack())return this.skillWarning('今はスキルを使えません。');
+   void this.performAttack(this.player.dir,true,false,i);
   }
   castWeaponSkill(){
    this.queuedSkill=undefined;
@@ -1058,6 +1078,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    catch(error){this.skillWarning((error as Error).message);}
   }
   showTrainingHit(hit:TrainingHit){
+   if(showMastery(this as Phaser.Scene,this.actors,hit)){
+    void Audio.playSe('heal');return;
+   }
    if(hit.action_kind==='spirit_skill'){
     if(hit.character_id===this.packet.active?.id)attackVoice(this,this.packet.active?.gender,true);
     this.showSpiritSkill(hit);return;
@@ -1126,12 +1149,14 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      const release=type==='bow'?windup+BOW_DRAW_MS*timing.rate:skillImpact;
      actor.body.setData('motionImpact',Math.max(skillDuration*.12,Math.min(release,skillDuration*.78)));
      actor.attackUntil=this.time.now+skillDuration;
-     this.time.delayedCall(windup,()=>playPaintedSkill(
+     const extra=hit.mastery&&(hit.mastery.code!=='base'||hit.mastery.family==='hammer');
+     if(extra){if(!swingCue(this,type,local,gain,'skill'))playTownWeaponSound(this as Phaser.Scene,type,gain);}
+     else this.time.delayedCall(windup,()=>playPaintedSkill(
       this as Phaser.Scene,type,origin,hit.dir,hit.skill_type==='dagger_finish'?plan.tiles.slice(0,1):plan.tiles,
       (weapon.starred?'star_':'')+weapon.key,weapon.element?ELEMENT_INFO[weapon.element].color:skill.color,TILE,timing.rate,
       type==='bow'||type==='handgun'?this.projectileOrigin(actor):undefined,()=>{if(!swingCue(this,type,local,gain,'skill'))playTownWeaponSound(this as Phaser.Scene,type,gain)},
      ));
-     if(local)this.log((hit.skill_type==='dagger_finish'?'零刻領域の追撃':skill.name)+'！'+
+     if(local&&!extra)this.log((hit.skill_type==='dagger_finish'?'零刻領域の追撃':skill.name)+'！'+
       (!this.inDungeon&&type==='dagger'&&hit.skill_type!=='dagger_finish'?' 5回の移動・足踏み後に正面へ追撃します。':''));
     }
     const rangedSkill=hit.action_kind==='skill'&&(type==='bow'||type==='handgun');
@@ -1573,7 +1598,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     a.renderer.update(a.body,a.weapon,a.shield,facing,frame,gender,attacking?Math.max(0,time-a.animation.since):0,true,attackPhase);const hidden=(appearance?.invisibleUntil??(actorId===this.packet.active?.id?this.packet.active?.invisibleUntil:0)??0)>railNow(this),alpha=hidden?.3:1;for(const layer of [a.body,a.renderer.weapon,a.renderer.offhand,a.renderer.scabbard,a.renderer.waistFitting,a.renderer.sparkles])layer?.setAlpha(alpha);
     // Use the resolved costume so even rapid swaps and remote updates change
     // the hood and the mist on the same frame, after the new art has loaded.
-    const tint=a.renderer.characterRig.auraColor;
+    const tint=([undefined,'aqua','violet','ember'] as const)[gear?.awakening??0]??a.renderer.characterRig.auraColor;
     if(tint){
      a.aura??=createCelestialAura(this);
      const pulse=attackPhase===undefined?0:Math.max(0,1-Math.abs(attackPhase-.51)*4);

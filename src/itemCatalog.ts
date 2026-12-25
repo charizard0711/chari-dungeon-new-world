@@ -41,7 +41,7 @@ export const ITEM_CATALOG: readonly CatalogEntry[] = [
   ...WEAPON_DEFS.map((weapon): CatalogEntry => ({
     key: weapon.key, category: 'weapon', name: weapon.name, textureKey: weapon.key,
     grade: weapon.grade, element: weapon.element,
-    summary: `${weaponRarity(weapon)} / ${WEAPON_NAMES[weapon.weaponType]} / ${affinity(weapon.element)}`,
+    summary: `${weaponRarity(weapon)} / ${weapon.key.startsWith('w_hammer_')?'ハンマー':WEAPON_NAMES[weapon.weaponType]} / ${affinity(weapon.element)}`,
     description: [
       `攻撃力 ${weapon.atkMin}〜${weapon.atkMax}${weapon.element==='wind'?'':`　耐久 ${weapon.durMax}`}`,
       weapon.element==='wind'?'雷属性へのダメージ1.5倍。':'',

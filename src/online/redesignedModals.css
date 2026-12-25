@@ -34,3 +34,7 @@
 .mobile .redesign-super-egg-actions button{min-height:42px}
 .redesign-super-field{display:grid;gap:4px;min-width:0;color:#def0f5;font-size:13px}
 .redesign-super-field select{width:100%;min-height:37px;padding:7px 9px;border:1px solid #688697;border-radius:5px;background:#101d28;color:#e8f4ff;font:inherit;color-scheme:dark}
+.redesign-max-weapon{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #47657c;background:#0a1926;border-radius:7px;cursor:pointer;color:#d9ecfa}
+.redesign-max-weapon:has(:checked){border-color:#f0c773;color:#ffe29e;background:linear-gradient(110deg,#342915,#112233)}
+.redesign-max-weapon input[type=checkbox]{flex:none;width:19px;height:19px;margin:0;accent-color:#f6ce78}
+.redesign-max-weapon small{display:block;margin-top:4px;color:#b9d1e4;line-height:1.5}

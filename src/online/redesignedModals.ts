@@ -159,12 +159,18 @@ export function mountRedesignedModals(h:any){
    const row=option(entry.code,`${entry.rank} · ${entry.name}`);row.style.color=entry.color;passive.append(row);
   }
   variant.append(option('normal','通常'),option('star','色違い'));
-  passive.onchange=()=>{
-   const info=weaponPassiveDetails({code:passive.value,level:1});
+  const maximum=el('input'),toggle=el('label','','redesign-max-weapon'),caption=el('span');
+  maximum.type='checkbox';
+  caption.append(el('strong',translate('すべて最大値で取得')),el('small',translate('武器Lv.100・強化＋50・極覚醒・パッシブLv.10・耐久全快。スキル配列はランダムです。')));
+  toggle.append(maximum,caption);
+  const passiveLevel=()=>maximum.checked?10:1;
+  const updatePreview=()=>{
+   const info=weaponPassiveDetails({code:passive.value,level:passiveLevel()});
    description.textContent=info?.description??'';
    passive.style.setProperty('color',info?.color??'','important');
   };
-  passive.onchange(new Event('change'));
+  maximum.onchange=passive.onchange=updatePreview;
+  updatePreview();
   const back=button('専用操作へ戻る',()=>{mode='super';superActions();});
   const grant=button('武器を1本取得',()=>void acquire(),'accent');
   const exit=box.querySelector<HTMLButtonElement>('.redesign-close')!;
@@ -172,22 +178,29 @@ export function mountRedesignedModals(h:any){
    if(pending||!h.gs.packet.superAccount)return;
    const entry=choices.find(item=>item.key===weapon.value);
    if(!entry)return;
-   pending=true;weapon.disabled=passive.disabled=variant.disabled=grant.disabled=back.disabled=exit.disabled=true;
+   pending=true;maximum.disabled=weapon.disabled=passive.disabled=variant.disabled=grant.disabled=back.disabled=exit.disabled=true;
    status.textContent='取得中…';
    try{
     if(!h.gs.packet.active?.catalogUnlocked)await h.gs.openSuperItemCatalog();
-    await h.gs.action('claim_item',{key:entry.key,starred:variant.value==='star',passiveCode:passive.value});
-    const effect=weaponPassiveDetails({code:passive.value,level:1});
-    if(active&&panel===box)status.textContent=`${entry.name}（${effect?.rank} · ${effect?.name} Lv.1）を取得しました。`;
+    await h.gs.action('claim_item',{key:entry.key,starred:variant.value==='star',passiveCode:passive.value,maxWeapon:maximum.checked});
+    if(maximum.checked){
+     const items=h.gs.packet.active?.instances?.weapon;
+     const item=items?.[items.length-1];
+     if(item?.key!==(variant.value==='star'?'star_':'')+entry.key||item.plus!==50||item.dur!==item.max||
+      item.passive?.level!==10||item.master?.xp!==196020||item.master?.wake!==3)
+      throw Error(translate('最大値での取得を確認できません。持ち物を確認してください。'));
+    }
+    const effect=weaponPassiveDetails({code:passive.value,level:passiveLevel()});
+    if(active&&panel===box)status.textContent=[entry.name+(variant.value==='star'?' ★':''),maximum.checked?'Lv.100 +50 · '+translate('極覚醒'):'',effect?.rank+' · '+effect?.name+' Lv.'+passiveLevel(),translate('取得完了')].filter(Boolean).join('  ');
    }catch(error){
     if(active&&panel===box)status.textContent=(error as Error).message;
    }finally{
-    pending=false;weapon.disabled=passive.disabled=variant.disabled=grant.disabled=back.disabled=exit.disabled=false;
+    pending=false;maximum.disabled=weapon.disabled=passive.disabled=variant.disabled=grant.disabled=back.disabled=exit.disabled=false;
     if(active&&panel===box)grant.focus({preventScroll:true});
    }
   }
   actions.append(back,grant);
-  body.append(field('武器',weapon),field('個体',variant),field('パッシブ',passive),description,status,actions);
+  body.append(field('武器',weapon),field('個体',variant),field('パッシブ',passive),description,toggle,status,actions);
   box.append(body);weapon.focus();
  }
  function superEggs(){

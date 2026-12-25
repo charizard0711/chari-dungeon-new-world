@@ -1,7 +1,13 @@
 import {moonAsset} from './assets';
 import {paintVariant} from '../../equipmentVariants';
 import source from './gear-ready.json';
-export const gear=source;
+import {HAMMERS} from '../../astralWeapons';
+const hammerGrip={grip:[112,272],tip:[286,98],angle:-Math.PI/4,length:324};
+export const gear={...source,weapon:[...source.weapon,...HAMMERS.map(({key,name,grade})=>({
+ slot:'weapon',key,name,grade,type:'greatsword',twoHanded:true,dual:false,crossbow:false,element:null,
+ icon:key+'.webp',starIcon:'star_'+key+'.webp',measure:hammerGrip,starMeasure:hammerGrip,
+ colors:['#a46728','#ffc774','#fffce0'],starColors:['#395bdc','#47efff','#ffffff']
+}))]};
 export function paintStar(imageData,slot,key){
   paintVariant(imageData,slot,key);
   return imageData;

@@ -213,9 +213,6 @@
 .town-skill-option{padding:12px;border:1px solid #48667a;border-radius:9px;background:#101b2b}
 .town-skill-option h3,.town-skill-option p{margin:0 0 8px;color:#d8ecf5}
 .town-skill-option button{padding:6px 12px;margin-right:8px}
-.town-panel-skill-icon{width:var(--panel-art-size,29px);height:var(--panel-art-size,29px);display:block;flex:none;border-radius:3px;background:url('/assets/online/effect-panels-v1/skill-icons.webp') left center / 300% 100% no-repeat}
-.town-panel-skill-icon[data-panel-kind=attack_up]{background-position:center}
-.town-panel-skill-icon[data-panel-kind=defense_up]{background-position:right center}
 .town-panel-skill-header h3,.town-panel-skill-header p{margin:0}
 .town-panel-skill-header p{margin-top:5px;color:#b7cbd8}
 .town-panel-skill-option{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;--panel-art-size:44px}

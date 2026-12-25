@@ -15,6 +15,7 @@ const rows=[
  ['DEF','防御力','被ダメージ',-.2,'#78cfff'],
  ['INT','知力','武器スキル威力',.7,'#d2acff'],
  ['LUK','幸運','通常クリティカル率',.15,'#ffda70'],
+ ['AGI','敏捷','移動速度',.2,'#79deff'],
 ] as const;
 const effect=(i:number,n:number)=> n===0?(i===2?'0':'0%'): (rows[i][3]<0?'−':'+')+Number(Math.abs(rows[i][3]*n).toFixed(2))+(i===2?'':i===5?'pt':'%');
 export function growthButton(root:HTMLElement,open:()=>void){
@@ -44,7 +45,7 @@ export function mountGrowth(body:HTMLElement,c:OnlineCharacter,save:(action:stri
  <div class="growth-grid"></div>
  <div class="growth-actions"><button type="button">振り直す · 1,000G</button><span role="status"></span><button type="button">元に戻す</button><button type="button">振り分け確定</button></div></div>`;
  const title=body.querySelector('strong')!,left=body.querySelector('b')!,grid=body.querySelector('.growth-grid')!;
- title.textContent=c.name;
+ title.textContent=c.name+' · '+(c.gear.rank??'F');
  let unit=1;
  const icons=['M3 21l5-5m-4-4 8 8m-5-5L18 3h3v4L10 18','M3 11 12 2m-7 14L18 3m-9 17L21 8m-6 13 6-6M13 3h6v6','M12 21 3 12C-2 4 7 0 12 7 17 0 26 4 21 12L12 21M3 12h6l2-3 2 6 2-3h6','M12 2 3 6v5q0 7 9 11 9-4 9-11V6L12 2v16M7 10h10','M3 8 8 3h8l5 5-9 14L3 8h18M12 3 8 8l4 14 4-14-4-5','M12 12C-2 14 3 2 8 5Q12 0 12 12C10-2 22 3 19 8Q24 12 12 12C26 10 21 22 16 19Q12 24 12 12L4 21'];
  const units=Array.from(body.querySelectorAll('.growth-units button'));
@@ -52,8 +53,11 @@ export function mountGrowth(body:HTMLElement,c:OnlineCharacter,save:(action:stri
  const [reset,undo,apply]=Array.from(body.querySelectorAll<HTMLButtonElement>('.growth-actions button'));
  const message=body.querySelector<HTMLElement>('[role=status]')!;
  let busy=false,confirm=false;
- const controls=rows.map(([code,label,desc,,color],i)=>{
+ icons.push("M2 6h10l-3-3m-5 8h13l-3-3M6 16h16l-5 5");
+ const controls=rows.slice(0,previous.length).map(([code,label,desc,,color],i)=>{
   const card=document.createElement('section');
+  if(i===5)card.title='LUK +1 · DROP +0.05%';
+  if(i===4)card.title='INT +1 · HEAL +2';
   card.style.setProperty('--tone',color);
   card.innerHTML=`<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[i]}"/></svg><strong>${code}</strong>${label}</div><progress aria-label="${label}" max="100"></progress><div><b></b><small> /100</small></div><div>${desc} <em></em></div><nav></nav>`;
   const buttons=[-1,1].map(n=>{
@@ -87,7 +91,7 @@ export function mountGrowth(body:HTMLElement,c:OnlineCharacter,save:(action:stri
   catch(e){busy=false;confirm=false;refresh();message.textContent=(e as Error).message;}
  }
  reset.onclick=()=>{if(confirm)void submit('growth_reset');else{confirm=true;refresh();}};
- undo.onclick=()=>{points.splice(0,6,...previous);confirm=false;refresh();};
+ undo.onclick=()=>{points.splice(0,points.length,...previous);confirm=false;refresh();};
  apply.onclick=()=>void submit('growth_save');
  refresh();
 }

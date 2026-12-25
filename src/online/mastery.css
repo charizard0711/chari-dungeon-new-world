@@ -1,0 +1,50 @@
+.zero-mastery{flex:none;display:grid;gap:10px;color:#eef7ff;font:14px/1.5 Meiryo,sans-serif}
+.zero-mastery header,.zm-top,.zm-actions,.zm-list>div{display:flex;align-items:center;gap:10px}
+.zero-mastery header{justify-content:space-between;font-size:17px;color:#ffe0a1;border-bottom:1px solid #926d36;padding-bottom:8px}
+.zero-mastery b{color:#74e6ff}
+.zero-mastery small{display:block;color:#bccee3}
+.zm-top{padding:10px;background:radial-gradient(ellipse at left,#184568,#091826);border:1px solid #397498;border-radius:8px}
+.zm-top img{width:64px;height:64px;filter:drop-shadow(0 0 7px #57dfff66)}
+.zm-top>div{flex:1}.zm-top progress{width:100%;display:block;margin:6px 0;height:8px;accent-color:#54e0d5}
+.zm-loadout{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.zm-loadout>span{padding:5px;background:#122837;border:1px solid #315368;font-size:12px;border-radius:4px}
+.zm-loadout b{margin-right:6px}.zm-loadout>span:nth-child(5){border-color:#c09a55}
+.zm-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr));gap:5px}
+.zm-list>div{background:#0e2435;border:1px solid #26445c;border-radius:6px;padding:7px}
+.zm-list>div>b{font-size:23px;text-shadow:0 0 9px #4edfff;width:28px;text-align:center}
+.zm-list>div>div:first-of-type{flex:1}.zm-list .locked{background:#0b1723;color:#99adbe}
+.zm-list .locked>b{text-shadow:none;color:#587185}.zm-list .rare{border-color:#be8955;color:#ffe396}
+.zero-mastery button,.zero-mastery select{background:#102435;color:#f1f8ff;border:1px solid #53758e;border-radius:5px;cursor:pointer;padding:6px;max-width:100%}
+.zero-mastery button:hover,.zero-mastery button.selected{border-color:#7efbf9;background:#155472}
+.zero-mastery button:disabled{cursor:default;opacity:.65}.zm-actions{flex-wrap:wrap}
+.town-skill-dock.master-bar{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+.master-bar .town-skill-socket kbd{display:none}
+.master-bar .town-skill-socket small{font-size:12px}
+.master-bar .town-skill-socket strong{font-size:10px}
+.master-bar .town-skill-glyph{font: bold 22px/1 Georgia;color:#b7f7ff;text-shadow:0 0 10px #38cfff}
+.master-bar [data-skill-socket=X]{border-color:#daa45b}
+.master-bar [data-skill-socket=X] .town-skill-glyph{color:#ffdb88;text-shadow:0 0 9px #fb9416}
+.master-bar .town-skill-socket[data-ready=false] .town-skill-glyph{opacity:.55}
+.town-equipment-ui .zero-mastery button.selected{background:#155472!important;color:#b2ffff!important;border:1px solid #7efbf9!important;box-shadow:inset 0 0 9px #3fe6ff66}
+.zm-list>div>div:last-child{display:flex;gap:3px;flex-wrap:wrap}
+.zm-list>div>div:nth-child(2){display:block}
+.town-skill-layer.mobile .master-bar .town-skill-glyph{font-size:15px}
+
+.skill-portrait{display:inline-grid;place-items:center;flex:none;vertical-align:middle;
+ width:var(--portrait-size,48px);aspect-ratio:1;border-radius:5px;
+ background:#07121e url('/assets/online/mastery/skills-v1.webp') no-repeat;background-size:600% 600%;
+ box-shadow:inset 0 0 0 1px #c6eaff59,0 1px 4px #000b}
+.skill-portrait.dimmed{filter:grayscale(.85) brightness(.65)}
+.skill-portrait.sealed{background:radial-gradient(#294461,#091422);color:#b2c6de;font:bold 18px Georgia}
+.zm-list .rare .skill-portrait,.master-bar [data-skill-socket=X] .skill-portrait{box-shadow:inset 0 0 0 1px #ffdc81,0 0 6px #ffab3350}
+.zm-loadout>span{display:flex;align-items:center;gap:6px;min-width:0;--portrait-size:30px}
+.zm-loadout b{margin:0}.zm-loadout>span>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zm-list>div>div:first-of-type{min-width:0;overflow-wrap:anywhere}
+.zm-list>div>div:nth-child(3){flex:none}
+.town-skill-glyph .skill-portrait{--portrait-size:calc(var(--slot-icon-size)*var(--skill-sx,1));display:grid}
+.town-panel-skill-option .skill-portrait{--portrait-size:var(--panel-art-size,44px)}
+.town-equipment-ui.mobile .zero-mastery{--portrait-size:34px}
+.town-equipment-ui.mobile .zm-loadout{grid-template-columns:repeat(2,minmax(0,1fr))}
+.town-equipment-ui.mobile .zm-loadout>span{--portrait-size:24px}
+.town-equipment-ui.mobile .zm-list{grid-template-columns:1fr}
+.town-equipment-ui.mobile .zm-list>div{gap:5px}

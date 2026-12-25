@@ -1,3 +1,5 @@
+import {getLanguage,translate as masteryText} from '../i18n';
+import {masteryPanel,wielded,slotInfo,sockets} from './mastery';
 import {cue} from './actionCues';
 import {townName} from './townMode';
 import {zeroCue} from './zeroAudio';
@@ -18,7 +20,7 @@ import {weaponTraits} from '../weaponProgression';
 import {weaponCriticalStats,weaponPassiveDetails} from './weaponPassives';
 import {equipmentDefence,onlineEquipmentDescription} from './equipmentDefence';
 import {railNow} from './adventure/railway';
-import {SKILL_ICON_ART,skillIconKey} from '../skillArt';
+import {skillPortrait} from './skillPortrait';
 import {crestCall,crestSupport,reportCrest,showCrest} from './crest';
 import {renderGuildPanel,type GuildDraft} from './guildUI';
 import {inspectionActions} from './socialActions';
@@ -67,8 +69,8 @@ const panelSkillUsage='隣接する空きマスに設置。各プレイヤーが
 const panelSkillCooldown=`再使用まで ${PANEL_SKILL_COOLDOWN_MS/1000} 秒`;
 const panelSkillNames:Record<PanelSkillKind,string>={heal:'回復',attack_up:'攻撃アップ',defense_up:'防御アップ'};
 function panelSkillIcon(kind:PanelSkillKind){
- const icon=node('span');
- icon.className='town-panel-skill-icon';
+ const icon=skillPortrait('panel_'+kind);
+ icon.classList.add('town-panel-skill-icon');
  icon.dataset.panelKind=kind;
  icon.setAttribute('aria-hidden','true');
  return icon;
@@ -478,7 +480,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   else {
    const text=node('div'),meta=node('div');
    meta.className='gear-meta';
-   const kind=w?({longsword:'片手剣',greatsword:'大剣',katana:'刀',dagger:'短剣',lance:'槍',bow:'弓',handgun:'銃',dual_sword:'二刀流',twin_daggers:'双短剣'})[w.weaponType]:label[e.category];
+   const kind=w?.key.startsWith('w_hammer_')?'ハンマー':w?({longsword:'片手剣',greatsword:'大剣',katana:'刀',dagger:'短剣',lance:'槍',bow:'弓',handgun:'銃',dual_sword:'二刀流',twin_daggers:'双短剣'})[w.weaponType]:label[e.category];
    meta.append(node('span',kind));
    if(e.definition.element)meta.append(node('span',ELEMENT_INFO[e.definition.element].name+'属性'));
    if(isEquipmentVariant(e.key))meta.append(node('em','★ 色違い'));
@@ -524,6 +526,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
     section.append(node('strong',title),node('p',description));detail.append(section);
    };
    effect('通常攻撃',weaponTraits[w.weaponType]);
+   if(e.instance?.master)effect('武器育成','Lv.'+Math.min(100,1+Math.floor(Math.sqrt(e.instance.master.xp/20)))+' · '+e.instance.master.xp+' EXP');
    if(w.passive)effect(w.passive.name,w.passive.description,true);
   }
   if(e.instance?.plus)detail.append(node('p','強化 +'+e.instance.plus+'　'+(w?'攻撃力':'防御力')+' +'+e.instance.plus));
@@ -664,7 +667,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   refresh();
   mountGrowth(body,c,async (action,payload)=>{
    await gs.action(action,payload);const result=gs.packet;
-   if(!result?.active?.growth||result.active.id!==c.id||JSON.stringify(result.active.growth)!==JSON.stringify(action==='growth_reset'?[0,0,0,0,0,0]:payload.points))throw Error('更新できませんでした。ステータスを再確認してください。');
+   if(!result?.active?.growth||result.active.id!==c.id||JSON.stringify(result.active.growth)!==JSON.stringify(action==='growth_reset'?result.active.growth.map(()=>0):payload.points))throw Error('更新できませんでした。ステータスを再確認してください。');
    if(mode==='growth'&&!modal.hidden)close();
    gs.log(action==='growth_reset'?'ステータスを振り直しました。':'ステータスを更新しました。');
   });
@@ -674,21 +677,25 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   if(pending||!auxiliaryPanel('forge',fusion?'闇の鍛冶屋　◆　追加効果の合成':scroll==='stone'?'武器強化':'防具強化'))return;
   let base='',material='',locked=false;
   const pane=node('div');pane.className='forge-panel';body.append(pane);
-  footer.textContent=fusion?'同じ追加効果の武器を1本消費します。素材の強化値は引き継がれません。':'巻物を1枚消費。失敗時は1段階低下します。＋0未満にはなりません。';
+  footer.textContent=fusion?'同じ追加効果の武器を1本消費します。素材の強化値は引き継がれません。':'巻物1枚で必ず＋1。';
   const id=(e:Entry)=>e.instance!.id;
   const level=(e:Entry)=>e.instance?.plus??0;
   const titleOf=(e:Entry)=>e.definition.name+' +'+level(e);
   function show(result='',kind=''){
    const list=entries().filter(e=>e.instance&&(scroll==='shieldstone'?e.category!=='weapon':e.category==='weapon'));
    const compatible=(a:Entry,b:Entry)=>id(a)!==id(b)&&!b.equipped&&!!a.instance?.passive&&a.instance.passive.code===b.instance?.passive?.code;
-   const bases=list.filter(e=>fusion?(e.instance?.passive?.level??10)<10&&list.some(m=>compatible(e,m)):level(e)<15);
+   const bases=list.filter(e=>fusion?(e.instance?.passive?.level??10)<10&&list.some(m=>compatible(e,m)):level(e)<(e.category==='weapon'?50:15));
    const chosen=bases.find(e=>id(e)===base);
    const donors=chosen&&fusion?list.filter(m=>compatible(chosen,m)):[];
    const donor=donors.find(e=>id(e)===material);
    const count=scroll?character()?.inventory[scroll]??0:0;
    pane.replaceChildren();
-   const status=node('div',result||(fusion?'同じ追加効果を持つ武器を選択　／　最大 Lv.10':'所持スクロール　'+count+' 枚　／　強化上限 +15'));
+   const status=node('div',result||(fusion?'同じ追加効果を持つ武器を選択　／　最大 Lv.10':'所持スクロール　'+count+' 枚　／　強化上限 +'+(scroll==='stone'?50:15)));
    status.className='forge-result '+kind;status.setAttribute('role','status');pane.append(status);
+   if(fusion){
+    const forge=node('button',masteryText('武器育成'));
+    forge.onclick=()=>{if(!locked)open('skills');};status.append('　',forge);
+   }
    const columns=node('div');columns.className='forge-columns';pane.append(columns);
    function column(label:string,items:Entry[],isDonor=false){
     const col=node('section');columns.append(col);col.append(node('h3',label));
@@ -713,13 +720,13 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    if(fusion)column('② 消費する素材',donors,true);
    const preview=node('aside');columns.append(preview);
    const lv=chosen?(fusion?chosen.instance!.passive!.level:level(chosen)):0;
-   const rate=fusion?100:Math.max(10,90-lv*10);
+   const rate=100;
    if(chosen){
     const pass=chosen.instance?.passive;
     const icon=makeIcon(chosen);icon.tabIndex=-1;preview.append(icon,node('strong',titleOf(chosen)));
     preview.append(node('p',fusion?weaponPassiveDetails(pass)!.name+' Lv.'+lv+' → Lv.'+(lv+1):(scroll==='stone'?'攻撃力':'防御力')+' +'+lv+' → +'+(lv+1)));
     preview.append(node('b','成功率 '+rate+'%'));
-    preview.append(node('p',fusion?(donor?'消滅する素材　'+titleOf(donor)+'（Lv.'+donor.instance!.passive!.level+'）':'素材を選択してください。'):'失敗時 +'+Math.max(0,lv-1)+'　残り '+count+'枚'));
+    preview.append(node('p',fusion?(donor?'消滅する素材　'+titleOf(donor)+'（Lv.'+donor.instance!.passive!.level+'）':'素材を選択してください。'):'残り '+count+'枚'));
    }else preview.append(node('p','装備を選ぶと結果を確認できます。'));
    const go=node('button',fusion?'素材を消費して合成':'1枚使って強化');
    go.className='forge-go';preview.append(go);go.disabled=!chosen||(fusion?!donor:!count);
@@ -775,7 +782,8 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  }
  const weaponSocket=makeSkillSocket('Q','weapon','武器',()=>gs.castWeaponSkill());
  const randomSocket=makeSkillSocket('E','random','ランダムスキル',()=>gs.skillWarning('ランダムスキルは準備中です。'));
- const panelSocket=makeSkillSocket('R','panel','パネルスキル',()=>{
+ const masterSockets=sockets.map((k,i)=>makeSkillSocket(k,k,k,()=>gs.castMaster(i)));
+ const panelSocket=makeSkillSocket('Shift+R','panel','⇧R',()=>{
   const c=character();gs.usePanelSkill(readPanelSkill(c?.id,c?.level));
  });
  type SkillSocket=ReturnType<typeof makeSkillSocket>;
@@ -794,15 +802,34 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function renderSkillDock(){
   const c=character(),type=gs.player.weapon?.weaponType as Parameters<typeof weaponSkill>[0],weapon=weaponSkill(type);
   const remaining=gs.skillStepsRemaining??0,inDungeon=!!gs.inDungeon,inHouse=!!gs.inHouse,armed=!!gs.skillArmed;
+  const held=wielded(c);
+  const master=!!held&&!gs.lessonView;
+  const panelTitle=panelSocket.button.querySelector('small')!,panelKey=master?'⇧R':'R';
+  if(panelTitle.textContent!==panelKey)panelTitle.textContent=panelKey;
+  skillDock.classList.toggle('master-bar',master);
+  weaponSocket.button.hidden=randomSocket.button.hidden=master;
+  weaponSocket.button.style.display=randomSocket.button.style.display=master?'none':'';
+  for(const [i,socket] of masterSockets.entries()){
+   socket.button.style.display=master?'':'none';
+   if(!master||!held)continue;
+   const {k,need,locked,name,family,desc}=slotInfo(held,i);
+   const sec=Math.max(0,Math.ceil(((c?.masteryReady?.[k]??0)-railNow(gs))/1000),k==='base'?remaining:0);
+   const label=locked?'Lv.'+need:sec?sec+'s':k==='heal'?masteryText('ヒール'):name;
+   const tip=locked?'Lv.'+need:name+' · '+desc;
+   if(socket.button.dataset.master!==label+tip+inDungeon+family+k){
+    socket.button.dataset.master=label+tip+inDungeon+family+k;
+    socket.art.replaceChildren(skillPortrait(k,family,locked,locked&&need>=40));
+    setSkillStatus(socket,!locked&&!sec&&(inDungeon||k==='base'),locked||sec?0:1,label,sockets[i]+' '+tip,tip);
+   }
+  }
   const weaponSignature=`${type}:${remaining}:${inHouse}:${armed}`;
   if(lastWeapon!==weaponSignature){
    lastWeapon=weaponSignature;
    const wp=weaponSocket.button;
    if(wp.dataset.weaponType!==String(type)){
     wp.dataset.weaponType=String(type);
-    const src=type&&(SKILL_ICON_ART as Record<string,string>)[skillIconKey(type)];
-    if(src){const img=node('img');img.src=src;img.alt='';img.onerror=()=>img.replaceWith('⚔');weaponSocket.art.replaceChildren(img);}
-    else weaponSocket.art.textContent=weapon?'⚔':'–';
+    if(type)weaponSocket.art.replaceChildren(skillPortrait('base',type));
+    else weaponSocket.art.textContent='–';
    }
    const current=inHouse?'建物内では使えません':remaining?`あと ${remaining} 秒で使用可能`:'';
    wp.dataset.armed=String(armed);
@@ -821,16 +848,17 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    }
    const seconds=Math.ceil(wait/1000),available=inDungeon?(seconds?`あと ${seconds} 秒で使用可能`:'設置できます'):'ダンジョン内で使用可能';
    setSkillStatus(panelSocket,inDungeon&&wait===0,1-wait/PANEL_SKILL_COOLDOWN_MS,
-    seconds?`${seconds}秒`:panelSkillNames[kind],`R パネルスキル · ${option.name} · ${available}`,
-    [`R · ${option.name}`,option.description,panelSkillUsage,panelSkillCooldown,available].join('\n'));
+    seconds?`${seconds}秒`:panelSkillNames[kind],`Shift+R パネルスキル · ${option.name} · ${available}`,
+    [`Shift+R · ${option.name}`,option.description,panelSkillUsage,panelSkillCooldown,available].join('\n'));
   }
  }
  function renderSkills(){
   tabs.replaceChildren();tabMode='';body.className='town-aux-body town-skill-settings';body.replaceChildren();
   const c=character(),level=c?.level??1;
+  if(c)body.append(masteryPanel(c,p=>void run(()=>gs.action('mastery',p))));
   const equipped=readPanelSkill(c?.id,level);
   const header=node('div');header.className='town-panel-skill-header';
-  header.append(node('h3','R　パネルスキル'),node('p',panelSkillUsage+' '+panelSkillCooldown+'。'));
+  header.append(node('h3','Shift+R　パネルスキル'),node('p',panelSkillUsage+' '+panelSkillCooldown+'。'));
   body.append(header);
   for(const kind of PANEL_SKILL_KINDS){
    const option=PANEL_SKILL_OPTIONS[kind],row=node('section'),info=node('div');
@@ -843,7 +871,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    b.setAttribute('aria-label',`${option.name} · ${b.textContent}`);
    b.onclick=()=>{
     if(chosen||!c||!savePanelSkill(c.id,level,kind))return;
-    say(`${option.name}をRに設定しました。`);refresh();
+    say(`${option.name}をShift+Rに設定しました。`);refresh();
     body.querySelector<HTMLButtonElement>(`[data-panel-choice="${kind}"]`)?.focus();
    };
    row.append(panelSkillIcon(kind),info,b);body.append(row);
@@ -873,7 +901,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function renderGuide(){tabs.replaceChildren();body.className='town-guide';body.replaceChildren(node('p','案内人リーフ「ようこそ、'+townName()+'へ。\n商人ミラから買い物や装備の修理ができます。\n東のガチャ機では、新しい装備が手に入ります。\nNPCや機械の近くで、右クリックしてみてください。」'));}
  function open(next:'inventory'|'shop'|'gacha'|'friends'|'guild'|'skills',filter?:string){
   if(next==='shop'||next==='gacha'){const npc=TOWN_INTERACTIONS.find(n=>n.id===(next==='shop'?'merchant':'gacha'))!;if(!canInteract(gs.player,npc)){gs.log('町の設備に近づいて右クリックしてください。');return;}}
-  if(gacha?.running)return;cue(gs,'panel');cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;category=filter??'all';selected='';notice='';resetSale();modal.classList.remove('selling','picking');if(next==='shop'||next==='inventory'){search.value='';rarity.value='all';sellSlot.value='all';}hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.destination=undefined;gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=next==='inventory'?'所持品':next==='shop'?'商人ミラ · 取引と修理':next==='friends'?'フレンド':next==='skills'?'スキル':next==='guild'?'クラン':'魔法のガチャ';modal.setAttribute('aria-label',title.textContent);body.className='town-inventory-body';body.replaceChildren(gridWrapper,detailWrapper);footer.textContent=next==='inventory'?'アイテムを選択して詳細を確認。下の枠にドラッグすると登録できます。':next==='friends'?'キャラクター名から申請できます。相手の承認でフレンドになります。':'町の所持金で利用できます。';if(next==='gacha')renderGacha();else if(next==='friends'){renderFriends();void loadFriendIcons();}else if(next==='skills'){footer.textContent='選んだパネルを R キーかスキル欄から設置できます。';renderSkills();}else if(next==='guild'){
+  if(gacha?.running)return;cue(gs,'panel');cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;category=filter??'all';selected='';notice='';resetSale();modal.classList.remove('selling','picking');if(next==='shop'||next==='inventory'){search.value='';rarity.value='all';sellSlot.value='all';}hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.destination=undefined;gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=next==='inventory'?'所持品':next==='shop'?'商人ミラ · 取引と修理':next==='friends'?'フレンド':next==='skills'?'スキル':next==='guild'?'クラン':'魔法のガチャ';modal.setAttribute('aria-label',title.textContent);body.className='town-inventory-body';body.replaceChildren(gridWrapper,detailWrapper);footer.textContent=next==='inventory'?'アイテムを選択して詳細を確認。下の枠にドラッグすると登録できます。':next==='friends'?'キャラクター名から申請できます。相手の承認でフレンドになります。':'町の所持金で利用できます。';if(next==='gacha')renderGacha();else if(next==='friends'){renderFriends();void loadFriendIcons();}else if(next==='skills'){footer.textContent='選んだパネルを Shift+R キーかスキル欄から設置できます。';renderSkills();}else if(next==='guild'){
    if(!guildDraft.expandedFlags)void crestSupport().then(ok=>{
     if(ok){guildDraft.expandedFlags=true;if(active&&mode==='guild'&&!modal.hidden)renderGuild()}
    });
@@ -890,7 +918,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    mapView?.update(gs.packet,gs.player);
    return;
   }
-  const inputs=modal.hidden?[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment]:mode==='friends'?[mode,gs.packet.friends]:mode==='friendIcon'?[mode,c?.id,c?.equipment]:mode==='skills'?[mode,c?.id,c?.level,readPanelSkill(c?.id,c?.level)]:mode==='guild'?[mode,c?.id,gs.packet.guild,gs.packet.guildRequests]:mode==='inspect'?[mode,c?.id,gs.packet.guild,gs.packet.friends,gs.packet.guildRequests,inspected]:[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.gold,gs.packet.shopCatalog,gs.packet.friends];
+  const inputs=modal.hidden?[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment]:mode==='friends'?[mode,gs.packet.friends]:mode==='friendIcon'?[mode,c?.id,c?.equipment]:mode==='skills'?[mode,getLanguage(),c?.id,c?.level,c?.gear,c?.instances?.weapon,readPanelSkill(c?.id,c?.level)]:mode==='guild'?[mode,c?.id,gs.packet.guild,gs.packet.guildRequests]:mode==='inspect'?[mode,c?.id,gs.packet.guild,gs.packet.friends,gs.packet.guildRequests,inspected]:[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.gold,gs.packet.shopCatalog,gs.packet.friends];
   if((modal.hidden||mode==='friends'||mode==='friendIcon')&&signature&&inputs.length===previousInputs.length&&inputs.every((value,i)=>Object.is(value,previousInputs[i])))return;
   const next=JSON.stringify(inputs);
   if(!modal.hidden)gold.textContent=`所持金 ${(c?.gold??0).toLocaleString()} G`;if(next===signature){previousInputs=inputs;return;}if(!modal.hidden&&modal.contains(document.activeElement)&&(document.activeElement instanceof HTMLInputElement&&document.activeElement!==search||document.activeElement instanceof HTMLTextAreaElement))return;previousInputs=inputs;signature=next;if(modal.hidden||mode==='inventory'){renderQuick();renderNeck();}if(!modal.hidden){if(mode==='gacha')renderGacha();else if(mode==='friends')renderFriends();else if(mode==='friendIcon')renderFriendIcon();else if(mode==='guild')renderGuild();else if(mode==='skills')renderSkills();else if(mode==='inspect')renderInspection();else if(mode!=='guide')renderInventory();}if(notice)footer.textContent=notice;}

@@ -37,7 +37,7 @@ export function reconcileWorldMetadata(full:WorldState,current?:WorldState):Worl
  if(!current?.adventure?.inside||!full.adventure?.inside||full.active?.id!==current.active?.id||full.adventure.id!==current.adventure.id)return full;
  if((full.adventure.bossWarpRevision??0)<(current.adventure.bossWarpRevision??0))return current;
  if((full.adventure.bossWarpRevision??0)>(current.adventure.bossWarpRevision??0))return full;
- full={...full,sideEvent:full.sideEvent===undefined&&full.adventure.floor===current.adventure.floor?current.sideEvent:full.sideEvent,roomRoster:full.roomRoster??current.roomRoster,active:full.active?{...full.active,invulnerableUntil:full.active.invulnerableUntil??current.active?.invulnerableUntil,
+ full={...full,sideEvent:full.sideEvent===undefined&&full.adventure.floor===current.adventure.floor?current.sideEvent:full.sideEvent,roomRoster:full.roomRoster??current.roomRoster,active:full.active?{...full.active,masteryReady:full.active.masteryReady??current.active?.masteryReady,invulnerableUntil:full.active.invulnerableUntil??current.active?.invulnerableUntil,
   panelSkillReadyAt:Math.max(full.active.panelSkillReadyAt??0,current.active?.panelSkillReadyAt??0)||undefined}:null};
  if(full.adventure?.floor!==current.adventure.floor||(full.serverTime??0)>=(current.serverTime??0))return full;
  const positions=new Map(current.players.map(p=>[p.character_id,p]));
