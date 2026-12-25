@@ -12,7 +12,8 @@ export function showMastery(scene:Phaser.Scene,actors:Map<string,any>,hit:Cast){
  const target=actors.get(f.target??hit.character_id)?.anchor;
  const tint=heal?0x43ffba:f.code==='eclipse'?0xca68ff:colors[f.family]??0x91eaff;
  const dx=hit.dir==='right'?1:hit.dir==='left'?-1:0,dy=hit.dir==='down'?1:hit.dir==='up'?-1:0;
- const line=['line','pierce'].includes(f.code)||ult&&['lance','bow','handgun'].includes(f.family);
+ const second=f.code==='second';
+ const line=['line','pierce'].includes(f.code)||(ult||second)&&['lance','bow','handgun'].includes(f.family);
  const radius=heal?34:ult?heavy?148:106:['starfall','eclipse'].includes(f.code)?144:f.code==='nova'?96:54;
  const g=scene.add.graphics().setBlendMode('ADD').setDepth(380);
  const label=heal?scene.add.text(0,0,'+'+f.amount,{fontFamily:'Arial',fontSize:'21px',fontStyle:'bold',color:'#aaffd8',stroke:'#03291f',strokeThickness:4}).setOrigin(.5).setDepth(381):null;
@@ -39,7 +40,7 @@ export function showMastery(scene:Phaser.Scene,actors:Map<string,any>,hit:Cast){
    }
   }
   if(line){
-   const len=(f.code==='line'?4:7)*tile*u;
+   const len=(second?(f.family==='bow'?6:f.family==='handgun'?5:4):f.code==='line'?4:7)*tile*u;
    for(const width of [30,14,4])g.lineStyle(width,width===4?0xffffff:tint,(4/width)*fade).lineBetween(0,-18,dx*len,dy*len-18);
   }else if(heavy&&!heal||ult||f.code==='starfall'){
    for(let i=0;i<(ult?9:5);i++){

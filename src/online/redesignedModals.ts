@@ -14,12 +14,14 @@ import {spiritDamageEffects,spiritEggImage,spiritEggPicture} from './spiritEggUI
 import {WEAPON_PASSIVES,weaponPassiveDetails} from './weaponPassives';
 import {onlineEquipmentDescription} from './equipmentDefence';
 import './redesignedModals.css';
+import {skillCatalog} from './mastery';
+import {skillPortrait} from './skillPortrait';
 import {superCatalog} from './superCatalog';
 
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>{const e=document.createElement(tag);e.textContent=text;e.className=className;return e;};
 export function mountRedesignedModals(h:any){
  const host=el('div','','redesigned-host'+(IS_MOBILE?' mobile':''));host.hidden=true;document.body.append(host);
- let mode:'settings'|'codex'|'equipmentcatalog'|'spiritcatalog'|'super'|'superEggs'|'superWeapons'|'itemcatalog'='settings',panel:HTMLElement|undefined,previousFocus:HTMLElement|null=null;
+ let mode:'settings'|'codex'|'equipmentcatalog'|'spiritcatalog'|'super'|'superEggs'|'superWeapons'|'superSkills'|'itemcatalog'='settings',panel:HTMLElement|undefined,previousFocus:HTMLElement|null=null;
  let page=0,selected='',filter='all',renderedArt=new Map<string,string>(),pending=false,active=true;
  let inputState:{hud:boolean;town:boolean;hudKeys:boolean;townKeys:boolean}|undefined;
  function pause(){if(inputState)return;inputState={hud:h.input.enabled,town:h.gs.input.enabled,hudKeys:h.input.keyboard?.enabled??false,townKeys:h.gs.input.keyboard?.enabled??false};h.input.enabled=false;h.gs.input.enabled=false;if(h.input.keyboard)h.input.keyboard.enabled=false;if(h.gs.input.keyboard)h.gs.input.keyboard.enabled=false;}
@@ -122,13 +124,14 @@ export function mountRedesignedModals(h:any){
   hint.id='zero-super-warp-hint';
   warp.setAttribute('aria-describedby',hint.id);
   const items=button('アイテム取得',()=>void run(false),'accent');
+  const skills=button('スキル一覧',()=>{if(!pending){mode='superSkills';superSkills();}},'accent');
   const weapons=button('パッシブを選んで武器を取得',()=>{if(!pending){mode='superWeapons';superWeapons();}},'accent');
   const eggs=button('精霊の卵を取得',()=>{if(!pending){mode='superEggs';selected='';superEggs();}},'accent');
   const exit=box.querySelector<HTMLButtonElement>('.redesign-close')!;
   warp.disabled=floor===undefined;
   async function run(teleport:boolean){
    if(pending||!h.gs.packet.superAccount||teleport&&warpFloor()===undefined)return;
-   pending=true;items.disabled=weapons.disabled=eggs.disabled=warp.disabled=back.disabled=exit.disabled=true;
+   pending=true;items.disabled=skills.disabled=weapons.disabled=eggs.disabled=warp.disabled=back.disabled=exit.disabled=true;
    status.textContent=translate('処理中…');
    try{
     if(teleport)await h.gs.action('boss_test_warp');
@@ -137,9 +140,45 @@ export function mountRedesignedModals(h:any){
     pending=false;close();
     if(!teleport)h.setOverlay('itemcatalog');
    }catch(e){if(active&&panel===box)status.textContent=(e as Error).message;}
-   finally{pending=false;items.disabled=weapons.disabled=eggs.disabled=back.disabled=exit.disabled=false;warp.disabled=warpFloor()===undefined;}
+   finally{pending=false;items.disabled=skills.disabled=weapons.disabled=eggs.disabled=back.disabled=exit.disabled=false;warp.disabled=warpFloor()===undefined;}
   }
-  body.append(items,weapons,eggs,warp,hint,status,back);box.append(body);items.focus();
+  body.append(items,weapons,skills,eggs,warp,hint,status,back);box.append(body);items.focus();
+ }
+ function superSkills(){
+  if(!h.gs.packet.superAccount){close();return;}
+  const box=shell('スキル一覧'),rows=skillCatalog(h.gs.packet.active);
+  const tools=el('div','','skill-index-tools'),list=el('div','','skill-index-list');
+  const search=el('input'),category=el('select'),count=el('strong');
+  search.type='search';search.placeholder=translate('スキル名・武器種で検索');
+  search.setAttribute('aria-label',search.placeholder);
+  category.setAttribute('aria-label',translate('スキル一覧'));
+  for(const name of ['',...new Set(rows.map(row=>row.group))]){
+   category.append(new Option(translate(name||'全スキル'),name));
+  }
+  function filterSkills(){
+   const normalize=(text:string)=>text.normalize('NFKC').toLowerCase().trim();
+   const query=normalize(search.value);
+   const matches=rows.filter(row=>(!category.value||row.group===category.value)&&
+    normalize([row.name,row.note,row.description,translate(row.group)].join(' ')).includes(query));
+   count.textContent=matches.length+' / '+rows.length;
+   list.replaceChildren();
+   let previous='';
+   for(const row of matches){
+    if(row.group!==previous){list.append(el('h3',translate(row.group)));previous=row.group;}
+    const card=el('article'),info=el('div'),line=el('div');
+    line.append(el('strong',row.name),el('span',row.note),el('small','Lv.'+row.level));
+    info.append(line,el('p',row.description));
+    card.append(skillPortrait(row.key,row.type),info);
+    list.append(card);
+   }
+   if(!matches.length)list.append(el('p',translate('該当するスキルがありません。')));
+   list.scrollTop=0;
+  }
+  search.oninput=category.onchange=filterSkills;
+  tools.append(category,search,count);
+  const footer=el('footer','','redesign-footer');
+  footer.append(button('専用操作へ戻る',()=>{mode='super';superActions();}),el('small',translate('閲覧専用です。習得状態は変わりません。')));
+  box.append(tools,list,footer);filterSkills();category.focus();
  }
  function superWeapons(){
   if(!h.gs.packet.superAccount){close();return;}
@@ -262,7 +301,7 @@ export function mountRedesignedModals(h:any){
    superCatalog(shell('全アイテム一覧'),h.gs,art,button,()=>{mode='super';superActions()});
    return;
   }
-  if(mode==='settings')settings();else if(mode==='super')superActions();else if(mode==='superEggs')superEggs();else if(mode==='superWeapons')superWeapons();else codex();}
+  if(mode==='settings')settings();else if(mode==='super')superActions();else if(mode==='superEggs')superEggs();else if(mode==='superSkills')superSkills();else if(mode==='superWeapons')superWeapons();else codex();}
  const textureAdded=(key:string)=>{if(host.hidden)return;renderedArt.delete(key);for(const image of host.querySelectorAll<HTMLImageElement>('img[data-texture]'))if(image.dataset.texture===key){const fresh=art(image.dataset.equipmentKey??key);if(fresh.src){image.src=fresh.src;image.dataset.texture=fresh.dataset.texture;}}};h.textures.on('addtexture',textureAdded);
  host.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===host&&!pending)close();});host.addEventListener('contextmenu',e=>e.preventDefault());
  host.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!pending){e.preventDefault();close();}if(e.key==='Tab'&&panel){const controls=Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled),input,select:not(:disabled),a[href]')),first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});

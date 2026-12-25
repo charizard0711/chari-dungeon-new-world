@@ -1,4 +1,7 @@
 .zero-mastery{flex:none;display:grid;gap:10px;color:#eef7ff;font:14px/1.5 Meiryo,sans-serif}
+.zero-mastery h4{margin:6px 0 0;color:#ffe5ae;padding:4px 0;border-bottom:1px solid #836738}
+.skill-portrait.second-skill{position:relative}
+.skill-portrait.second-skill::after{content:'Ⅱ';position:absolute;bottom:0;right:0;background:#161120ee;border:1px solid #f1c16f;color:#ffebbd;font:bold 12px/1 Georgia;padding:2px;border-radius:4px}
 .zero-mastery header,.zm-top,.zm-actions,.zm-list>div{display:flex;align-items:center;gap:10px}
 .zero-mastery header{justify-content:space-between;font-size:17px;color:#ffe0a1;border-bottom:1px solid #926d36;padding-bottom:8px}
 .zero-mastery b{color:#74e6ff}
@@ -35,6 +38,7 @@
  width:var(--portrait-size,48px);aspect-ratio:1;border-radius:5px;
  background:#07121e url('/assets/online/mastery/skills-v1.webp') no-repeat;background-size:600% 600%;
  box-shadow:inset 0 0 0 1px #c6eaff59,0 1px 4px #000b}
+.skill-portrait.panel-portrait{background-image:url('/assets/online/effect-panels-v1/skill-icons.webp');background-size:300% 100%}
 .skill-portrait.dimmed{filter:grayscale(.85) brightness(.65)}
 .skill-portrait.sealed{background:radial-gradient(#294461,#091422);color:#b2c6de;font:bold 18px Georgia}
 .zm-list .rare .skill-portrait{box-shadow:inset 0 0 0 1px #ffdc81,0 0 6px #ffab3350}

@@ -812,7 +812,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   for(const [i,socket] of masterSockets.entries()){
    socket.button.hidden=!master;
    if(!master||!held)continue;
-   const {k,need,locked,name,family,desc}=slotInfo(held,i);
+   const {k,need,locked,name,family,desc}=slotInfo(held,i,c?.gear.learnedSkills);
    const sec=Math.max(0,Math.ceil(((c?.masteryReady?.[k]??0)-railNow(gs))/1000),k==='base'?remaining:0);
    const label=locked?'Lv.'+need:sec?sec+'s':k==='heal'?masteryText('ヒール'):name;
    const tip=locked?'Lv.'+need:name+' · '+desc;

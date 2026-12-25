@@ -1050,7 +1050,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.queuedSkill=undefined;
    const c=this.packet.active,w=wielded(c);
    if(!w||!c||i<0||i>=sockets.length||!this.allowSkillInput())return;
-   const {k,need,locked}=slotInfo(w,i);
+   const {k,need,locked}=slotInfo(w,i,c.gear.learnedSkills);
    if(locked)return this.skillWarning('Lv.'+need);
    if(!this.inDungeon&&k!=='base')return this.skillWarning('ダンジョン内で使用可能');
    const cd=Math.max(k==='base'?this.skillStepsRemaining:0,Math.ceil(((c.masteryReady?.[k]??0)-railNow(this))/1000));

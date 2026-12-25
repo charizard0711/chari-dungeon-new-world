@@ -1,5 +1,6 @@
 begin;
 set local search_path=public,pg_temp;
+alter table online_characters add column if not exists learned_skills jsonb not null default '[]';
 alter table online_characters add column if not exists mastery_ranks jsonb not null default '[]';
 -- Hammers share the two-handed heavy rig and shield restriction.
 insert into online_catalog(key,category,grade,dur_max,attack_min,attack_max,attack_range,weapon_type,shop_price,gacha_pool,skill)
@@ -13,16 +14,33 @@ create or replace function zero_master_level(m jsonb) returns int language sql i
  select least(100,1+floor(sqrt(coalesce((m->>'xp')::numeric,0)/20))::int)
 $$;
 create or replace function zero_master_new() returns jsonb language sql volatile as $$
- select jsonb_build_object('xp',0,'wake',0,'bar','["base","heal","burst"]'::jsonb,
+ select jsonb_build_object('xp',0,'wake',0,'bar','["base","second","heal"]'::jsonb,
  'traits','["force","guard","grace"]'::jsonb,
- 'roll',jsonb_build_array(case when random()<.5 then 'nova' else 'pierce' end,
+ 'roll',jsonb_build_array(case when random()<.5 then 'burst' else 'line' end,case when random()<.5 then 'nova' else 'pierce' end,
  case when random()<.5 then 'drain' else 'surge' end,case when random()<.05 then 'eclipse' else 'starfall' end))
 $$;
 create or replace function zero_master_book(w jsonb) returns jsonb language sql immutable as $$
- select jsonb_build_object('base',1,'heal',5,'force',10,'burst',15,'line',20,'guard',30,
- w#>>'{master,roll,0}',40,'grace',50,w#>>'{master,roll,1}',65,w#>>'{master,roll,2}',80,'ultimate',100)
+ select jsonb_build_object('base',1,'second',5,'heal',5,'force',10,'guard',30,'grace',50,'ultimate',100)
+ ||case when jsonb_array_length(w#>'{master,roll}')=3 then
+   jsonb_build_object('burst',15,'line',20,w#>>'{master,roll,0}',30,w#>>'{master,roll,1}',50,w#>>'{master,roll,2}',75)
+ else jsonb_build_object(w#>>'{master,roll,0}',15,w#>>'{master,roll,1}',30,w#>>'{master,roll,2}',50,w#>>'{master,roll,3}',75) end
  ||case when w->>'key' like 'star_%' then '{"prism":20}'::jsonb else '{}' end
  ||case when w#>>'{master,legacy}' is not null then jsonb_build_object(w#>>'{master,legacy}',1) else '{}' end
+$$;
+
+-- The permanent collection belongs to the character, independent of inventory and loadouts.
+create or replace function zero_master_collect(known jsonb,weapons jsonb) returns jsonb language sql immutable as $$
+ select coalesce(jsonb_agg(skill order by skill),'[]'::jsonb) from (
+  select jsonb_array_elements_text(known) as skill
+  union
+  select s.key from jsonb_array_elements(weapons) as inventory(w)
+  cross join lateral jsonb_each_text(zero_master_book(w)) s
+  where s.key in ('heal','burst','line','nova','pierce','drain','surge','starfall','eclipse')
+   and s.value::int<=zero_master_level(w->'master')
+ ) unlocked
+$$;
+create or replace function zero_master_available(w jsonb,known jsonb,k text) returns boolean language sql immutable as $$
+ select coalesce(known?k or (zero_master_book(w)->>k)::int<=zero_master_level(w->'master'),false)
 $$;
 
 create or replace function zero_master_gear() returns trigger language plpgsql set search_path=public,pg_temp as $$
@@ -30,6 +48,9 @@ declare w jsonb; m jsonb; l int; a int:=0; d int:=0; t jsonb; rank int;
 begin
  if exists(select from jsonb_array_elements(new.instances->'weapon') where not (value?'master')) then
   new.instances:=jsonb_set(new.instances,'{weapon}',(select jsonb_agg(case when value?'master' then value else value||jsonb_build_object('master',zero_master_new()) end order by ordinality) from jsonb_array_elements(new.instances->'weapon') with ordinality));
+ end if;
+ if tg_op='INSERT' or new.instances->'weapon' is distinct from old.instances->'weapon' or not (new.gear?'learnedSkills') then
+  new.learned_skills:=zero_master_collect(new.learned_skills,new.instances->'weapon');
  end if;
  if new.gear->>'weapon'='true' then
   select value into w from jsonb_array_elements(new.instances->'weapon') where value->>'id'=new.gear->>'weapon_instance_id';
@@ -41,7 +62,7 @@ begin
  rank:=case when 72=any(new.xp_bosses) then 73 else least(72,greatest(new.xp_peak,1+cardinality(new.xp_bosses))) end;
  new.gear:=new.gear||jsonb_build_object('forgeAtk',coalesce((new.gear->>'forgeAtk')::int,0)+a,
  'forgeDef',coalesce((new.gear->>'forgeDef')::int,0)+d,'awakening',coalesce((m->>'wake')::int,0),
- 'rankClaims',new.mastery_ranks,'rank',(array['F','E','D','C','B','A','S','SS','SSS','ZERO'])[1+width_bucket(rank,array[2,4,7,10,15,20,25,30,73])]);
+ 'learnedSkills',new.learned_skills,'rankClaims',new.mastery_ranks,'rank',(array['F','E','D','C','B','A','S','SS','SSS','ZERO'])[1+width_bucket(rank,array[2,4,7,10,15,20,25,30,73])]);
  return new;
 end$$;
 drop trigger if exists zero_master_gear on online_characters;
@@ -82,7 +103,7 @@ begin
  if i is null then raise exception '町で武器を選んでください。';end if;
  m:=w->'master';l:=zero_master_level(m);
  if op='bind' then
-  if coalesce((zero_master_book(w)->>k)::int,999)>l or k='prism' then raise exception '未解放です。';end if;
+  if not zero_master_available(w,c.learned_skills,k) or k='prism' then raise exception '未解放です。';end if;
   b:=case when k in ('force','guard','grace','prism') then 'traits' else 'bar' end;
   pos:=(p->>'slot')::int;
   if pos is null or pos<0 or pos>=3 or pos>=jsonb_array_length(m->b) then raise exception 'スロットを選択してください。';end if;
@@ -96,7 +117,7 @@ begin
   select ordinality-1,value into j,donor from jsonb_array_elements(items) with ordinality where value->>'id'=p->>'donor';
   if j is null or i=j or (c.gear->>'weapon'='true' and c.gear->>'weapon_instance_id'=donor->>'id')
     or coalesce((zero_master_book(donor)->>k)::int,999)>zero_master_level(donor->'master')
-    or k in ('base','ultimate','force','guard','grace','prism') or m?'legacy' then raise exception '素材とスキルを確認してください。';end if;
+    or k in ('base','second','ultimate','force','guard','grace','prism') or m?'legacy' then raise exception '素材とスキルを確認してください。';end if;
   m:=m||jsonb_build_object('xp',least(196020,(m->>'xp')::int+(donor#>>'{master,xp}')::int*4/5),'legacy',k);
  elsif op='feed' and l<100 then
   cost:=200;stones:=1;m:=m||jsonb_build_object('xp',least(196020,(m->>'xp')::int+500));
@@ -124,7 +145,7 @@ begin
  or (p?'masterId' and p->>'masterId' is distinct from w->>'id') then raise exception '武器を確認してください。';end if;
  m:=w->'master';l:=zero_master_level(m);
  k:=m->'bar'->>pos;
- if coalesce((zero_master_book(w)->>k)::int,999)>l then raise exception '未解放です。';end if;
+ if not zero_master_available(w,c.learned_skills,k) then raise exception '未解放です。';end if;
  if k<>'base' and coalesce((c.mastery_ready->>k)::bigint,0)>nowms then raise exception 'チャージ中です。';end if;
  select case when key like 'w_hammer_%' then 'hammer' else weapon_type end into family from online_catalog where key=regexp_replace(w->>'key','^star_','');
  cd:=case k when 'base' then 0 when 'heal' then 12 when 'ultimate' then 60 when 'eclipse' then 35 when 'starfall' then 30 else 16 end;
@@ -149,6 +170,11 @@ create or replace function zero_master_hit(k text,typ text,x int,y int,dx int,dy
  select case
  when k in ('burst','nova','starfall','eclipse') then greatest(abs(x),abs(y)) between 1 and case k when 'burst' then 1 when 'nova' then 2 else 3 end
  when k in ('line','pierce') then x*dy=y*dx and x*dx+y*dy between 1 and case k when 'line' then 4 else 7 end
+ when k='second' then case
+  when typ in ('bow','handgun','lance') then x*dy=y*dx and x*dx+y*dy between 1 and case typ when 'bow' then 6 when 'handgun' then 5 else 4 end
+  when typ in ('hammer','greatsword') then abs(x)+abs(y) between 1 and 2
+  when typ in ('katana','longsword') then x*dx+y*dy between 1 and 2 and abs(x*dy-y*dx)<=1
+  else greatest(abs(x),abs(y))=1 end
  when k='ultimate' then case
   when typ in ('bow','handgun','lance') then x*dx+y*dy between 1 and 7 and abs(x*dy-y*dx)<=1
   when typ in ('katana','dagger','dual_sword','twin_daggers') then abs(x)+abs(y) between 1 and 4
@@ -157,7 +183,8 @@ create or replace function zero_master_hit(k text,typ text,x int,y int,dx int,dy
  else orig end
 $$;
 create or replace function zero_master_scale(fx jsonb) returns numeric language sql immutable as $$
- select (case fx->>'code' when 'ultimate' then 3.2 when 'burst' then .85 when 'line' then 1.1 when 'nova' then 1.3
+ select (case fx->>'code' when 'second' then case fx->>'family' when 'hammer' then 1.55 when 'greatsword' then 1.6 when 'handgun' then 1.45 when 'lance' then 1.5 when 'bow' then 1.35 when 'katana' then 1.45 when 'longsword' then 1.4 when 'dagger' then 1.55 when 'dual_sword' then 1.35 else 1.4 end
+ when 'ultimate' then 3.2 when 'burst' then .85 when 'line' then 1.1 when 'nova' then 1.3
  when 'pierce' then 1.45 when 'surge' then 1.9 when 'starfall' then 2 when 'eclipse' then 2.5 else 1 end)
  *(1+coalesce((fx->>'wake')::int,0)*.1)
 $$;
@@ -245,7 +272,7 @@ begin
     end if;$q$);
  end if;
 end $apply$;
-update online_characters set instances=instances where not (gear?'rank') or exists(select from jsonb_array_elements(instances->'weapon') where not(value?'master'));
+update online_characters set instances=instances where not (gear?'learnedSkills') or not (gear?'rank') or exists(select from jsonb_array_elements(instances->'weapon') where not(value?'master'));
 -- Append AGI without renumbering any existing stat.
 alter table online_characters drop constraint if exists online_characters_growth_check;
 alter table online_characters alter column growth set default '{0,0,0,0,0,0,0}';

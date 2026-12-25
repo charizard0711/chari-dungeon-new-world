@@ -1,3 +1,5 @@
+import type {WeaponType} from '../types';
+import {PANEL_SKILL_OPTIONS} from './panelSkillSelection';
 import {skillPortrait} from './skillPortrait';
 import {gear,iconURL} from './moonlit/gear.js';
 import {WEAPON_DEFS} from '../data';
@@ -11,6 +13,11 @@ export interface Mastery {xp:number;wake:number;bar:string[];traits:string[];rol
 type Weapon=EquipmentInstance & {master:Mastery};
 export const sockets=['Q','E','R'];
 const ultimate:Record<string,string>={hammer:'天墜震砕',greatsword:'断界',longsword:'聖輪',lance:'天穿',dual_sword:'双星乱舞',twin_daggers:'幻影葬',bow:'鳳凰雨',handgun:'流星弾',katana:'月華一閃',dagger:'夜葬'};
+const second:Record<string,[string,string,number]>={
+ hammer:['岩砕き','菱形 2',155],greatsword:['重断','菱形 2',160],longsword:['光刃','前方 3 × 2',140],
+ lance:['疾風突き','直線 4',150],dual_sword:['双牙','周囲 1',135],twin_daggers:['影旋','周囲 1',140],
+ bow:['疾風射','直線 6',135],handgun:['徹甲弾','直線 5',145],katana:['宵斬り','前方 3 × 2',145],dagger:['蛇牙','周囲 1',155]
+};
 const details:Record<string,[string,string]>={
  heal:['ラミルのヒール','6マス以内でHP割合が最低の味方を回復（自分含む）'],
  force:['剛力','ATK +4'],guard:['鉄壁','DEF +5'],grace:['慈愛','HP +30% · HEAL'],prism:['虹彩','ATK +6'],
@@ -24,19 +31,50 @@ const family=(w:Weapon)=>w.key.includes('w_hammer_')?'hammer':definition(w)?.wea
 export function wielded(c?:OnlineCharacter|null){
  return c?.gear.weapon?c.instances?.weapon?.find(w=>w.id===c.gear.weapon_instance_id&&w.master) as Weapon|undefined:undefined;
 }
-function book(w:Weapon){
+function book(w:Weapon,known:string[]=[]){
  const m=w.master;
- return {base:1,heal:5,force:10,burst:15,line:20,guard:30,[m.roll[0]]:40,grace:50,[m.roll[1]]:65,[m.roll[2]]:80,ultimate:100,
+ const rolls=m.roll.length===3?{burst:15,line:20,[m.roll[0]]:30,[m.roll[1]]:50,[m.roll[2]]:75}
+  :{[m.roll[0]]:15,[m.roll[1]]:30,[m.roll[2]]:50,[m.roll[3]]:75};
+ return {base:1,second:5,heal:5,force:10,guard:30,grace:50,ultimate:100,...rolls,
+ ...Object.fromEntries(known.map(k=>[k,1])),
  ...(w.key.startsWith('star_')?{prism:20}:{}),...(m.legacy?{[m.legacy]:1}:{})} as Record<string,number>;
 }
 function describe(w:Weapon,k:string){
- const type=family(w),basic=weaponSkill(definition(w)?.weaponType);
+ return describeSkill(family(w),k);
+}
+function describeSkill(type:string,k:string){
+ const basic=type==='hammer'?null:weaponSkill(type as WeaponType);
  if(k==='base')return [tr(type==='hammer'?'地砕き':basic?.name??'武器'),tr(type==='hammer'?'周囲8マスに衝撃波を放つ':basic?.description??'')];
+ if(k==='second'){
+  const [name,area,power]=second[type]??second.dagger;
+  return [tr(name),tr(area).replace(/^(周囲|直線)/,word=>tr(word))+' · '+power+'%'];
+ }
  if(k==='ultimate')return [tr(ultimate[type]??'奥義'),'320% · '+tr(['bow','handgun','lance'].includes(type)?'前方 3 × 7':type==='hammer'?'周囲 3':['greatsword','longsword'].includes(type)?'周囲 2':'菱形 4')];
  return details[k].map(s=>tr(s).replace(/^(周囲|直線)/,word=>tr(word)));
 }
-export function slotInfo(w:Weapon,i:number){
- const k=w.master.bar[i],need=book(w)[k]??999;
+// A read-only view of every roll, independent of the equipped weapon.
+export function skillCatalog(c?:OnlineCharacter){
+ const names:Record<WeaponType|'hammer',string>={hammer:'ハンマー',longsword:'片手剣',greatsword:'大剣',katana:'刀',dagger:'短剣',lance:'槍',bow:'弓',handgun:'銃',dual_sword:'二刀流',twin_daggers:'双短剣'};
+ const unlock:Record<string,number>={heal:5,burst:15,line:15,nova:30,pierce:30,drain:50,surge:50,starfall:75,eclipse:75,force:10,guard:30,grace:50,prism:20};
+ const rows:{group:string;type:string;key:string;name:string;description:string;level:number;note:string}[]=[];
+ for(const [key,level] of Object.entries(unlock)){
+  const [name,description]=describeSkill('',key);
+  const note=passive(key)?key==='prism'?tr('色違い限定'):'':tr(c?.gear.learnedSkills?.includes(key)?'習得済み':'未習得');
+  rows.push({group:passive(key)?'パッシブスキル':'共通スキル',type:'',key,name,description,level,note});
+ }
+ for(const [type,label] of Object.entries(names)){
+  for(const [key,level] of Object.entries({base:1,second:5,ultimate:100})){
+   const [name,description]=describeSkill(type,key);
+   rows.push({group:'武器固有スキル',type,key,name,description,level,note:tr(label)});
+  }
+ }
+ for(const [key,p] of Object.entries(PANEL_SKILL_OPTIONS)){
+  rows.push({group:'パネルスキル',type:'',key:'panel_'+key,name:tr(p.name),description:tr(p.description),level:p.level,note:'F'});
+ }
+ return rows;
+}
+export function slotInfo(w:Weapon,i:number,known?:string[]){
+ const k=w.master.bar[i],need=known?.includes(k)?1:book(w)[k]??999;
  const [name,desc]=describe(w,k);
  return {k,need,locked:level(w)<need,name,desc,family:family(w)};
 }
@@ -57,8 +95,19 @@ export function masteryPanel(c:OnlineCharacter,send:(payload:Record<string,unkno
   const claim=el('button',tr('ランク報酬を受け取る')+' · '+rank+' · 500 G');
   claim.onclick=()=>send({op:'rank',rank});root.append(claim);
  }
- if(!w){root.append(el('p',tr('武器を装備してください。')));return root;}
- const m=w.master,l=level(w),levels=book(w),town=c.location==='town';
+ const known=(c.gear.learnedSkills??[]).filter(k=>Object.prototype.hasOwnProperty.call(details,k)&&!passive(k));
+ const heading=(title:string,count?:number)=>{
+  const h=el('h4',tr(title)+(count==null?'':' · '+count));root.append(h);
+ };
+ if(!w){
+  root.append(el('p',tr('武器を装備してください。')));
+  heading('習得済みの共通スキル',known.length);
+  for(const k of known){
+   const row=el('div');row.append(skillPortrait(k),el('strong',' '+tr(details[k][0])));root.append(row);
+  }
+  return root;
+ }
+ const m=w.master,l=level(w),levels=book(w,known),town=c.location==='town';
  const top=el('div');top.className='zm-top';
  const art=arcadiaArt(w.key);
  const gearItem=gear.weapon.find(a=>a.key===definition(w)?.key);
@@ -80,23 +129,36 @@ export function masteryPanel(c:OnlineCharacter,send:(payload:Record<string,unkno
   b.append(skillPortrait(k,family(w),locked,locked&&levels[k]>=40),el('b',i<sockets.length?sockets[i]:'P'+(i-sockets.length+1)),el('span',locked?'Lv.'+levels[k]:describe(w,k)[0]));summary.append(b);
  });
  root.append(summary,el('small',tr(town?'キーを選んでセット。武器ごとに保存されます。':'町でスキルを変更できます。')));
- const list=el('div');list.className='zm-list';
- for(const [k,n] of Object.entries(levels).sort((a,b)=>a[1]-b[1])){
-  const row=el('div'),locked=n>l,[name,desc]=describe(w,k);
-  row.className=locked?'locked':k==='ultimate'||k==='eclipse'?'rare':'';
-  const text=el('div');text.append(el('strong',locked&&n>=40?'？？？':name),el('small',locked?'Lv.'+n:desc));
-  row.append(skillPortrait(k,family(w),locked,locked&&n>=40),text);
-  if(!locked&&k!=='prism'){
-   const choices=el('div');
-   (passive(k)?['P1','P2','P3']:sockets).forEach((key,slot)=>{
-    const btn=el('button',key);btn.type='button';btn.disabled=!town;
-    btn.className=(passive(k)?m.traits:m.bar)[slot]===k?'selected':'';
-    btn.onclick=()=>act('bind',{slot,skill:k});choices.append(btn);
-   });row.append(choices);
+ const entries=Object.entries(levels).sort((a,b)=>a[1]-b[1]);
+ const common=(k:string)=>!!details[k]&&!passive(k);
+ const sections:[string,typeof entries][]=[
+  ['習得済みの共通スキル',entries.filter(([k,n])=>common(k)&&n<=l)],
+  ['武器固有スキル',entries.filter(([k])=>!common(k)&&!passive(k))],
+  ['この武器で覚えられる共通スキル',entries.filter(([k,n])=>common(k)&&n>l)],
+  ['パッシブスキル',entries.filter(([k])=>passive(k))]
+ ];
+ for(const [index,[title,rows]] of sections.entries()){
+  if(index&&!rows.length)continue;
+  heading(title,index===0?rows.length:undefined);
+  if(!index)root.append(el('small',tr('一度覚えると、どの武器でも使えます。')));
+  const list=el('div');list.className='zm-list';
+  for(const [k,n] of rows){
+   const row=el('div'),locked=n>l,[name,desc]=describe(w,k);
+   row.className=locked?'locked':k==='ultimate'||k==='eclipse'?'rare':'';
+   const text=el('div');text.append(el('strong',locked&&n>=40?'？？？':name),el('small',locked?'Lv.'+n:desc));
+   row.append(skillPortrait(k,family(w),locked,locked&&n>=40),text);
+   if(!locked&&k!=='prism'){
+    const choices=el('div');
+    (passive(k)?['P1','P2','P3']:sockets).forEach((key,slot)=>{
+     const btn=el('button',key);btn.type='button';btn.disabled=!town;
+     btn.className=(passive(k)?m.traits:m.bar)[slot]===k?'selected':'';
+     btn.onclick=()=>act('bind',{slot,skill:k});choices.append(btn);
+    });row.append(choices);
+   }
+   list.append(row);
   }
-  list.append(row);
+  root.append(list);
  }
- root.append(list);
  if(town){
   const actions=el('div');actions.className='zm-actions';
   if(l<100||m.wake<3){
@@ -105,22 +167,22 @@ export function masteryPanel(c:OnlineCharacter,send:(payload:Record<string,unkno
    button.onclick=()=>act(l<100?'feed':'wake');actions.append(button);
   }
   if(!m.legacy){
-   const choice=el('select');choice.append(el('option',tr('継承する素材とスキルを選択')));
+   const choice=el('select');choice.append(el('option',tr('経験値を継承する素材武器を選択')));
    for(const donor of (c.instances?.weapon??[]) as Weapon[]){
     if(!donor.master||donor.id===w.id)continue;
     for(const [k,n] of Object.entries(book(donor))){
-     if(n>level(donor)||passive(k)||['ultimate','base'].includes(k))continue;
-     const opt=el('option',tr(definition(donor)?.name??donor.key)+' +'+(donor.plus??0)+' Lv.'+level(donor)+' · '+describe(donor,k)[0]+'  +'+Math.floor(donor.master.xp*.8)+' EXP  #'+donor.id.slice(-5));
-     opt.value=JSON.stringify({donor:donor.id,skill:k});choice.append(opt);
+     if(n>level(donor)||passive(k)||['ultimate','base','second'].includes(k)||!donor.master.xp)continue;
+     const opt=el('option',tr(definition(donor)?.name??donor.key)+' +'+(donor.plus??0)+' Lv.'+level(donor)+'  +'+Math.floor(donor.master.xp*.8)+' EXP  #'+donor.id.slice(-5));
+     opt.value=JSON.stringify({donor:donor.id,skill:k});choice.append(opt);break;
     }
    }
    if(choice.length>1){
     const inherit=el('button',tr('素材を消費して継承'));inherit.disabled=true;
     choice.onchange=()=>{inherit.disabled=choice.selectedIndex===0;};
-    inherit.onclick=()=>{if(choice.selectedIndex>0&&confirm(choice.selectedOptions[0].text+'\n'+tr('素材武器は消滅します。継承は一度だけです。')))act('inherit',JSON.parse(choice.value));};
+    inherit.onclick=()=>{if(choice.selectedIndex>0&&confirm(choice.selectedOptions[0].text+'\n'+tr('素材武器は消滅します。習得済みの共通スキルは残ります。継承は一度だけです。')))act('inherit',JSON.parse(choice.value));};
     actions.append(choice,inherit);
    }
-  }else actions.append(el('small',tr('継承')+' · '+describe(w,m.legacy)[0]));
+  }else actions.append(el('small',tr('継承済み')));
   root.append(actions);
  }
  return root;

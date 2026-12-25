@@ -26,7 +26,19 @@ try{
  await rpc('growth_save',{id,previous:initial.growth,points:[0,0,0,0,0,0,30]});
  assert.ok((await active()).moveStepMs<initial.moveStepMs);
  const manage=(op,p={})=>rpc('mastery',{id:base.id,op,...p});
+ assert.deepEqual((await active()).gear.learnedSkills,[]);
+ await assert.rejects(manage('bind',{slot:1,skill:'heal'}));
  await manage('feed');
+ assert.deepEqual((await active()).gear.learnedSkills,['heal']);
+ await manage('bind',{id:donor.id,slot:0,skill:'heal'});
+ await db.query("select online_give_equipment($1,'w_bow_fire',false)",[id]);
+ const bow=(await active()).instances.weapon.at(-1);
+ await equip(bow);
+ await manage('bind',{id:bow.id,slot:0,skill:'heal'});
+ assert.equal((await active()).instances.weapon.at(-1).master.bar[0],'heal');
+ await equip(base);
+ await assert.rejects(manage('bind',{id:donor.id,slot:1,skill:'second'}));
+ await assert.rejects(manage('bind',{id:donor.id,slot:1,skill:'eclipse'}));
  await rpc('forge_scroll',{slot:'weapon',instanceId:base.id,count:39,level:0});
  await assert.rejects(manage('bind',{slot:3,skill:'heal'}));
  await db.query("update online_characters set instances=jsonb_set(instances,'{weapon,0,master,bar,3}','\"line\"') where id=$1",[id]);
@@ -34,13 +46,26 @@ try{
  await assert.rejects(manage('bind',{slot:0,skill:'ultimate'}));
  await db.query('select online_rebuild_instances($1)',[id]);
  let w=(await active()).instances.weapon[0];
- assert.equal(w.master.xp,500);assert.deepEqual(w.master.bar,['base','burst','heal']);assert.equal(w.plus,1);
+ assert.equal(w.master.xp,500);assert.deepEqual(w.master.bar,['base','second','heal']);assert.equal(w.plus,1);
+ await db.query("update online_characters set instances=jsonb_set(instances,'{weapon,1,master,roll}','[\"nova\",\"surge\",\"eclipse\"]') where id=$1",[id]);
  await equip(donor);await db.query('select zero_master_xp($1,8000)',[id]);
  assert.equal((await active()).gear.forgeAtk,15);
  await db.query("update online_characters set instances=jsonb_set(instances,'{weapon,1,master,xp}','1000') where id=$1",[id]);
  await assert.rejects(manage('inherit',{donor:donor.id,skill:'heal'}));
  await equip(base);await manage('inherit',{donor:donor.id,skill:'heal'});
- assert.equal((await active()).instances.weapon.length,1);
+ assert.equal((await active()).instances.weapon.length,2);
+ assert.deepEqual((await active()).gear.learnedSkills,['burst','heal','line']);
+ await manage('bind',{slot:1,skill:'line'});
+ await assert.rejects(manage('bind',{slot:1,skill:'nova'}));
+ assert.equal((await active()).instances.weapon[0].master.bar[1],'line');
+ await db.query("update online_characters set learned_skills='[]' where id=$1",[id]);
+ await db.query("alter table online_characters disable trigger zero_master_gear");
+ await db.query("update online_characters set gear=gear-'learnedSkills' where id=$1",[id]);
+ await db.query("alter table online_characters enable trigger zero_master_gear");
+ await db.exec(await readFile('server/mastery.sql','utf8'));
+ assert.deepEqual((await active()).gear.learnedSkills,['heal']);
+ const hit=await db.query("select zero_master_hit('second','bow',6,0,1,0,false) as far,zero_master_hit('second','hammer',6,0,1,0,false) as miss");
+ assert.deepEqual(hit.rows[0],{far:true,miss:false});
  assert.equal((await active()).instances.weapon[0].master.xp,1300);
  await db.query('select zero_master_xp($1,200000)',[id]);
  for(let n=1;n<=3;n++){await manage('wake');assert.equal((await active()).gear.awakening,n)}
@@ -58,7 +83,7 @@ try{
   assert.equal(newest.key,(star?'star_':'')+'w_hammer_0');
   assert.equal(newest.plus,50);assert.equal(newest.dur,newest.max);
   assert.equal(newest.master.xp,196020);assert.equal(newest.master.wake,3);
-  assert.equal(newest.master.roll.length,3);
+  assert.equal(newest.master.roll.length,4);
   assert.deepEqual(newest.passive,{code:'C',level:10});
   assert.deepEqual(weapons.find(w=>w.id===standard.id),standard);
  }
@@ -72,7 +97,10 @@ try{
  const cast=slot=>rpc('skill',{dir:'right',masterSlot:slot,masterId:base.id});
  await db.query("update online_characters set instances=jsonb_set(instances,'{weapon,0,master,xp}','1300') where id=$1",[id]);
  await assert.rejects(cast(4));
+ await db.query("update online_characters set instances=jsonb_set(instances,'{weapon,0,master,xp}','0') #- '{weapon,0,master,legacy}' where id=$1",[id]);
+ await assert.rejects(cast(1));
  const h=await cast(2);
+ await db.query("update online_characters set instances=jsonb_set(instances,'{weapon,0,master,xp}','1300') where id=$1",[id]);
  assert.ok(h.active.hp>20);assert.equal(h.trainingHits.at(-1).mastery.code,'heal');
  await db.query("update online_adventure_members set attack_at='-infinity' where room_id=$1",[room]);
  await assert.rejects(cast(2));
@@ -83,6 +111,7 @@ try{
  await db.query('insert into auth.users values($1)',[other]);await login(other);
  const ally=(await rpc('create_character',{name:'AllyTest',gender:'female'})).characters[0].id;
  await rpc('join',{character_id:ally});
+ assert.deepEqual((await active()).gear.learnedSkills,[]);
  await db.query("update online_presence set x=13,y=10 where user_id=$1",[other]);
  await rpc('room_join',{room_id:room});
  await db.query("update online_adventure_members set x=12,y=77 where character_id=$1",[ally]);
