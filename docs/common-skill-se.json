@@ -1,0 +1,73 @@
+{
+  "heal": {
+    "source": "ElevenLabs sound effects, existing library",
+    "layers": [
+      "Radiant_healing_chim_#1-1797859656894.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Arcane_enchantment_f_#2-1797859756988.wav"
+    ],
+    "sha256": "e05b7ded1712bcc03b1b6c9714fa3840fb10a9def738d64dd0fa99fd8b14aaf2"
+  },
+  "burst": {
+    "source": "ElevenLabs sound effects, existing library",
+    "layers": [
+      "Mana_bolt_discharge,_#1-1797859293965.wav",
+      "Awakening_of_a_dark__#1-1797435615740.wav",
+      "Dark_beast_death_roa_#1-1797859277653.wav",
+      "Shield_blocking_a_he_#2-1797859775723.wav"
+    ],
+    "sha256": "8b7151c39abbc9ed540f05d79c6964bf19359c2a4b534a71209a4c13d9a5ac87"
+  },
+  "line": {
+    "source": "ElevenLabs sound effects, existing library",
+    "layers": [
+      "Lightning_arc_sizzli_#1-1797435557948.wav",
+      "Teleport_portal_tear_#1-1797859661731.wav",
+      "Saber_slicing_the_ai_#2-1797859299210.wav",
+      "Crystal_shatters_in__#1-1797859696390.wav"
+    ],
+    "sha256": "0a2073787b07ab15956c8127bd3f3d421b46b846ee68b7ff5c7dddb3a4c95c20"
+  },
+  "nova": {
+    "source": "ElevenLabs sound effects, existing library",
+    "layers": [
+      "Frost_crystals_insta_#1-1797435569576.wav",
+      "Shield_blocking_a_he_#2-1797859775723.wav",
+      "Arcane_enchantment_f_#2-1797859756988.wav",
+      "Teleport_portal_tear_#1-1797859661731.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav"
+    ],
+    "sha256": "178ba625348ccbf977de01fc84d0a6d8e4403a87f79340332ecb1edfa5ca60c2"
+  },
+  "pierce": {
+    "source": "ElevenLabs sound effects, existing library",
+    "layers": [
+      "Void_tearing_apart_l_#1-1797435575704.wav",
+      "Steel_blades_drawn_f_#1-1797859740155.wav",
+      "Gear_mechanism_spinn_#2-1797859701323.wav",
+      "Blade_hitting_armor,_#2-1797859305968.wav",
+      "Ghostly_shadow_phase_#2-1797859288849.wav"
+    ],
+    "sha256": "bb98ebb8c3beee9d5f9733cc3dc2837bfed8d464169045b0f1220a0c90e648ef"
+  },
+  "surge": {
+    "source": "ElevenLabs sound effects, existing library",
+    "layers": [
+      "Inferno_eruption,_fi_#1-1797435551775.wav",
+      "Dynamite_detonation__#1-1797859735079.wav",
+      "Alpine_wind_flowing__#1-1797435632298.wav",
+      "Lava_bubbling_slowly_#1-1797435651778.wav"
+    ],
+    "sha256": "e24fe0c98e327d3337661c943a25b5bbd6a9557f0c8598ed35508eaf01bf6aa4"
+  },
+  "great_heal": {
+    "source": "ElevenLabs sound effects, existing library",
+    "layers": [
+      "Victorious_level_up__#1-1797435609573.wav",
+      "Silky_cloak_flutter,_#2-1797859726746.wav",
+      "Radiant_healing_chim_#1-1797859656894.wav",
+      "Arcane_enchantment_f_#2-1797859756988.wav"
+    ],
+    "sha256": "0bd874a91bbb7e2bb7e1fcd5324f923f58fb4f492215caa639cc88f80d4eff0e"
+  }
+}

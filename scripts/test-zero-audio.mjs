@@ -24,7 +24,7 @@ audio.preloadZeroAudio(scene,true,'male');
 assert.equal(cache.size,0);
 location.search='';
 audio.preloadZeroAudio(scene,true);
-assert.equal(cache.size,6);
+assert.equal(cache.size,13);
 const wav=fs.readFileSync('public/assets/online/se-v1/combat-v2.wav');
 for(const [name,[start,duration]] of Object.entries(markers)){
  const offset=44+Math.round(start*96000);
@@ -57,6 +57,13 @@ assert.notEqual(sounds[4].name,sounds[5].name);
 scene.sound.mute=true;tick(200);
 assert.ok(sounds.every(s=>s.dead));
 scene.sound.mute=false;tick(200);
+for(const name of ['heal','burst','line','pierce','nova','surge','great_heal']){
+ assert.equal(audio.commonCue(scene,name,.8),true);
+ assert.equal(sounds.at(-1).key,'book-se-'+name);
+ assert.equal(sounds.at(-1).name.volume,.4);
+ sounds.at(-1).emit('complete');
+ assert.ok(sounds.at(-1).dead);
+}
 for(const name of ['lance2','bow1','bow2','bow3','level']){
  const expected='zero-combat-se-v2';
  audio.zeroCue(scene,name);
@@ -77,9 +84,9 @@ assert.equal(sounds.at(-1).key,'zero-combat-v3');
 const catalog=(await build({stdin:{contents:"export {weaponSix} from './weaponSix';export {skillNames} from './skillNames';",resolveDir:'src/online',loader:'ts'},bundle:true,write:false,format:'esm',platform:'node'})).outputFiles[0].text;
 const {weaponSix,skillNames}=await import('data:text/javascript;base64,'+Buffer.from(catalog).toString('base64'));
 const calls=JSON.parse(fs.readFileSync('src/online/skillCallMarkers.json','utf8'));
-const common=['heal','burst','line','nova','pierce','drain','surge','starfall','eclipse'];
+const common=['heal','line','nova','surge'];
 const keys=Object.entries(weaponSix).flatMap(([family,rows])=>rows.map(({key})=>family+'/'+key)).concat(common);
-assert.equal(keys.length,69);
+assert.equal(keys.length,64);
 let seq=0;
 for(const gender of ['male','female']){
  audio.preloadZeroAudio(scene,false,gender);

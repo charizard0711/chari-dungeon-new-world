@@ -27,12 +27,12 @@ try {
   await p.evaluate(()=>{t.hud.modernModals.close();t.packet.superAccount=true;t.hud.setOverlay('settings')});
   await btn('専用操作').click({timeout:4000});await btn('スキル一覧').click({timeout:4000});
   const cards=p.locator('.skill-index-list article');
-  assert.equal(await cards.count(),76);
+  assert.equal(await cards.count(),74);
   assert.equal(await cards.locator('.sealed').count(),0);
   const skillLabels=await cards.locator('strong').allTextContents();
   const calls=skillLabels.filter(s=>/^[ァ-ヺー]+$/.test(s));
-  assert.equal(calls.length,73);
-  assert.equal(new Set(calls).size,73);
+  assert.equal(calls.length,71);
+  assert.equal(new Set(calls).size,71);
   assert.deepEqual(skillLabels.filter(s=>!calls.includes(s)),['回復パネル','攻撃アップパネル','防御アップパネル']);
   for(const text of ['鳳凰雨','フェニックスレイン']){
    await p.locator('.skill-index-tools input').fill(text);
@@ -66,7 +66,7 @@ try {
   assert.equal(await cards.locator('.skill-variant').count(),6);
   assert.ok(await p.locator('.skill-index-tools').evaluate(el=>el.scrollWidth<=el.clientWidth));
   await p.locator('.skill-index-tools select').first().selectOption('共通スキル');
-  assert.equal(await cards.count(),9);
+  assert.equal(await cards.count(),7);
   assert.equal(await cards.locator('.skill-variant').count(),0);
   await p.locator('.skill-index-tools select').first().selectOption('パネルスキル');
   assert.equal(await cards.locator('.panel-portrait').count(),3);
@@ -93,41 +93,34 @@ try {
     assert(def,f+' definition');
     const entries=weaponSix[f];
     const order=entries.slice(1).reverse().map(s=>s.key);
-    const w={key:'star_'+def.key,id:'six',master:{bar:['base',order[0],order[3]],xp:0,wake:0,traits:['force','guard','grace'],roll:['burst','nova','surge','starfall'],six:order,variants:['base',...order]}};
+    const w={key:'star_'+def.key,id:'six',master:{bar:['base',order[0],order[3]],wake:0,draws:[],variants:['base',...order]}};
     const c={location:'town',gear:{weapon:true,weapon_instance_id:w.id,learnedSkills:['heal']},instances:{weapon:[w]}};
     const calls=[];
     const bind=action=>calls.push(action);
-    w.master.autoE=true;w.master.bar[1]='second';
-    assert(slotInfo(w,1).k===order[0],f+' autoE');
-    delete w.master.autoE;w.master.bar[1]=order[0];
-    const init=masteryPanel(c,bind);
-    const group=init.querySelectorAll('.zm-list')[1];
-    assert(group.children.length===6,f+' six '+group.textContent);
-    assert(group.querySelectorAll('.locked').length===5,f+' locked');
-    assert(group.querySelectorAll('.sealed').length===2,f+' hidden');
+    const ranks=c.gear.weaponSkills={};
+    const group=masteryPanel(c,bind).querySelector('.zm-list');
+    assert(group.children.length===6,f+' six');
+    assert(group.querySelectorAll('.locked .sealed').length===5,f+' hidden');
     assert(group.querySelectorAll('.skill-variant').length===1,f+' variant');
-    assert(slotInfo(w,0).family===f&&slotInfo(w,0).need===1&&!slotInfo(w,0).locked&&slotInfo(w,0).variant,f+' base');
-    for(const [i,target] of [5,15,30,50,100].entries()){
-     w.master.bar[1]=order[i];
-     assert(slotInfo(w,1,[order[i]]).locked,f+' leaked');
-     w.master.xp=20*(target-1)**2;
-     const slot=slotInfo(w,1);
-     assert(slot.need===target&&!slot.locked&&slot.desc.includes('✦')&&slot.variant,f+' slot '+i);
-     const panel=masteryPanel(c,bind);
-     const row=panel.querySelectorAll('.zm-list')[1].children[i+1];
-     assert(row.textContent.includes(slot.name),f+' wrong name');
-     assert(row.querySelector('.skill-bonus').textContent.includes('✦ 色違い'),f+' no bonus');
+    assert(slotInfo(w,0).family===f&&!slotInfo(w,0).locked,f+' base');
+    for(const [i,k] of order.entries()){
+     w.master.bar[1]=k;
+     assert(slotInfo(w,1,[k],ranks).locked,f+' leaked');
+     ranks[f+'/'+k]=i+1;
+     const slot=slotInfo(w,1,[],ranks);
+     assert(slot.lv===i+1&&!slot.locked&&slot.desc.includes('✦')&&slot.variant,f+' rank '+i);
+     const rows=masteryPanel(c,bind).querySelector('.zm-list').children;
+     const row=rows[entries.findIndex(s=>s.key===k)];
      row.querySelectorAll('button')[2].click();
      const call=calls.at(-1);
-     assert(call.six===true&&call.op==='bind'&&call.skill===order[i]&&call.slot===2&&call.id===w.id,f+' bind '+i);
+     assert(call.six===true&&call.op==='bind'&&call.skill===k&&call.slot===2&&call.id===w.id,f+' bind '+i);
     }
-    w.master.bar=['base','second','ultimate'];delete w.master.variants;delete w.master.six;
-    assert(slotInfo(w,1).need===5&&slotInfo(w,2).need===100&&!slotInfo(w,2).variant,f+' legacy');
+    assert(masteryPanel(c,bind,'common').querySelectorAll('.zm-list>div').length===7,f+' books');
    }
    t.hud.modernModals.close();
    const c=t.packet.active;
-   c.gear={...c.gear,weapon:true,weapon_key:'w_bow_fire',weapon_instance_id:'ui-six',learnedSkills:['heal']};
-   c.instances={weapon:[{key:'w_bow_fire',id:'ui-six',master:{bar:['base','frost_bloom','fallen_star'],xp:196020,wake:1,traits:['force','guard','grace'],roll:['burst','nova','surge','starfall'],six:['frost_bloom','second','ultimate','thunder_trio','fallen_star'],variants:['base','fallen_star']}}]};
+   c.gear={...c.gear,weapon:true,weapon_key:'w_bow_fire',weapon_instance_id:'ui-six',learnedSkills:['heal'],weaponSkills:{'bow/frost_bloom':2,'bow/fallen_star':1}};
+   c.instances={weapon:[{key:'w_bow_fire',id:'ui-six',plus:30,master:{bar:['base','frost_bloom','fallen_star'],wake:1,draws:['frost_bloom','frost_bloom','fallen_star'],variants:['base','fallen_star']}}]};
    t.hud.townUI.refresh();
   });
   await wait(()=>document.querySelectorAll('.master-bar .skill-variant').length===2);
@@ -158,9 +151,27 @@ try {
   await p.evaluate(()=>t.hud.townUI.open('skills'));
   await wait(()=>document.querySelector('.zm-list'));
   assert.equal(await p.locator('.zm-list .skill-bonus').count(),2);
+  assert.equal(await p.locator('.zm-list .sealed').count(),3);
+  assert.equal(await p.locator('[data-skill-tab]').count(),3);
+  await p.screenshot({path:'tmp/books-ui-'+mobile+'.png'});
+  await p.locator('[data-skill-tab=common]').click({timeout:3000});
+  assert.equal(await p.locator('.zm-list .common-portrait').count(),7);
+  await p.locator('[data-skill-tab=panel]').click({timeout:3000});
+  assert.equal(await p.locator('[data-panel-choice]').count(),3);
+  await p.locator('[data-skill-tab=weapon]').click({timeout:3000});
+  await p.evaluate(()=>{const c=t.packet.active;c.instances.weapon[0].key='w_hammer_1';t.hud.townUI.refresh()});
+  await wait(()=>document.querySelectorAll('.zm-list .sealed').length===5);
+  await p.evaluate(()=>{const c=t.packet.active;c.inventory.book_nova=1;t.hud.townUI.close();t.hud.townUI.open('inventory')});
+  const book=p.locator('.town-grid [data-item-key=book_nova], .town-inventory-body [data-item-key=book_nova]').first();
+  await book.click({timeout:3500});
+  assert.ok(await book.locator('img').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
+  assert.equal(await p.locator('.town-detail-actions button').first().textContent(),'読む');
+  await p.evaluate(()=>{t.hud.townUI.close();t.hud.townUI.open('skills')});
+  await p.locator('[data-skill-tab=common]').click({timeout:3000});
+  assert.equal(await p.locator('.zm-list button').filter({hasText:'読む'}).count(),1);
   assert.deepEqual(errors,[]);
   await p.close();
-  console.log('PASS',mobile?'mobile':'desktop','60 icons, SUPER filters, variants, 10 families, unlocks, legacy, QER, locale switch');
+  console.log('PASS',mobile?'mobile':'desktop','60 icons, SUPER filters, variants, 10 families, tabs, weapon swap, QER, locale switch');
  }
 }finally{
  await browser?.close();

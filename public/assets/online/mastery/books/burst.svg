@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+<defs>
+ <linearGradient id="rim" x2="0.4" y2="1"><stop stop-color="#fff3b1"/><stop offset=".34" stop-color="#c48533"/><stop offset=".6" stop-color="#ffeb95"/><stop offset="1" stop-color="#97501a"/></linearGradient>
+ <radialGradient id="cover"><stop stop-color="#ff6843"/><stop offset=".43" stop-color="#851627"/><stop offset="1" stop-color="#0c1428"/></radialGradient>
+</defs>
+<g transform="rotate(-14 48 48)" stroke-linejoin="round">
+ <path d="M13 10 76 8 84 14V88H19L11 81Z" fill="#281528" stroke="#150c16" stroke-width="4"/>
+ <path d="M15 80H73L81 74V15H20Z" fill="#ffebac" stroke="#956222" stroke-width="2"/>
+ <path d="m18 82 57-1 5-3" stroke="#a37942" fill="none" stroke-width="2"/>
+ <rect x="10" y="7" width="64" height="70" rx="4" fill="url(#cover)" stroke="url(#rim)" stroke-width="3"/>
+ <path d="M16 8V77M21 9V75M8 15H22M8 22H22M8 61H22M8 68H22" stroke="url(#rim)" stroke-width="3"/>
+ <path d="M23 12H69V72H23ZM24 23 35 12M58 12 69 23M58 72 69 61M24 61 35 72" stroke="url(#rim)" stroke-width="1.7" fill="none"/>
+ <path d="M22 8h16L22 24ZM74 8H57L74 25ZM74 77H57L74 60ZM22 77H38L22 61Z" fill="url(#rim)"/>
+ <g transform="translate(3 -9)"><circle cx="43" cy="51" r="19" stroke="#ff6843" fill="#091127" fill-opacity=".68" stroke-width="1.4"/>
+ <path d="M26 34l14 10h6l14-10-5 24-12 11-12-11Zm6 13 5 7h4l-3-6Zm22 0-5 7h-4l3-6Z" fill-rule="evenodd" fill="#ff6843" stroke="#fff8dc" stroke-width="1.1"/></g>
+ <path d="M68 39H80V48H68L62 43Z" fill="url(#rim)" stroke="#935916"/>
+ <path d="m69 39 4 4-4 5-4-5Z" fill="#ff6843"/>
+</g></svg>

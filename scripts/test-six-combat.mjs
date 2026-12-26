@@ -8,7 +8,7 @@ const { db, login, rpc } = await makeHousingDb({ extensions: { pgcrypto } });
 try {
  for (const migration of ['towns','aquabelle','aquabelle-market','town-layouts','adventure-refresh','party-passage','villages',
   'cooldown','village-expansion','ramil','jelly-split',...(process.env.ZERO_TEST_ORIGINAL_CLOCK?[]:['attack-motion']),
-  'entry-rock','entry-rock-owner','combat-pace','stone-hall','entry-camp','mastery','six-book','six-combat','six-combat']) {
+  'entry-rock','entry-rock-owner','combat-pace','stone-hall','entry-camp','mastery','six-book','six-combat','six-combat','common-skills','skill-books']) {
   await db.exec(await readFile('server/' + migration + '.sql', 'utf8'));
  }
  console.log('PASS six-combat migration repeated');
@@ -46,10 +46,12 @@ try {
   const w=instances[index];
   assert.ok(w);
   await rpc('equip',{slot:'weapon',instanceId:w.id,equipped:true});
-  for(const code of ['base',...w.master.six]){
+  const pool=await scalar('select zero_master_six_pool($1)',[family]);
+  for(const code of ['base','second','ultimate',...pool]){
+   if(code!=='base')await q("update online_characters set weapon_skills=weapon_skills||jsonb_build_object($2::text,1),gear=gear where id=$1",[id,family+'/'+code]);
    let normal;
    for(const variant of [false,true]){
-    const master={...w.master,xp:196020,bar:[code,'heal','second'],variants:variant?[code]:[]};
+    const master={...w.master,bar:[code,'heal','second'],variants:variant?[code]:[]};
     await q("update online_characters set hp=10,weapon_ready_at=null,mastery_ready='{}',instances=jsonb_set(instances,array['weapon',$2::text,'master'],$3::jsonb) where id=$1",[id,String(index),JSON.stringify(master)]);
     await q('update online_characters set weapon_passive=null where id=$1',[id]);
     await q("update online_adventure_members set attack_at='-infinity',six_barrier=0,six_mirror=0 where room_id=$1",[room]);
@@ -68,9 +70,9 @@ try {
     assert.equal(event.mastery.variant,variant,label);
     if(code==='base'&&family==='dagger'){
      assert.equal(event.damage,0);assert.equal(enemies[0].hp,10000);
-     assert.equal(snapshot.weaponEchoes[0].damage,variant?238:228);
+     assert.equal(snapshot.weaponEchoes[0].damage,variant?210:200);
      const later=await scalar("select online_weapon_echo_tick(snapshot,id,1,(snapshot#>>'{weaponEchoes,0,due}')::bigint) from online_adventure_rooms where id=$1",[room]);
-     assert.equal(later.enemies[0].hp,variant?9762:9772);
+     assert.equal(later.enemies[0].hp,variant?9790:9800);
     }else {
      assert.ok(event.damage>0,label);
      assert.equal(event.damage,targets.reduce((sum,mob,i)=>sum+mob.hp-enemies[i].hp,0),label);
@@ -78,7 +80,7 @@ try {
      else normal=event.damage;
     }
     if(code==='base'){
-     if(family==='bow') {assert.equal(enemies[0].hp,variant?9783:9792);assert.equal(enemies[1].hp,10000);assert.ok(enemies[0].stunnedUntil);}
+     if(family==='bow') {assert.equal(enemies[0].hp,variant?9811:9820);assert.equal(enemies[1].hp,10000);assert.ok(enemies[0].stunnedUntil);}
      if(family==='lance') assert.equal(enemies[0].sixWeaken,variant?22:20);
      if(family==='handgun') assert.equal(enemies[0].sixBreak,variant?12:10);
      if(family==='longsword') assert.equal(result.active.hp,variant?85:80);
@@ -103,7 +105,7 @@ try {
     if(['glacier_pike','fallen_star'].includes(code))assert.equal(event.mastery.focus,'qa-3');
     if(code==='shadow_pin') {assert.ok(enemies[0].nextMoveAt);assert.equal(enemies[1].hp,10000);}
     if(code==='mountain_split')assert.equal(enemies[0].sixBreak,variant?14:12);
-    if(code==='thunder_trio')assert.equal(event.damage,variant?259:248);
+    if(code==='thunder_trio')assert.equal(event.damage,variant?231:220);
     if(code==='thunder_maul')assert.ok(enemies[0].stunnedUntil);
     if(code==='crimson_oath')assert.ok(result.active.hp>10);
     if(code==='ultimate'||code==='thunder_trio'){

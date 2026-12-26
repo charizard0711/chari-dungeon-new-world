@@ -106,3 +106,18 @@ html:lang(ja) .town-skill-layer.mobile .town-skill-socket strong{
 html:lang(ja) .town-skill-layer.mobile .town-skill-socket strong.long-call{
  font-size:calc(9px*var(--skill-sx,1));letter-spacing:-.07em
 }
+.skill-portrait.common-portrait{background-image:url('/assets/online/mastery/common-arts.png');background-size:300% 300%}
+.town-window[data-mode=skills]>.town-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 12px}
+.town-window[data-mode=skills]>.town-tabs button{min-width:0;font-weight:bold;padding:8px 2px;border-radius:5px}
+.zero-mastery .zm-keys{display:flex;gap:4px}
+.zero-mastery .zm-keys button{min-width:28px;height:36px}
+.zero-mastery .zm-keys button.selected{color:#fff2ad;border-color:#e7b963;opacity:1}
+.zm-track{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:6px}
+.zm-track>span{background:#071521;border:1px solid #345165;border-radius:4px;color:#a6bbd0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:32px;--portrait-size:26px}
+.zm-track .done{color:#91ffed;border-color:#32998d;background:#123942}
+.zm-track .next{color:#ffdf96;border-color:#bc903e}
+.zm-list>.locked .skill-portrait.sealed{font-size:26px;color:#bed9e9}
+.town-equipment-ui.mobile .zm-list{grid-template-columns:1fr}
+.town-equipment-ui.mobile .zm-track>span{flex-wrap:wrap;font-size:11px}
+.town-window[data-mode=skills] .town-skill-settings{background:linear-gradient(120deg,#0c1c2af7,#08131efa)}
+.town-window[data-mode=skills] .zm-keys button:disabled.selected{color:#ffdf85!important;opacity:1!important}

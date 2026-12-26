@@ -1,3 +1,4 @@
+import {skillNames} from './online/skillNames';
 import { isTwoHanded } from './equipmentRules';
 import { ELEMENT_INFO, ITEM_DEFS, SHIELD_DEFS, WEAPON_DEFS } from './data';
 import { armorTextureKey, PLAYER_ARMORS, PLAYER_ARMOR_DEFS } from './playerAppearance';
@@ -64,6 +65,10 @@ export const ITEM_CATALOG: readonly CatalogEntry[] = [
     return { key: `armor_${key}`, category: 'armor', name: armor.name, textureKey: armorTextureKey(key),
       grade: armor.grade, summary: `${armor.grade} / 服`, description: `最大HP +${armor.defBonus*5}\n入手時に追加効果を1つ抽選（HP・防御・スキル歩数・ポーション回復・特殊アイテムのドロップ率）\n${armorTraitDescription({...armor,plus:0,trait:'rare_drop'})}（付与率1%）` };
   }),
+  ...['heal','burst','line','nova','pierce','surge','great_heal'].map((key):CatalogEntry=>({
+    key:'book_'+key,category:'item',name:'スキルの書 · '+skillNames[key],textureKey:'book_'+key,
+    summary:'共通スキル',description:'一度覚えると、どの武器でも使えます。'
+  })),
   ...Object.entries(ITEM_DEFS).map(([kind, item]): CatalogEntry => ({
     key: kind, category: 'item', name: item.name, textureKey: item.textureKey,
     summary: '道具', description: kind==='invis'?'10秒間、敵に狙われなくなります。攻撃すると解除されます。':item.desc

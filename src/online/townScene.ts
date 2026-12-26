@@ -1,5 +1,6 @@
 import {castTime,playSix,preloadSix,sixPose,technique} from './sixCast';
 import {wielded,slotInfo,sockets,describeSkill} from './mastery';
+import {commonArts,playCommon} from './commonFx';
 import {showMastery} from './masteryFx';
 import {mountDossier,mountGuide,mountFloorHints} from './ramilGuide';
 import {openPrologue} from './prologue';
@@ -14,7 +15,7 @@ import {aqua} from './aquabelle';
 import {trackReturn} from './resume';
 import {isSanctuary,mountSanctuary,lessonBlocked,objects} from './firstSteps';
 import {soloRoom,quietSolo,previewStep,routeDuration} from './soloMotion';
-import {mountZeroAudio,preloadZeroAudio,attackVoice,swingCue,zeroCue} from './zeroAudio';
+import {mountZeroAudio,preloadZeroAudio,attackVoice,swingCue,zeroCue,commonCue} from './zeroAudio';
 import {activeArmorSet} from '../armorSets';
 import {arcadiaArt} from '../astralWeapons';
 import {growthBudget,xpNeeded} from './growth';
@@ -357,7 +358,10 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   private readonly mapAssets=new MapAssetCache();
   preload(){
    this.mapAssets.preload(this,this.packet);
-   if(this.inDungeon)preloadSix(this as Phaser.Scene);
+   if(this.inDungeon){
+    preloadSix(this as Phaser.Scene);
+    if(!this.textures.exists('common-arts'))this.load.image('common-arts',commonArts);
+   }
    preloadZeroAudio(this,this.inDungeon,this.packet.active?.gender);
    this.load.image('online_emotes_v1',EMOTE_ART);preloadEmoteVoices(this);loadCues(this);
    this.load.svg('crystal_corner','assets/ui/auth-corner.svg',{width:64,height:64});
@@ -886,6 +890,11 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       a.knockbackAt=knockback.at;a.fall={kind:'knockback',at:this.time.now,side:p.x<a.x?-1:1};
       a.attackUntil=0;a.queue=[];a.stepping=false;a.stepTarget=undefined;this.tweens.killTweensOf(a.anchor);
       this.tweens.add({targets:a.anchor,x,y,duration:195,ease:'Quad.easeOut'});
+     }else if(this.inDungeon&&this.packet.trainingHits?.some(h=>h.id>(this.lastHitId??Infinity)&&h.character_id===p.character_id&&h.mastery?.code==='line')){
+      this.tweens.killTweensOf(a.anchor);
+      a.queue=[];a.stepping=false;a.stepTarget=undefined;a.x=p.x;a.y=p.y;a.dir=p.dir;
+      a.movingUntil=this.time.now+275;
+      this.tweens.add({targets:a.anchor,x,y,delay:105,duration:175,ease:'Cubic.easeOut'});
      }else if(hasRoute){a.movingUntil=0;a.queue.push(...confirmedSteps);this.advanceActor(a);}
      else this.moveActor(a,p);
     }
@@ -1052,8 +1061,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.queuedSkill=undefined;
    const c=this.packet.active,w=wielded(c);
    if(!w||!c||i<0||i>=sockets.length||!this.allowSkillInput())return;
-   const {k,need,locked}=slotInfo(w,i,c.gear.learnedSkills);
-   if(locked)return this.skillWarning('Lv.'+need);
+   const {k,locked}=slotInfo(w,i,c.gear.learnedSkills,c.gear.weaponSkills);
+   if(locked)return this.skillWarning('スキルが未設定です。');
    if(!this.inDungeon&&k!=='base')return this.skillWarning('ダンジョン内で使用可能');
    const cd=Math.max(k==='base'?this.skillStepsRemaining:0,Math.ceil(((c.masteryReady?.[k]??0)-railNow(this))/1000));
    if(cd>0)return this.skillWarning(cd+'s');
@@ -1081,6 +1090,25 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   }
   showTrainingHit(hit:TrainingHit){
    const local=hit.character_id===this.packet.active?.id;
+   const fx=hit.mastery;
+   if(fx&&playCommon(this as Phaser.Scene,fx,hit.dir,railNow(this))){
+    const gain=local?1:proximity(this,hit.character_id);
+    if(local){
+     attackVoice(this,this.packet.active?.gender,true,{id:hit.id,...fx});
+     this.log(describeSkill('',fx.code)[0]+'！');
+     if(fx.code==='line'){this.stopClickPath();this.clearMoveInput();}
+    }
+    if(fx.code==='surge'&&hit.damage>0){
+     const cell=hit.hit_tiles?.find(p=>combatPointVisible(this as Phaser.Scene,(p.x+.5)*TILE,(p.y+.3)*TILE));
+     if(cell)this.combatFeedback?.damage(hit.damage,(cell.x+.5)*TILE,(cell.y+.3)*TILE,false,!local);
+     if(local)this.log(hit.damage+'ダメージ。');
+    }
+    if(gain>0&&!commonCue(this,fx.code,gain)){
+     if(fx.code==='heal'||fx.code==='great_heal')void Audio.playSe('heal');
+     else zeroCue(this,fx.code==='surge'?'fire':fx.code==='line'?'thunder':fx.code==='nova'?'awaken':fx.code==='burst'?'greatsword3':'rift',gain*.85);
+    }
+    return;
+   }
    const six=technique(this as Phaser.Scene,hit);
    if(!six&&showMastery(this as Phaser.Scene,this.actors,hit)){
     if(local&&hit.mastery?.code==='heal')attackVoice(this,this.packet.active?.gender,true,{id:hit.id,...hit.mastery});

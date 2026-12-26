@@ -301,6 +301,13 @@ export function mountAdventureView(scene:any){
      n.root.setPosition((e.x+.5)*T,(e.y+.95)*T);
      n.x=e.x;n.y=e.y;n.dir=n.lastFacing;
     }
+    const pulled=(e as typeof e & {chainAt?:number}).chainAt;
+    if(pulled&&n.root.getData('chainAt')!==pulled&&Math.abs(railNow(scene)-pulled)<700&&(n.x!==e.x||n.y!==e.y)){
+     n.root.setData('chainAt',pulled);scene.tweens.killTweensOf(n.root);
+     n.lead=undefined;n.queue=[];n.stepTarget=undefined;n.stepping=false;n.moving=false;
+     n.x=e.x;n.y=e.y;
+     scene.tweens.add({targets:n.root,x:(e.x+.5)*T,y:(e.y+.95)*T,delay:330,duration:350,ease:'Cubic.easeOut'});
+    }
     if(n.x!==e.x||n.y!==e.y){
      n.lead=undefined;
      const start=n.stepTarget??{x:Math.round(n.root.x/T-.5),y:Math.round(n.root.y/T-.95)};

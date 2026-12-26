@@ -177,7 +177,7 @@ export function mountRedesignedModals(h:any){
    for(const row of matches){
     if(row.group!==previous){list.append(el('h3',translate(row.group)));previous=row.group;}
     const card=el('article'),info=el('div'),line=el('div');
-    const unlock=!row.type?'Lv.'+row.level:translate(row.key==='base'?'Lv.1 確定':'抽選候補');
+    const unlock=row.group==='共通スキル'?translate('スキルの書'):!row.type?(row.group==='パッシブスキル'?'+':'Lv.')+row.level:translate(row.key==='base'?'Lv.1 確定':'抽選候補');
     line.append(el('strong',row.name),el('span',row.note),el('small',unlock));
     info.append(line,el('p',row.description));
     if(row.bonus)info.append(el('p','✦ '+translate('色違い')+' · '+row.bonus,'skill-bonus'));
@@ -215,7 +215,7 @@ export function mountRedesignedModals(h:any){
   variant.append(option('normal','通常'),option('star','色違い'));
   const maximum=el('input'),toggle=el('label','','redesign-max-weapon'),caption=el('span');
   maximum.type='checkbox';
-  caption.append(el('strong',translate('すべて最大値で取得')),el('small',translate('武器Lv.100・強化＋50・極覚醒・パッシブLv.10・耐久全快。スキル配列はランダムです。')));
+  caption.append(el('strong',translate('すべて最大値で取得')),el('small',translate('強化＋50・極覚醒・パッシブLv.10・耐久全快。武器スキルを5回抽選します。')));
   toggle.append(maximum,caption);
   const passiveLevel=()=>maximum.checked?10:1;
   const updatePreview=()=>{
@@ -241,7 +241,7 @@ export function mountRedesignedModals(h:any){
      const items=h.gs.packet.active?.instances?.weapon;
      const item=items?.[items.length-1];
      if(item?.key!==(variant.value==='star'?'star_':'')+entry.key||item.plus!==50||item.dur!==item.max||
-      item.passive?.level!==10||item.master?.xp!==196020||item.master?.wake!==3)
+      item.passive?.level!==10||item.master?.draws?.length!==5||item.master?.wake!==3)
       throw Error(translate('最大値での取得を確認できません。持ち物を確認してください。'));
     }
     const effect=weaponPassiveDetails({code:passive.value,level:passiveLevel()});

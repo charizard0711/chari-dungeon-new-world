@@ -1,8 +1,7 @@
 import {families,shift,sixSkill} from './weaponSix';
 
 const cells:Record<string,number>={
- heal:10,force:11,guard:12,grace:13,prism:14,burst:15,line:16,nova:17,
- pierce:18,drain:19,surge:20,starfall:21,eclipse:22
+ force:11,guard:12,grace:13,prism:14
 };
 const panelCells=['panel_heal','panel_attack_up','panel_defense_up'];
 export function skillPortrait(key:string,family='',locked=false,secret=false,variant=false){
@@ -26,6 +25,13 @@ export function skillPortrait(key:string,family='',locked=false,secret=false,var
    art.classList.add('skill-variant');
    art.style.setProperty('--skill-shift',shift(skill)+'deg');
   }
+  return art;
+ }
+ const common=['heal','burst','line','nova','pierce','surge','great_heal'].indexOf(key);
+ if(!secret&&common>=0){
+  art.classList.add('common-portrait');
+  art.style.backgroundPosition=(common%3*50)+'% '+(Math.floor(common/3)*50)+'%';
+  if(locked)art.classList.add('dimmed');
   return art;
  }
  const index=cells[key];

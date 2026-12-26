@@ -11,6 +11,7 @@ const callMarkers:Record<CallGender,Record<string,number[]>>=calls;
 const callPack=(gender:CallGender)=>'zero-skill-calls-'+gender;
 
 const selected:Partial<Record<keyof typeof markers,number[]>>=renewed;
+const sharedSE=['heal','great_heal','burst','pierce','line','surge','nova'];
 const renewedPack='zero-combat-se-v2';
 const root='assets/online/zero-sfx-v3/';
 const pack='zero-combat-v3';
@@ -38,6 +39,9 @@ export function preloadZeroAudio(scene:Phaser.Scene,dungeon:boolean,gender?:Call
  }
  if(!scene.cache.audio.exists(pack))scene.load.audio(pack,root+'combat.mp3');
  if(!scene.cache.audio.exists(renewedPack))scene.load.audio(renewedPack,'assets/online/se-v1/combat-v2.wav');
+ if(dungeon)for(const key of sharedSE){
+  if(!scene.cache.audio.exists('book-se-'+key))scene.load.audio('book-se-'+key,'assets/online/mastery/se/'+key+'.mp3');
+ }
  if(dungeon)for(const kind of ['rain','lava','water','wind']){
   if(!scene.cache.audio.exists(pack+kind))scene.load.audio(pack+kind,'assets/online/se-v1/weather/'+kind+'.wav');
  }
@@ -82,6 +86,18 @@ export function mountZeroAudio(scene:Phaser.Scene,currentFloor:()=>number){
   for(const s of state.sounds)s.destroy();
   state.sounds.clear();states.delete(scene);
  });
+}
+
+export function commonCue(scene:Phaser.Scene,code:string,gain:number){
+ const key='book-se-'+code,state=states.get(scene);
+ if(!state||!scene.cache.audio.exists(key))return false;
+ const volume=actionSoundVolume(scene)*gain;
+ if(!volume||scene.sound.locked||state.sounds.size>=8)return true;
+ const s=scene.sound.add(key);
+ const dispose=()=>{state.sounds.delete(s);s.destroy()};
+ state.sounds.add(s);s.once('complete',dispose);
+ if(!s.play({volume}))dispose();
+ return true;
 }
 
 // The original sprite also serves as a fallback if the new pack is unavailable.

@@ -179,6 +179,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  };
  const resize=new ResizeObserver(fit);resize.observe(gs.game.canvas);window.addEventListener('resize',fit);window.addEventListener('scroll',fit);fit();
  function iconURL(key:string){
+  if(key.startsWith('book_'))return 'assets/online/mastery/books/'+key.slice(5)+'.svg';
   if(key==='i_floorkey')return 'assets/online/floor-key.webp';
   const texture=equipmentIconTexture(key,hud);if(urls.has(texture))return urls.get(texture)!;
   if(!hud.textures.exists(texture)){
@@ -193,7 +194,12 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   c.getContext('2d')!.drawImage(image,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,0,0,c.width,c.height);const url=c.toDataURL();urls.set(texture,url);return url;
  }
  function definition(slot:string,key:string){
+  if(key==='stone')return {...catalogByKey.get('stone')!,description:masteryText('武器を最大＋50まで強化。＋10ごとに武器スキルを抽選します。')};
   const item=catalogByKey.get(equipmentCatalogKey(slot,key));
+  if(item&&key.startsWith('book_')){
+   const [name,desc]=describeSkill('',key.slice(5));
+   return {...item,name:masteryText('スキルの書')+' · '+name,summary:desc,description:desc+'\n'+masteryText('一度覚えると、どの武器でも使えます。')};
+  }
   if(item?.key==='mystery_bread')return {...item,name:'クロワッサン',description:floorItemEffects.mystery_bread};
   if(!item)return undefined;
   const description=onlineEquipmentDescription(item).replace(/　耐久 \d+/g,'');
@@ -302,13 +308,17 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  }
  function say(message:string){notice=message;footer.textContent=message;}
  async function run(fn:()=>Promise<any>,onFailure?:()=>void){if(pending){onFailure?.();say('処理中です。完了してからもう一度お試しください。');return;}pending=true;if(mode==='guild')renderGuild();else if(mode==='inspect')renderInspection();else renderDetail();try{const deadline=Date.now()+3000;while(gs.requestBusy&&active&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,30));if(!active)return;if(gs.requestBusy)throw Error('通信中です。少し待ってからもう一度お試しください。');const state=await fn();signature='';refresh();return state;}catch(e){onFailure?.();say((e as Error).message);}finally{pending=false;if(mode==='gacha'&&!modal.hidden)renderGacha();else if(mode==='friends'&&!modal.hidden)renderFriends();else if(mode==='guild'&&!modal.hidden)renderGuild();else if(mode==='inspect'&&!modal.hidden)renderInspection();else renderDetail();}}
- function canUseOrdinaryItem(key:string){return key==='stone'||key==='shieldstone'||key==='potion'||key==='skill_drink'||gs.inDungeon&&['warp','invis','dynamite','mystery_bread'].includes(key);}
+ function canUseOrdinaryItem(key:string){return key.startsWith('book_')&&!character()?.gear.learnedSkills?.includes(key.slice(5))||key==='stone'||key==='shieldstone'||key==='potion'||key==='skill_drink'||gs.inDungeon&&['warp','invis','dynamite','mystery_bread'].includes(key);}
  async function use(e:QuickEntry,equipOnly=false){
   if(e.category==='item'&&(e.key==='stone'||e.key==='shieldstone')){openForge(e.key);return;}
   if(e.category==='emote'){const emote=emoteById(e.key);if(emote)await run(()=>gs.action('chat',{message:`【エモート】${emote.label}`}));return;}
   if(e.category==='item'){
    const element=spiritEggElement(e.key);if(element){gs.log('精霊の卵は所持中に自動で発動します。');return;}
    if(!canUseOrdinaryItem(e.key)){playTownSound(gs,'deny');say('この道具はここでは使えません。');return;}
+   if(e.key.startsWith('book_')){
+    await run(async()=>{await gs.action('mastery',{op:'read',skill:e.key.slice(5)});say(masteryText('習得済み')+' · '+describeSkill('',e.key.slice(5))[0]);});
+    return;
+   }
    if(e.key==='warp'||e.key==='dynamite'||e.key==='mystery_bread')close();await run(()=>gs.action('use_item',{kind:e.key}),()=>playTownSound(gs,'deny'));
   }else await run(async()=>{await gs.action('equip',{slot:e.category,key:e.key,index:e.index,instanceId:e.instance?.id,equipped:equipOnly||!e.equipped});},()=>playTownSound(gs,'deny'));
  }
@@ -350,7 +360,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  }
  function shopEntries():Entry[]{return (gs.packet.shopCatalog??[]).flatMap((s:{key:string;price:number})=>{
   const item=catalogByKey.get(s.key);
-  const def=item?.category==='weapon'?definition('weapon',s.key):item;
+  const def=item?definition(item.category,s.key):item;
   return def?[{key:s.key,category:def.category,index:0,count:1,definition:def,equipped:false,price:s.price}]:[];
  });}
  function visibleEntries(){
@@ -539,7 +549,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
     section.append(node('strong',title),node('p',description));detail.append(section);
    };
    effect('通常攻撃',weaponTraits[w.weaponType]);
-   if(e.instance?.master)effect('武器育成','Lv.'+Math.min(100,1+Math.floor(Math.sqrt(e.instance.master.xp/20)))+' · '+e.instance.master.xp+' EXP');
+   if(e.instance?.master)effect('武器スキル',String(e.instance.master.draws?.length??0)+' / 5');
    if(w.passive)effect(w.passive.name,w.passive.description,true);
   }
   if(e.instance?.plus)detail.append(node('p','強化 +'+e.instance.plus+'　'+(w?'攻撃力':'防御力')+' +'+e.instance.plus));
@@ -568,7 +578,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   }
   else if(mode==='shop'&&shopTab==='sell'){const sale=({D:10,C:25,B:50,A:100,S:200,SS:400,SSS:800} as Record<string,number>)[e.definition.grade??'D'];button(`売却 ${sale}G`,()=>void run(async()=>{await gs.action('sell_equipment',{slot:e.category,index:e.index,instanceId:e.instance?.id});say('売却しました。');}));}
   else {
-   if(element)detail.append(node('p','所持中は自動発動。同じ卵の効果は重複しません。'));else button(e.category==='item'?'使用':e.equipped?'外す':'装備する',()=>void use(e),e.category==='item'&&!canUseOrdinaryItem(e.key));
+   if(element)detail.append(node('p','所持中は自動発動。同じ卵の効果は重複しません。'));else button(e.key.startsWith('book_')?masteryText(canUseOrdinaryItem(e.key)?'読む':'習得済み'):e.category==='item'?'使用':e.equipped?'外す':'装備する',()=>void use(e),e.category==='item'&&!canUseOrdinaryItem(e.key));
    button('落とす',()=>void run(async()=>{const before=new Set<string>((gs.packet.drops??[]).map((d:{id:string})=>d.id));if(e.category==='item')await gs.action('drop_item',{kind:e.key});else await gs.action('drop_equipment',{slot:e.category,index:e.index,key:e.key,instanceId:e.instance?.id});gs.ignoreOwnDrops(before);say(`${e.definition.name}を落としました。`);})).classList.add('danger');
   }
   detailWrapper.append(actions);requestAnimationFrame(()=>scrollSync.forEach(fn=>fn()));
@@ -706,7 +716,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    const status=node('div',result||(fusion?'同じ追加効果を持つ武器を選択　／　最大 Lv.10':'所持スクロール　'+count+' 枚　／　強化上限 +'+(scroll==='stone'?50:15)));
    status.className='forge-result '+kind;status.setAttribute('role','status');pane.append(status);
    if(fusion){
-    const forge=node('button',masteryText('武器育成'));
+    const forge=node('button',masteryText('武器スキル'));
     forge.onclick=()=>{if(!locked)open('skills');};status.append('　',forge);
    }
    const columns=node('div');columns.className='forge-columns';pane.append(columns);
@@ -756,8 +766,11 @@ export function mountTownEquipmentUI(hud:any,gs:any){
      material='';
      if(!pane.isConnected)return;
      const ok=next>lv;
+     const m=after.instance.master,draw=!fusion&&ok&&next%10===0&&m?.draws?.[next/10-1];
+     const levelNow=draw&&m?.family?character()?.gear.weaponSkills?.[m.family+'/'+draw]:0;
+     const learned=draw&&m?.family?'　✦ '+describeSkill(m.family,draw)[0]+' Lv.'+levelNow:'';
      zeroCue(gs,ok?'success':'fail',.88);
-     show((ok?fusion?'合成成功　':'強化成功　':'強化失敗　')+after.definition.name+'　'+(fusion?'Lv.':'+')+lv+' → '+(fusion?'Lv.':'+')+next,ok?'win':'loss');
+     show((ok?fusion?'合成成功　':'強化成功　':'強化失敗　')+after.definition.name+'　'+(fusion?'Lv.':'+')+lv+' → '+(fusion?'Lv.':'+')+next+learned,ok?'win':'loss');
     }catch(err){if(pane.isConnected)show((err as Error).message,'loss');}
     finally{locked=false;pane.classList.remove('forging');}
    };
@@ -828,13 +841,13 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   for(const [i,socket] of masterSockets.entries()){
    socket.button.hidden=!master;
    if(!master||!held)continue;
-   const {k,need,locked,name,family,desc,variant}=slotInfo(held,i,c?.gear.learnedSkills);
+   const {k,locked,name,family,desc,variant}=slotInfo(held,i,c?.gear.learnedSkills,c?.gear.weaponSkills);
    const sec=Math.max(0,Math.ceil(((c?.masteryReady?.[k]??0)-railNow(gs))/1000),k==='base'?remaining:0);
-   const label=locked?'Lv.'+need:sec?sec+'s':k==='heal'&&getLanguage()!=='ja'?masteryText('ヒール'):name;
-   const tip=locked?'Lv.'+need:name+' · '+desc;
+   const label=locked?masteryText('空き'):sec?sec+'s':k==='heal'&&getLanguage()!=='ja'?masteryText('ヒール'):name;
+   const tip=locked?masteryText('空き'):name+' · '+desc;
    if(socket.button.dataset.master!==label+tip+inDungeon+family+k){
     socket.button.dataset.master=label+tip+inDungeon+family+k;
-    socket.art.replaceChildren(skillPortrait(k,family,locked,locked&&need>=40,variant));
+    socket.art.replaceChildren(skillPortrait(k,family,locked,locked,variant));
     setSkillStatus(socket,!locked&&!sec&&(inDungeon||k==='base'),locked||sec?0:1,label,sockets[i]+' '+tip,tip);
    }
   }
@@ -870,10 +883,20 @@ export function mountTownEquipmentUI(hud:any,gs:any){
     [`F · ${option.name}`,option.description,panelSkillUsage,panelSkillCooldown,available].join('\n'));
   }
  }
+ let skillTab:'weapon'|'common'|'panel'='weapon';
  function renderSkills(){
   tabs.replaceChildren();tabMode='';body.className='town-aux-body town-skill-settings';body.replaceChildren();
   const c=character(),level=c?.level??1;
-  if(c)body.append(masteryPanel(c,p=>void run(()=>gs.action('mastery',p))));
+  for(const [key,label] of [['weapon','武器スキル'],['common','共通スキル'],['panel','パネルスキル']] as const){
+   const tab=node('button',masteryText(label));tab.type='button';tab.dataset.skillTab=key;
+   tab.setAttribute('aria-pressed',String(skillTab===key));
+   tab.onclick=()=>{skillTab=key;renderSkills();body.scrollTop=0;};tabs.append(tab);
+  }
+  footer.textContent=masteryText(skillTab==='panel'?'選んだパネルを F キーかスキル欄から設置できます。':c?.location==='town'?'キーを選んでセット。武器ごとに保存されます。':'町でスキルを変更できます。');
+  if(skillTab!=='panel'){
+   if(c)body.append(masteryPanel(c,p=>void run(()=>gs.action('mastery',p)),skillTab));
+   return;
+  }
   const equipped=readPanelSkill(c?.id,level);
   const header=node('div');header.className='town-panel-skill-header';
   header.append(node('h3','F　パネルスキル'),node('p',panelSkillUsage+' '+panelSkillCooldown+'。'));
@@ -919,7 +942,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function renderGuide(){tabs.replaceChildren();body.className='town-guide';body.replaceChildren(node('p','案内人リーフ「ようこそ、'+townName()+'へ。\n商人ミラから買い物や装備の修理ができます。\n東のガチャ機では、新しい装備が手に入ります。\nNPCや機械の近くで、右クリックしてみてください。」'));}
  function open(next:'inventory'|'shop'|'gacha'|'friends'|'guild'|'skills',filter?:string){
   if(next==='shop'||next==='gacha'){const npc=TOWN_INTERACTIONS.find(n=>n.id===(next==='shop'?'merchant':'gacha'))!;if(!canInteract(gs.player,npc)){gs.log('町の設備に近づいて右クリックしてください。');return;}}
-  if(gacha?.running)return;cue(gs,'panel');cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;category=filter??'all';selected='';notice='';resetSale();modal.classList.remove('selling','picking');if(next==='shop'||next==='inventory'){search.value='';rarity.value='all';sellSlot.value='all';}hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.destination=undefined;gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=next==='inventory'?'所持品':next==='shop'?'商人ミラ · 取引と修理':next==='friends'?'フレンド':next==='skills'?'スキル':next==='guild'?'クラン':'魔法のガチャ';modal.setAttribute('aria-label',title.textContent);body.className='town-inventory-body';body.replaceChildren(gridWrapper,detailWrapper);footer.textContent=next==='inventory'?'アイテムを選択して詳細を確認。下の枠にドラッグすると登録できます。':next==='friends'?'キャラクター名から申請できます。相手の承認でフレンドになります。':'町の所持金で利用できます。';if(next==='gacha')renderGacha();else if(next==='friends'){renderFriends();void loadFriendIcons();}else if(next==='skills'){footer.textContent='選んだパネルを F キーかスキル欄から設置できます。';renderSkills();}else if(next==='guild'){
+  if(gacha?.running)return;cue(gs,'panel');cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode=next;category=filter??'all';selected='';notice='';resetSale();modal.classList.remove('selling','picking');if(next==='shop'||next==='inventory'){search.value='';rarity.value='all';sellSlot.value='all';}hud.overlay?.setVisible(false);hud.overlayMode='townInventory';gs.destination=undefined;gs.clearMoveInput?.();modal.hidden=false;modal.dataset.mode=mode;title.textContent=next==='inventory'?'所持品':next==='shop'?'商人ミラ · 取引と修理':next==='friends'?'フレンド':next==='skills'?'スキル':next==='guild'?'クラン':'魔法のガチャ';modal.setAttribute('aria-label',title.textContent);body.className='town-inventory-body';body.replaceChildren(gridWrapper,detailWrapper);footer.textContent=next==='inventory'?'アイテムを選択して詳細を確認。下の枠にドラッグすると登録できます。':next==='friends'?'キャラクター名から申請できます。相手の承認でフレンドになります。':'町の所持金で利用できます。';if(next==='gacha')renderGacha();else if(next==='friends'){renderFriends();void loadFriendIcons();}else if(next==='skills'){skillTab='weapon';footer.textContent='選んだパネルを F キーかスキル欄から設置できます。';renderSkills();}else if(next==='guild'){
    if(!guildDraft.expandedFlags)void crestSupport().then(ok=>{
     if(ok){guildDraft.expandedFlags=true;if(active&&mode==='guild'&&!modal.hidden)renderGuild()}
    });
@@ -936,7 +959,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    mapView?.update(gs.packet,gs.player);
    return;
   }
-  const inputs=modal.hidden?[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment]:mode==='friends'?[mode,gs.packet.friends]:mode==='friendIcon'?[mode,c?.id,c?.equipment]:mode==='skills'?[mode,getLanguage(),c?.id,c?.level,c?.gear,c?.instances?.weapon,readPanelSkill(c?.id,c?.level)]:mode==='guild'?[mode,c?.id,gs.packet.guild,gs.packet.guildRequests]:mode==='inspect'?[mode,c?.id,gs.packet.guild,gs.packet.friends,gs.packet.guildRequests,inspected]:[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.gold,gs.packet.shopCatalog,gs.packet.friends];
+  const inputs=modal.hidden?[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment]:mode==='friends'?[mode,gs.packet.friends]:mode==='friendIcon'?[mode,c?.id,c?.equipment]:mode==='skills'?[mode,getLanguage(),c?.id,c?.level,c?.gear,c?.inventory,c?.instances?.weapon,readPanelSkill(c?.id,c?.level)]:mode==='guild'?[mode,c?.id,gs.packet.guild,gs.packet.guildRequests]:mode==='inspect'?[mode,c?.id,gs.packet.guild,gs.packet.friends,gs.packet.guildRequests,inspected]:[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.gold,gs.packet.shopCatalog,gs.packet.friends];
   if((modal.hidden||mode==='friends'||mode==='friendIcon')&&signature&&inputs.length===previousInputs.length&&inputs.every((value,i)=>Object.is(value,previousInputs[i])))return;
   const next=JSON.stringify(inputs);
   if(!modal.hidden)gold.textContent=`所持金 ${(c?.gold??0).toLocaleString()} G`;if(next===signature){previousInputs=inputs;return;}if(!modal.hidden&&modal.contains(document.activeElement)&&(document.activeElement instanceof HTMLInputElement&&document.activeElement!==search||document.activeElement instanceof HTMLTextAreaElement))return;previousInputs=inputs;signature=next;if(modal.hidden||mode==='inventory'){renderQuick();renderNeck();}if(!modal.hidden){if(mode==='gacha')renderGacha();else if(mode==='friends')renderFriends();else if(mode==='friendIcon')renderFriendIcon();else if(mode==='guild')renderGuild();else if(mode==='skills')renderSkills();else if(mode==='inspect')renderInspection();else if(mode!=='guide')renderInventory();}if(notice)footer.textContent=notice;}
