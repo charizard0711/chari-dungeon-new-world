@@ -1,5 +1,8 @@
 import type {Language} from './localeCore';
 const labels:Record<string,[string,string,string]>={
+ '全開放中':['All unlocked','전체 개방 중','全部开放中'],
+ 'すべての武器スキルが使えます。強化と抽選の記録は残ります。':['All skills for this weapon are available. Enhancements and draws are still saved.','이 무기의 모든 스킬을 사용할 수 있습니다. 강화와 추첨 기록은 유지됩니다.','当前武器的全部技能均可使用。强化和抽取记录将保留。'],
+ 'すべての共通スキルが使えます。スキルの書は不要です。':['All shared skills are available. No skill books needed.','모든 공용 스킬을 사용할 수 있습니다. 스킬북이 필요 없습니다.','全部通用技能均可使用，无需技能书。'],
  'スキルの書':["Skill Book", "스킬북", "技能书"],
  '読む':["Read", "읽기", "阅读"],
  '威力':["Power", "위력", "威力"],
@@ -13,7 +16,7 @@ const labels:Record<string,[string,string,string]>={
  '強化＋50・極覚醒・パッシブLv.10・耐久全快。武器スキルを5回抽選します。':["+50, max awakening, Lv.10 passive, full durability and 5 skill draws.", "강화 +50, 극각성, 패시브 Lv.10, 내구도 최대. 무기 스킬 5회 추첨.", "强化+50，极觉醒，被动Lv.10，耐久全满，抽取5次武器技能。"],
  '武器を最大＋50まで強化。＋10ごとに武器スキルを抽選します。':["Enhance to +50. Draw a weapon skill every +10.", "최대 +50까지 강화. +10마다 무기 스킬을 추첨합니다.", "最高强化到+50，每10级抽取武器技能。"],
  'ショックヘイト':['Shock Hate','쇼크 헤이트','震荡嘲讽'],
- 'フラッシュレイ':['Flash Ray','플래시 레이','闪光突进'],
+ 'ソニックラッシュ':['Sonic Rush','소닉 러시','音速突进'],
  'スターノヴァ':['Star Nova','스타 노바','星辰穹顶'],
  'エクリプスチェーン':['Eclipse Chain','이클립스 체인','蚀影锁链'],
  'フレイムサージ':['Flame Surge','플레임 서지','烈焰涌动'],

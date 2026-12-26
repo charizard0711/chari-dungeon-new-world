@@ -198,7 +198,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const item=catalogByKey.get(equipmentCatalogKey(slot,key));
   if(item&&key.startsWith('book_')){
    const [name,desc]=describeSkill('',key.slice(5));
-   return {...item,name:masteryText('スキルの書')+' · '+name,summary:desc,description:desc+'\n'+masteryText('一度覚えると、どの武器でも使えます。')};
+   return {...item,name:masteryText('スキルの書')+' · '+name,summary:desc,description:desc+'\n'+masteryText(character()?.gear.skillsOpen?'すべての共通スキルが使えます。スキルの書は不要です。':'一度覚えると、どの武器でも使えます。')};
   }
   if(item?.key==='mystery_bread')return {...item,name:'クロワッサン',description:floorItemEffects.mystery_bread};
   if(!item)return undefined;
@@ -308,7 +308,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  }
  function say(message:string){notice=message;footer.textContent=message;}
  async function run(fn:()=>Promise<any>,onFailure?:()=>void){if(pending){onFailure?.();say('処理中です。完了してからもう一度お試しください。');return;}pending=true;if(mode==='guild')renderGuild();else if(mode==='inspect')renderInspection();else renderDetail();try{const deadline=Date.now()+3000;while(gs.requestBusy&&active&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,30));if(!active)return;if(gs.requestBusy)throw Error('通信中です。少し待ってからもう一度お試しください。');const state=await fn();signature='';refresh();return state;}catch(e){onFailure?.();say((e as Error).message);}finally{pending=false;if(mode==='gacha'&&!modal.hidden)renderGacha();else if(mode==='friends'&&!modal.hidden)renderFriends();else if(mode==='guild'&&!modal.hidden)renderGuild();else if(mode==='inspect'&&!modal.hidden)renderInspection();else renderDetail();}}
- function canUseOrdinaryItem(key:string){return key.startsWith('book_')&&!character()?.gear.learnedSkills?.includes(key.slice(5))||key==='stone'||key==='shieldstone'||key==='potion'||key==='skill_drink'||gs.inDungeon&&['warp','invis','dynamite','mystery_bread'].includes(key);}
+ function canUseOrdinaryItem(key:string){return key.startsWith('book_')&&!character()?.gear.skillsOpen&&!character()?.gear.learnedSkills?.includes(key.slice(5))||key==='stone'||key==='shieldstone'||key==='potion'||key==='skill_drink'||gs.inDungeon&&['warp','invis','dynamite','mystery_bread'].includes(key);}
  async function use(e:QuickEntry,equipOnly=false){
   if(e.category==='item'&&(e.key==='stone'||e.key==='shieldstone')){openForge(e.key);return;}
   if(e.category==='emote'){const emote=emoteById(e.key);if(emote)await run(()=>gs.action('chat',{message:`【エモート】${emote.label}`}));return;}
@@ -359,6 +359,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   shine.hidden=!gs.player.weapon?.starred;
  }
  function shopEntries():Entry[]{return (gs.packet.shopCatalog??[]).flatMap((s:{key:string;price:number})=>{
+  if(character()?.gear.skillsOpen&&s.key.startsWith('book_'))return [];
   const item=catalogByKey.get(s.key);
   const def=item?definition(item.category,s.key):item;
   return def?[{key:s.key,category:def.category,index:0,count:1,definition:def,equipped:false,price:s.price}]:[];
@@ -578,7 +579,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   }
   else if(mode==='shop'&&shopTab==='sell'){const sale=({D:10,C:25,B:50,A:100,S:200,SS:400,SSS:800} as Record<string,number>)[e.definition.grade??'D'];button(`売却 ${sale}G`,()=>void run(async()=>{await gs.action('sell_equipment',{slot:e.category,index:e.index,instanceId:e.instance?.id});say('売却しました。');}));}
   else {
-   if(element)detail.append(node('p','所持中は自動発動。同じ卵の効果は重複しません。'));else button(e.key.startsWith('book_')?masteryText(canUseOrdinaryItem(e.key)?'読む':'習得済み'):e.category==='item'?'使用':e.equipped?'外す':'装備する',()=>void use(e),e.category==='item'&&!canUseOrdinaryItem(e.key));
+   if(element)detail.append(node('p','所持中は自動発動。同じ卵の効果は重複しません。'));else button(e.key.startsWith('book_')?masteryText(character()?.gear.skillsOpen?'全開放中':canUseOrdinaryItem(e.key)?'読む':'習得済み'):e.category==='item'?'使用':e.equipped?'外す':'装備する',()=>void use(e),e.category==='item'&&!canUseOrdinaryItem(e.key));
    button('落とす',()=>void run(async()=>{const before=new Set<string>((gs.packet.drops??[]).map((d:{id:string})=>d.id));if(e.category==='item')await gs.action('drop_item',{kind:e.key});else await gs.action('drop_equipment',{slot:e.category,index:e.index,key:e.key,instanceId:e.instance?.id});gs.ignoreOwnDrops(before);say(`${e.definition.name}を落としました。`);})).classList.add('danger');
   }
   detailWrapper.append(actions);requestAnimationFrame(()=>scrollSync.forEach(fn=>fn()));
@@ -810,7 +811,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  const emptySockets=['E','R'].map(key=>makeSkillSocket(key,'empty',key));
  const masterSockets=sockets.map((k,i)=>makeSkillSocket(k,k,k,()=>gs.castMaster(i)));
  const panelSocket=makeSkillSocket('F','panel','F',()=>{
-  const c=character();gs.usePanelSkill(readPanelSkill(c?.id,c?.level));
+  const c=character();gs.usePanelSkill(readPanelSkill(c?.id,c?.level,c?.gear.skillsOpen));
  });
  type SkillSocket=ReturnType<typeof makeSkillSocket>;
  function setSkillStatus(socket:SkillSocket,ready:boolean,charge:number,status:string,label:string,tip:string){
@@ -841,7 +842,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   for(const [i,socket] of masterSockets.entries()){
    socket.button.hidden=!master;
    if(!master||!held)continue;
-   const {k,locked,name,family,desc,variant}=slotInfo(held,i,c?.gear.learnedSkills,c?.gear.weaponSkills);
+   const {k,locked,name,family,desc,variant}=slotInfo(held,i,c?.gear.learnedSkills,c?.gear.weaponSkills,c?.gear.skillsOpen);
    const sec=Math.max(0,Math.ceil(((c?.masteryReady?.[k]??0)-railNow(gs))/1000),k==='base'?remaining:0);
    const label=locked?masteryText('空き'):sec?sec+'s':k==='heal'&&getLanguage()!=='ja'?masteryText('ヒール'):name;
    const tip=locked?masteryText('空き'):name+' · '+desc;
@@ -868,7 +869,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
     remaining?`${remaining}s`:name??'空き',`Q 武器 · ${name??'未装備'}`,
     ['Q · 武器',name,description,current].filter(Boolean).join('\n'));
   }
-  const kind=readPanelSkill(c?.id,c?.level),option=PANEL_SKILL_OPTIONS[kind];
+  const kind=readPanelSkill(c?.id,c?.level,c?.gear.skillsOpen),option=PANEL_SKILL_OPTIONS[kind];
   const remainingMs=Math.max(0,(c?.panelSkillReadyAt??0)-railNow(gs));
   const progressStep=250,wait=Math.ceil(remainingMs/progressStep)*progressStep;
   const panelSignature=`${kind}:${wait}:${inDungeon}`;
@@ -897,7 +898,8 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    if(c)body.append(masteryPanel(c,p=>void run(()=>gs.action('mastery',p)),skillTab));
    return;
   }
-  const equipped=readPanelSkill(c?.id,level);
+  const open=c?.gear.skillsOpen===true;
+  const equipped=readPanelSkill(c?.id,level,open);
   const header=node('div');header.className='town-panel-skill-header';
   header.append(node('h3','F　パネルスキル'),node('p',panelSkillUsage+' '+panelSkillCooldown+'。'));
   body.append(header);
@@ -906,12 +908,13 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    row.className='town-skill-option town-panel-skill-option';
    info.append(node('h3',option.name),node('p',option.description));
    const chosen=equipped===kind;
-   const b=node('button',level<option.level?`Lv.${option.level}で解放`:chosen?'選択中':'選択する');
-   b.type='button';b.disabled=level<option.level;b.dataset.panelChoice=kind;
+   const locked=!open&&level<option.level;
+   const b=node('button',locked?`Lv.${option.level}で解放`:chosen?'選択中':'選択する');
+   b.type='button';b.disabled=locked;b.dataset.panelChoice=kind;
    b.setAttribute('aria-pressed',String(chosen));
    b.setAttribute('aria-label',`${option.name} · ${b.textContent}`);
    b.onclick=()=>{
-    if(chosen||!c||!savePanelSkill(c.id,level,kind))return;
+    if(chosen||!c||!savePanelSkill(c.id,level,kind,open))return;
     say(`${option.name}をFに設定しました。`);refresh();
     body.querySelector<HTMLButtonElement>(`[data-panel-choice="${kind}"]`)?.focus();
    };
@@ -959,7 +962,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    mapView?.update(gs.packet,gs.player);
    return;
   }
-  const inputs=modal.hidden?[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment]:mode==='friends'?[mode,gs.packet.friends]:mode==='friendIcon'?[mode,c?.id,c?.equipment]:mode==='skills'?[mode,getLanguage(),c?.id,c?.level,c?.gear,c?.inventory,c?.instances?.weapon,readPanelSkill(c?.id,c?.level)]:mode==='guild'?[mode,c?.id,gs.packet.guild,gs.packet.guildRequests]:mode==='inspect'?[mode,c?.id,gs.packet.guild,gs.packet.friends,gs.packet.guildRequests,inspected]:[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.gold,gs.packet.shopCatalog,gs.packet.friends];
+  const inputs=modal.hidden?[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment]:mode==='friends'?[mode,gs.packet.friends]:mode==='friendIcon'?[mode,c?.id,c?.equipment]:mode==='skills'?[mode,getLanguage(),c?.id,c?.level,c?.gear,c?.inventory,c?.instances?.weapon,readPanelSkill(c?.id,c?.level,c?.gear.skillsOpen)]:mode==='guild'?[mode,c?.id,gs.packet.guild,gs.packet.guildRequests]:mode==='inspect'?[mode,c?.id,gs.packet.guild,gs.packet.friends,gs.packet.guildRequests,inspected]:[c?.id,c?.gear,c?.quickSlots,c?.inventory,c?.instances,c?.equipment,c?.gold,gs.packet.shopCatalog,gs.packet.friends];
   if((modal.hidden||mode==='friends'||mode==='friendIcon')&&signature&&inputs.length===previousInputs.length&&inputs.every((value,i)=>Object.is(value,previousInputs[i])))return;
   const next=JSON.stringify(inputs);
   if(!modal.hidden)gold.textContent=`所持金 ${(c?.gold??0).toLocaleString()} G`;if(next===signature){previousInputs=inputs;return;}if(!modal.hidden&&modal.contains(document.activeElement)&&(document.activeElement instanceof HTMLInputElement&&document.activeElement!==search||document.activeElement instanceof HTMLTextAreaElement))return;previousInputs=inputs;signature=next;if(modal.hidden||mode==='inventory'){renderQuick();renderNeck();}if(!modal.hidden){if(mode==='gacha')renderGacha();else if(mode==='friends')renderFriends();else if(mode==='friendIcon')renderFriendIcon();else if(mode==='guild')renderGuild();else if(mode==='skills')renderSkills();else if(mode==='inspect')renderInspection();else if(mode!=='guide')renderInventory();}if(notice)footer.textContent=notice;}

@@ -1061,7 +1061,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.queuedSkill=undefined;
    const c=this.packet.active,w=wielded(c);
    if(!w||!c||i<0||i>=sockets.length||!this.allowSkillInput())return;
-   const {k,locked}=slotInfo(w,i,c.gear.learnedSkills,c.gear.weaponSkills);
+   const {k,locked}=slotInfo(w,i,c.gear.learnedSkills,c.gear.weaponSkills,c.gear.skillsOpen);
    if(locked)return this.skillWarning('スキルが未設定です。');
    if(!this.inDungeon&&k!=='base')return this.skillWarning('ダンジョン内で使用可能');
    const cd=Math.max(k==='base'?this.skillStepsRemaining:0,Math.ceil(((c.masteryReady?.[k]??0)-railNow(this))/1000));
@@ -1076,7 +1076,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(this.skillStepsRemaining>0){this.skillWarning(`武器スキルはあと${this.skillStepsRemaining}秒で使えます。`);return;}
    void this.performAttack(this.player.dir,true);
   }
-  async usePanelSkill(kind=readPanelSkill(this.packet.active?.id,this.packet.active?.level)){
+  async usePanelSkill(kind=readPanelSkill(this.packet.active?.id,this.packet.active?.level,this.packet.active?.gear.skillsOpen)){
    this.queuedSkill=undefined;
    if(this.busy||this.hud?.overlayMode!=='none')return;
    if(!this.inDungeon){this.skillWarning('パネルスキルはダンジョン内で使えます。');return;}

@@ -63,7 +63,7 @@ export const skillNames: Record<string,string> = {
  'hammer/ultimate':'カタクリズム',
  heal:'ラミルヒール',
  burst:'ショックヘイト',
- line:'フラッシュレイ',
+ line:'ソニックラッシュ',
  nova:'スターノヴァ',
  pierce:'エクリプスチェーン',
  surge:'フレイムサージ',

@@ -13,7 +13,7 @@ const sources=JSON.parse(fs.readFileSync('docs/se-v1-sources.json','utf8'));
 const markers=JSON.parse(fs.readFileSync('src/online/seMarkers.json','utf8'));
 const cache=new Set(), sounds=[];
 const scene={game:{config:{audio:{}}},events:new EventEmitter(),time:{now:0},
- cache:{audio:{exists:k=>cache.has(k)}},load:{audio(k,path){assert.ok(fs.statSync('public/'+path).size);cache.add(k)}},
+ cache:{audio:{exists:k=>cache.has(k)}},load:{audio(k,path){assert.ok(fs.statSync('public/'+path.split('?')[0]).size);cache.add(k)}},
  sound:{add(key){
   const clip=Object.assign(new EventEmitter(),{key,addMarker(m){assert.ok(m.start>=0&&m.duration>0);this.marker=m;return true},
     play(name){this.name=name;return true},destroy(){this.dead=true},setVolume(){}});
@@ -84,9 +84,11 @@ assert.equal(sounds.at(-1).key,'zero-combat-v3');
 const catalog=(await build({stdin:{contents:"export {weaponSix} from './weaponSix';export {skillNames} from './skillNames';",resolveDir:'src/online',loader:'ts'},bundle:true,write:false,format:'esm',platform:'node'})).outputFiles[0].text;
 const {weaponSix,skillNames}=await import('data:text/javascript;base64,'+Buffer.from(catalog).toString('base64'));
 const calls=JSON.parse(fs.readFileSync('src/online/skillCallMarkers.json','utf8'));
-const common=['heal','line','nova','surge'];
+// The old Flash Ray call must not be played for Sonic Rush.
+const common=['heal','nova','surge'];
 const keys=Object.entries(weaponSix).flatMap(([family,rows])=>rows.map(({key})=>family+'/'+key)).concat(common);
-assert.equal(keys.length,64);
+assert.equal(keys.length,63);
+assert.equal(skillNames.line,'ソニックラッシュ');
 let seq=0;
 for(const gender of ['male','female']){
  audio.preloadZeroAudio(scene,false,gender);

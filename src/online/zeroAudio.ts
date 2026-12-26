@@ -40,7 +40,7 @@ export function preloadZeroAudio(scene:Phaser.Scene,dungeon:boolean,gender?:Call
  if(!scene.cache.audio.exists(pack))scene.load.audio(pack,root+'combat.mp3');
  if(!scene.cache.audio.exists(renewedPack))scene.load.audio(renewedPack,'assets/online/se-v1/combat-v2.wav');
  if(dungeon)for(const key of sharedSE){
-  if(!scene.cache.audio.exists('book-se-'+key))scene.load.audio('book-se-'+key,'assets/online/mastery/se/'+key+'.mp3');
+  if(!scene.cache.audio.exists('book-se-'+key))scene.load.audio('book-se-'+key,'assets/online/mastery/se/'+key+'.mp3?v=2');
  }
  if(dungeon)for(const kind of ['rain','lava','water','wind']){
   if(!scene.cache.audio.exists(pack+kind))scene.load.audio(pack+kind,'assets/online/se-v1/weather/'+kind+'.wav');

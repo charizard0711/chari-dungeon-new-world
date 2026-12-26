@@ -52,7 +52,48 @@ try {
  await assert.rejects(()=>rpc('mastery',{op:'read',skill:'heal'}));
  await assert.rejects(()=>rpc('mastery',{op:'feed',id:sword.id}));
  await assert.rejects(()=>rpc('mastery',{op:'bind',slot:1,skill:'ultimate',id:sword.id}));
- for(let lv=9;lv<50;lv++){
+ const open=process.env.ZERO_TEST_OPEN==='1';
+ const access=await readFile('server/open-skills.sql','utf8');
+ if(open){
+  const gear=()=>scalar('select gear from online_characters where id=$1',[id]);
+  const start=await gear();
+  await rpc('buy',{key:'book_heal'});
+  await db.exec(access);
+  await db.exec(access);
+  const unlocked=(await rpc('poll',{})).active.gear;
+  assert.equal(unlocked.skillsOpen,true);
+  assert.equal(unlocked.forgeAtk,start.forgeAtk+4);
+  assert.equal(unlocked.forgeDef,start.forgeDef+5);
+  assert.deepEqual(unlocked.weaponSkills,{});
+  assert.deepEqual(unlocked.learnedSkills,[]);
+  assert.equal(await scalar("select has_function_privilege('authenticated','zero_skills_open()','execute')"),false);
+  await assert.rejects(()=>rpc('buy',{key:'book_heal'}));
+  await assert.rejects(()=>rpc('mastery',{op:'read',skill:'heal'}));
+  await q('select zero_book_reward($1,1)',[id]);
+  assert.equal((await inv()).book_heal,1);
+  const bind=skill=>rpc('mastery',{op:'bind',skill,slot:1,id:sword.id,six:true});
+  for(const k of ['heal','line','pierce','burst','surge','nova','great_heal','second','ultimate','mirror_tide','flash_point','dawn_blade']){
+   await bind(k);
+   assert.equal((await readSword()).master.bar[1],k);
+  }
+  for(const k of ['guard','frost_bloom','invalid',''])await assert.rejects(()=>bind(k));
+  assert.deepEqual(await ranks(),{});
+  assert.deepEqual((await gear()).learnedSkills,[]);
+  await bind('heal');
+  await rpc('forge_scroll',{slot:'weapon',instanceId:sword.id,level:9,count:41});
+  assert.equal((await readSword()).master.bar[1],'heal');
+  const earned=await ranks();
+  assert.equal(Object.keys(earned).length,1);
+  await db.exec(access.replace('select true','select false'));
+  assert.equal((await gear()).skillsOpen,false);
+  assert.deepEqual(await ranks(),earned);
+  assert.equal((await gear()).forgeDef,start.forgeDef);
+  await assert.rejects(()=>bind(earned['longsword/ultimate']?'second':'ultimate'));
+  await assert.rejects(()=>bind('heal'));
+  await q("update online_characters set inventory=inventory-'book_heal' where id=$1",[id]);
+  console.log('PASS temporary skills, passives, binding limits, book preservation and rollback');
+ }
+ for(let lv=open?10:9;lv<50;lv++){
   await rpc('forge_scroll',{slot:'weapon',instanceId:sword.id,level:lv,count:50-lv});
   const w=await readSword();
   assert.equal(w.master.draws.length,Math.floor((lv+1)/10));
@@ -114,6 +155,14 @@ try {
  const w=instances.find(a=>a.key===weapons.find(b=>b.family==='longsword').key);
  const index=instances.indexOf(w);
 
+ if(open){
+  await q("update online_characters set learned_skills='[]',weapon_skills='{}',adventure_xp=0,gear=gear where id=$1",[id]);
+  await assert.rejects(()=>rpc('cast_panel_skill',{kind:'defense_up'}));
+  await db.exec(access);
+  await rpc('cast_panel_skill',{kind:'defense_up'});
+  await assert.rejects(()=>rpc('cast_panel_skill',{kind:'attack_up'}));
+  console.log('PASS level 1 panel with cooldown');
+ }
  const cast=async (code,targets=[],allyX=1,allyY=1)=>{
   const master={...w.master,bar:[code,'base','']};
   await q("update online_characters set hp=10,weapon_ready_at=null,mastery_ready='{}',instances=jsonb_set(instances,array['weapon',$2::text,'master'],$3::jsonb) where id=$1",[id,String(index),JSON.stringify(master)]);

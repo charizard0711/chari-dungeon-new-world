@@ -16,7 +16,7 @@ function isPanelSkillKind(key: string | null): key is PanelSkillKind {
   return PANEL_SKILL_KINDS.some(kind => kind === key);
 }
 
-export function readPanelSkill(characterId?: string, level = 1): PanelSkillKind {
+export function readPanelSkill(characterId?: string, level = 1, open = false): PanelSkillKind {
   if (!characterId) return 'heal';
   let kind = choices.get(characterId);
   if (!kind) {
@@ -29,11 +29,11 @@ export function readPanelSkill(characterId?: string, level = 1): PanelSkillKind 
     kind ??= 'heal';
     choices.set(characterId, kind);
   }
-  return level >= PANEL_SKILL_OPTIONS[kind].level ? kind : 'heal';
+  return open || level >= PANEL_SKILL_OPTIONS[kind].level ? kind : 'heal';
 }
 
-export function savePanelSkill(characterId: string, level: number, kind: PanelSkillKind): boolean {
-  if (!characterId || level < PANEL_SKILL_OPTIONS[kind].level) return false;
+export function savePanelSkill(characterId: string, level: number, kind: PanelSkillKind, open = false): boolean {
+  if (!characterId || (!open && level < PANEL_SKILL_OPTIONS[kind].level)) return false;
   choices.set(characterId, kind);
   try {
     localStorage.setItem(storageKey(characterId), kind);

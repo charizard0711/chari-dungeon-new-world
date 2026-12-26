@@ -103,11 +103,20 @@ try {
     assert(group.querySelectorAll('.locked .sealed').length===5,f+' hidden');
     assert(group.querySelectorAll('.skill-variant').length===1,f+' variant');
     assert(slotInfo(w,0).family===f&&!slotInfo(w,0).locked,f+' base');
+    c.gear.skillsOpen=true;
+    for(const [tab,n] of [['weapon',6],['common',7]]){
+     const panel=masteryPanel(c,bind,tab);
+     assert(panel.querySelectorAll('.zm-list .zm-keys button:not(:disabled)').length===n*3,f+' open '+tab);
+     assert(!panel.querySelector('.zm-list .locked'),f+' sealed '+tab);
+    }
+    assert(slotInfo(w,1,[],ranks,true).lv===1,f+' open base level');
+    c.gear.skillsOpen=false;
     for(const [i,k] of order.entries()){
      w.master.bar[1]=k;
      assert(slotInfo(w,1,[k],ranks).locked,f+' leaked');
      ranks[f+'/'+k]=i+1;
      const slot=slotInfo(w,1,[],ranks);
+     assert(slotInfo(w,1,[],ranks,true).lv===slot.lv,f+' retained rank');
      assert(slot.lv===i+1&&!slot.locked&&slot.desc.includes('✦')&&slot.variant,f+' rank '+i);
      const rows=masteryPanel(c,bind).querySelector('.zm-list').children;
      const row=rows[entries.findIndex(s=>s.key===k)];
@@ -169,6 +178,16 @@ try {
   await p.evaluate(()=>{t.hud.townUI.close();t.hud.townUI.open('skills')});
   await p.locator('[data-skill-tab=common]').click({timeout:3000});
   assert.equal(await p.locator('.zm-list button').filter({hasText:'読む'}).count(),1);
+  await p.evaluate(()=>{t.hud.townUI.close();t.packet.active.gear.skillsOpen=true;t.packet.active.level=1;t.hud.townUI.open('skills')});
+  await p.locator('[data-skill-tab=common]').click({timeout:3000});
+  assert.equal(await p.locator('.zm-list .zm-keys').count(),7);
+  assert.equal(await p.locator('.zm-list button').filter({hasText:'読む'}).count(),0);
+  await p.locator('[data-skill-tab=weapon]').click({timeout:3000});
+  assert.equal(await p.locator('.zm-list .zm-keys').count(),6);
+  await p.locator('[data-skill-tab=panel]').click({timeout:3000});
+  assert.equal(await p.locator('[data-panel-choice]:enabled').count(),3);
+  await p.locator('[data-panel-choice=defense_up]').click({timeout:3000});
+  assert.equal(await p.locator('[data-panel-choice=defense_up]').textContent(),'選択中');
   assert.deepEqual(errors,[]);
   await p.close();
   console.log('PASS',mobile?'mobile':'desktop','60 icons, SUPER filters, variants, 10 families, tabs, weapon swap, QER, locale switch');

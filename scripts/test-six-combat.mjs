@@ -11,6 +11,8 @@ try {
   'entry-rock','entry-rock-owner','combat-pace','stone-hall','entry-camp','mastery','six-book','six-combat','six-combat','common-skills','skill-books']) {
   await db.exec(await readFile('server/' + migration + '.sql', 'utf8'));
  }
+ const open=process.env.ZERO_TEST_OPEN==='1';
+ if(open)await db.exec(await readFile('server/open-skills.sql','utf8'));
  console.log('PASS six-combat migration repeated');
  const q = async (sql, params=[]) => (await db.query(sql,params)).rows;
  const scalar = async (...args) => Object.values((await q(...args))[0])[0];
@@ -18,7 +20,12 @@ try {
  const uid=randomUUID();
  await q('insert into auth.users values($1)',[uid]); await login(uid);
  const {characters:[{id}]}=await rpc('create_character',{name:'SixFight',gender:'male'});
- await rpc('join',{character_id:id});
+ const joined=await rpc('join',{character_id:id});
+ if(open){
+  assert.equal(joined.active.gear.skillsOpen,true);
+  assert.deepEqual(joined.active.gear.weaponSkills,{});
+  assert.deepEqual(joined.active.gear.learnedSkills,[]);
+ }
  const weapons=await q("select distinct on (family) case when starts_with(key,'w_hammer_') then 'hammer' else weapon_type end family,key from online_catalog where weapon_type is not null and skill is not null order by family,key");
  assert.equal(weapons.length,10);
  for (const w of weapons) await q("select online_give_equipment($1,$2,false)",[id,w.key]);
@@ -48,10 +55,11 @@ try {
   await rpc('equip',{slot:'weapon',instanceId:w.id,equipped:true});
   const pool=await scalar('select zero_master_six_pool($1)',[family]);
   for(const code of ['base','second','ultimate',...pool]){
-   if(code!=='base')await q("update online_characters set weapon_skills=weapon_skills||jsonb_build_object($2::text,1),gear=gear where id=$1",[id,family+'/'+code]);
+   if(!open&&code!=='base')await q("update online_characters set weapon_skills=weapon_skills||jsonb_build_object($2::text,1),gear=gear where id=$1",[id,family+'/'+code]);
    let normal;
    for(const variant of [false,true]){
-    const master={...w.master,bar:[code,'heal','second'],variants:variant?[code]:[]};
+    // Keep damage fixtures independent of open-mode passive stat bonuses.
+    const master={...w.master,...(open?{traits:[]}:{}),bar:[code,'heal','second'],variants:variant?[code]:[]};
     await q("update online_characters set hp=10,weapon_ready_at=null,mastery_ready='{}',instances=jsonb_set(instances,array['weapon',$2::text,'master'],$3::jsonb) where id=$1",[id,String(index),JSON.stringify(master)]);
     await q('update online_characters set weapon_passive=null where id=$1',[id]);
     await q("update online_adventure_members set attack_at='-infinity',six_barrier=0,six_mirror=0 where room_id=$1",[room]);

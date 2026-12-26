@@ -30,6 +30,7 @@ export function skillPortrait(key:string,family='',locked=false,secret=false,var
  const common=['heal','burst','line','nova','pierce','surge','great_heal'].indexOf(key);
  if(!secret&&common>=0){
   art.classList.add('common-portrait');
+  if(key==='line')art.classList.add('sonic-rush');
   art.style.backgroundPosition=(common%3*50)+'% '+(Math.floor(common/3)*50)+'%';
   if(locked)art.classList.add('dimmed');
   return art;

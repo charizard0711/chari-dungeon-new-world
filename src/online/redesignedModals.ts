@@ -177,7 +177,7 @@ export function mountRedesignedModals(h:any){
    for(const row of matches){
     if(row.group!==previous){list.append(el('h3',translate(row.group)));previous=row.group;}
     const card=el('article'),info=el('div'),line=el('div');
-    const unlock=row.group==='共通スキル'?translate('スキルの書'):!row.type?(row.group==='パッシブスキル'?'+':'Lv.')+row.level:translate(row.key==='base'?'Lv.1 確定':'抽選候補');
+    const unlock=h.gs.packet.active?.gear.skillsOpen?(row.group==='共通スキル'?'':translate('全開放中')):row.group==='共通スキル'?translate('スキルの書'):!row.type?(row.group==='パッシブスキル'?'+':'Lv.')+row.level:translate(row.key==='base'?'Lv.1 確定':'抽選候補');
     line.append(el('strong',row.name),el('span',row.note),el('small',unlock));
     info.append(line,el('p',row.description));
     if(row.bonus)info.append(el('p','✦ '+translate('色違い')+' · '+row.bonus,'skill-bonus'));

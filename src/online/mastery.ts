@@ -24,7 +24,7 @@ const details:Record<string,[string,string]>={
  heal:['ラミルのヒール','自分のHPを回復する。'],
  force:['剛力','ATK +4'],guard:['鉄壁','DEF +5'],grace:['慈愛','HP +30% · HEAL'],prism:['虹彩','ATK +6'],
  burst:['ショックヘイト','10×10マスの敵を挑発し、5秒間自分に引きつける。'],
- line:['フラッシュレイ','光になって前方へ最大4マス移動。障害物の手前で止まる。'],
+ line:['ソニックラッシュ','光になって前方へ最大4マス移動。障害物の手前で止まる。'],
  nova:['スターノヴァ','5秒間、発動地点の周囲1マスにドームを展開。中の味方はダメージを受けない。'],
  pierce:['エクリプスチェーン','正面7マス以内の敵1体を目の前に引き寄せる。ボスには無効。'],
  surge:['フレイムサージ','周囲2マスを1秒間炎で包み、敵に190%のダメージ。'],
@@ -54,7 +54,7 @@ function localizedSkill(type:string,k:string){
 export function describeSkill(type:string,k:string){
  const [previousName,description]=localizedSkill(type,k);
  const name=getLanguage()==='ja'?skillName(type,k)??previousName:previousName;
- const alias:Record<string,string>={burst:'衝波 ショックウェーブ',pierce:'天撃 スカイピアス',line:'閃光',nova:'星環',surge:'烈火'};
+ const alias:Record<string,string>={burst:'衝波 ショックウェーブ',pierce:'天撃 スカイピアス',line:'閃光 フラッシュレイ',nova:'星環',surge:'烈火'};
  return [name,description,getLanguage()==='ja'?alias[k]??previousName:previousName];
 }
 // A read-only view of every roll, independent of the equipped weapon.
@@ -64,7 +64,7 @@ export function skillCatalog(c?:OnlineCharacter){
  const rows:{group:string;type:string;key:string;name:string;previousName?:string;description:string;level:number|null;note:string;bonus?:string}[]=[];
  for(const [key,level] of Object.entries(unlock)){
   const [name,description,previousName]=describeSkill('',key);
-  const note=passive(key)?key==='prism'?tr('色違い限定'):'':tr(c?.gear.learnedSkills?.includes(key)?'習得済み':'未習得');
+  const note=c?.gear.skillsOpen&&!passive(key)?tr('全開放中'):passive(key)?key==='prism'?tr('色違い限定'):'':tr(c?.gear.learnedSkills?.includes(key)?'習得済み':'未習得');
   rows.push({group:passive(key)?'パッシブスキル':'共通スキル',type:'',key,name,previousName,description,level:passive(key)?level:null,note});
  }
  for(const type of families){
@@ -82,13 +82,15 @@ function bonusText(w:Weapon,k:string){
  const bonus=w.master.variants?.includes(k)&&sixSkill(family(w),k)?.bonus;
  return bonus?'✦ '+tr('色違い')+' · '+tr(bonus):'';
 }
-export function skillLevel(w:Weapon,k:string,known:string[]=[],ranks:Record<string,number>={}){
+export function skillLevel(w:Weapon,k:string,known:string[]=[],ranks:Record<string,number>={},open=false){
  if(k==='base')return 1;
- if(common(k))return Number(known.includes(k));
- return ranks[family(w)+'/'+k]??0;
+ if(common(k))return Number(open||known.includes(k));
+ const type=family(w);
+ if(!sixSkill(type,k))return 0;
+ return Math.max(open?1:0,ranks[type+'/'+k]??0);
 }
-export function slotInfo(w:Weapon,i:number,known:string[]=[],ranks:Record<string,number>={}){
- const k=w.master.bar[i]||'',lv=skillLevel(w,k,known,ranks);
+export function slotInfo(w:Weapon,i:number,known:string[]=[],ranks:Record<string,number>={},open=false){
+ const k=w.master.bar[i]||'',lv=skillLevel(w,k,known,ranks,open);
  const [name,base]=describeSkill(family(w),k),bonus=bonusText(w,k);
  return {k,lv,locked:!lv,name,desc:[base,lv>1?'Lv.'+lv+' · '+tr('威力')+' +'+(lv-1)*5+'%':'',bonus].filter(Boolean).join('\n'),family:family(w),variant:!!bonus};
 }
@@ -97,6 +99,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag:K,text=''){
 }
 export function masteryPanel(c:OnlineCharacter,send:(payload:Record<string,unknown>)=>void,tab:'weapon'|'common'='weapon'){
  const root=el('div');root.className='zero-mastery';
+ const open=c.gear.skillsOpen===true;
  const w=wielded(c),known=c.gear.learnedSkills??[],ranks=c.gear.weaponSkills??{},town=c.location==='town';
  const type=w?family(w):'';
  const act=(op:string,p:Record<string,unknown>={})=>send({op,id:w?.id,...p});
@@ -122,15 +125,15 @@ export function masteryPanel(c:OnlineCharacter,send:(payload:Record<string,unkno
    }
    track.append(step);
   }
-  info.append(track);top.append(info);root.append(top,el('small',tr('強化＋10ごとに基本技以外の5技から1つ抽選。同じ武器種で重複すると技のレベルが上がり、威力が5%増えます。')));
+  info.append(track);top.append(info);root.append(top,el('small',tr(open?'すべての武器スキルが使えます。強化と抽選の記録は残ります。':'強化＋10ごとに基本技以外の5技から1つ抽選。同じ武器種で重複すると技のレベルが上がり、威力が5%増えます。')));
  }else{
-  const header=el('header');header.append(el('strong',tr('共通スキル')),el('b',known.filter(common).length+' / 7'));
-  root.append(header,el('small',tr('商人ミラや宝箱からスキルの書を入手。読むと、どの武器でも使えます。')));
+  const header=el('header');header.append(el('strong',tr('共通スキル')),el('b',open?tr('全開放中'):known.filter(common).length+' / 7'));
+  root.append(header,el('small',tr(open?'すべての共通スキルが使えます。スキルの書は不要です。':'商人ミラや宝箱からスキルの書を入手。読むと、どの武器でも使えます。')));
  }
  if(w){
   const summary=el('div');summary.className='zm-loadout';
   sockets.forEach((key,i)=>{
-   const {k,name,locked,variant}=slotInfo(w,i,known,ranks),b=el('span');
+   const {k,name,locked,variant}=slotInfo(w,i,known,ranks,open),b=el('span');
    b.append(el('b',key),skillPortrait(k,type,locked,locked,variant),el('span',locked?tr('空き'):name));summary.append(b);
   });
   root.append(summary);
@@ -138,7 +141,7 @@ export function masteryPanel(c:OnlineCharacter,send:(payload:Record<string,unkno
  const list=el('div');list.className='zm-list';
  const keys=tab==='weapon'?(weaponSix[type]??[]).map(s=>s.key):Object.keys(details).filter(common);
  for(const k of keys){
-  const lv=w?skillLevel(w,k,known,ranks):Number(known.includes(k));
+  const lv=w?skillLevel(w,k,known,ranks,open):Number(open||known.includes(k));
   const locked=!lv,secret=locked&&tab==='weapon';
   const row=el('div'),text=el('div'),[name,desc]=describeSkill(type,k);
   row.className=locked?'locked':k==='ultimate'||k==='great_heal'?'rare':'';
@@ -183,7 +186,7 @@ export function masteryPanel(c:OnlineCharacter,send:(payload:Record<string,unkno
   }
   root.append(actions);
   const traits={force:10,guard:30,grace:50,...(w.key.startsWith('star_')?{prism:20}:{})};
-  const passiveInfo=el('small',Object.entries(traits).map(([k,n])=>'+'+n+' '+describeSkill('',k)[0]+((w.plus??0)>=n?' ✓':'')).join('　'));
+  const passiveInfo=el('small',Object.entries(traits).map(([k,n])=>(open?'':'+'+n+' ')+describeSkill('',k)[0]+(open||(w.plus??0)>=n?' ✓':'')).join('　'));
   root.append(passiveInfo);
  }
  return root;
