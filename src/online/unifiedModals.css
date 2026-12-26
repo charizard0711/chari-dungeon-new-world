@@ -25,18 +25,19 @@ body.zero-unified-modals .mobile .town-window>header:has(.town-gold) h2{top:9px;
 body.zero-unified-modals .mobile .town-window>header .town-gold{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);margin:0;font-size:10px;white-space:nowrap}
 @media(max-width:700px){body.zero-unified-modals .town-window>header:has(.town-gold){height:66px;min-height:66px}body.zero-unified-modals .town-window>header:has(.town-gold) h2{top:9px;line-height:24px}body.zero-unified-modals .town-window>header .town-gold{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);margin:0;font-size:10px;white-space:nowrap}}
 
-/* Antique gold on the same warm black as the game HUD. */
+/* Keep the warm, textured title band above a neutral black workspace. */
 body.zero-unified-modals :is([role=dialog],.zero-settings-dialog,dialog,[role=alertdialog]) {
- --ink:#f6ead2;
- --edge:#957345;
- --rule:#705638;
- --panel:linear-gradient(140deg,#342e28,#211d1b);
- --inset:linear-gradient(115deg,#44392e85,#19161687);
- --tile:radial-gradient(ellipse at 50% 43%,#837260,#51473c 64%,#332b25);
+ --ink:#f5f2eb;
+ --edge:#92794f;
+ --rule:#564a38;
+ --panel:linear-gradient(140deg,#141416,#0b0b0c);
+ --inset:linear-gradient(115deg,#19191b99,#0d0d0e88);
+ --tile:radial-gradient(ellipse at 50% 46%,#343437,#19191b 64%,#0c0c0e);
  --gold-text:#ffdc95;
- --field:#171414;
- background:url('./vellum-grain.svg'),radial-gradient(ellipse at top,#302922,#1e1b19 65%,#171516)!important;
- background-blend-mode:soft-light;
+ --field:#070708;
+ --button:linear-gradient(#222224,#0d0d0e);
+ --title-band:url('./vellum-grain.svg'),linear-gradient(100deg,#211d1b,#302922 50%,#211d1b);
+ background:#0a0a0b!important;
  color:var(--ink)!important;
  color-scheme:dark;
  border:2px solid var(--brass)!important;border-radius:12px!important;
@@ -48,7 +49,16 @@ body.zero-unified-modals :is([role=dialog],.zero-settings-dialog,dialog,[role=al
  }
  &>header::before,&>header::after,&:has(>header)::before,&:has(>header)::after {display:none!important}
  &:not(:has(>header))::after {left:auto!important;right:6px!important;transform:scaleX(-1)!important}
- &>header {background:url('./vellum-crown.svg') center 3px/18px 12px no-repeat!important;box-shadow:0 1px #100e0c}
+ &>header {
+  --ink:#f6ead2;
+  --edge:#957345;
+  --button:linear-gradient(#42382f,#211d1b);
+  --ornaments:url('./vellum-corner.svg') 6px 4px/85px auto no-repeat,url('./vellum-crown.svg') center 3px/18px 12px no-repeat;
+  background:var(--ornaments),var(--title-band)!important;
+  background-blend-mode:normal,normal,soft-light,normal;
+  border-radius:10px 10px 0 0;
+  box-shadow:inset 0 0 0 2px #211913,inset 0 0 0 3px var(--edge),0 1px #100e0c;
+ }
  &>header h2 {width:max-content;max-width:calc(100% - 225px);top:16px;line-height:1.4!important;text-shadow:0 1px 2px #100a05!important}
  &>header h2:before,&>header h2:after {content:'';width:clamp(27px,7vw,100px);height:12px;position:absolute;right:calc(100% + 15px);top:calc(50% - 6px);background:url('./vellum-rule.svg') center/100% 100% no-repeat}
  &>header h2:after {left:calc(100% + 15px);right:auto;transform:rotate(180deg)}
@@ -69,20 +79,22 @@ body.zero-unified-modals :is([role=dialog],.zero-settings-dialog,dialog,[role=al
   background:var(--panel)!important;color:var(--ink)!important;border-color:var(--rule)!important;box-shadow:none!important;
  }
  & .zero-friend-icon-setting {background:var(--gilt)!important;color:#281608!important;border-color:#ba9253!important}
+ & :is(.adventure-board-body,.board-guest,.board-empty,.forge-columns>section) {background:var(--inset)!important;border-color:var(--rule)}
+ & :is(.board-floor-tag,.board-purpose) {background:var(--field);border-color:var(--edge)}
  & .zm-track>.next {background:#66431e!important}
  & .zm-track>.done {background:#394633!important}
  & :is(.town-item-detail,.warehouse-detail,.housing-detail) {
   background:url('./vellum-corner.svg') 4px 4px/78px auto no-repeat,var(--panel)!important;
-  border:1px solid var(--edge)!important;box-shadow:inset 0 0 0 2px #1c1611,inset 0 0 0 3px #705638!important;
+  border:1px solid var(--edge)!important;box-shadow:inset 0 0 0 2px #09090a,inset 0 0 0 3px var(--rule)!important;
  }
  & :is(.town-item-detail,.warehouse-detail) h3 {font:700 19px 'Yu Mincho',serif!important}
  & :is(.town-item-detail,.warehouse-detail) > img {filter:drop-shadow(3px 5px 3px #0008)}
  & .town-scroll-track {background:var(--field)!important;border-color:var(--edge)!important}
  & .town-scroll-thumb {background:#bd965f!important}
  & button:not(.town-icon):not(:has(.zero-emote-art)):not([class*=swatch],[class*=portrait],[class*=flag],[class*=art],[class*=color],[class*=icon]) {
-  background:linear-gradient(#42382f,#211d1b)!important;color:var(--ink)!important;border:1px solid var(--edge)!important;border-radius:5px;
-  box-shadow:inset 0 1px #ffeabb33,inset 0 -2px #100c0a80,0 1px 3px #0006!important;
-  &:hover:not(:disabled) {background:linear-gradient(#624d36,#35271c)!important;border-color:#ffcf78!important}
+  background:var(--button)!important;color:var(--ink)!important;border:1px solid var(--edge)!important;border-radius:5px;
+  box-shadow:inset 0 1px #ffffff1f,inset 0 -2px #0006,0 1px 3px #0006!important;
+  &:hover:not(:disabled) {background:linear-gradient(#363638,#19191a)!important;border-color:#ffcf78!important}
   &:is(.chosen,.selected,.active,.primary,[aria-pressed=true],[aria-selected=true]),
   &:is(.town-detail-actions>button:first-child:not(:disabled),.town-item-detail>button,.zm-actions>button,.town-item-detail>div>button:only-child) {
    background:var(--gilt)!important;color:#231508!important;border:1px solid #eaba6c!important;
@@ -92,11 +104,11 @@ body.zero-unified-modals :is([role=dialog],.zero-settings-dialog,dialog,[role=al
   }
  }
  & button.unified-modal-close {color:var(--gold-text)!important}
- & input::placeholder,& textarea::placeholder {color:#bcac96}
- & .town-icon:not(.town-starred) {background:var(--tile)!important;box-shadow:inset 0 1px 2px #100b0966}
+ & input::placeholder,& textarea::placeholder {color:#bcb8af}
+ & .town-icon:not(.town-starred) {background:var(--tile)!important;box-shadow:inset 0 1px 2px #0008}
  & .town-icon:is(.selected,:hover,:focus-visible){outline:2px solid #efb853!important;outline-offset:0;box-shadow:inset 0 0 0 2px #ffe3a1!important}
- & .town-icon :is(.forge-plus,.town-equipped,.town-count,.town-emote-caption){color:#fff7cf!important;background:#302619e8;border-radius:3px;padding:1px 2px}
- & .town-icon .town-quick-label{background:#241d18!important;color:white!important}
+ & .town-icon :is(.forge-plus,.town-equipped,.town-count,.town-emote-caption){color:#fff7cf!important;background:#0a0a0be8;border-radius:3px;padding:1px 2px}
+ & .town-icon .town-quick-label{background:var(--field)!important;color:white!important}
 }
 body.zero-unified-modals .town-equipment-ui:not(.mobile) .town-window .town-inventory-dock {
  grid-template-columns:160px minmax(0,1fr);gap:10px;
@@ -108,13 +120,10 @@ body.zero-unified-modals .town-equipment-ui:not(.mobile) .town-window .town-inve
 }
 @media(max-width:700px){
  body.zero-unified-modals :is([role=dialog],.zero-settings-dialog,dialog,[role=alertdialog])>header h2:before,body.zero-unified-modals :is([role=dialog],.zero-settings-dialog,dialog,[role=alertdialog])>header h2:after {display:none}
- body.zero-unified-modals :is([role=dialog],.zero-settings-dialog,dialog,[role=alertdialog])>header:has(.town-gold){background:none!important}
+ body.zero-unified-modals :is([role=dialog],.zero-settings-dialog,dialog,[role=alertdialog])>header {--ornaments:none,none}
 }
 
 /* Keep the illustration clear of the title, price, and close controls. */
-body.zero-unified-modals :is([role=dialog],dialog,.zero-settings-dialog)>header {
- background:url('./vellum-corner.svg') 6px 4px/85px auto no-repeat,url('./vellum-crown.svg') center 3px/18px 12px no-repeat!important;
-}
 body.zero-unified-modals :is([role=dialog],dialog,.zero-settings-dialog) .town-item-detail>.town-icon:first-child {
  align-self:center;
 }
@@ -140,9 +149,6 @@ body.zero-unified-modals :is([role=dialog],dialog,.zero-settings-dialog) :is(.to
  background:#340f21 var(--ruby-square) center/100% 100% no-repeat!important;
 }
 body.zero-unified-modals :is([role=dialog],dialog,.zero-settings-dialog) .town-detail-actions button.danger {color:#ffac97!important}
-@media(max-width:700px){
- body.zero-unified-modals :is([role=dialog],dialog,.zero-settings-dialog)>header {background:none!important}
-}
 
 /* Keep captions legible over the gacha artwork. */
 body.zero-unified-modals .town-window .town-gacha-stage :is(.gacha-caption,.gacha-prize,.gacha-prize *) {
@@ -152,7 +158,10 @@ body.zero-unified-modals .town-window .town-item-detail:not(:has(> .town-icon,> 
 body.zero-unified-modals .town-equipment-ui.mobile .town-window .town-item-detail {
  background:var(--panel)!important;
 }
-body.zero-unified-modals .housing-modal.furniture-shop[role=dialog] :is(.fs-bar,.fs-controls,.fs-dialog) {
+body.zero-unified-modals .housing-modal.furniture-shop[role=dialog] .fs-bar {
+ background:var(--title-band)!important;background-blend-mode:soft-light,normal;box-shadow:none;
+}
+body.zero-unified-modals .housing-modal.furniture-shop[role=dialog] :is(.fs-controls,.fs-dialog) {
  background:var(--panel)!important;color:var(--ink)!important;box-shadow:none;
 }
 body.zero-unified-modals .housing-modal.furniture-shop[role=dialog] :is(.fs-wallet,.fs-price,.fs-hint,.fs-empty,.fs-title) {color:var(--gold-text)!important}
