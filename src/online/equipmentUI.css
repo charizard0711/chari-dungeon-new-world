@@ -383,7 +383,8 @@
 
 .town-window[data-mode="inventory"] .town-icon-grid>.town-icon>:is(img,.weapon-sparkles),
 .town-window[data-mode="inventory"] .town-detail-heading>.town-icon>:is(img,.weapon-sparkles) {
- position:absolute;inset:12% 14%;width:72%;height:76%;margin:0;object-fit:contain;transform:none
+ /* Fill the original 4px padded area and keep the shine mask aligned with the artwork. */
+ position:absolute;grid-area:auto;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);margin:0;object-fit:contain;transform:none
 }
 .forge-plus{position:absolute;bottom:1px;left:2px;padding:0 3px;color:#ffe482;background:#101420de;font:bold 12px/16px sans-serif;border-radius:4px;z-index:3}
 .forge-panel{height:100%;display:flex;flex-direction:column;gap:14px;padding:10px;box-sizing:border-box;overflow:auto}
