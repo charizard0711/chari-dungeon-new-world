@@ -79,19 +79,19 @@ function panelBackdrop(scene: Phaser.Scene, x: number, y: number, w: number, h: 
 /** Geometry shared by canvas HUD and the DOM inventory/chat docks. */
 export function crystalPanel(scene:any,x:number,y:number,w:number,h:number,title?:string){
  const backdrop = panelBackdrop(scene, x, y, w, h, (graphic, left, top) => {
-  graphic.fillStyle(0x061626,.98).fillRoundedRect(left,top,w,h,10);
+  graphic.fillStyle(0x201c19,.98).fillRoundedRect(left,top,w,h,10);
   graphic.lineStyle(4,0x956032,.10).strokeRoundedRect(left,top,w,h,10);
   graphic.lineStyle(1,0xa77d50,.85).strokeRoundedRect(left,top,w,h,10);
   graphic.lineStyle(1,0x876143,.3).strokeRoundedRect(left+4,top+4,w-8,h-8,7);
  });
  const frame=scene.add.container(0,0,[backdrop]);
  if(IS_MOBILE&&h>150&&scene.textures.exists('crystal_corner'))for(const [cx,cy,fx,fy] of [[x+21,y+21,false,false],[x+w-21,y+21,true,false],[x+21,y+h-21,false,true],[x+w-21,y+h-21,true,true]])frame.add(scene.add.image(cx,cy,'crystal_corner').setDisplaySize(44,44).setFlip(fx,fy).setAlpha(.85));
- if(title)frame.add(scene.add.text(x+(h>150?48:16),y+7,title,{fontFamily:'Meiryo',fontSize:'12px',color:'#d7f1ff',fontStyle:'bold'}));return frame;
+ if(title)frame.add(scene.add.text(x+(h>150?48:16),y+7,title,{fontFamily:'Meiryo',fontSize:'12px',color:'#f4ce89',fontStyle:'bold'}));return frame;
 }
 /** Plain charcoal panels for information that needs maximum contrast. */
 export function neutralHudPanel(scene:any,x:number,y:number,w:number,h:number,title?:string){
  const backdrop = panelBackdrop(scene, x, y, w, h, (graphic, left, top) => {
-  graphic.fillStyle(0x041523,.99).fillRoundedRect(left,top,w,h,5);
+  graphic.fillStyle(0x171516,.99).fillRoundedRect(left,top,w,h,5);
   graphic.lineStyle(1,0xb29361,.85).strokeRoundedRect(left,top,w,h,5);
   graphic.lineStyle(1,0xffffff,.12).lineBetween(left+5,top+2,left+w-5,top+2);
   graphic.lineStyle(1,0x000000,.6).lineBetween(left+5,top+h-2,left+w-5,top+h-2);
@@ -130,18 +130,18 @@ export function crystalMenu(h:any,mobile=false){
   };
   const outer=octagon(0),rim=octagon(1),inner=octagon(3);
   const paint=(hover:boolean)=>{
-   frameArt.clear().fillStyle(0x05172b).fillPoints(outer,true);
-   frameArt.lineStyle(1,hover?0xbfe7ef:0xe5bb7e).strokePoints(outer,true);
+   frameArt.clear().fillStyle(0x181516).fillPoints(outer,true);
+   frameArt.lineStyle(1,hover?0xfff0af:0xe5bb7e).strokePoints(outer,true);
    frameArt.lineStyle(2,0x775334).strokePoints(rim,true);
-   frameArt.fillStyle(hover?0x124762:0x03172b).fillPoints(inner,true);
-   frameArt.lineStyle(1,hover?0xd4eff4:0xffdc8a,.85).lineBetween(x+corner+1,y+1,x+w-corner-1,y+1);
+   frameArt.fillStyle(hover?0x543e2a:0x262120).fillPoints(inner,true);
+   frameArt.lineStyle(1,hover?0xffe7b4:0xffdc8a,.85).lineBetween(x+corner+1,y+1,x+w-corner-1,y+1);
   };
   paint(false);
   const size=mobile?18:26;
   if(frame===-4){
    const globe=h.add.graphics().setPosition(x+(mobile?w/2:21),y+(mobile?10:height/2)).setName('village-search-globe');
    const radius=mobile?7:9;
-   globe.lineStyle(mobile?1.4:2,0x53c5fa).strokeCircle(0,0,radius).strokeEllipse(0,0,radius,2*radius);
+   globe.lineStyle(mobile?1.4:2,0xedc579).strokeCircle(0,0,radius).strokeEllipse(0,0,radius,2*radius);
    for(const lat of [-.45,.45])globe.lineBetween(-radius*.88,lat*radius,radius*.88,lat*radius);
   }else if(frame===-3)h.add.text(x+8,y+(mobile?0:4),'🏡',{fontSize:mobile?'14px':'20px'});else
   h.add.image(x+(mobile?w/2:21),y+(mobile?10:16),frame>=0?MENU_ART_KEY:frame===-1?'ui_nav_damage_log':'ui_online_map',frame>=0?frame:undefined).setDisplaySize(size,size);

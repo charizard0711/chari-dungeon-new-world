@@ -1,0 +1,57 @@
+/* 04 — black lacquer and gold. Leave the field and item artwork untinted. */
+body.zero-unified-modals {
+ --onyx:linear-gradient(165deg,#342e29,#1c1919 65%,#131113);
+ --onyx-slot:radial-gradient(ellipse at center,#4c3f33,#221e1f);
+ --brass:#c29553;
+ --gilt:linear-gradient(#ffe4a6,#c4954f);
+ --filigree:url('./vellum-corner.svg');
+}
+body.zero-unified-modals .zero-game-header {
+ background:linear-gradient(100deg,#161416,#40362c 50%,#161416)!important;
+ border-block:1px solid var(--brass);color:#ffe5af;
+}
+body.zero-unified-modals .zero-game-header:before {filter:sepia(1);opacity:.16}
+body.zero-unified-modals .zero-game-header button,
+body.zero-unified-modals .zero-game-header :is(.zero-gold,.zero-balance) {background-color:#100f10!important;color:#ffe6b3;border-color:var(--brass)}
+body.zero-unified-modals .wing-plate:before {background:var(--onyx);box-shadow:inset 0 1px 8px #ffc56440}
+body.zero-unified-modals :is(.wing-edge,.combat-readout) {border-color:var(--brass);box-shadow:inset 0 0 0 2px #100d0d,inset 0 0 0 3px #9b713d,0 0 3px #100d0d}
+body.zero-unified-modals .wing-edge:before,body.zero-unified-modals .wing-edge:after {display:none}
+body.zero-unified-modals .combat-readout {background:var(--onyx)}
+body.zero-unified-modals .combat-readout b {color:#ffdc8c}
+body.zero-unified-modals .zero-hud-caption.centered {color:#ffda8d;font-family:'Yu Mincho',serif;letter-spacing:.04em}
+html body.zero-unified-modals .town-chat:not(.compact) {background:var(--onyx)!important;box-shadow:inset 0 0 0 2px #100d0d,inset 0 0 0 3px #90652d}
+html body.zero-unified-modals .town-chat .town-chat-tabs {border-color:#866339}
+html body.zero-unified-modals .town-chat .town-chat-tabs button {color:#f8ead0!important}
+html body.zero-unified-modals .town-chat .town-chat-tabs button[aria-pressed=true],
+html body.zero-unified-modals .town-chat form button {border:1px solid #906535!important;border-radius:5px;background:var(--gilt)!important;color:#20130a!important;text-shadow:none}
+html body.zero-unified-modals .town-chat form input {background:#0d0b0b!important;border-color:var(--brass)!important}
+body.zero-unified-modals .town-weapon-passive-badge {display:none!important}
+body.zero-unified-modals .town-equipment-ui:not(.mobile) :is(.town-quick-slot,.town-necklace-slot):not(.town-starred,.town-slot-variant,.town-window *) {
+ background:var(--onyx-slot)!important;border-color:#ad844b!important;box-shadow:inset 0 0 0 1px #e7cba54a;
+}
+body.zero-unified-modals .town-equipment-ui:not(.mobile) .town-necklace-slot span {color:#fff0d4}
+body.zero-unified-modals .town-skill-layer:not(.mobile) .town-skill-socket:not(:disabled),
+body.zero-unified-modals .town-skill-layer:not(.mobile) .town-skill-socket:disabled {
+ background:var(--onyx-slot)!important;border-color:#c19756!important;color:#ffebc5!important;box-shadow:inset 0 0 0 2px #30241e,inset 0 0 0 3px #ffdf9470!important;
+}
+body.zero-unified-modals .town-skill-layer .town-skill-socket[data-armed=true] {outline:3px solid #ffdf8b!important;outline-offset:2px;filter:brightness(1.27) drop-shadow(0 0 6px #ffc5598a)}
+body.zero-unified-modals .town-skill-socket kbd,
+body.zero-unified-modals .town-quick-slot .town-quick-label {background:#241d18!important;color:#fff5da!important;border:1px solid #dab878!important;padding:1px 3px;border-radius:4px}
+body.zero-unified-modals :is(.shortcuts-edge,.skills-edge):before,
+body.zero-unified-modals :is(.shortcuts-edge,.skills-edge):after {
+ display:block;content:'';top:3px;bottom:auto;left:3px;transform:none;width:46px;height:31px;
+ background:var(--filigree) top left/contain no-repeat;border:0;box-shadow:none;pointer-events:none
+}
+body.zero-unified-modals :is(.shortcuts-edge,.skills-edge):after {left:auto;right:3px;transform:scaleX(-1)}
+.zero-aim-hint {position:fixed;z-index:1550;pointer-events:none;transform:translate(-50%,-100%);color:#ffeab9;font:700 clamp(11px,1vw,15px) Meiryo,sans-serif;white-space:nowrap;background:#181411ed;border:1px solid #ceaa66;border-radius:5px;box-shadow:0 3px 12px #0007;padding:6px 12px}
+
+body.zero-unified-modals .town-equipment-ui .growth-button {background:var(--onyx)!important}
+body.zero-unified-modals .zero-game-header::before {display:block!important;background:var(--race-art,none) center/cover;opacity:.1}
+body.zero-unified-modals .town-skill-layer:not(.mobile) .town-skill-dock .town-skill-socket:not([hidden]) {background:transparent!important;box-shadow:none!important}
+body.zero-unified-modals .town-skill-layer:not(.mobile) .town-skill-dock .town-skill-socket[data-armed=true] .town-skill-glyph {
+ outline:3px solid #fff1b7!important;box-shadow:0 0 15px #ffd16b!important;
+}
+body.zero-unified-modals .town-skill-layer:not(.mobile) .town-skill-dock .town-skill-socket[data-skill-socket=panel]:not([hidden]) {--rim:#e4ae55}
+body.zero-unified-modals .town-skill-layer:not(.mobile) .town-skill-dock .town-skill-socket strong {overflow-wrap:anywhere}
+body.zero-unified-modals .zero-hud-tip {background:#1c1715;border-color:var(--brass);color:#fff0d1}
+body.zero-unified-modals .map-line {background:linear-gradient(#2b211af5,#141010f5);border-color:#e3ba786e}

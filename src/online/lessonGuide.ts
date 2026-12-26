@@ -19,7 +19,7 @@ export function mountLessonGuide(gs:any,replay:()=>void){
  const canvas=gs.game.canvas as HTMLCanvasElement;
  const find=(s:string)=>document.querySelector<HTMLElement>(s);
  return {destroy(){root.remove()},update(stage:number,message:string,blade:boolean,coat:boolean,skill:'weapon'|'panel'|undefined,facingUp:boolean){
-  const mode=gs.hud?.overlayMode, key=[getLanguage(),stage,message,mode,blade,coat,skill,facingUp].join('|');
+  const mode=gs.hud?.overlayMode, key=[getLanguage(),stage,message,mode,blade,coat,skill,facingUp,gs.skillArmed].join('|');
   if(key===prev&&performance.now()<next)return;
   prev=key;next=performance.now()+75;
   const rect=canvas.getBoundingClientRect(),dx=rect.width/GAME_W,dy=rect.height/GAME_H;
@@ -27,7 +27,8 @@ export function mountLessonGuide(gs:any,replay:()=>void){
   if(!bag)inBag=false;
   let target:DOMRect|undefined;
   let text=message;
-  if(skill&&mode==='none'){
+  if(skill&&mode==='none'&&gs.skillArmed){text='上のマスを選ぼう';}
+  else if(skill&&mode==='none'){
    const button=find('.town-skill-socket[data-skill-socket="'+skill+'"]');
    if(button?.offsetWidth)target=button.getBoundingClientRect();
    text=skill==='panel'?'F キーか、光っている「回復」を押そう'

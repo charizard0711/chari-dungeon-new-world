@@ -65,7 +65,7 @@ export const skillNames: Record<string,string> = {
  burst:'ショックヘイト',
  line:'ソニックラッシュ',
  nova:'スターノヴァ',
- pierce:'エクリプスチェーン',
+ pierce:'チェーンエクリプス',
  surge:'フレイムサージ',
  great_heal:'グレートヒール',
  force:'パワーブースト',

@@ -11,9 +11,9 @@ const legendHeight = 18;
 const density = 2;
 const textureKey = 'online-mini-map';
 const gold = '#ffda85';
-const cyan = '#8ce8f3';
+const cyan = '#e7b1fa';
 const orange = '#ffab70';
-const fills = ['#697781', '#785c92', '#945b68'];
+const fills = ['#dfc69a', '#785c92', '#945b68'];
 const midbossTones = new Set(['#af87dc', '#ba85d7', '#a875cf']);
 const bossTones = new Set(['#ce665f', '#c85d64']);
 const directions = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
@@ -72,8 +72,8 @@ function drawTerrain(ctx: CanvasRenderingContext2D, world: MiniMapWorld, cell: n
   }
 
   const background = ctx.createRadialGradient(middle.x, middle.y, 0, middle.x, middle.y, middle.x);
-  background.addColorStop(0, '#202a32');
-  background.addColorStop(1, '#11191f');
+  background.addColorStop(0, '#1d1a19');
+  background.addColorStop(1, '#0d0b0b');
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, field.w, field.h);
   ctx.lineWidth = 3;
@@ -84,7 +84,7 @@ function drawTerrain(ctx: CanvasRenderingContext2D, world: MiniMapWorld, cell: n
     ctx.fill(path);
   });
   ctx.lineWidth = .5;
-  ctx.strokeStyle = '#28354465';
+  ctx.strokeStyle = '#76501b49';
   ctx.stroke(seams);
   ctx.lineWidth = .8;
   ctx.strokeStyle = '#c4c3c498';
@@ -209,7 +209,7 @@ export function mountMiniMap(scene: Phaser.Scene, openMap: () => void) {
       for (const { x, y, scope } of pins) marker(ctx, middle.x + (x - player.x) * cell, middle.y + (y - player.y) * cell, 'pin', scope === 'room' ? orange : '#c58bff');
       if (showSelf) marker(ctx, middle.x, middle.y, 'self', gold, directions[player.dir]);
 
-      ctx.fillStyle = '#11191fdd';
+      ctx.fillStyle = '#0d0b0bdd';
       ctx.fillRect(field.w - 22, 4, 18, 13);
       ctx.font = '9px Meiryo, sans-serif';
       ctx.fillStyle = '#e1e8e9';

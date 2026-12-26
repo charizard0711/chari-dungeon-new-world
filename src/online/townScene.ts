@@ -1,5 +1,6 @@
+import {directions,footprint,heading,type Heading} from './skillAim';
 import {castTime,playSix,preloadSix,sixPose,technique} from './sixCast';
-import {wielded,slotInfo,sockets,describeSkill} from './mastery';
+import {family as weaponFamily,wielded,slotInfo,sockets,describeSkill} from './mastery';
 import {commonArts,playCommon} from './commonFx';
 import {showMastery} from './masteryFx';
 import {mountDossier,mountGuide,mountFloorHints} from './ramilGuide';
@@ -167,7 +168,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    this.stopClickPath();
    this.clearMoveInput();
    this.moveQueue.length=0;
-   this.skillArmed=false;
+   this.cancelAim();
    const self=this.actors.get(this.packet.active?.id??'');
    if(self){
     this.tweens.killTweensOf(self.anchor);
@@ -328,7 +329,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   dungeon={};discovered=new Set();discoveredEquipment=new Set(['w_iron_dagger','armor_leather']);secretQuests={fragments:0,kills:{},claimed:[],announced:[]};
   logHistory:{msg:string;type:string}[]=[];damageHistory:any[]=[];adventureHistory:any[]=[];
   busy=false;gameEnded=false;reviving=false;inBossRoom=false;floorBossDefeated=true;bossRewardClaimed=false;pendingEquipment=null;
-  secretDualUnlocked=false;transformation=null;timeStopTurns=0;lanceSkillTurns=0;skillStepsRemaining=0;skillChargeRequired=100;skillArmed=false;skillPreview:any;
+  secretDualUnlocked=false;transformation=null;timeStopTurns=0;lanceSkillTurns=0;skillStepsRemaining=0;skillChargeRequired=100;skillPreview:any;
   holdBoostTier=0;holdStartedAt=0;heldDir=null;touchDir:string|null=null;shopRemaining={};weaponWonThisFloor=false;
   actors=new Map<string,{aura?:ReturnType<typeof createCelestialAura>;guildFlag?:any;body:any;anchor:any;shadow:any;leftFoot:any;rightFoot:any;label:any;x:number;y:number;dir:WorldPlayer['dir'];movingUntil:number;animation:PlayerAnimation;lastSnapshotAt:number;distance:number;weight:number;lastPoseTime:number;previousX:number;previousY:number;attackUntil:number;attackStarted:number;attackWindup:number;attackMotion?:AttackMotion;projectileLaunched:boolean;attackPoint?:{x:number;y:number};culled?:boolean;appearance?:WorldPlayer;weaponKey?:string|null;shieldKey?:string|null;renderer:EquipmentRenderer;weapon:Weapon|null;shield:Shield|null;stepMs?:number;queue:TownTile[];stepTarget?:TownTile;stepping:boolean;lastFacing:WorldPlayer['dir'];fall?:ActorFall;fallArt?:ReturnType<typeof mountActorFallArt>;knockbackAt?:number}>();
   combatFeedback?:ReturnType<typeof mountCombatFeedback>;
@@ -352,7 +353,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   init(data:{state:WorldState;preview?:boolean;entryLoading?:TownLoading;deathReady?:()=>void}){if(this.entryLoading&&this.entryLoading!==data.entryLoading)this.entryLoading.destroy();this.deathReady=data.deathReady;this.entryLoading=data.deathReady?undefined:data.entryLoading??mountTownLoading(this as Phaser.Scene,data.state.adventure?.inside?`${data.state.adventure.name}へ`:undefined);this.chatAfterId=entryMessageId(data.state.messages);this.preview=!!data.preview&&(import.meta as any).env.DEV&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);this.lessonView=undefined;this.prologue=false;this.dossier=undefined;const existing=this.villageUI?.snapshot();
    if(existing&&data.state.active?.id===this.packet?.active?.id)(data.state as any).village??=existing;
    this.attackCues.length=0;this.anticipation=undefined;
-   this.villageUI=undefined;this.packet=data.state;const arrivalRace=this.packet.village?.race??this.packet.active?.race??'human';setVillageRace(arrivalRace);this.levelCueCharacter=data.state.active?.id;this.levelCueLevel=data.state.active?.level??1;this.deathPlaying=!!data.deathReady;this.deathReveal=!!data.deathReady;this.remoteDeaths={...data.state.adventure?.snapshot.deaths};this.deathRevision=data.state.adventure?.snapshot.deaths?.[data.state.active?.id??'']??0;this.entryLoading?.setDestination(this.inHouse?`${this.packet.house!.ownerName}の家へ`:this.inDungeon?(bossStage(this.packet.adventure)?'結晶門の守護者 · ボスエリアへ':`${this.packet.adventure?.name} · 第${this.packet.adventure?.floor}層へ`):townName()+'へ',this.inDungeon?this.packet.adventure?.floor:undefined,arrivalRace,this.inInn);this.tapTarget=undefined;this.moveQueue=[];this.moveSending=false;this.lastMotionReplyAt=0;this.motionPause=false;this.attackPending=false;this.lastMoveSent=0;this.confirmedPacket=data.state;this.playerSignature='';this.inventorySignature='';this.lastPlayerEquipment=undefined;this.adventureBoardPending=false;this.sceneWorld=this.worldKind;this.housingModal=false;this.hoverHousing=undefined;this.housePending=undefined;this.sceneFloor=this.packet.adventure?.floor??1;this.transitioning=false;this.adventureView=undefined;this.adventureHover=undefined;this.generation++;this.gameEnded=false;this.requestBusy=false;this.pollBusy=false;this.actors=new Map();this.destination=undefined;this.lastMove=0;this.logHistory=[];this.adventureHistory=[];this.lastBubbleId=undefined;this.lastHitId=undefined;this.bubbles.clear();this.autoPickupIgnored=new Set();this.attackTarget=false;this.attackVisualUntil=0;this.combatImpactUntil=0;this.skillArmed=false;this.player=new Player();this.player.onlineEquipmentRules=true;this.player.weapons=[makeWeapon('w_iron_dagger',[])];this.player.armors[0].trait=undefined;this.syncPlayer();}
+   this.villageUI=undefined;this.packet=data.state;const arrivalRace=this.packet.village?.race??this.packet.active?.race??'human';setVillageRace(arrivalRace);this.levelCueCharacter=data.state.active?.id;this.levelCueLevel=data.state.active?.level??1;this.deathPlaying=!!data.deathReady;this.deathReveal=!!data.deathReady;this.remoteDeaths={...data.state.adventure?.snapshot.deaths};this.deathRevision=data.state.adventure?.snapshot.deaths?.[data.state.active?.id??'']??0;this.entryLoading?.setDestination(this.inHouse?`${this.packet.house!.ownerName}の家へ`:this.inDungeon?(bossStage(this.packet.adventure)?'結晶門の守護者 · ボスエリアへ':`${this.packet.adventure?.name} · 第${this.packet.adventure?.floor}層へ`):townName()+'へ',this.inDungeon?this.packet.adventure?.floor:undefined,arrivalRace,this.inInn);this.tapTarget=undefined;this.moveQueue=[];this.moveSending=false;this.lastMotionReplyAt=0;this.motionPause=false;this.attackPending=false;this.lastMoveSent=0;this.confirmedPacket=data.state;this.playerSignature='';this.inventorySignature='';this.lastPlayerEquipment=undefined;this.adventureBoardPending=false;this.sceneWorld=this.worldKind;this.housingModal=false;this.hoverHousing=undefined;this.housePending=undefined;this.sceneFloor=this.packet.adventure?.floor??1;this.transitioning=false;this.adventureView=undefined;this.adventureHover=undefined;this.generation++;this.gameEnded=false;this.requestBusy=false;this.pollBusy=false;this.actors=new Map();this.destination=undefined;this.lastMove=0;this.logHistory=[];this.adventureHistory=[];this.lastBubbleId=undefined;this.lastHitId=undefined;this.bubbles.clear();this.autoPickupIgnored=new Set();this.attackTarget=false;this.attackVisualUntil=0;this.combatImpactUntil=0;this.aim=undefined;this.player=new Player();this.player.onlineEquipmentRules=true;this.player.weapons=[makeWeapon('w_iron_dagger',[])];this.player.armors[0].trait=undefined;this.syncPlayer();}
   private bench?:{x:number;y:number;since:number;seat:SeatSpot};
   rigReady:Promise<unknown>=Promise.resolve();
   private readonly mapAssets=new MapAssetCache();
@@ -473,7 +474,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(!this.inHouse&&!this.inDungeon&&(aqua||publicPlaza))mountVillageShopView(this);
    this.skillPreview=this.add.graphics().setDepth(33);
    this.input.mouse?.disableContextMenu();
-   this.installSkillKeys();
+   this.installSkillKeys();this.installAimInput();
    if(this.inDungeon){
     this.dossier=mountDossier(this);
     if(this.lessonView)mountGuide(this,true);
@@ -485,7 +486,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     if(enemy&&enemy!==true){const id=enemy.id;this.dossier.select(id,()=>{const mob=this.packet.adventure?.snapshot.enemies.find(m=>m.id===id);return !!mob&&!!this.enemyAt(mob.x,mob.y)});}
     else this.dossier.close();
    }
-   if(isPrimaryAction(p)&&this.tapBenchAtPoint(point.x/TILE,point.y/TILE))return;const chest=(isPrimaryAction(p)||p.rightButtonDown())&&this.adventureView?.chestAt(x,y);if(chest){this.tapAdventure(chest);return;}if(this.inInn){const cell=this.innInteractionAt(x,y);const doorway=point.x>=6.55*TILE&&point.x<8.45*TILE&&point.y>=9.25*TILE&&point.y<10*TILE;if(doorway||(cell==='patron'&&this.tryInnCell(x,y))){if(doorway)this.tryInnCell(7,9);return;}}if(isTap(p)){this.tapTarget=undefined;const target=this.packet.players.find(a=>a.character_id!==this.packet.active?.id&&a.x===x&&a.y===y);if(target&&!this.inDungeon&&!this.inHouse){startTapAction(this,{x,y,reach:3,run:()=>void this.hud?.townUI?.inspectPlayer(target.character_id)});return;}if(this.enemyAt(x,y)){this.tapEnemy(x,y);return;}const npc=!this.inDungeon&&!this.inHouse?interactionAt(x,y,this.packet.village):undefined;if(npc){this.tapNpc(npc);return;}if(this.skillArmed){const dx=x-this.player.x,dy=y-this.player.y;void this.performAttack(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');return;}}if(!isTap(p)&&isPrimaryAction(p)){const target=this.packet.players.find(a=>a.character_id!==this.packet.active?.id&&a.x===x&&a.y===y);if(target&&!this.inDungeon&&!this.inHouse){startTapAction(this,{x,y,reach:3,run:()=>void this.hud?.townUI?.inspectPlayer(target.character_id)});return;}const npc=!this.inDungeon&&!this.inHouse?interactionAt(x,y,this.packet.village):undefined;if(npc){this.tapNpc(npc);return;}if(this.inDungeon&&this.adventureHover){this.tapAdventure(this.adventureHover);return;}}if(p.rightButtonDown()){const housing=this.hoverHousing??(!aqua&&!this.inDungeon&&!this.inHouse?houseAtDoor(x,y)?.id:undefined);if(housing){this.approachHouse(housing);return;}if(this.inDungeon&&this.adventureHover){this.interactAdventure(this.adventureHover);return;}const target=this.inDungeon||this.inHouse?undefined:this.hoverInteraction?.id!=='inn'?this.hoverInteraction??interactionAt(x,y,this.packet.village):interactionAt(x,y,this.packet.village);if(target){this.tryInteract(target);return;}this.stopClickPath();const dx=x-this.player.x,dy=y-this.player.y;const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):dy?(dy>0?'down':'up'):this.player.dir;void this.performAttack(dir);return;}this.tapTarget=undefined;this.warehousePending=false;if(!this.inHouse&&!this.inDungeon&&x===WAREHOUSE_DOOR.x&&y===WAREHOUSE_DOOR.y){this.approachWarehouse();return;}if(x===this.player.x&&y===this.player.y){this.stopClickPath();if(!this.requestBusy)void this.action('wait').catch(e=>this.log(e.message));return;}if(this.inHouse||this.inDungeon||x!==TRAINING_TARGET.x||y!==TRAINING_TARGET.y)this.attackTarget=false;if(!this.blocked(x,y)&&!this.enemyAt(x,y)&&!this.occupiedByOther(x,y))this.destination={x,y};else if(this.occupiedByOther(x,y))this.log('そこにはほかの冒険者がいます。');});
+   if(isPrimaryAction(p)&&this.tapBenchAtPoint(point.x/TILE,point.y/TILE))return;const chest=(isPrimaryAction(p)||p.rightButtonDown())&&this.adventureView?.chestAt(x,y);if(chest){this.tapAdventure(chest);return;}if(this.inInn){const cell=this.innInteractionAt(x,y);const doorway=point.x>=6.55*TILE&&point.x<8.45*TILE&&point.y>=9.25*TILE&&point.y<10*TILE;if(doorway||(cell==='patron'&&this.tryInnCell(x,y))){if(doorway)this.tryInnCell(7,9);return;}}if(isTap(p)){this.tapTarget=undefined;const target=this.packet.players.find(a=>a.character_id!==this.packet.active?.id&&a.x===x&&a.y===y);if(target&&!this.inDungeon&&!this.inHouse){startTapAction(this,{x,y,reach:3,run:()=>void this.hud?.townUI?.inspectPlayer(target.character_id)});return;}if(this.enemyAt(x,y)){this.tapEnemy(x,y);return;}const npc=!this.inDungeon&&!this.inHouse?interactionAt(x,y,this.packet.village):undefined;if(npc){this.tapNpc(npc);return;}}if(!isTap(p)&&isPrimaryAction(p)){const target=this.packet.players.find(a=>a.character_id!==this.packet.active?.id&&a.x===x&&a.y===y);if(target&&!this.inDungeon&&!this.inHouse){startTapAction(this,{x,y,reach:3,run:()=>void this.hud?.townUI?.inspectPlayer(target.character_id)});return;}const npc=!this.inDungeon&&!this.inHouse?interactionAt(x,y,this.packet.village):undefined;if(npc){this.tapNpc(npc);return;}if(this.inDungeon&&this.adventureHover){this.tapAdventure(this.adventureHover);return;}}if(p.rightButtonDown()){const housing=this.hoverHousing??(!aqua&&!this.inDungeon&&!this.inHouse?houseAtDoor(x,y)?.id:undefined);if(housing){this.approachHouse(housing);return;}if(this.inDungeon&&this.adventureHover){this.interactAdventure(this.adventureHover);return;}const target=this.inDungeon||this.inHouse?undefined:this.hoverInteraction?.id!=='inn'?this.hoverInteraction??interactionAt(x,y,this.packet.village):interactionAt(x,y,this.packet.village);if(target){this.tryInteract(target);return;}this.stopClickPath();const dx=x-this.player.x,dy=y-this.player.y;const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):dy?(dy>0?'down':'up'):this.player.dir;void this.performAttack(dir);return;}this.tapTarget=undefined;this.warehousePending=false;if(!this.inHouse&&!this.inDungeon&&x===WAREHOUSE_DOOR.x&&y===WAREHOUSE_DOOR.y){this.approachWarehouse();return;}if(x===this.player.x&&y===this.player.y){this.stopClickPath();if(!this.requestBusy)void this.action('wait').catch(e=>this.log(e.message));return;}if(this.inHouse||this.inDungeon||x!==TRAINING_TARGET.x||y!==TRAINING_TARGET.y)this.attackTarget=false;if(!this.blocked(x,y)&&!this.enemyAt(x,y)&&!this.occupiedByOther(x,y))this.destination={x,y};else if(this.occupiedByOther(x,y))this.log('そこにはほかの冒険者がいます。');});
    this.cameraFollow=this.inInn&&!IS_MOBILE?undefined:onlineCameraFollow(this.cameras.main,this.inDungeon&&!this.lessonView,this.inHouse,this.stepLead);this.scene.launch('OnlineUIScene');this.hud=this.scene.get('OnlineUIScene');
    this.housingUI=mountHousingUI(this);this.events.once('shutdown',()=>this.housingUI?.destroy());
    this.chat=mountTownChat(this as Phaser.Scene,async (message,channel)=>{await this.action(channel==='chat'?'chat':'channel_chat',{message,channel});});this.chat.updateChannels(this.packet);if(!this.preview&&!this.lessonView)this.villageUI=mountVillage(this);if(this.inHouse){const label=this.inInn?'酒場':'家';const input=this.chat.root.querySelector('input');if(input){input.placeholder=label+'の中にメッセージ';input.setAttribute('aria-label',input.placeholder);}this.chat.root.setAttribute('aria-label',label+'のログとチャット');}const stopTextInput=installTownTextInput(this);this.events.once('shutdown',stopTextInput);
@@ -800,7 +801,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   playDeathReturn(){
    if(actionSoundVolume(this as Phaser.Scene)>0)void Audio.playSe('hurt');
    this.anticipation=undefined;this.stepLead.x=this.stepLead.y=0;
-   this.deathPlaying=true;this.busy=true;this.stopClickPath();this.clearMoveInput();this.moveQueue=[];this.skillArmed=false;
+   this.deathPlaying=true;this.busy=true;this.stopClickPath();this.clearMoveInput();this.moveQueue=[];this.cancelAim();
    const id=this.packet.active?.id??'',fallen=this.actors.get(id);
    if(fallen)fallen.fall={kind:'death',at:this.time.now,side:fallen.dir==='left'?-1:1};
    this.cameraFollow?.stop();for(const actor of this.actors.values()){this.tweens.killTweensOf(actor.anchor);actor.queue=[];actor.stepping=false;actor.stepTarget=undefined;}
@@ -890,6 +891,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       a.knockbackAt=knockback.at;a.fall={kind:'knockback',at:this.time.now,side:p.x<a.x?-1:1};
       a.attackUntil=0;a.queue=[];a.stepping=false;a.stepTarget=undefined;this.tweens.killTweensOf(a.anchor);
       this.tweens.add({targets:a.anchor,x,y,duration:195,ease:'Quad.easeOut'});
+     }else if(this.inDungeon&&this.packet.trainingHits?.some(h=>h.id>(this.lastHitId??Infinity)&&h.mastery?.code==='pierce'&&h.mastery.ally===p.character_id)){
+      if(p.character_id===this.packet.active?.id){this.stopClickPath();this.clearMoveInput();this.moveQueue=[];this.cancelAim();}
+      this.tweens.killTweensOf(a.anchor);
+      a.queue=[];a.stepping=false;a.stepTarget=undefined;a.x=p.x;a.y=p.y;a.dir=p.dir;
+      a.movingUntil=this.time.now+680;
+      this.tweens.add({targets:a.anchor,x,y,delay:330,duration:350,ease:'Cubic.easeOut'});
      }else if(this.inDungeon&&this.packet.trainingHits?.some(h=>h.id>(this.lastHitId??Infinity)&&h.character_id===p.character_id&&h.mastery?.code==='line')){
       this.tweens.killTweensOf(a.anchor);
       a.queue=[];a.stepping=false;a.stepTarget=undefined;a.x=p.x;a.y=p.y;a.dir=p.dir;
@@ -967,7 +974,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    return !this.inHouse&&!this.busy&&!this.requestBusy&&!this.attackPending&&
     this.hud?.overlayMode==='none'&&this.time.now>=this.attackVisualUntil;
   }
-  async performAttack(dir:WorldPlayer['dir'],skill=this.skillArmed,training=false,masterSlot=0){
+  async performAttack(dir:WorldPlayer['dir'],skill=false,training=false,masterSlot=0){
    if(!this.canAttack())return;
    this.attackPending=true;
    const interval=this.playerAttackMs;
@@ -988,21 +995,20 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
      const held=wielded(this.packet.active);
      await this.action(skill?'skill':'attack',skill&&held?{dir,masterSlot,masterId:held.id,six:true}:{dir});
     }
-    if(skill)this.skillArmed=false;
    }catch(e){if(skill)this.skillWarning((e as Error).message);else this.log((e as Error).message);}
    finally{this.attackPending=false;this.anticipation=undefined;}
   }
   private queuedSkill?:{code:string;until:number};
   private installSkillKeys(){
    const doc=this.game.canvas.ownerDocument;
-   const clear=()=>{this.queuedSkill=undefined;};
+   const clear=()=>{this.cancelAim();};
    const down=(event:KeyboardEvent)=>{
     if(!['KeyQ','KeyE','KeyR','KeyF'].includes(event.code)||event.defaultPrevented||event.repeat||
        event.isComposing||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||!this.allowSkillInput())return;
     event.preventDefault();
     if(event.code==='KeyF'){this.queuedSkill=undefined;void this.usePanelSkill();return;}
     if(wielded(this.packet.active)&&!this.lessonView){
-     this.queuedSkill={code:event.code,until:performance.now()+Math.min(850,this.playerAttackMs+150)};return;
+     this.queuedSkill={code:event.code,until:performance.now()+Math.min(850,this.playerAttackMs+150)};this.flushSkillKey();return;
     }
     if(event.code!=='KeyQ')return;
     if(event.code==='KeyQ'&&this.skillStepsRemaining>0){
@@ -1014,13 +1020,14 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     this.flushSkillKey();
    };
    doc.addEventListener('keydown',down);
-   doc.addEventListener('focusin',clear);
+   const focus=(e:FocusEvent)=>{if(e.target!==this.game.canvas&&!(e.target as Element)?.closest('.town-skill-socket'))clear();};
+   doc.addEventListener('focusin',focus);
    doc.addEventListener('visibilitychange',clear);
    window.addEventListener('blur',clear);
    this.events.once('shutdown',()=>{
     clear();
     doc.removeEventListener('keydown',down);
-    doc.removeEventListener('focusin',clear);
+    doc.removeEventListener('focusin',focus);
     doc.removeEventListener('visibilitychange',clear);
     window.removeEventListener('blur',clear);
    });
@@ -1067,14 +1074,14 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const cd=Math.max(k==='base'?this.skillStepsRemaining:0,Math.ceil(((c.masteryReady?.[k]??0)-railNow(this))/1000));
    if(cd>0)return this.skillWarning(cd+'s');
    if(!this.canAttack())return this.skillWarning('今はスキルを使えません。');
-   void this.performAttack(this.player.dir,true,false,i);
+   this.armSkill({slot:i,key:k,family:weaponFamily(w),weaponId:w.id});
   }
   castWeaponSkill(){
    this.queuedSkill=undefined;
    if(!this.player.weapon||!weaponSkill(this.player.weapon.weaponType))return this.skillWarning('武器スキルを使えません。');
    if(!this.canAttack())return this.skillWarning('今はスキルを使えません。');
    if(this.skillStepsRemaining>0){this.skillWarning(`武器スキルはあと${this.skillStepsRemaining}秒で使えます。`);return;}
-   void this.performAttack(this.player.dir,true);
+   this.armSkill({slot:0,key:"base",family:this.player.weapon.weaponType});
   }
   async usePanelSkill(kind=readPanelSkill(this.packet.active?.id,this.packet.active?.level,this.packet.active?.gear.skillsOpen)){
    this.queuedSkill=undefined;
@@ -1082,9 +1089,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(!this.inDungeon){this.skillWarning('パネルスキルはダンジョン内で使えます。');return;}
    const seconds=Math.ceil(((this.packet.active?.panelSkillReadyAt??0)-railNow(this))/1000);
    if(seconds>0){this.skillWarning(`パネルスキルはあと${seconds}秒で使えます。`);return;}
-   await this.runDockSkill('cast_panel_skill',{kind});
+   this.armSkill({slot:3,key:'panel',family:'',panel:kind});
   }
-  private async runDockSkill(action:'cast_panel_skill',payload:{kind:PanelSkillKind}){
+  private async runDockSkill(action:'cast_panel_skill',payload:{kind:PanelSkillKind;dir:Heading}){
    try{await this.action(action,payload);}
    catch(error){this.skillWarning((error as Error).message);}
   }
@@ -1681,6 +1688,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   }
   private blockedKey?:{dir:string;until:number};
   private updateMovement(time:number,serverNow:number){
+   if(this.skillArmed)return;
    const physical=this.touchDir??this.movementKeys?.direction();
    if(!this.confirmedDungeonWalk||!physical||physical!==this.partyPress?.dir||this.movementKeys?.fresh()||
       this.hud?.overlayMode!=='none'||this.packet.adventure?.railTrip||this.motionPause)this.partyPress=undefined;
@@ -1829,7 +1837,123 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   }
   pathStep(tx:number,ty:number){const origin=this.walkOrigin,allies=this.packet.players.filter(p=>p.character_id!==this.packet.active?.id&&(!this.inDungeon||!p.railTrip)),occupied=this.inDungeon?[...this.packet.adventure!.snapshot.enemies.filter(e=>e.hp>0),...allies]:allies;const next=townPath(origin,{x:tx,y:ty},occupied,(x,y)=>this.blocked(x,y))[0];if(!next){this.destination=undefined;return null;}return next.x>origin.x?'right':next.x<origin.x?'left':next.y>origin.y?'down':'up';}
   log(msg:string,type='sys'){this.logHistory.push({msg,type});if(this.logHistory.length>20)this.logHistory.shift();this.adventureHistory.push({msg,type,floor:0,turn:0});if(this.adventureHistory.length>20)this.adventureHistory.shift();this.chat?.notice(msg);if(/ Gを拾いました/.test(msg))this.villageUI?.notify(msg,'#85f9ae',[{label:msg,image:this.hud?.townUI?.pickupItem('item','gold').image}]);this.events.emit('log',{msg,type});}
-  floorHasGate(){return false;}clearMoveInput(){this.partyPress=undefined;this.movementKeys?.clear();this.touchDir=null;this.heldDir=null;}stopClickPath(){this.destination=undefined;this.attackTarget=false;this.tapTarget=undefined;}setBoostTier(){}showDynamiteRangePreview(){}showSkillRangePreview(show=false){this.skillPreview?.clear();const type=this.player.weapon?.weaponType;if(!(show||this.skillArmed)||!type||this.hud?.overlayMode!=='none')return;const p=this.input.activePointer,point=this.cameras.main.getWorldPoint(p.x,p.y),dx=Math.floor(point.x/TILE)-this.player.x,dy=Math.floor(point.y/TILE)-this.player.y,dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):dy?(dy>0?'down':'up'):this.player.dir;const plan=planSkill(type,this.player,dir,{blocked:(x,y)=>this.blocked(x,y)&&!(!this.inDungeon&&x===TRAINING_TARGET.x&&y===TRAINING_TARGET.y),enemyAt:(x,y)=>this.enemyAt(x,y)??null,canHit:()=>true});for(const tile of plan.tiles)this.skillPreview.fillStyle(weaponSkill(type)!.color,.18).fillRect(tile.x*TILE,tile.y*TILE,TILE,TILE).lineStyle(1,weaponSkill(type)!.color,.75).strokeRect(tile.x*TILE,tile.y*TILE,TILE,TILE);}useWeaponSkill(){if(this.inHouse)return;if(this.busy||this.hud?.overlayMode!=='none'||!this.player.weapon)return;if(this.skillStepsRemaining>0){this.log(`スキルはあと${this.skillStepsRemaining}秒で使えます。`);return;}this.skillArmed=!this.skillArmed;this.log(this.skillArmed?`${weaponSkill(this.player.weapon.weaponType)!.name}を選択。右クリックで発動します。`:'スキル選択を解除しました。');}saveRun(){return true;}
+  floorHasGate(){return false;}clearMoveInput(){this.partyPress=undefined;this.movementKeys?.clear();this.touchDir=null;this.heldDir=null;}stopClickPath(){this.destination=undefined;this.attackTarget=false;this.tapTarget=undefined;}setBoostTier(){}showDynamiteRangePreview(){}
+  aim?:{slot:number;key:string;family:string;weaponId?:string;panel?:PanelSkillKind};
+  get skillArmed(){return !!this.aim;}
+  private armSkill(aim:NonNullable<Town['aim']>){
+   if(this.aim?.slot===aim.slot){this.cancelAim();return;}
+   this.stopClickPath();this.clearMoveInput();
+   this.aim=aim;
+   this.hud?.townUI?.refresh();
+  }
+  private cancelAim(){
+   const armed=!!this.aim;
+   this.aim=undefined;
+   if(armed&&this.scene.isActive())this.hud?.townUI?.refresh();
+   this.queuedSkill=undefined;
+   this.skillPreview?.clear();
+  }
+  private aimValid(){
+   const aim=this.aim;
+   if(!aim||!this.allowSkillInput())return false;
+   const c=this.packet.active,w=wielded(c);
+   if(!aim.weaponId)return true;
+   if(!w||w.id!==aim.weaponId||!c)return false;
+   return w.master.bar[aim.slot]===aim.key;
+  }
+  private aimDirection(x:number,y:number){
+   const point=this.cameras.main.getWorldPoint(x,y);
+   return heading(Math.floor(point.x/TILE)-this.player.x,Math.floor(point.y/TILE)-this.player.y,this.player.dir);
+  }
+  private installAimInput(){
+   const canvas=this.game.canvas,doc=canvas.ownerDocument;
+   const hint=doc.createElement('div');
+   hint.className='zero-aim-hint';
+   hint.hidden=true;doc.body.appendChild(hint);
+   const update=()=>{
+    hint.hidden=!this.aim||!!this.lessonView?.guideUp();
+    if(hint.hidden)return;
+    const r=canvas.getBoundingClientRect();
+    hint.style.left=(r.left+(MAP_X+MAP_W/2)*r.width/GAME_W)+'px';
+    const messages=doc.querySelector('.map-messages:has(.map-line.shown)');
+    const bottom=r.top+(MAP_Y+MAP_H-12)*r.height/GAME_H;
+    hint.style.top=Math.min(bottom,messages?messages.getBoundingClientRect().top-6:bottom)+'px';
+    const msg=translateVillage(IS_MOBILE?'タップで発動・同じスキルで解除':'クリックで発動・右クリックまたは Esc で解除');
+    if(hint.textContent!==msg)hint.textContent=msg;
+   };
+   const escape=(e:KeyboardEvent)=>{
+    if(e.code!=='Escape'||(!this.aim&&!this.queuedSkill))return;
+    e.preventDefault();e.stopImmediatePropagation();this.cancelAim();
+   };
+   // Intercept before Phaser dispatches a click to a mob, chest or walking handler.
+   const click=(e:MouseEvent|TouchEvent)=>{
+    const aim=this.aim;
+    if(!aim)return;
+    const p='touches' in e?e.touches[0]:e;
+    if(!p)return;
+    const r=canvas.getBoundingClientRect(),x=(p.clientX-r.left)*GAME_W/r.width,y=(p.clientY-r.top)*GAME_H/r.height;
+    if(x<MAP_X||x>=MAP_X+MAP_W||y<MAP_Y||y>=MAP_Y+MAP_H||this.hud?.isSkillPointer(x,y))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(('button' in e&&e.button!==0)||!this.aimValid()){this.cancelAim();return;}
+    if(!aim.panel&&!this.canAttack()){this.skillWarning('今はスキルを使えません。');return;}
+    const dir=this.aimDirection(x,y);
+    if(this.lessonView?.guideUp()&&dir!=='up'){this.skillWarning('上のマスを選ぼう');return;}
+    this.cancelAim();
+    if(aim.panel)void this.runDockSkill('cast_panel_skill',{kind:aim.panel,dir});
+    else void this.performAttack(dir,true,false,aim.slot);
+   };
+   doc.addEventListener('keydown',escape,true);
+   canvas.addEventListener('mousedown',click,true);
+   canvas.addEventListener('touchstart',click,{capture:true,passive:false});
+   this.events.on('postupdate',update);
+   this.events.once('shutdown',()=>{
+    doc.removeEventListener('keydown',escape,true);
+    canvas.removeEventListener('mousedown',click,true);
+    canvas.removeEventListener('touchstart',click,true);
+    this.events.off('postupdate',update);hint.remove();
+   });
+  }
+  showSkillRangePreview(show=false){
+   const g=this.skillPreview;
+   g?.clear();
+   if(this.aim&&!this.aimValid()){this.cancelAim();return;}
+   if(!show||!g||this.hud?.overlayMode!=='none')return;
+   const key=this.aim?.key??'base',type=this.aim?.family??this.player.weapon?.weaponType;
+   if(!type&&key!=='panel')return;
+   const p=this.input.activePointer;
+   const dir=this.lessonView?.guideUp()?'up':p.x>=MAP_X&&p.x<MAP_X+MAP_W&&p.y>=MAP_Y&&p.y<MAP_Y+MAP_H?this.aimDirection(p.x,p.y):this.player.dir;
+   const color=key==='pierce'?0xd092ff:key.includes('heal')||key==='panel'?0x74ffb2:key==='surge'?0xff8840:0x7fe5ff;
+   const preview=(d:Heading)=>footprint(key,type??'',d,(ox,oy)=>{
+    const x=this.player.x+ox,y=this.player.y+oy;
+    if(this.lessonView?.guideUp()&&key==='panel'&&oy===-1)return 'open';
+    if(this.enemyAt(x,y))return 'enemy';
+    if(this.packet.players.some(a=>a.character_id!==this.packet.active?.id&&a.x===x&&a.y===y))return 'ally';
+    if(this.blocked(x,y)||(this.inDungeon&&this.packet.adventure?.floor===1&&entrySafe(x,y)))return 'wall';
+    if((key==='pierce'||key==='line')&&this.packet.adventure?.floor===1){
+     const ramil=this.packet.adventure.snapshot.ramil;
+     if(ramil&&'x' in ramil&&ramil.x===x&&ramil.y===y)return 'wall';
+    }
+    return 'open';
+   });
+   const draw=(plan:ReturnType<typeof preview>,active:boolean)=>{
+    for(const t of plan.tiles){
+     const x=(this.player.x+t.x)*TILE+2,y=(this.player.y+t.y)*TILE+2;
+     g.fillStyle(color,active ? .31 : .08).fillRoundedRect(x,y,TILE-4,TILE-4,4);
+     g.lineStyle(active?2:1,active?color:0xf4da99,active ? .96 : .45).strokeRoundedRect(x,y,TILE-4,TILE-4,4);
+    }
+   };
+   const selected=preview(dir);
+   if(this.aim&&selected.directional&&!this.lessonView?.guideUp()){
+    for(const d of Object.keys(directions) as Heading[])if(d!==dir)draw(preview(d),false);
+   }
+   draw(selected,true);
+   if(this.aim&&selected.directional){
+    const [dx,dy]=directions[dir],x=(this.player.x+.5+dx*.7)*TILE,y=(this.player.y+.5+dy*.7)*TILE;
+    g.fillStyle(selected.tiles.length?0xffeeaf:0xff6666,1).fillTriangle(x+dx*8,y+dy*8,x-dx*6-dy*8,y-dy*6+dx*8,x-dx*6+dy*8,y-dy*6-dx*8);
+   }
+  }
+  useWeaponSkill(){this.castWeaponSkill();}
+  saveRun(){return true;}
   equipWeapon(index:number){const w=this.player.weapons[index];if(w)void this.action('equip',{slot:'weapon',equipped:true,key:(w.starred?'star_':'')+w.key}).catch(e=>this.log(e.message));}
   equipArmor(index:number){const a=this.player.armors[index];if(a)void this.action('equip',{slot:'armor',equipped:true,key:(a.starred?'star_':'')+a.key}).catch(e=>this.log(e.message));}
   equipShield(index:number){const s=this.player.shields[index];if(s)void this.action('equip',{slot:'shield',equipped:true,key:(s.starred?'star_':'')+s.key}).catch(e=>this.log(e.message));}

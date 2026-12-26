@@ -3,7 +3,7 @@ import {TOWN_TILE as tile} from './townLayout';
 
 export interface Spell {
  heals?:{id:string;x:number;y:number;amount:number}[];marked?:{id:string;x:number;y:number}[];
- focus?:string;until?:number;
+ focus?:string;ally?:string;miss?:boolean;until?:number;
  code:string;variant?:boolean;distance?:number|null; family:string; amount?:number; x:number;y:number;target?:string;wake:number}
 interface Cast {mastery?:Spell;character_id:string;dir:string}
 const tau=Math.PI*2;

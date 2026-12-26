@@ -1,4 +1,5 @@
 import './unifiedModals.css';
+import './onyx.css';
 import {installDomModalMotion} from '../modalMotion';
 import type Phaser from 'phaser';
 import {interactionAt,canInteract} from './townInteractions';

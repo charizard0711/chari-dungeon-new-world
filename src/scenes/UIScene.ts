@@ -1091,7 +1091,7 @@ export class UIScene extends Phaser.Scene {
         this.children.moveBelow(slot.ruby, slot.bg);
       }
       slot.ruby?.setVisible(special);
-      if (!special || !slot.ruby) slot.bg.fillStyle(special ? STAR_EQUIPMENT_BACKGROUND : 0x0a1c20, has ? .96 : 0.5).fillRoundedRect(sx, sy, sw, sh, 8);
+      if (!special || !slot.ruby) slot.bg.fillStyle(special ? STAR_EQUIPMENT_BACKGROUND : p.onlineEquipmentRules ? 0x302825 : 0x0a1c20, has ? .96 : 0.5).fillRoundedRect(sx, sy, sw, sh, 8);
       const thickness = special ? 1.5 : info.grade === 'SSS' ? 3.5 : info.grade === 'S' ? 3 : info.grade === 'A' ? 2.5 : 1.5;
       slot.bg.lineStyle(thickness, special ? 0xff946d : rim, has ? 1 : 0.5).strokeRoundedRect(sx, sy, sw, sh, 8);
       if (has) {

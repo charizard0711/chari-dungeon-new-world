@@ -105,7 +105,7 @@ export function paintCommon(c:Context,art:HTMLImageElement,fx:Spell,dir:string,m
   }
  }else if(k==='pierce'){
   const dist=48*(fx.distance??5),p=chainProgress(ms);
-  const r=(dist-(dist-48)*p)*ease(ms/315);
+  const r=(dist-(dist-(fx.miss?0:48))*p)*ease(ms/315);
   c.save();c.rotate(Math.atan2(dy,dx));
   sprite(4,12,0,60,60,.58,time*2);
   c.lineWidth=6;c.strokeStyle='#8300f8';c.beginPath();c.moveTo(0,0);c.lineTo(r,0);c.stroke();
@@ -113,8 +113,8 @@ export function paintCommon(c:Context,art:HTMLImageElement,fx:Spell,dir:string,m
    c.lineWidth=2.2;c.strokeStyle=i%20?'#f4caff':'#b490ff';
    c.beginPath();c.ellipse(i,0,7,i%20?2:4,0,0,tau);c.stroke();
   }
-  sprite(4,r,0,90,90,1,-time*3);c.restore();
-  glitter(dx*r,dy*r,39,'#d27bff',12);
+  sprite(4,r,0,90,90,fx.miss?1-p:1,-time*3);c.restore();
+  if(!fx.miss)glitter(dx*r,dy*r,39,'#d27bff',12);
  }else if(k==='surge'){
   const f=ease(ms/230);
   sprite(8,0,8,268*f,257*f,.95,time*1.7);

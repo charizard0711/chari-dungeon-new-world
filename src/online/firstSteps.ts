@@ -342,6 +342,7 @@ export function mountSanctuary(gs:any){
   if(l.stage===7)pulse(16,2,t);
  }
  // The king moves. Keep the score tied to the encounter from the healing pad to victory.
- return {get music(){return l.stage===6?'boss' as const:'floor01' as const},sync,update:sync,action,kingAt:(x:number,y:number)=>kingAt(l,x,y),chestAt:(x:number,y:number)=>objects.find(o=>o.x===x&&o.y===y&&(o===objects[0]?l.stage===2:l.stage===7))?.id,
+ return {guideUp:()=>l.stage===4&&l.x===16&&l.y===17||l.stage===5&&!l.panel&&l.x===16&&l.y===14,
+  get music(){return l.stage===6?'boss' as const:'floor01' as const},sync,update:sync,action,kingAt:(x:number,y:number)=>kingAt(l,x,y),chestAt:(x:number,y:number)=>objects.find(o=>o.x===x&&o.y===y&&(o===objects[0]?l.stage===2:l.stage===7))?.id,
   showActor:()=>{},destroy(){guide.destroy();panels.destroy();voice.pause();voice.removeAttribute('src')}};
 }

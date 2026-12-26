@@ -132,6 +132,9 @@ try {
  const drinkSql=await readFile('server/skill-drink.sql','utf8');
  await db.exec(drinkSql);
  await db.exec(drinkSql);
+ const aimSql=await readFile('server/skill-aim.sql','utf8');
+ await db.exec(aimSql);
+ await db.exec(aimSql);
  const drink=async()=> (await rpc('use_item',{kind:'skill_drink'})).active;
  const checkDrink=async()=>{
   const count=(await inv()).skill_drink;
@@ -183,7 +186,9 @@ try {
   await q("update online_characters set learned_skills='[]',weapon_skills='{}',adventure_xp=0,gear=gear where id=$1",[id]);
   await assert.rejects(()=>rpc('cast_panel_skill',{kind:'defense_up'}));
   await db.exec(access);
-  await rpc('cast_panel_skill',{kind:'defense_up'});
+  await assert.rejects(()=>rpc('cast_panel_skill',{kind:'defense_up',dir:'nowhere'}));
+  const panel=(await rpc('cast_panel_skill',{kind:'defense_up',dir:'right'})).placedPanel;
+  assert.equal(panel.x,spot.x+1);assert.equal(panel.y,spot.y);
   await assert.rejects(()=>rpc('cast_panel_skill',{kind:'attack_up'}));
   await checkDrink();
   await rpc('cast_panel_skill',{kind:'attack_up'});
@@ -240,6 +245,20 @@ try {
  const b=await cast('pierce',[mob(1,6,0),mob(2,3,0)]);
  assert.equal(b.enemies[0].x,spot.x+6);assert.equal(b.enemies[1].x,spot.x+1);
  assert.equal(b.enemies[1].hp,10000);
+ const miss=await cast('pierce');
+ assert.equal(miss.fx.miss,true);
+ assert.equal(miss.fx.distance,7);
+ assert.ok((await rpc('poll')).active.masteryReady.pierce>0);
+ const pull=await cast('pierce',[mob(1,6,0)],4,0);
+ assert.equal(pull.fx.ally,ally);
+ assert.equal(pull.enemies[0].x,spot.x+6);
+ assert.equal(await scalar('select x from online_adventure_members where character_id=$1',[ally]),spot.x+1);
+ assert.equal(await hp(ally),5);
+ const blockedPull=await cast('pierce',[{...mob(1,3,0),boss:true}],5,0);
+ assert.equal(blockedPull.fx.miss,true);
+ assert.equal(blockedPull.fx.distance,3);
+ assert.equal(await scalar('select x from online_adventure_members where character_id=$1',[ally]),spot.x+5);
+ console.log('PASS chain miss, cooldown, ally pull, boss blocking');
  const fire=await cast('surge',[mob(1,1,0),mob(2,2,1),mob(3,3,0)]);
  assert.ok(fire.enemies[0].hp<10000&&fire.enemies[1].hp<10000);
  assert.equal(fire.enemies[2].hp,10000);

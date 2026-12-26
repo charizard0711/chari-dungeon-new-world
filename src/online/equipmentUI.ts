@@ -840,6 +840,10 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const master=!!held&&!gs.lessonView;
 
 
+  for(const [i,s] of [...masterSockets,panelSocket].entries()){
+   const armedState=String(gs.aim?.slot===i);
+   if(s.button.dataset.armed!==armedState)s.button.dataset.armed=armedState;
+  }
   skillDock.classList.toggle('master-bar',master);
   for(const socket of [weaponSocket,...emptySockets])socket.button.hidden=master;
 
@@ -868,7 +872,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
     else weaponSocket.art.textContent='–';
    }
    const current=inHouse?'建物内では使えません':remaining?`あと ${remaining} 秒で使用可能`:'';
-   wp.dataset.armed=String(armed);
+   wp.dataset.armed=String(armed&&gs.aim?.slot===0);
    setSkillStatus(weaponSocket,!!weapon&&!inHouse&&remaining===0,weapon?1-remaining/Math.ceil(weapon.chargeSteps/5):0,
     remaining?`${remaining}s`:name??'空き',`Q 武器 · ${name??'未装備'}`,
     ['Q · 武器',name,description,current].filter(Boolean).join('\n'));
