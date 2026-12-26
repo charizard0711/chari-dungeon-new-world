@@ -129,6 +129,30 @@ try {
  assert.equal((await inv()).book_heal,1);
  await q("update online_presence set x=13,y=10 where user_id=$1",[uid]);
  console.log('PASS skill books, five scroll milestones, no rerolls',drawn);
+ const drinkSql=await readFile('server/skill-drink.sql','utf8');
+ await db.exec(drinkSql);
+ await db.exec(drinkSql);
+ const drink=async()=> (await rpc('use_item',{kind:'skill_drink'})).active;
+ const checkDrink=async()=>{
+  const count=(await inv()).skill_drink;
+  const active=await drink();
+  assert.equal(active.inventory.skill_drink,count-1);
+  for(const c of [active,(await rpc('poll')).active]){
+   assert.equal(c.skillStepsRemaining,0);
+   assert.deepEqual(c.masteryReady,{});
+   assert.equal(c.panelSkillReadyAt,0);
+  }
+  await assert.rejects(drink,/スキルは使用可能/);
+  assert.equal((await inv()).skill_drink,count-1);
+ };
+ await q("update online_characters set inventory=inventory||jsonb_build_object('skill_drink',6),weapon_ready_at=clock_timestamp()+interval '15 seconds' where id=$1",[id]);
+ await checkDrink();
+ await q("update online_characters set mastery_ready=jsonb_build_object('ultimate',online_adventure_now_ms()+10000) where id=$1",[id]);
+ await checkDrink();
+ await q("update online_characters set mastery_ready=jsonb_build_object('line',online_adventure_now_ms()-1) where id=$1",[id]);
+ await assert.rejects(drink,/スキルは使用可能/);
+ assert.equal((await inv()).skill_drink,4);
+ console.log('PASS town drink for base or ultimate only, expired timers and no waste');
  const room=(await rpc('room_create',{name:'SixCombat'})).adventure.id;
  const allyUser=randomUUID();
  await q('insert into auth.users values($1)',[allyUser]);await login(allyUser);
@@ -161,8 +185,12 @@ try {
   await db.exec(access);
   await rpc('cast_panel_skill',{kind:'defense_up'});
   await assert.rejects(()=>rpc('cast_panel_skill',{kind:'attack_up'}));
-  console.log('PASS level 1 panel with cooldown');
+  await checkDrink();
+  await rpc('cast_panel_skill',{kind:'attack_up'});
+  console.log('PASS level 1 panel, drink and immediate panel reuse');
  }
+ // Isolate skill healing from Ramil's automatic party heal.
+ await q("update online_adventure_rooms set snapshot=jsonb_set(snapshot,'{ramil}','{\"done\":true}') where id=$1",[room]);
  const cast=async (code,targets=[],allyX=1,allyY=1)=>{
   const master={...w.master,bar:[code,'base','']};
   await q("update online_characters set hp=10,weapon_ready_at=null,mastery_ready='{}',instances=jsonb_set(instances,array['weapon',$2::text,'master'],$3::jsonb) where id=$1",[id,String(index),JSON.stringify(master)]);
@@ -180,6 +208,18 @@ try {
  const hp=who=>scalar('select hp from online_characters where id=$1',[who]);
  assert.equal((await cast('heal')).fx.heals.length,1);
  assert.equal(await hp(ally),5);assert.ok(await hp(id)>10);
+ if(open){
+  await q("update online_characters set weapon_ready_at=clock_timestamp()+interval '15 seconds',mastery_ready=mastery_ready||jsonb_build_object('ultimate',online_adventure_now_ms()+9000) where id=$1",[id]);
+  const mixed=(await rpc('poll')).active;
+  assert.ok(mixed.skillStepsRemaining>0&&mixed.masteryReady.heal>0&&mixed.masteryReady.ultimate>0&&mixed.panelSkillReadyAt>0);
+  await checkDrink();
+  await q("update online_adventure_members set attack_at=clock_timestamp()-interval '1 minute' where character_id=$1",[id]);
+  await q('update online_characters set hp=5 where id=$1',[id]);
+  const healed=await rpc('skill',{dir:'right',masterSlot:0,masterId:w.id});
+  assert.ok(healed.active.masteryReady.heal>0);
+  await checkDrink();
+  console.log('PASS dungeon drink resets all cooldowns and also works with only heal on cooldown');
+ }
  assert.equal((await cast('great_heal',[],6,0)).fx.heals.length,2);
  assert.ok(await hp(ally)>5);
  assert.equal((await cast('great_heal',[],7,0)).fx.heals.length,1);

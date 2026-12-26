@@ -196,6 +196,10 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function definition(slot:string,key:string){
   if(key==='stone')return {...catalogByKey.get('stone')!,description:masteryText('武器を最大＋50まで強化。＋10ごとに武器スキルを抽選します。')};
   const item=catalogByKey.get(equipmentCatalogKey(slot,key));
+  if(item?.key==='skill_drink'){
+   const effect=masteryText(floorItemEffects.skill_drink);
+   return {...item,summary:effect,description:effect};
+  }
   if(item&&key.startsWith('book_')){
    const [name,desc]=describeSkill('',key.slice(5));
    return {...item,name:masteryText('スキルの書')+' · '+name,summary:desc,description:desc+'\n'+masteryText(character()?.gear.skillsOpen?'すべての共通スキルが使えます。スキルの書は不要です。':'一度覚えると、どの武器でも使えます。')};
@@ -301,7 +305,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    b.oncontextmenu=event=>{event.preventDefault();void clearShortcut(i);};
    b.ondragover=event=>{event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='copy';b.classList.add('drag-over');};b.ondragleave=()=>b.classList.remove('drag-over');
    b.ondrop=event=>{event.preventDefault();b.classList.remove('drag-over');try{const ref=JSON.parse(event.dataTransfer?.getData('application/x-chari-item')||'null');if(resolve(ref))void run(()=>gs.action('set_quick_slot',{index:i,ref}));}catch{say('所持品からドラッグしてください。');}};
-   if(e){attachDrag(b,e,i);const effect=spiritEggElement(e.key)?e.definition.description:floorItemEffects[e.key]??e.definition.summary??e.definition.description;const passive=weaponPassiveDetails(e.instance?.passive);
+   if(e){attachDrag(b,e,i);const effect=spiritEggElement(e.key)?e.definition.description:floorItemEffects[e.key]?masteryText(floorItemEffects[e.key]):e.definition.summary??e.definition.description;const passive=weaponPassiveDetails(e.instance?.passive);
     const passiveText=passive?`\n${passive.rank} · ${passive.name} Lv.${passive.level}\n${passive.description}`:'';
     attachFloorTooltip(b,e.definition.name+'\n'+effect+passiveText,floorTooltip);b.removeAttribute('title');}quick.append(b);
   }
@@ -529,7 +533,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    const sub=node('div');sub.className='gear-sub';
    sub.append(node('span','攻撃間隔 '+baseMs+' ms'),node('span','会心ダメージ '+multiplier+'倍'));
    detail.append(row,sub);
-  }else detail.append(node('p',floorItemEffects[e.key]??e.definition.description.split('\n')[0]));
+  }else detail.append(node('p',floorItemEffects[e.key]?masteryText(floorItemEffects[e.key]):e.definition.description.split('\n')[0]));
   if(isEquipmentVariant(e.key)){
    const hp=node('div','装備中の最大HP');hp.className='gear-hp';hp.append(node('b','+50'));detail.append(hp);
   }

@@ -37,9 +37,12 @@ export function reconcileWorldMetadata(full:WorldState,current?:WorldState):Worl
  if(!current?.adventure?.inside||!full.adventure?.inside||full.active?.id!==current.active?.id||full.adventure.id!==current.adventure.id)return full;
  if((full.adventure.bossWarpRevision??0)<(current.adventure.bossWarpRevision??0))return current;
  if((full.adventure.bossWarpRevision??0)>(current.adventure.bossWarpRevision??0))return full;
- full={...full,sideEvent:full.sideEvent===undefined&&full.adventure.floor===current.adventure.floor?current.sideEvent:full.sideEvent,roomRoster:full.roomRoster??current.roomRoster,active:full.active?{...full.active,masteryReady:full.active.masteryReady??current.active?.masteryReady,invulnerableUntil:full.active.invulnerableUntil??current.active?.invulnerableUntil,
-  panelSkillReadyAt:Math.max(full.active.panelSkillReadyAt??0,current.active?.panelSkillReadyAt??0)||undefined}:null};
- if(full.adventure?.floor!==current.adventure.floor||(full.serverTime??0)>=(current.serverTime??0))return full;
+ // A drink can move the deadline backwards. Only a newer full reply may clear it.
+ const stale=full.adventure.floor===current.adventure.floor&&(full.serverTime??0)<(current.serverTime??0);
+ const timers=stale?current.active:full.active;
+ full={...full,sideEvent:full.sideEvent===undefined&&full.adventure.floor===current.adventure.floor?current.sideEvent:full.sideEvent,roomRoster:full.roomRoster??current.roomRoster,active:full.active?{...full.active,masteryReady:timers?.masteryReady??current.active?.masteryReady,skillReadyAt:timers?.skillReadyAt??current.active?.skillReadyAt,invulnerableUntil:full.active.invulnerableUntil??current.active?.invulnerableUntil,
+  panelSkillReadyAt:timers?.panelSkillReadyAt??current.active?.panelSkillReadyAt}:null};
+ if(!stale)return full;
  const positions=new Map(current.players.map(p=>[p.character_id,p]));
  return {...full,sideEvent:current.sideEvent===undefined?full.sideEvent:current.sideEvent,trainingHits:current.trainingHits,messages:current.messages,drops:current.drops??full.drops,serverTime:current.serverTime,clockReceivedAt:current.clockReceivedAt,clockLatencyMs:current.clockLatencyMs,active:{...full.active!,attackCooldownMs:current.active!.attackCooldownMs??full.active!.attackCooldownMs,moveStepMs:current.active!.moveStepMs??full.active!.moveStepMs,level:current.active!.level,exp:current.active!.exp,hp:current.active!.hp,invisibleUntil:current.active!.invisibleUntil,gold:current.active!.gold,skillStepsRemaining:current.active!.skillStepsRemaining,spiritSkillStepsRemaining:current.active!.spiritSkillStepsRemaining??full.active!.spiritSkillStepsRemaining,timeStopTurns:current.active!.timeStopTurns},players:full.players.map(p=>{const n=positions.get(p.character_id);return n?{...p,x:n.x,y:n.y,dir:n.dir,railTrip:n.railTrip,invisibleUntil:n.invisibleUntil}:p;}),adventure:{...full.adventure!,x:current.adventure.x,y:current.adventure.y,snapshot:current.adventure.snapshot,exploration:current.adventure.exploration,railTrip:current.adventure.railTrip}};
 }

@@ -1,5 +1,6 @@
 import type {Language} from './localeCore';
 const labels:Record<string,[string,string,string]>={
+ '武器・共通・パネルの全スキルのクールダウンを即座にリセット。':['Instantly resets all weapon, shared and panel skill cooldowns.','무기, 공용, 패널 스킬의 모든 재사용 대기시간을 즉시 초기화합니다.','立即重置所有武器、通用和面板技能的冷却时间。'],
  '全開放中':['All unlocked','전체 개방 중','全部开放中'],
  'すべての武器スキルが使えます。強化と抽選の記録は残ります。':['All skills for this weapon are available. Enhancements and draws are still saved.','이 무기의 모든 스킬을 사용할 수 있습니다. 강화와 추첨 기록은 유지됩니다.','当前武器的全部技能均可使用。强化和抽取记录将保留。'],
  'すべての共通スキルが使えます。スキルの書は不要です。':['All shared skills are available. No skill books needed.','모든 공용 스킬을 사용할 수 있습니다. 스킬북이 필요 없습니다.','全部通用技能均可使用，无需技能书。'],

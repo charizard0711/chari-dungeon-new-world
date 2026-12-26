@@ -5,7 +5,7 @@ import type {WorldState} from './worldApi';
 import './floorHud.css';
 
 export const floorItemEffects:Record<string,string>={
- potion:'自分のHPを回復',skill_drink:'武器スキルを即時チャージ',
+ potion:'自分のHPを回復',skill_drink:'武器・共通・パネルの全スキルのクールダウンを即座にリセット。',
  warp:'いまいる階層の入口へ戻る',invis:'10秒間透明になる。攻撃すると解除',
  mystery_bread:'同じ部屋・同じ階層の全員を全回復し、2分間無敵にする',
  dynamite:'近くの雑魚を倒す。近衛に最大HPの30%、ボスに10%のダメージ',

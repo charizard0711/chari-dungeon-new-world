@@ -107,6 +107,18 @@ assert.equal(restarts[0].state,sameFloorWarp);
 assert.equal(restarts[0].state.players[1].name,'Friend');
 assert.equal(mergeCombatPulse(sameFloorWarp,warpPulse(warpPacket(2,0,10,10,199))),undefined);
 assert.equal(reconcileWorldMetadata(warpPacket(1,0,10,10,199),sameFloorWarp),sameFloorWarp);
+{
+ const waiting={...sameFloorWarp,serverTime:200,active:{...sameFloorWarp.active,skillStepsRemaining:6,masteryReady:{heal:7000},panelSkillReadyAt:9000}};
+ const ready={...waiting,serverTime:210,active:{...waiting.active,skillStepsRemaining:0,masteryReady:{},panelSkillReadyAt:0}};
+ for(const merged of [reconcileWorldMetadata(ready,waiting),reconcileWorldMetadata(waiting,ready)]){
+  assert.equal(merged.active.panelSkillReadyAt,0);
+  assert.deepEqual(merged.active.masteryReady,{});
+  assert.equal(merged.active.skillStepsRemaining,0);
+ }
+ const sparse={...ready,active:{...ready.active,panelSkillReadyAt:undefined,masteryReady:undefined}};
+ assert.equal(reconcileWorldMetadata(sparse,waiting).active.panelSkillReadyAt,9000);
+ assert.deepEqual(reconcileWorldMetadata(sparse,waiting).active.masteryReady,{heal:7000});
+}
 
 scene.pendingBossWarp=undefined;
 scene.transitioning=false;
