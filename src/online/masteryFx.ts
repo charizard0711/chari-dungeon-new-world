@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import {TOWN_TILE as tile} from './townLayout';
 
 export interface Spell {
+ absorbed?:number;
  heals?:{id:string;x:number;y:number;amount:number}[];marked?:{id:string;x:number;y:number}[];
  focus?:string;ally?:string;miss?:boolean;until?:number;
  code:string;variant?:boolean;distance?:number|null; family:string; amount?:number; x:number;y:number;target?:string;wake:number}

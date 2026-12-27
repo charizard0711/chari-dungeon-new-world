@@ -43,7 +43,7 @@ export function mountCombatFeedback(scene: Phaser.Scene) {
       .setVisible(true);
   }
 
-  function damage(amount: number, x: number, y: number, taken = false, ally=false) {
+  function numberLabel(x:number,y:number) {
     let label = numbers.find(entry => !entry.text.visible);
     if (!label && numbers.length < MAX_NUMBERS) {
       const text = scene.add.text(x, y, '', {
@@ -56,10 +56,21 @@ export function mountCombatFeedback(scene: Phaser.Scene) {
     label ??= numbers[nextNumber++ % numbers.length];
     label.y = y;
     label.start = scene.time.now;
+    label.text.setPosition(x,y).setAlpha(1).setVisible(true);
+    return label;
+  }
+
+  function recovery(amount:number,x:number,y:number) {
+    const label=numberLabel(x,y);
+    label.travel=26;
+    label.text.setText('+'+amount).setFontSize(21).setColor('#94ffbd').setStroke('#06271b',4).setDepth(381);
+  }
+
+  function damage(amount: number, x: number, y: number, taken = false, ally=false) {
+    const label=numberLabel(x,y);
     label.travel = taken ? 34 : 38;
     label.text.setText(String(amount)).setFontSize(taken ? 23 : 22).setColor(taken ? '#ff4242' : ally ? '#ffffff' : '#ffdb29')
-      .setStroke(taken ? '#461e28' : '#361f12', 4).setDepth(taken ? 1100 : 125)
-      .setPosition(x, y).setAlpha(1).setVisible(true);
+      .setStroke(taken ? '#461e28' : '#361f12', 4).setDepth(taken ? 1100 : 125);
   }
 
   function update(time: number) {
@@ -79,7 +90,7 @@ export function mountCombatFeedback(scene: Phaser.Scene) {
   }
 
   return {
-    projectile, damage, update,
+    projectile, damage, recovery, update,
     destroy() {
       for (const shot of shots) shot.image.destroy();
       for (const label of numbers) label.text.destroy();

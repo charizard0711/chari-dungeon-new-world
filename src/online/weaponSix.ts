@@ -21,10 +21,10 @@ const extra = (key:string, fx:string, element:SixSkill['element'], name:string, 
 
 const skills:Record<string,Omit<SixSkill,'index'>[]> = {
   longsword: [
-    live('base', 'slash', 'water', 'HP回復量 70 → 75'),
+    live('base', 'slash', 'water', '威力 130% → 137%'),
     live('second', 'slash', 'holy', '威力 140% → 147%'),
     extra('mirror_tide', 'spin', 'water', '水鏡斬',
-      '水の輪で周囲8マスを斬る。威力150%。次の被ダメージを15%軽減。', '軽減率 15% → 18%'),
+      '水の輪で周囲8マスを斬る。威力150%。次の遠距離攻撃を反射。近接なら15%軽減。', '反射 100% → 120%・軽減 15% → 18%'),
     extra('flash_point', 'thrust', 'lightning', '雷光突き',
       '前方3マスを稲妻で貫く。威力175%。先頭の敵には45%の追撃。', '追撃 45% → 55%'),
     extra('dawn_blade', 'beam', 'holy', '暁の聖剣',
@@ -92,7 +92,7 @@ const skills:Record<string,Omit<SixSkill,'index'>[]> = {
     extra('ricochet', 'volley', 'wind', '跳弾',
       '前方5マス以内の敵に威力165%の弾を放つ。近くの別の敵2体まで95%で跳弾。', '跳弾 95% → 101%'),
     extra('incendiary', 'burst', 'fire', '焼夷弾',
-      '前方5マス以内の着弾点と周囲8マスを爆破。威力150%。2ターン、炎で各25%の追撃。', '炎の追撃 25% → 29%'),
+      '前方5マス以内の着弾点と周囲8マスを爆破。威力150%。残った炎でやけどを与え、25%ずつ3回追撃。', '炎の追撃 25% → 29%'),
     extra('rail_cannon', 'beam', 'lightning', '電磁砲',
       '前方7マスを超高速の弾で貫く。威力220%。防御を25%無視。', '防御無視 25% → 28%'),
     live('ultimate', 'meteor', 'fire', '威力 320% → 336%')

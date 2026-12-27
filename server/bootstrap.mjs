@@ -45,6 +45,8 @@ try {
  await db.query((await fs.readFile(new URL('./open-skills.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query((await fs.readFile(new URL('./skill-drink.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query((await fs.readFile(new URL('./skill-aim.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
+ await db.query((await fs.readFile(new URL('./arc-slash.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
+ await db.query((await fs.readFile(new URL('./arsenal.sql',import.meta.url),'utf8')).replace(/(?:^\s*begin;|\bcommit;)\s*$/gim,''));
  await db.query(`
  grant usage on schema auth to zero_gateway;
  grant insert(id) on auth.users to zero_gateway;`);

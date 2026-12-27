@@ -241,9 +241,11 @@ export function mountSanctuary(gs:any){
   l.dir=dir;
   const dx=dir==='left'?-1:dir==='right'?1:0,dy=dir==='up'?-1:dir==='down'?1:0;
   const near=gs.enemyAt(l.x+dx,l.y+dy);
-  const fan=skill&&l.blade&&planSkill('longsword',me,dir,{blocked:(x,y)=>!gs.enemyAt(x,y)&&gs.blocked(x,y),enemyAt:(x,y)=>gs.enemyAt(x,y)??null,canHit:()=>true}).targets.length===3;
+  const sweep=skill&&l.blade?planSkill('longsword',me,dir,{blocked:(x,y)=>!gs.enemyAt(x,y)&&gs.blocked(x,y),enemyAt:(x,y)=>gs.enemyAt(x,y)??null,canHit:()=>true}):undefined;
+  const fan=sweep?.targets.length===3;
   const hit=l.stage===4?fan:!!near;
   state.trainingHits=[{id:++state.adventure!.snapshot.seq,character_id:c.id,dir,weapon_key:me.weapon,damage:hit?10:0,action_kind:skill?'skill':'attack',origin_x:l.x,origin_y:l.y,hit_target:hit}];
+  if(fan)state.trainingHits[0].hit_tiles=sweep.tiles;
   if(hit){
    if(fan||l.enemy===1){
     const defeated=fan?slimes.slice(1):l.stage===6?[king]:[slimes[0]];

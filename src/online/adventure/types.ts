@@ -1,6 +1,7 @@
 export interface ExplorationMap{revision:number;tiles:string;}
 export interface BossChest{id:string;x:number;y:number;eligible:boolean;opened:boolean;rewardPending?:boolean;}
 export interface AdventureSnapshot{
+ arsenal?:{kind:string;code:string;actor:string;born:number;until:number;x:number;y:number;tiles:{x:number;y:number}[]}[];
  ramil?:{done:true}|{x:number;y:number;since:number;at:number;castAt?:number;warpAt?:number;heal?:{at:number;amount:number;id:string;count:number}};
 }
 export interface AdventureSnapshot{guardianPortal?:{x:number;y:number};bossDue?:number;exitUnlocked?:boolean;respawning?:{x:number;y:number;due:number}[];bossChest?:BossChest;}

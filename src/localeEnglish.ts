@@ -58,7 +58,6 @@ export const ENGLISH: Record<string, string> = {
   '穿ち矢': 'Piercing Arrow', '五連射': 'Five-Shot Burst', '旋風斬り': 'Whirlwind Slash', '十字絶閃': 'Cross Flash',
   '前方3マスに竜巻を送り、敵を空いているマスへ1マス押し戻す。成功した敵1体につき次のチャージを5歩短縮': 'Send a tornado 3 tiles forward and push enemies back 1 free tile. Each successful push reduces the next charge by 5 steps.',
   '5ターン時間停止。終了時に正面を攻撃。背後なら先に敵最大HPの5%固定ダメージ、その後に通常攻撃2倍': 'Stop time for 5 turns, then strike forward. From behind: deal 5% of the target’s max HP first, then double normal damage.',
-  '正面・斜め前の3マスを斬り、HPを70回復': 'Slash 3 tiles in a forward fan and restore 70 HP.',
   '東西南北各2マスを攻撃・攻撃力20%低下を3ターン': 'Strike 2 tiles in each cardinal direction. Reduce enemy ATK by 20% for 3 turns.',
   '前方7マス以内の敵1体を攻撃し、2ターンスタン': 'Strike one enemy up to 7 tiles ahead and stun it for 2 turns.',
   '前方3マス以内の敵1体へ5発・生存時に防御10%低下を3ターン': 'Fire 5 shots at one enemy up to 3 tiles ahead. Survivors lose 10% DEF for 3 turns.',

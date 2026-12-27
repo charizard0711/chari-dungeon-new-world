@@ -52,6 +52,7 @@ import {mountElementalCombat,elementalWarningColor} from './elementalCombat';
 import {drawElementalEnemy,elementalEnemyArt} from './elementalMotion';
 import {mountSakuraCombat} from './sakuraCombat';
 import type {AdventureSnapshot} from './types';
+import {renderArsenal} from '../arsenalField.js';
 import {mountEffectPanels} from './effectPanels';
 import {mountDungeonSign} from './dungeonSign';
 import {mountDungeonLights,propLight} from './dungeonLights';
@@ -415,13 +416,14 @@ export function mountAdventureView(scene:any){
   &&tileSight(x,y)&&eclipseSight(x,y);
  // The first frame of the cut may start beyond the player's old camera bounds.
  const canSeePresentation=(x:number,y:number)=>opening&&inOpeningRoom(x,y)||canSeeBody(x,y);
+ renderArsenal(scene,state,now,canSeeBody);
  for(const echo of state.weaponEchoHits??[]){
   if(now-echo.at>750||seenWeaponEchoes.has(echo.id))continue;
   seenWeaponEchoes.add(echo.id);
   if(seenWeaponEchoes.size>64)seenWeaponEchoes.delete(seenWeaponEchoes.values().next().value!);
   if(!canSeeBody(echo.x,echo.y))continue;
   const x=(echo.x+.5)*T,y=(echo.y+.5)*T;
-  scene.elementImpacts?.hit(['S','tornado','second'].includes(echo.code)?'wind':['Z','meteor','rain','cross'].includes(echo.code)?'lightning':['blast','incendiary'].includes(echo.code)?'fire':'dark',x,y,undefined,24);
+  scene.elementImpacts?.hit(['S','tornado','second','push'].includes(echo.code)?'wind':['Z','meteor','rain','relay'].includes(echo.code)?'thunder':echo.code==='mirror'?'water':['mark','sanctuary'].includes(echo.code)?'light':['blast','incendiary','burn','cross','eruption'].includes(echo.code)?'fire':echo.code==='freeze'?'ice':'dark',x,y,undefined,24);
   scene.combatFeedback?.damage(echo.damage,x,y-20);
  }
  if(sig!==sightSignature){

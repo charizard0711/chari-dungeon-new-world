@@ -230,7 +230,7 @@ begin
   'online_sakura_tick(uuid)'::regprocedure, 'online_element_tick(uuid,int)'::regprocedure
  ] loop
   d:=pg_get_functiondef(h);
-  if strpos(d,'zero_six_guard(')>0 then continue;end if;
+  if strpos(d,'zero_six_guard(')>0 or strpos(d,'zero_arsenal_guard(')>0 then continue;end if;
   a:=case when strpos(d,'ch.hp-online_growth_guard(')>0 then 'ch.' else '' end;
   d:=replace(d,'hp-online_growth_guard(','hp-zero_six_guard(rid,'||a||'id,online_growth_guard(');
   d:=replace(d,'),'||a||'gear),'||a||'growth))','),'||a||'gear),'||a||'growth)))');

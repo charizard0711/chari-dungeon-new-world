@@ -15,7 +15,7 @@ function colors(row){
 // Atlas cell coordinates. Clamp to black gutters to prevent fragments leaking from neighbours.
 const tint=[28,212,3,105,42,214,21,276,196,10,46,128,214,21,273,44,9,31,14,282,200,36,38,211,36];
 const cache=new Map();
-function sprite(images,id,h){
+export function sprite(images,id,h){
  const key=id+'-'+h;
  if(cache.has(key))return cache.get(key);
  const sheet=images[id>=16?1:0],i=id>=16?id-16:id,cols=id>=16?3:4;

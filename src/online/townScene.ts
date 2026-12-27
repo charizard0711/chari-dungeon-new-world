@@ -1,5 +1,6 @@
 import {directions,footprint,heading,type Heading} from './skillAim';
-import {castTime,playSix,preloadSix,sixPose,technique} from './sixCast';
+import {castTime,playAbsorb,playSix,preloadSix,sixPose,technique} from './sixCast';
+import {returnMs} from './arcAbsorb';
 import {family as weaponFamily,wielded,slotInfo,sockets,describeSkill} from './mastery';
 import {commonArts,playCommon} from './commonFx';
 import {showMastery} from './masteryFx';
@@ -307,6 +308,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const {snapshot}=adventure,veil=snapshot.darkKingVeil;
    if(adventure.floor===5&&veil?.fromX===x&&veil.fromY===y&&darkLordVeiled(snapshot,railNow(this)))return true;
    const opened=snapshot.personalChests?.[this.packet.active?.id??''];
+   if(snapshot.arsenal?.some(a=>(a.kind==='stone'||a.kind==='wall')&&a.until>railNow(this)&&a.tiles.some(t=>t.x===x&&t.y===y)))return true;
    return adventureBlocked(x,y,{...adventure.snapshot,floor:adventure.floor,railGates:adventure.railGates},opened);
   }
   enemyAt(x:number,y:number){
@@ -1150,7 +1152,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const normal=hit.action_kind==='skill'?undefined:
     attackTiming(type,hit.attack_ms??pending?.motion.cooldown??(local?this.playerAttackMs:undefined));
    const timing=normal??skillTiming(type);
-   const cast=six&&playSix(this as Phaser.Scene,six,hit,actor?.renderer.characterRig.image);
+   const cast=six&&playSix(this as Phaser.Scene,six,hit,actor?.renderer.characterRig.image,local);
    let windup=timing.windup, skillImpact=0;
    if(animate&&actor){
     if(local&&hit.action_kind!=='skill')attackVoice(this,this.packet.active?.gender,false);
@@ -1235,6 +1237,14 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     }
     const barrel=!this.inDungeon&&this.trainingBarrel?.active?this.trainingBarrel:undefined;
     const targets=this.inDungeon?hitTiles??[impact]:[TRAINING_TARGET];
+    if(actor?.anchor.active&&hit.action_kind==='skill'&&family==='longsword'&&code==='base'&&(hitTiles||!this.inDungeon)){
+     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+     if(!reduced)playAbsorb(this as Phaser.Scene,actor.anchor,targets);
+     const amount=fx?.absorbed??0;
+     if(local&&amount>0)this.time.delayedCall(reduced?0:returnMs,()=>{
+      if(actor.anchor.active)this.combatFeedback?.recovery(amount,actor.anchor.x,actor.anchor.y-42);
+     });
+    }
     const barrelY=barrel?.getBounds().centerY;
     let shown=false;
     for(const cell of targets){

@@ -49,13 +49,27 @@ function localizedSkill(type:string,k:string){
  const extra=sixSkill(type,k);
  return [tr(extra?.name??'？？？'),tr(extra?.description??'')];
 }
+const fieldNotes:Record<string,string[]>={
+ longsword:["","光の刻印が弾け、周囲にも追撃","","隣の敵にも電撃が伝わり麻痺","光の道にいる味方を継続回復","聖域が味方を癒やし、敵に継続ダメージ"],
+ greatsword:["","スタンで詠唱を中断","亀裂で防御を下げ、時間差で追撃","凍結させ、手前の空きマスに氷壁を作る","炎が床に残り、離れてもやけどで3回追撃","亀裂で防御を下げ、時間差で追撃"],
+ katana:["","鈍足と呪い。残りHPが少ないほど追撃が強化","出血で3回追撃","","隣の敵にも電撃が伝わり麻痺","桜の印が散ると一斉に追撃"],
+ dagger:["","毒で3回追撃。徐々に威力が上がる","","","","影の鎖で移動を封じ、刃で追撃"],
+ lance:["","1マス押し出し、押せないときは追撃","凍結が解けると氷が砕けて追撃","雷塔が再放電し、範囲内の敵を麻痺","印が弾けて追撃","雷塔が再放電し、範囲内の敵を麻痺"],
+ bow:["","逆風の道に入った敵を減速","凍結が解けると氷が砕けて追撃","隣の敵にも電撃が伝わり麻痺","重力場が敵を中心に引き寄せる","炎が床に残り、離れてもやけどで3回追撃"],
+ handgun:["","亀裂で防御を下げ、時間差で追撃","跳弾で麻痺","","雷塔が再放電し、範囲内の敵を麻痺","炎が床に残り、離れてもやけどで3回追撃"],
+ dual_sword:["出血で3回追撃","与ダメージの10%を吸収","離れた敵を引き寄せて追撃","炎が床に残り、離れてもやけどで3回追撃","","隣の敵にも電撃が伝わり麻痺"],
+ twin_daggers:["毒で3回追撃。徐々に威力が上がる","分身が反対側から追撃","凍結が解けると氷が砕けて追撃","","鈍足と呪い。残りHPが少ないほど追撃が強化","分身が四方から4連撃"],
+ hammer:["スタンで詠唱を中断","防御を10%下げる","鐘が鳴るたびに障壁を更新","隣の敵にも電撃が伝わり麻痺","敵を押しのけ、空いたマスに岩を残す。砕けると周囲に追撃","炎が床に残り、離れてもやけどで3回追撃"],
+};
 // Keep the original localized strings as dictionary keys and searchable aliases.
 // Gameplay and the voice library both identify a skill by its family and key.
 export function describeSkill(type:string,k:string){
  const [previousName,description]=localizedSkill(type,k);
  const name=getLanguage()==='ja'?skillName(type,k)??previousName:previousName;
  const alias:Record<string,string>={burst:'衝波 ショックウェーブ',pierce:'天撃 スカイピアス',line:'閃光 フラッシュレイ',nova:'星環',surge:'烈火'};
- return [name,description,getLanguage()==='ja'?alias[k]??previousName:previousName];
+ const index=sixSkill(type,k)?.index;
+ const note=index===undefined?'':fieldNotes[type]?.[index];
+ return [name,note?description+' · '+tr(note):description,getLanguage()==='ja'?alias[k]??previousName:previousName];
 }
 // A read-only view of every roll, independent of the equipped weapon.
 export function skillCatalog(c?:OnlineCharacter){
