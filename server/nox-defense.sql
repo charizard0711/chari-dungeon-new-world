@@ -285,8 +285,8 @@ begin
       mastery_fx:=zero_six_aim(mastery_fx,member,jsonb_set(s,'{enemies}',jsonb_build_array(
        s#>'{bossEncounter,nox,onyx}',s#>'{bossEncounter,nox,scarlet}')),dx,dy);
      else mastery_fx:=zero_six_aim(mastery_fx,member,s,dx,dy);end if;$a$,
-  $a$'attack_ms',swing_ms,'mastery',mastery_fx$a$,
-  $a$'attack_ms',swing_ms,'noxReach',reach,'mastery',mastery_fx$a$]),
+  $a$'mastery',mastery_fx,'skill_type'$a$,
+  $a$'noxReach',reach,'mastery',mastery_fx,'skill_type'$a$]),
  ('zero_master_cast',array[
   'if jsonb_array_length(fx->''heals'')=0 then',
   $a$if k='great_heal' and me.floor=1 and exists(select from online_adventure_rooms a
