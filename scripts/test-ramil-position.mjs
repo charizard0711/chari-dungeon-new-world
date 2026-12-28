@@ -12,13 +12,14 @@ try{
  const spot=ramilPost;
  assert(!ramilBlocks(47,77,1,'waiting',{x:47,y:77}));
  assert(!ramilBlocks(47,14,1,'waiting',{x:47,y:14}));
- assert(!ramilBlocks(45,15,1,'waiting',{x:47,y:14}));
- assert(ramilBlocks(45,15,1,'waiting'));
+ assert(!ramilBlocks(47,19,1,'waiting',{x:47,y:14}));
+ assert(!ramilBlocks(45,15,1,'waiting'));
+ assert(ramilBlocks(47,19,1,'waiting'));
  for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]])assert(!ramilBlocks(spot.x+dx,spot.y+dy,1,'waiting'));
- assert(!ramilBlocks(45,15,1,'battle'));
- assert(!ramilBlocks(45,15,2,'waiting'));
+ assert(!ramilBlocks(47,19,1,'battle'));
+ assert(!ramilBlocks(47,19,2,'waiting'));
  let current=spot;
- const goal={x:49,y:15},blocked=[spot,{x:46,y:15},{x:47,y:15}];
+ const goal={x:49,y:15},blocked=[spot,{x:47,y:17},{x:48,y:17}];
  for(let i=0;i<8;i++){
   const next=healerStep(current,goal,blocked);
   assert(Math.abs(current.x-next.x)+Math.abs(current.y-next.y)<=1);
