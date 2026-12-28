@@ -1,3 +1,4 @@
+import {createIconCache} from './iconCache';
 import {movementPadSetting} from '../movementPad';
 import {dedicated} from './gameSocket';
 import {MAX_DUNGEON_FLOOR} from './adventure/deepThemes';
@@ -22,7 +23,7 @@ const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>{c
 export function mountRedesignedModals(h:any){
  const host=el('div','','redesigned-host'+(IS_MOBILE?' mobile':''));host.hidden=true;document.body.append(host);
  let mode:'settings'|'codex'|'equipmentcatalog'|'spiritcatalog'|'super'|'superEggs'|'superWeapons'|'superSkills'|'itemcatalog'='settings',panel:HTMLElement|undefined,previousFocus:HTMLElement|null=null;
- let page=0,selected='',filter='all',renderedArt=new Map<string,string>(),pending=false,active=true;
+ let page=0,selected='',filter='all',pending=false,active=true;
  let inputState:{hud:boolean;town:boolean;hudKeys:boolean;townKeys:boolean}|undefined;
  function pause(){if(inputState)return;inputState={hud:h.input.enabled,town:h.gs.input.enabled,hudKeys:h.input.keyboard?.enabled??false,townKeys:h.gs.input.keyboard?.enabled??false};h.input.enabled=false;h.gs.input.enabled=false;if(h.input.keyboard)h.input.keyboard.enabled=false;if(h.gs.input.keyboard)h.gs.input.keyboard.enabled=false;}
  function resume(){if(!inputState)return;h.input.enabled=inputState.hud;h.gs.input.enabled=inputState.town;for(const [input,key]of [[h.input,'hudKeys'],[h.gs.input,'townKeys']]as const)if(input.keyboard){input.keyboard.resetKeys();input.keyboard.enabled=inputState[key];}inputState=undefined;}
@@ -58,17 +59,21 @@ export function mountRedesignedModals(h:any){
   box.append(body);
   const footer=el('footer','','redesign-footer'),links=el('div','','redesign-links');for(const [label,url]of [['プライバシー','./privacy.html'],['クレジット','./credits.html']]){const a=el('a',translate(label));a.href=url;a.target='_blank';a.rel='noopener';links.append(a);}if(dedicated&&!h.gs.lessonView)footer.append(button('キャラクター選択に戻る',()=>{close();void h.gs.exitToRoster();}));footer.append(links,button('操作案内',()=>{close();h.showControlsGuide();}),button('タイトルへ',()=>{close();h.gs.scene.stop('OnlineUIScene');h.gs.scene.start('TitleScene');}));box.append(footer);
  }
- function art(key:string,flip=false){const image=el('img');image.alt='';image.draggable=false;const textureKey=key.startsWith('m_')?key:equipmentIconTexture(key,h);image.dataset.texture=textureKey;image.dataset.equipmentKey=key;if(flip)image.style.transform='scaleX(-1)';const fill=()=>{if(!h.textures.exists(textureKey))return;let url=renderedArt.get(textureKey);if(!url){const texture=h.textures.get(textureKey),f=texture.get(),source=texture.source[f.sourceIndex].image;
-   if(source instanceof HTMLImageElement&&/^https?:/.test(source.src)&&f.cutWidth===source.naturalWidth&&f.cutHeight===source.naturalHeight){
-    url=source.src;
-   }else{
-    const canvas=document.createElement('canvas');
-    const scale=Math.min(1,512/Math.max(f.cutWidth,f.cutHeight));canvas.width=Math.round(f.cutWidth*scale);canvas.height=Math.round(f.cutHeight*scale);
-    canvas.getContext('2d')!.drawImage(source,f.cutX,f.cutY,f.cutWidth,f.cutHeight,0,0,canvas.width,canvas.height);
-    url=canvas.toDataURL();
-   }
-   if(renderedArt.size>=96)renderedArt.delete(renderedArt.keys().next().value!);
-   renderedArt.set(textureKey,url);}image.src=url;};fill();if(!image.src)requestEquipmentArt(textureKey);return image;}
+ const icons=createIconCache(h,512);
+ function fillArt(image:HTMLImageElement,key:string){
+  const texture=key.startsWith('m_')?key:equipmentIconTexture(key,h,icons.needsTexture(key));
+  image.dataset.texture=texture;
+  image.dataset.equipmentKey=key;
+  const src=icons.get(texture);
+  if(src)icons.assign(image,src);
+  else requestEquipmentArt(texture);
+ }
+ function art(key:string,flip=false){
+  const image=el('img');image.alt='';image.draggable=false;
+  if(flip)image.style.transform='scaleX(-1)';
+  fillArt(image,key);
+  return image;
+ }
  function spiritCodex(box:HTMLElement,toolbar:HTMLElement){
   toolbar.append(el('span',`全${SPIRIT_ELEMENTS.length}種`));box.append(toolbar);
   const carried=carriedEggs(h.gs.packet.active?.inventory),current=carried[0];
@@ -319,8 +324,15 @@ export function mountRedesignedModals(h:any){
   if(mode==='settings')settings();else if(mode==='super')superActions();else if(mode==='superEggs')superEggs();else if(mode==='superSkills')superSkills();else if(mode==='superWeapons')superWeapons();else codex();}
  const relabelSkills=()=>{if(!host.hidden&&mode==='superSkills')superSkills();};
  window.addEventListener('chari-language-changed',relabelSkills);
- const textureAdded=(key:string)=>{if(host.hidden)return;renderedArt.delete(key);for(const image of host.querySelectorAll<HTMLImageElement>('img[data-texture]'))if(image.dataset.texture===key){const fresh=art(image.dataset.equipmentKey??key);if(fresh.src){image.src=fresh.src;image.dataset.texture=fresh.dataset.texture;}}};h.textures.on('addtexture',textureAdded);
+ const textureAdded=(key:string)=>{
+  icons.invalidate(key);
+  if(host.hidden)return;
+  for(const img of host.querySelectorAll<HTMLImageElement>('img[data-texture]')){
+   if(img.dataset.texture===key)fillArt(img,img.dataset.equipmentKey??key);
+  }
+ };
+ h.textures.on('addtexture',textureAdded);
  host.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===host&&!pending)close();});host.addEventListener('contextmenu',e=>e.preventDefault());
  host.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!pending){e.preventDefault();close();}if(e.key==='Tab'&&panel){const controls=Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled),input,select:not(:disabled),a[href]')),first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
- return {open,close,get visible(){return !host.hidden;},destroy(){active=false;resume();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('chari-language-changed',relabelSkills);h.textures.off('addtexture',textureAdded);host.remove();}};
+ return {open,close,get visible(){return !host.hidden;},destroy(){icons.destroy();active=false;resume();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('chari-language-changed',relabelSkills);h.textures.off('addtexture',textureAdded);host.remove();}};
 }

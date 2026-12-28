@@ -1,3 +1,4 @@
+import {trackIconSources} from './iconCache';
 import {directions,footprint,heading,type Heading} from './skillAim';
 import {castTime,playAbsorb,playSix,preloadSix,sixPose,technique} from './sixCast';
 import {returnMs} from './arcAbsorb';
@@ -360,6 +361,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
   rigReady:Promise<unknown>=Promise.resolve();
   private readonly mapAssets=new MapAssetCache();
   preload(){
+   trackIconSources(this as Phaser.Scene);
    this.mapAssets.preload(this,this.packet);
    if(this.inDungeon){
     preloadSix(this as Phaser.Scene);
@@ -410,6 +412,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    }
    const manifest=this.registry.get('assetManifest') as any[]??[];
    const equipment=this.packet.active?.equipment;
+   // World sprites that are already equipped must be ready at spawn. Leave
+   // other alternate finishes in the catalogue until first use.
+   const visibleWeapons=new Set([hero?.gear.weapon_key,...this.packet.players.map(p=>p.weapon)]);
    const ownedWind=new Set([...(equipment?.weapon??[]),...(equipment?.shield??[])].map(baseEquipmentKey).filter(windEquipmentKey));
    const needed=new Set(ITEM_CATALOG.filter(e=>this.packet.superAccount||this.packet.active?.inventory[e.key]||
     equipment?.weapon.some(k=>k.replace(/^star_/, '')===e.key)||equipment?.shield.includes(e.key)||ownedWind.has(e.key)
@@ -421,7 +426,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     if(this.textures.exists(e.key))this.textures.remove(e.key);
     if(e.kind==='spritesheet')this.load.spritesheet(e.key,versionedPlayerAssetPath(e.path),e.config);else this.load.image(e.key,versionedPlayerAssetPath(e.path));
    }
-   for(const entry of ITEM_CATALOG.filter(e=>e.category==='weapon'&&!windEquipmentKey(e.key))){const menuKey=`icon_star_${entry.key}`;const menuSource=this.textures.exists(menuKey)?this.textures.get(menuKey).getSourceImage():null;if((menuSource as HTMLImageElement|null)?.tagName!=='IMG'){if(this.textures.exists(menuKey))this.textures.remove(menuKey);this.load.image(menuKey,arcadiaArt('star_'+entry.key)??(entry.key.startsWith('w_dark_handgun_')?'assets/online/dark-gun-v4/star.png':`assets/online/item-icons-v3/star_${entry.key}.webp`));}const key=`star_${entry.key}`;const source=this.textures.exists(key)?this.textures.get(key).getSourceImage():null;if((source as HTMLImageElement|null)?.tagName!=='IMG'){if(this.textures.exists(key))this.textures.remove(key);this.load.image(key,arcadiaArt(key)??(expansionEquipmentKey(entry.key)?entry.key.startsWith('w_dark_handgun_')?'assets/online/dark-gun-v4/star.png':`assets/online/equipment-v2/${key}.webp`:`assets/star-weapons-v1/${key}.webp`));}if(entry.key.startsWith('w_katana_')||entry.key.includes('_katana_')){const sheath=`sheath_${key}`;if(!this.textures.exists(sheath))this.load.image(sheath,expansionEquipmentKey(entry.key)?`assets/online/equipment-v2/${sheath}.webp`:`assets/katana-sheaths-v1/${sheath}.webp`);}}
+   for(const entry of ITEM_CATALOG.filter(e=>e.category==='weapon'&&!windEquipmentKey(e.key))){
+    const key=`star_${entry.key}`;
+    const menuKey='icon_'+key;
+    if(!visibleWeapons.has(key)&&!equipment?.weapon.includes(key))continue;
+    if(!this.textures.exists(menuKey))this.load.image(menuKey,arcadiaArt(key)??(entry.key.startsWith('w_dark_handgun_')?'assets/online/dark-gun-v4/star.png':`assets/online/item-icons-v3/${key}.webp`));
+    const source=this.textures.exists(key)?this.textures.get(key).getSourceImage():null;if((source as HTMLImageElement|null)?.tagName!=='IMG'){if(this.textures.exists(key))this.textures.remove(key);this.load.image(key,arcadiaArt(key)??(expansionEquipmentKey(entry.key)?entry.key.startsWith('w_dark_handgun_')?'assets/online/dark-gun-v4/star.png':`assets/online/equipment-v2/${key}.webp`:`assets/star-weapons-v1/${key}.webp`));}if(entry.key.startsWith('w_katana_')||entry.key.includes('_katana_')){const sheath=`sheath_${key}`;if(!this.textures.exists(sheath))this.load.image(sheath,expansionEquipmentKey(entry.key)?`assets/online/equipment-v2/${sheath}.webp`:`assets/katana-sheaths-v1/${sheath}.webp`);}}
    this.load.spritesheet('online_npcs_v1','assets/online/moonlit-npcs/people.webp',{frameWidth:128,frameHeight:128});
    this.load.image('ui_nav_friends','assets/online/warehouse-v1/friends.webp');
    if(!this.textures.exists(MENU_ART_KEY))this.load.spritesheet(MENU_ART_KEY,MENU_ART_PATH,{frameWidth:128,frameHeight:128});

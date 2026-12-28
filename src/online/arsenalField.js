@@ -134,6 +134,17 @@ function terrain(c,a,now,visible){
  }
  c.restore();
 }
+// Reuse the outlined glyph instead of stroking three separate text paths per enemy.
+let stunStar;
+function star(c,x,y,color){
+ if(!stunStar){
+  stunStar=document.createElement('canvas');
+  stunStar.width=stunStar.height=48;
+  const g=stunStar.getContext('2d',{willReadFrequently:true});
+  g.scale(2,2);text(g,'✦',12,17,color,13);
+ }
+ c.drawImage(stunStar,x-12,y-17,24,24);
+}
 function status(c,e,time){
  const k=e.affliction,p=palette(elements[k]),u=(e.x+.5)*48,v=(e.y+.32)*48;
  const t=time%10000,turn=t*.005;
@@ -145,7 +156,7 @@ function status(c,e,time){
   for(let i=-1;i<=1;i+=2)lightning(c,u-18*i,v-21,u+18*i,v+18,.4+.2*Math.sin(turn),p,Math.floor(t/110)+i);
  }else if(k==='stun'){
   circle(c,u,v-20,18,p.light,.76,.35);
-  for(let i=0;i<3;i++)text(c,'✦',u+Math.cos(turn+i*tau/3)*17,v-16+Math.sin(turn+i*tau/3)*6,p.light,13);
+  for(let i=0;i<3;i++)star(c,u+Math.cos(turn+i*tau/3)*17,v-16+Math.sin(turn+i*tau/3)*6,p.light);
  }else if(k==='time'){
   circle(c,u,v,26,p.light);text(c,'◷',u,v+8,p.hot,26);
  }else if(['burn','eruption','cross','bleed','poison'].includes(k)){
@@ -160,6 +171,16 @@ function status(c,e,time){
  }
  c.restore();
 }
+// Effect canvases are write-only. Phaser CanvasTexture also creates a full
+// CPU pixel buffer and requests readback, which stalls GPU compositing.
+export function effectSurface(scene,key,width,height){
+ const canvas=document.createElement('canvas');
+ canvas.width=width;canvas.height=height;
+ const context=canvas.getContext('2d');
+ const texture=scene.textures.create(key,canvas);
+ texture.add('__BASE',0,0,0,width,height);
+ return {width,height,context,refresh(){texture.source[0].update()}};
+}
 // A single bounded surface, allocated on the first visible spell. Times come
 // from the encounter clock. Stale packets never restart a field or status.
 export function renderArsenal(scene,state,now,visible){
@@ -170,7 +191,7 @@ export function renderArsenal(scene,state,now,visible){
  if(!active){layer?.image.setVisible(false);return;}
  if(!layer){
   void preloadArsenal();
-  const key='arsenal-'+(++serial),texture=scene.textures.createCanvas(key,cam.width+96,cam.height+96);
+  const key='arsenal-'+(++serial),texture=effectSurface(scene,key,cam.width+96,cam.height+96);
   const image=scene.add.image(0,0,key).setDepth(175).setOrigin(0);
   layer={texture,image,at:-Infinity,reduce:matchMedia('(prefers-reduced-motion: reduce)')};
   layers.set(scene,layer);

@@ -71,7 +71,7 @@ const elfSide='M65 59L111 78L108 88L66 66Z';
 
 function mask(w,h,x,y,i,f,dir){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
- const c=canvas.getContext('2d');
+ const c=canvas.getContext('2d',{willReadFrequently:true});
  c.translate(x-122,y-76);
  if(f)c.fill(new Path2D(locks[dir][i]));
  else if(i===4)c.fill(new Path2D('M0 0H188V111L135 102L132 77H109L109 105L74 119L34 160H0Z'));

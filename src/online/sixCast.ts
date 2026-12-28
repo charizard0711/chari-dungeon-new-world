@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import {sixSkill} from './weaponSix';
 import {paintSix,perform,contact,sprite,type Technique} from './sixFx.js';
 import {describeSkill} from './mastery';
-import {preloadArsenal} from './arsenalField.js';
+import {preloadArsenal,effectSurface} from './arsenalField.js';
 import {finale} from './arsenalFinale.js';
 import {PARTY_FOG_DEPTH} from './adventure/bossPresentation';
 import {TOWN_TILE as tile} from './townLayout';
@@ -73,15 +73,22 @@ type Absorption={start:number;actor:Point & {active:boolean};hits:Point[]};
 const layers=new WeakMap<Phaser.Scene,{live:Cast[];drains:Absorption[]}>();
 function layer(scene:Phaser.Scene){
  const camera=scene.cameras.main,key='six-casts-'+(++serial);
- const texture=scene.textures.createCanvas(key,camera.width,camera.height)!;
+ const texture=effectSurface(scene,key,camera.width,camera.height);
  const c=texture.context,live:Cast[]=[];
  const drains:Absorption[]=[];
  // The practice barrel uses the original slash and does not load the dungeon atlas.
  let art:HTMLImageElement[]|undefined;
- let film:Phaser.Textures.CanvasTexture|undefined,overlay:ActorImage|undefined;
+ let film:ReturnType<typeof effectSurface>|undefined,overlay:ActorImage|undefined;
  const image=scene.add.image(0,0,key).setOrigin(0).setDepth(380).setBlendMode('ADD').setVisible(false);
  layers.set(scene,{live,drains});
+ // Update the two full-size effect textures at most once per 60 Hz interval.
+ // World coordinates stay attached to the map between repaints. Never defer a new hit.
+ let nextPaint=0,lastCast:Cast|undefined,lastDrain:Absorption|undefined;
  function tick(now:number){
+  const latest=live[live.length-1],drain=drains[drains.length-1];
+  if(now<nextPaint&&latest===lastCast&&drain===lastDrain)return;
+  nextPaint=(nextPaint>now||now-nextPaint>16.67?now:nextPaint)+1000/60;
+  lastCast=latest;lastDrain=drain;
   overlay?.setVisible(false);
   while(live.length&&(now-live[0].start)*speed>2050)live.shift();
   while(drains.length&&now-drains[0].start>=absorbMs)drains.shift();
@@ -101,7 +108,7 @@ function layer(scene:Phaser.Scene){
    // Local cut-in only. Keep the danger tiles visible and the simulation running.
    if(cast.title&&ms<1800){
     const scale=Math.min(1,960/camera.width);
-    film??=scene.textures.createCanvas(key+'-film',Math.round(camera.width*scale),Math.round(camera.height*scale))!;
+    film??=effectSurface(scene,key+'-film',Math.round(camera.width*scale),Math.round(camera.height*scale));
     // A screen-space effect must also cover the river and the fog outside the room.
     overlay??=scene.add.image(0,0,key+'-film').setOrigin(0).setScrollFactor(0).setDepth(PARTY_FOG_DEPTH+3);
     overlay.setDisplaySize(camera.width,camera.height).setVisible(true).setAlpha(.81);

@@ -1,3 +1,4 @@
+import {createIconCache} from './iconCache';
 import {getLanguage,translate as masteryText} from '../i18n';
 import {masteryPanel,wielded,slotInfo,sockets,describeSkill} from './mastery';
 import {cue} from './actionCues';
@@ -138,7 +139,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  const body=node('div');body.className='town-inventory-body';const grid=node('div');grid.className='town-icon-grid';grid.setAttribute('aria-label','アイテム一覧');const detail=node('section');detail.className='town-item-detail';detail.setAttribute('aria-label','選択したアイテムの詳細');
  const scrollSync:(()=>void)[]=[];
  function scrollWrapper(view:HTMLElement){const wrapper=node('div');wrapper.className='town-scroll-wrapper';const track=node('div');track.className='town-scroll-track';const thumb=node('div');thumb.className='town-scroll-thumb';thumb.setAttribute('role','scrollbar');thumb.setAttribute('aria-label',view.getAttribute('aria-label')+'のスクロール');thumb.setAttribute('aria-valuemin','0');thumb.tabIndex=0;track.append(thumb);wrapper.append(view,track);
-  const sync=()=>{const max=Math.max(0,view.scrollHeight-view.clientHeight),height=track.clientHeight,size=max?Math.max(22,height*view.clientHeight/view.scrollHeight):height;thumb.style.height=size+'px';thumb.style.top=(max?(height-size)*view.scrollTop/max:0)+'px';thumb.setAttribute('aria-valuemax',String(max));thumb.setAttribute('aria-valuenow',String(Math.round(view.scrollTop)));track.hidden=!max;};
+  const sync=()=>{const max=Math.max(0,view.scrollHeight-view.clientHeight);track.hidden=!max;const height=track.clientHeight,size=max?Math.max(22,height*view.clientHeight/view.scrollHeight):height;thumb.style.height=size+'px';thumb.style.top=(max?(height-size)*view.scrollTop/max:0)+'px';thumb.setAttribute('aria-valuemax',String(max));thumb.setAttribute('aria-valuenow',String(Math.round(view.scrollTop)));};
   view.addEventListener('scroll',sync);thumb.onpointerdown=e=>{e.preventDefault();thumb.setPointerCapture(e.pointerId);const start=e.clientY,top=view.scrollTop;const move=(ev:PointerEvent)=>{const scale=track.getBoundingClientRect().height/track.clientHeight;view.scrollTop=top+(ev.clientY-start)/scale*(view.scrollHeight-view.clientHeight)/Math.max(1,track.clientHeight-thumb.offsetHeight);};const end=()=>{thumb.removeEventListener('pointermove',move);thumb.removeEventListener('pointerup',end);thumb.removeEventListener('pointercancel',end);};thumb.addEventListener('pointermove',move);thumb.addEventListener('pointerup',end);thumb.addEventListener('pointercancel',end);};
   track.onpointerdown=e=>{if(e.target===track)view.scrollTop+=(e.clientY<thumb.getBoundingClientRect().top?-1:1)*view.clientHeight*.8;};thumb.onkeydown=e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)){e.preventDefault();e.stopPropagation();view.scrollTop+=e.key==='Home'?-view.scrollHeight:e.key==='End'?view.scrollHeight:(e.key.includes('Up')?-1:1)*(e.key.startsWith('Page')?view.clientHeight:45);}};scrollSync.push(sync);return wrapper;
  }
@@ -168,8 +169,9 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  let gachaRollButton:HTMLButtonElement|undefined,gachaSkip:HTMLButtonElement|undefined,gachaResult:HTMLElement|undefined,gachaNote:HTMLElement|undefined;
  function pauseGameInput(){if(inputState)return;inputState={hud:hud.input.enabled,town:gs.input.enabled,hudKeys:hud.input.keyboard?.enabled??false,townKeys:gs.input.keyboard?.enabled??false};hud.input.enabled=false;gs.input.enabled=false;if(hud.input.keyboard)hud.input.keyboard.enabled=false;if(gs.input.keyboard)gs.input.keyboard.enabled=false;}
  function resumeGameInput(){if(!inputState)return;hud.input.enabled=inputState.hud;gs.input.enabled=inputState.town;if(hud.input.keyboard){hud.input.keyboard.resetKeys();hud.input.keyboard.enabled=inputState.hudKeys;}if(gs.input.keyboard){gs.input.keyboard.resetKeys();gs.input.keyboard.enabled=inputState.townKeys;}inputState=undefined;}
- const urls=new Map<string,string>();let goldDraft='100',textureRefresh=0;
- const iconKeys=new Set(ITEM_CATALOG.flatMap(e=>[e.textureKey,equipmentIconTexture(e.textureKey),equipmentIconTexture('star_'+e.key)]));
+ const icons=createIconCache(hud);let goldDraft='100',textureRefresh=0;
+ // Only watch requested artwork. Resolving the entire catalogue here starts hundreds of loads.
+ const iconKeys=new Set<string>();
  const character=()=>gs.packet.active as OnlineCharacter|null;
  const fit=()=>{
   const r=gs.game.canvas.getBoundingClientRect(),sx=r.width/GAME_W,sy=r.height/GAME_H;
@@ -181,17 +183,10 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function iconURL(key:string){
   if(key.startsWith('book_'))return 'assets/online/mastery/books/'+key.slice(5)+'.svg';
   if(key==='i_floorkey')return 'assets/online/floor-key.webp';
-  const texture=equipmentIconTexture(key,hud);if(urls.has(texture))return urls.get(texture)!;
-  if(!hud.textures.exists(texture)){
-   // A pickup can arrive before the lazily loaded equipment art.
-   const asset=gs.registry.get('assetManifest')?.find((e:any)=>e.key===texture&&e.kind!=='spritesheet');
-   return asset?new URL(asset.path,document.baseURI).href:'';
-  }
-  const frame=hud.textures.getFrame(texture);if(!frame)return '';const image=frame.source.image as CanvasImageSource;const manifestEntry=(gs.registry.get('assetManifest') as any[]??[]).find(e=>e.key===texture&&e.kind!=='spritesheet');if(manifestEntry&&frame.cutX===0&&frame.cutY===0){const url=new URL(manifestEntry.path,document.baseURI).href;urls.set(texture,url);return url;}if(image instanceof HTMLImageElement&&!image.src.startsWith('blob:')&&frame.cutX===0&&frame.cutY===0&&frame.cutWidth===image.naturalWidth&&frame.cutHeight===image.naturalHeight){urls.set(texture,image.src);return image.src;}
-  const c=document.createElement('canvas');
-  const scale=Math.min(1,384/Math.max(frame.cutWidth,frame.cutHeight));
-  c.width=Math.max(1,Math.round(frame.cutWidth*scale));c.height=Math.max(1,Math.round(frame.cutHeight*scale));
-  c.getContext('2d')!.drawImage(image,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,0,0,c.width,c.height);const url=c.toDataURL();urls.set(texture,url);return url;
+  const texture=equipmentIconTexture(key,hud,icons.needsTexture(key));
+  iconKeys.add(texture);
+  iconKeys.add(baseEquipmentKey(key));
+  return icons.get(texture);
  }
  function definition(slot:string,key:string){
   if(key==='stone')return {...catalogByKey.get('stone')!,description:masteryText('武器を最大＋50まで強化。＋10ごとに武器スキルを抽選します。')};
@@ -223,7 +218,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   if(element)return spiritEggImage(SPIRIT_EGGS[element]);
   const image=node('img');image.alt='';image.draggable=false;
   const url=iconURL(isEquipmentVariant(key)?'star_'+textureKey:textureKey);
-  if(url)image.src=url;
+  icons.assign(image,url);
   return image;
  }
  function pickupItem(slot:string,key:string){
@@ -250,9 +245,11 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   if(radiant){
    const fx=node('span');fx.className='weapon-sparkles';fx.setAttribute('aria-hidden','true');
    fx.style.setProperty('--offset',(-.31*(e.index%9))+'s');
-   if(image instanceof HTMLImageElement&&image.src){
+   if(image instanceof HTMLImageElement){
     const shine=node('span');shine.className='weapon-sheen';
-    shine.style.maskImage='url("'+image.src+'")';
+    const mask=()=>{shine.style.maskImage='url("'+image.src+'")';shine.hidden=false;};
+    if(image.src)mask();
+    else{shine.hidden=true;image.addEventListener('load',mask,{once:true});}
     fx.append(shine);
    }
    for(let i=0;i<4;i++)fx.append(node('i'));
@@ -350,7 +347,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    let tip=label[slot]+' 未装備';
    if(item&&typeof key==='string'){
     const img=node('img'),url=iconURL(key);
-    img.alt=item.name;if(url)img.src=url;button.append(img);
+    img.alt=item.name;icons.assign(img,url);button.append(img);
     const effect=slot==='necklace'?`スキル威力 ×${NECKLACE_SKILL[item.grade]}`:
      `${slot==='boots'?'移動速度':'攻撃速度'} +${Math.round(EQUIPMENT_HASTE[item.grade]*100)}%`;
     tip=[`${item.name} [${item.grade}]`,effect,`防御力 +${equipmentDefence(slot,item.grade)}`].join('\n');
@@ -400,7 +397,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   modal.classList.toggle('selling',selling());
   modal.classList.toggle('picking',selling()&&picking);
   bulk.textContent=picking?'選択終了':'一括売却';
-  const list=visibleEntries(),oldScroll=grid.scrollTop;
+  const list=visibleEntries();
   if(selling()&&picking){
    const valid=new Set(list.filter(eligible).map(keyOf));
    for(const id of marks)if(!valid.has(id)){marks.delete(id);review=false}
@@ -443,9 +440,10 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    if(picking)b.setAttribute('aria-pressed',String(checked));else b.removeAttribute('aria-pressed');
   });
   const filtered=(mode==='inventory'||selling())&&(search.value.trim()!==''||rarity.value!=='all');
-  if(list.length)grid.replaceChildren(...cached.icons);
+  if(list.length){
+   if(grid.firstElementChild!==cached.icons[0])grid.replaceChildren(...cached.icons);
+  }
   else grid.replaceChildren(node('p',filtered?'条件に合うアイテムがありません。':'この種類のアイテムはありません。'));
-  grid.scrollTop=oldScroll;
   if(focused){
    const target=cached.icons.find(icon=>icon.dataset.entryId===focused)??cached.icons.find(icon=>icon.dataset.entryId===selected);
    target?.focus({preventScroll:true});
@@ -496,7 +494,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   detailWrapper.querySelector('.town-detail-actions')?.remove();
   detail.replaceChildren();
   const current=e?keyOf(e):'';
-  if(detail.dataset.entry!==current)detail.scrollTop=0;
+  if(detail.dataset.entry!==undefined&&detail.dataset.entry!==current)detail.scrollTop=0;
   detail.dataset.entry=current;
   detail.classList.toggle('gear-info',!!e&&e.category!=='item'&&!(selling()&&picking));
   if(selling()&&picking){renderSale();return}if(!e){detail.append(node('p','左のアイテムを選択してください。'));return;}
@@ -620,7 +618,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   tabs.replaceChildren();body.className='town-gacha-body';body.replaceChildren();gachaRattle=createGachaRattle(gs);gacha=createGachaPresentation(phase=>{gachaRattle?.phase(phase);const audio=gs.registry.get('onlineAudio');if(!audio?.seOn||gs.sound.mute||gs.game.config.audio.noAudio||new URLSearchParams(location.search).get('mute')==='1')return;if(phase==='variant'){if(audio.seVolume>0)variantChime(Math.min(1,audio.seVolume));return;}const key=phase==='drop'?'online_charia_drop':phase==='opening'?'online_charia_jingle':'';if(key&&gs.cache.audio.exists(key))gs.sound.play(key,{volume:Math.min(1,audio.seVolume)*.45});});
   const info=node('div');info.className='town-gacha-info';info.append(node('h3','運命をひらく、魔法のガチャ'),node('p','1回 1,000G\n武器・服・盾・手袋・靴・マントのいずれかを獲得します。\nD 35% / C 25% / B 18% / A 12% / S 6% / SS 3% / SSS 1%\n装備は1%の確率で色違いになります。'));
   gachaRollButton=node('button','ガチャを回す 1,000G');gachaRollButton.type='button';
-  gachaRollButton.onclick=async()=>{if(pending||gs.requestBusy||gacha?.running)return;if(carriedCapacityMessage(character())){updateGachaControls();return;}const presentation=gacha!;gachaResult!.textContent='';const playing=presentation.play(async()=>{const before=new Set(entries().map(keyOf));await gs.action('gacha');const key=gs.packet.reward;reward=entries().find(e=>!before.has(keyOf(e))&&(baseKey(e.key)===baseKey(key??'')||e.definition.key===baseKey(key??'')));if(!reward)throw Error('所持品を更新して獲得アイテムを確認してください。');return{name:reward.definition.name+(isEquipmentVariant(reward.key)?' ★':''),grade:reward.definition.grade??'D',starred:isEquipmentVariant(reward.key),normalIconUrl:isEquipmentVariant(reward.key)?iconURL(reward.definition.textureKey):undefined,icon:makeIcon(reward)};});updateGachaControls();
+  gachaRollButton.onclick=async()=>{if(pending||gs.requestBusy||gacha?.running)return;if(carriedCapacityMessage(character())){updateGachaControls();return;}const presentation=gacha!;gachaResult!.textContent='';const playing=presentation.play(async()=>{const before=new Set(entries().map(keyOf));await gs.action('gacha');const key=gs.packet.reward;reward=entries().find(e=>!before.has(keyOf(e))&&(baseKey(e.key)===baseKey(key??'')||e.definition.key===baseKey(key??'')));if(!reward)throw Error('所持品を更新して獲得アイテムを確認してください。');return{name:reward.definition.name+(isEquipmentVariant(reward.key)?' ★':''),grade:reward.definition.grade??'D',starred:isEquipmentVariant(reward.key),normalIconUrl:isEquipmentVariant(reward.key)?await iconURL(reward.definition.textureKey):undefined,icon:makeIcon(reward)};});updateGachaControls();
    try{const result=await playing;if(result&&active){say(`${result.name}を獲得しました。`);gachaResult!.textContent=result.name+'を獲得！';}}
    catch(error){if(active)say((error as Error).message);}
    finally{if(active){signature='';refresh();updateGachaControls();}}
@@ -632,7 +630,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const shell=node('span');shell.className='zero-friend-avatar';shell.setAttribute('aria-hidden','true');
   const item=key&&slots.map(slot=>definition(slot,key)).find(Boolean);
   const imageURL=item&&iconURL(key!.startsWith('star_')?'star_'+item.textureKey:item.textureKey);
-  if(imageURL){const image=node('img');image.src=imageURL;image.alt='';shell.append(image);}
+  if(imageURL){const image=node('img');icons.assign(image,imageURL);image.alt='';shell.append(image);}
   else shell.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 22c0-5 3-8 8-8s8 3 8 8z"/></svg>';
   return shell;
  }
@@ -957,7 +955,8 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    if(!guildDraft.expandedFlags)void crestSupport().then(ok=>{
     if(ok){guildDraft.expandedFlags=true;if(active&&mode==='guild'&&!modal.hidden)renderGuild()}
    });
-   delete guildDraft.upload;guildDraft.confirm='';guildDraft.flag=undefined;footer.textContent='招待・加入申請を承認して仲間を増やせます。';renderGuild();}else renderInventory();refresh();closeButton.focus();
+   delete guildDraft.upload;guildDraft.confirm='';guildDraft.flag=undefined;footer.textContent='招待・加入申請を承認して仲間を増やせます。';renderGuild();}else signature='';
+  refresh();closeButton.focus();
  }
  function openGuide(){if(gacha?.running)return;cancelDrag?.();clearGacha();clearMap();pauseGameInput();mode='guide';hud.overlayMode='townInventory';modal.hidden=false;modal.dataset.mode=mode;title.textContent='案内人リーフ';renderGuide();refresh();}
  function close(){if(gacha?.running){gacha.skip();return;}cancelDrag?.();clearGacha();clearMap();resetSale();modal.hidden=true;resumeGameInput();if(hud.overlayMode==='townInventory')hud.overlayMode='none';gs.clearMoveInput?.();gs.game.canvas.tabIndex=0;gs.game.canvas.focus();refresh();}
@@ -980,6 +979,6 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  const boardUI=mountAdventureBoard(root,gs,()=>{clearMap();modal.hidden=true;pauseGameInput();hud.overlayMode='adventureBoard';quick.hidden=true;skillDock.hidden=true;neck.hidden=boots.hidden=gloves.hidden=setLinks.hidden=true;shine.style.display='none';gs.destination=undefined;},()=>{resumeGameInput();hud.overlayMode='none';refresh();},refresh);
  const warehouseUI=mountWarehouseUI(root,gs,entries,makeIcon,refresh);
  window.addEventListener('chari-language-changed',refresh);
- const textureAdded=(key:string)=>{if(!iconKeys.has(key))return;urls.delete(key);gridCache.clear();if(textureRefresh)return;textureRefresh=requestAnimationFrame(()=>{textureRefresh=0;signature='';refresh();});};hud.textures.on('addtexture',textureAdded);refresh();
- return {pickupItem,attachEmote(button:HTMLButtonElement,id:string,onTap:()=>void,onRegistered:(text:string)=>void){const entry=emoteEntry(id);if(entry)attachDrag(button,entry,undefined,onTap,onRegistered);},cancelExternalDrag(){cancelDrag?.();},openForge,openFriendIcon,openMap,inspectPlayer,openBoard(){if(!gacha?.running)boardUI.open();},open,openGuide,close,refresh,destroy(){floorTooltip.remove();active=false;cancelAnimationFrame(textureRefresh);boardUI.destroy();warehouseUI.destroy();cancelDrag?.();clearGacha();clearMap();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',onKey);window.removeEventListener('chari-language-changed',refresh);hud.textures.off('addtexture',textureAdded);root.remove();skillLayer.remove();}};
+ const textureAdded=(key:string)=>{if(!iconKeys.has(key))return;icons.invalidate(key);gridCache.clear();if(textureRefresh)return;textureRefresh=requestAnimationFrame(()=>{textureRefresh=0;signature='';refresh();});};hud.textures.on('addtexture',textureAdded);refresh();
+ return {pickupItem,attachEmote(button:HTMLButtonElement,id:string,onTap:()=>void,onRegistered:(text:string)=>void){const entry=emoteEntry(id);if(entry)attachDrag(button,entry,undefined,onTap,onRegistered);},cancelExternalDrag(){cancelDrag?.();},openForge,openFriendIcon,openMap,inspectPlayer,openBoard(){if(!gacha?.running)boardUI.open();},open,openGuide,close,refresh,destroy(){icons.destroy();floorTooltip.remove();active=false;cancelAnimationFrame(textureRefresh);boardUI.destroy();warehouseUI.destroy();cancelDrag?.();clearGacha();clearMap();resize.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit);window.removeEventListener('keydown',onKey);window.removeEventListener('chari-language-changed',refresh);hud.textures.off('addtexture',textureAdded);root.remove();skillLayer.remove();}};
 }

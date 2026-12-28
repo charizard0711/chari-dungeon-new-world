@@ -23,7 +23,7 @@ function fit(id,i,f,tex,mid,rear){
  const length=full?(f?157:168):([1,10,11,12,14,15,16,18,19,20,24,38,39].includes(i)?(f?168:180):(f?183:196));
  const width=full?(f?161:185):ornate?(f?184:205):(f?157:183);
  const image=document.createElement("canvas");image.width=width;image.height=length;
- const g=image.getContext("2d"),x=width/2,y=0;
+ const g=image.getContext('2d',{willReadFrequently:true}),x=width/2,y=0;
   g.save();g.translate(x,y);
   g.beginPath();g.rect(-200,-100,400,420);const neck=f?13:16,depth=[0,1,3,10,11,12,14,15,18,19,20,24,28,31].includes(id)?24:18;g.moveTo(-neck,-40);g.lineTo(neck,-40);g.lineTo(neck,10);g.quadraticCurveTo(neck,depth-4,0,depth);g.quadraticCurveTo(-neck,depth-4,-neck,10);g.closePath();if(!rear)g.clip('evenodd');
   g.scale(width/w,length/h);
@@ -55,7 +55,7 @@ export async function tailor(armor,rare,f,portrait){
    b=[310,610,929,1240,309,624,930,1247][row];
   }
   const tex=document.createElement('canvas'),w=tex.width=r-l,h=tex.height=b-t;
-  const g=tex.getContext('2d');
+  const g=tex.getContext('2d',{willReadFrequently:true});
   g.drawImage(src,l,t,w,h,0,0,w,h);
   if(rare){
    const pixels=g.getImageData(0,0,w,h);
@@ -74,7 +74,7 @@ export async function tailor(armor,rare,f,portrait){
    for(let i=ch;i<lining.length;i+=4)total+=lining[i];
    return total*4/lining.length;
  }):null;
- const seam=pants.image.getContext('2d').getImageData(Math.floor(pants.image.width*.25)-12,106,24,64).data;
+ const seam=pants.image.getContext('2d',{willReadFrequently:true}).getImageData(Math.floor(pants.image.width*.25)-12,106,24,64).data;
  return {front,back,id,lining:tint,rare,pants,seam};
 }
 

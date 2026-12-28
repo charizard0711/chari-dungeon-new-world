@@ -203,7 +203,7 @@ export function fabric(suit,sheet,id,rect,m){
  const underlayerOnly=!suit.atlas[sheet];
  const {label,shade,d,mix,edge,portrait}=underlayerOnly?{label:new Uint8Array(w*h)}:registration(sheet,id,suit.atlas[sheet],rect,m);
  const cel=document.createElement('canvas');cel.width=w;cel.height=h;
- const g=cel.getContext('2d');
+ const g=cel.getContext('2d',{willReadFrequently:true});
  const data=g.createImageData(w,h),out=data.data;if(d)out.set(d);
  for(let i=0;!underlayerOnly&&i<label.length;i++){
    const p=label[i],map=suit.face&&portrait[i]?suit.face[p]:pal[p];if(!map)continue;

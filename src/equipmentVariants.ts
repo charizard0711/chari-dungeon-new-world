@@ -124,7 +124,7 @@ export function ensureEquipmentVariantTexture(scene:Phaser.Scene,key:string){
  const canvas=document.createElement('canvas');
  const side=Math.max(frame.cutWidth,frame.cutHeight);
  canvas.width=canvas.height=side;
- const g=canvas.getContext('2d')!;
+ const g=canvas.getContext('2d',{willReadFrequently:true})!;
  g.drawImage(source,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,
    Math.floor((side-frame.cutWidth)/2),Math.floor((side-frame.cutHeight)/2),frame.cutWidth,frame.cutHeight);
  const pixels=g.getImageData(0,0,side,side);paintVariant(pixels,slot,key);g.putImageData(pixels,0,0);
@@ -138,7 +138,7 @@ export function ensureWindShieldVariant(scene:Phaser.Scene,key:string){
  if(!(source instanceof HTMLImageElement)||source.width!==256||source.height!==64)return;
  const canvas=document.createElement('canvas');
  canvas.width=source.width;canvas.height=source.height;
- const context=canvas.getContext('2d')!;
+ const context=canvas.getContext('2d',{willReadFrequently:true})!;
  context.drawImage(source,0,0);
  const pixels=context.getImageData(0,0,canvas.width,canvas.height);
  paintVariant(pixels,'shield',key);context.putImageData(pixels,0,0);

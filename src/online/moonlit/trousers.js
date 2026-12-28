@@ -21,7 +21,7 @@ export async function trousers(id,armor,rare){
  const source=await sheet('trousers');
  const image=document.createElement('canvas');
  image.width=r-l;image.height=402;
- const g=image.getContext('2d');
+ const g=image.getContext('2d',{willReadFrequently:true});
  g.drawImage(source,l,top,r-l,402,0,0,r-l,402);
  const pixels=g.getImageData(0,0,image.width,402);
  if(rare)paintVariant(pixels,'armor',armor.key);
@@ -76,7 +76,7 @@ export function dressLegs(g,suit,sheetName,id,rect,m,points){
  const original=g.getImageData(0,0,w,h);
  const d=original.data;
  const overlay=document.createElement('canvas');overlay.width=w;overlay.height=h;
- const c=overlay.getContext('2d');c.translate(-sx,-sy);
+ const c=overlay.getContext('2d',{willReadFrequently:true});c.translate(-sx,-sy);
  const half=suit.female?41:47;
  for(const [n,{x,y,u,v}] of layers.entries()){
    const sign=n===0?-1:1;
@@ -140,7 +140,7 @@ export async function finish(item,rare,catalogue){
  const source=await sheet('finishes');
  const image=document.createElement('canvas');
  const w=image.width=100,h=image.height=boot?260:167;
- const g=image.getContext('2d');
+ const g=image.getContext('2d',{willReadFrequently:true});
  g.imageSmoothingQuality='high';
  g.drawImage(source,x,y,r-x,b-y,0,0,w,h);
  const pixels=g.getImageData(0,0,w,h);

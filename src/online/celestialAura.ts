@@ -18,9 +18,9 @@ export function celestialAuraColor(key?:string|null, starred=isEquipmentVariant(
 
 // Reuse all 48 frames, including the additive light at the feet. Build once
 // per scene on demand, preserving white highlights and the alpha channel.
-function violetSheet(image:HTMLImageElement){
+function violetSheet(image:HTMLImageElement|ImageBitmap){
   const canvas=document.createElement('canvas');
-  canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+  canvas.width=image.width;canvas.height=image.height;
   const ctx=canvas.getContext('2d',{willReadFrequently:true})!;
   ctx.drawImage(image,0,0);
   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
@@ -39,8 +39,17 @@ type MistSheet={key:string;loaded:boolean;retryAt:number};
 const byScene=new WeakMap<Phaser.Scene, Map<CelestialAuraColor,MistSheet>>();
 
 async function loadMist(color:CelestialAuraColor){
+  const url='online/moonlit/mist-v1/'+(color==='violet'?'crimson':color)+'.webp';
+  // Decode the full sheet before tinting it. Drawing a WebP straight into
+  // getImageData can force synchronous decoding during the first frame.
+  if(color==='violet'&&typeof createImageBitmap==='function'){
+    const bitmap=await fetch(url).then(r=>r.blob()).then(blob=>createImageBitmap(blob)).catch(()=>null);
+    if(bitmap){
+      try{return violetSheet(bitmap)}finally{bitmap.close()}
+    }
+  }
   const image=new Image();
-  image.src='online/moonlit/mist-v1/'+(color==='violet'?'crimson':color)+'.webp';
+  image.src=url;
   await image.decode();
   return color==='violet'?violetSheet(image):image;
 }
@@ -79,7 +88,10 @@ function requestSheet(scene:Phaser.Scene,color:CelestialAuraColor){
   sheets.set(color,entry);
   loadMist(color).then(image=>{
     if(sheets.get(color)!==entry)return;
-    const texture=image instanceof HTMLCanvasElement?scene.textures.addCanvas(key,image):scene.textures.addImage(key,image);
+    // This sheet is static. CanvasTexture would duplicate all 48 frames in
+    // a second pixel buffer just to support editing operations we never use.
+    const texture=image instanceof HTMLCanvasElement?scene.textures.create(key,image):scene.textures.addImage(key,image);
+    if(image instanceof HTMLCanvasElement)texture?.add('__BASE',0,0,0,image.width,image.height);
     if(!texture)throw Error('Failed to register '+key);
     // The cloud is behind the cloak. Only the low wisps and reflected light
     // cross the actor's boots. Keep both in the same texture for batching.

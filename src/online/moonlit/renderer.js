@@ -3,7 +3,7 @@ import {tailor,wear,catalogue} from './garment.js';
 import {drawMantle} from './mantle.js';
 import {clearPaint as clearFabric} from './brocade.js';
 import {raceArt,raceFeatures,releaseRaceArt} from './raceArt.js';
-export function clearPaint(){clearFabric();releaseRaceArt()}
+export function clearPaint(){clearFabric();releaseRaceArt();clothing.clear()}
 import {decodeSheet} from './assets';
 import {sheets} from './index-art.js';
 import {loadItem,paintStar} from './gear.js';
@@ -29,7 +29,7 @@ async function pumpkinHeads(look){
  return [0,1,2].map(i=>{
    const [x,y,w,h]=sheets.parts[12+i];
    const spr=document.createElement('canvas');spr.width=w;spr.height=h;
-   const c=spr.getContext('2d');c.drawImage(parts,x,y,w,h,0,0,w,h);
+   const c=spr.getContext('2d',{willReadFrequently:true});c.drawImage(parts,x,y,w,h,0,0,w,h);
    if(star.armor){
      const data=c.getImageData(0,0,w,h);paintStar(data,'armor',armor.key);c.putImageData(data,0,0);
    }
@@ -42,7 +42,7 @@ function bowEnds(held){
  const {image,grip,angle,length}=held;
  if(bowTips.has(image))return bowTips.get(image);
  const c=document.createElement('canvas'),w=c.width=image.width,h=c.height=image.height;
- const g=c.getContext('2d');g.drawImage(image,0,0);
+ const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0);
  const d=g.getImageData(0,0,w,h).data,cs=Math.cos(angle),sn=Math.sin(angle),atoms=[];
  let lo=0,hi=0;
  for(let j=0;j<d.length;j+=4)if(d[j+3]>154){
@@ -67,6 +67,19 @@ function atlas(name){
  return sourceSheets.get(name);
 }
 
+// A weapon change leaves the painted clothing unchanged. Share pending work
+// across visible actors and bound the number of retained garment canvases.
+const clothing=new Map();
+function garmentFor(armor,rare,female,portrait){
+ const id=[armor.key,!!rare,female,portrait].join(':');
+ if(clothing.has(id))return clothing.get(id);
+ const pending=tailor(armor,rare,female,portrait);
+ clothing.set(id,pending);
+ if(clothing.size>12)clothing.delete(clothing.keys().next().value);
+ pending.catch(()=>{if(clothing.get(id)===pending)clothing.delete(id)});
+ return pending;
+}
+
 export async function outfit(look,portraitOnly=false){
  const {armor,weapon,shield,necklace,star,gender}=look,def=costume[armor.key.slice(6)];
  const female=gender==='female',hood=armor.grade==='SSS';
@@ -77,7 +90,7 @@ export async function outfit(look,portraitOnly=false){
  const bareOnly=!look.gloves&&!look.boots;
  const [greave,gauntlet,art,garment,held,guard,mantle,...images]=await Promise.all([
    finish(look.boots,star.boots,catalogue),finish(look.gloves,star.gloves,catalogue),
-   raceArt({...look,race:look.race??"human"},portraitOnly),look.bare?null:tailor(armor,star.armor,female,portraitOnly),look.unarmed?null:loadItem(weapon,star.weapon),loadItem(weapon.twoHanded?null:shield,star.shield),loadItem(necklace,star.necklace),...all.map(n=>bareOnly?null:atlas(n)),...all.map(n=>atlas("base-"+n))]);
+   raceArt({...look,race:look.race??"human"},portraitOnly),look.bare?null:garmentFor(armor,star.armor,female,portraitOnly),look.unarmed?null:loadItem(weapon,star.weapon),loadItem(weapon.twoHanded?null:shield,star.shield),loadItem(necklace,star.necklace),...all.map(n=>bareOnly?null:atlas(n)),...all.map(n=>atlas("base-"+n))]);
  const pumpkin=!look.bare&&def===10?await pumpkinHeads(look):null;
  return {greave,gauntlet,art,garment,names,bare:true,base:Object.fromEntries(all.map((n,i)=>[n,images[all.length+i]])),atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread({...look,bare:true}),held,guard,mantle,mantleGrade:necklace?.grade,weapon,
    auraColor:hood?celestialAuraColor(armor.key,star.armor):undefined,

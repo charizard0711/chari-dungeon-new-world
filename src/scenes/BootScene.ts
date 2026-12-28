@@ -252,7 +252,7 @@ export class BootScene extends Phaser.Scene {
     for(const item of NECKLACE_DEFS)this.load.image(item.key,expansionArt(item.key));
     for(const id of WOVEN_ARMORS)this.load.image('armor_'+id,'assets/online/regalia-v1/armor_'+id+'.webp');
     for(const def of ATLAS_WEAPONS)this.load.image(def.key,arcadiaArt(def.key)!);
-    for(const def of WEAPON_DEFS)this.load.image(`icon_star_${def.key}`,(windEquipmentKey(def.key)?windEquipmentArt('star_'+def.key):arcadiaArt('star_'+def.key)??`assets/online/item-icons-v3/star_${def.key}.webp`));
+    for(const def of WEAPON_DEFS)this.load.image(`icon_star_${def.key}`,(def.key.startsWith('w_dark_handgun_')?'assets/online/dark-gun-v4/star.png':windEquipmentKey(def.key)?windEquipmentArt('star_'+def.key):arcadiaArt('star_'+def.key)??`assets/online/item-icons-v3/star_${def.key}.webp`));
     for(const def of WIND_WEAPONS)this.load.image('star_'+def.key,arcadiaArt('star_'+def.key)??windEquipmentArt('star_'+def.key));
     for(const def of [...WIND_WEAPONS,...WIND_SHIELDS])this.load.image(def.key,windEquipmentArt(def.key));
     this.load.image('ui_nav_friends','assets/online/warehouse-v1/friends.webp');

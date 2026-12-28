@@ -11,15 +11,45 @@ function streak(c,x,y,X,Y,color,width=2,opacity=1){
  }
  c.restore();
 }
+// Craters are fixed relative to the moon. Rasterize that detail once per palette.
+const moons=new Map();
 function moon(c,x,y,r,p,dark){
  glow(c,x,y,r*2.3,p.mid,.72);
+ const key=p.mid+dark;
+ let disc=moons.get(key);
+ if(!disc){
+  disc=document.createElement('canvas');
+  disc.width=disc.height=384;
+  paintMoon(disc.getContext('2d',{willReadFrequently:true}),192,192,192,p,dark);
+  moons.set(key,disc);
+ }
+ c.drawImage(disc,x-r,y-r,2*r,2*r);
+ c.beginPath();c.arc(x,y,r,0,tau);c.strokeStyle=p.hot;c.lineWidth=1.3;c.stroke();
+}
+function paintMoon(c,x,y,r,p,dark){
  c.save();c.beginPath();c.arc(x,y,r,0,tau);c.clip();
  const l=c.createRadialGradient(x,y,r*.1,x,y,r);
  l.addColorStop(0,dark?'#050018':p.hot);l.addColorStop(.87,dark?'#12062d':p.light);l.addColorStop(1,dark?p.mid:p.hot);
  c.fillStyle=l;c.fillRect(x-r,y-r,2*r,2*r);
  if(!dark)for(let i=0;i<80;i++)glow(c,x+(noise(i)-.5)*r*2,y+(noise(i+95)-.5)*r*2,r*(.04+.3*noise(i+16)),p.dark,.12);
  c.restore();
- c.beginPath();c.arc(x,y,r,0,tau);c.strokeStyle=p.hot;c.lineWidth=1.3;c.stroke();
+}
+// The title and its blurred outline only fade. Keep the last localized
+// strip, so repeated frames don't have to rasterize large shadowed glyphs.
+let lastCaption;
+function caption(c,name,W,H,p,opacity){
+ if(opacity<=0)return;
+ if(!lastCaption||lastCaption.name!==name||lastCaption.width!==W||lastCaption.color!==p.mid){
+  const el=document.createElement('canvas');
+  el.width=W;el.height=100;
+  const g=el.getContext('2d',{willReadFrequently:true});
+  g.textAlign='center';g.shadowColor=p.mid;g.shadowBlur=9;g.fillStyle='#fff9d9';g.font='bold '+Math.min(26,W/13)+'px "Yu Mincho",serif';
+  g.strokeStyle='#120b18';g.lineWidth=3;g.strokeText(name,W/2,61);
+  g.fillText(name,W/2,61);
+  g.fillStyle=p.light;g.font='bold 10px Georgia';g.fillText('◆   U L T I M A T E   ◆',W/2,33);
+  lastCaption={name,width:W,color:p.mid,el};
+ }
+ c.save();c.globalAlpha=opacity;c.drawImage(lastCaption.el,0,H-108);c.restore();
 }
 export function finale(c,row,dir,t,W,H,stamp){
  if(!row.finisher||t<0||t>2870)return;
@@ -126,10 +156,7 @@ export function finale(c,row,dir,t,W,H,stamp){
  c.save();c.globalAlpha=fade(t,50,1880,285);c.fillStyle='#060711';c.fillRect(0,0,W,9);
  const base=H-54;
  const shade=c.createLinearGradient(0,base-65,0,H);shade.addColorStop(0,'#03061100');shade.addColorStop(.36,'#030611da');shade.addColorStop(.75,'#030611f2');c.fillStyle=shade;c.fillRect(0,base-65,W,126);
- c.textAlign='center';c.shadowColor=p.mid;c.shadowBlur=9;c.fillStyle='#fff9d9';c.font='bold '+Math.min(26,W/13)+'px "Yu Mincho",serif';
- c.strokeStyle='#120b18';c.lineWidth=3;c.strokeText(row.name,x,base+7);
- c.fillText(row.name,x,base+7);
- c.fillStyle=p.light;c.font='bold 10px Georgia';c.fillText('◆   U L T I M A T E   ◆',x,base-21);
+ caption(c,row.name,W,H,p,c.globalAlpha);
  const span=short?W*.34:159;
  for(const side of [-1,1])streak(c,x+side*span,base,x+side*(span+W*.125),base,p.light,.6,.8);
  c.restore();

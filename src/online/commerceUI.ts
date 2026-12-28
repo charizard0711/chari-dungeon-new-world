@@ -1,3 +1,4 @@
+import {createIconCache} from './iconCache';
 import {online} from './api';
 import {ITEM_CATALOG} from '../itemCatalog';
 import {equipmentCatalogKey,isEquipmentVariant} from '../equipmentVariants';
@@ -13,7 +14,8 @@ export function openCommerce(scene:any,kind:'market'|'lottery'){
  const root=node('section');root.className='housing-modal commerce-modal';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',kind==='market'?'冒険者マーケット':'星くじ売り場');
  const title=node('h2',kind==='market'?'冒険者マーケット':'星くじ売り場'),balance=node('p'),tabs=node('nav'),body=node('div'),notice=node('p'),exit=node('button','閉じる');body.className='commerce-body';notice.setAttribute('role','status');
  let busy=false,alive=true,page=0,view='browse',data:any={},pendingRequest:{action:string;signature:string;id:string}|undefined;
- const cleanup=()=>{alive=false;root.remove();};
+ const icons=createIconCache(scene);
+ const cleanup=()=>{icons.destroy();alive=false;root.remove();};
  exit.onclick=()=>{if(busy)return;cleanup();scene.housingModal=false;scene.hud.overlayMode='none';scene.hud.townUI?.refresh();scene.events.off('shutdown',cleanup);};scene.events.once('shutdown',cleanup);
  root.append(title,balance,tabs,body,notice,exit);document.body.append(root);
  const call=async(action:string,payload:Record<string,unknown>={})=>{if(scene.preview){const test=(import.meta as any).env.DEV&&scene.registry.get('townCommerceTestTransport');if(test)return test(action,payload);throw Error('ローカル表示確認です。売買・抽選は本番の町で利用できます。');}if(!online)throw Error('接続できません。');const {data,error}=await online.rpc('online_town_commerce',{action,payload});if(error)throw Error(error.message);return data;};
@@ -29,8 +31,9 @@ export function openCommerce(scene:any,kind:'market'|'lottery'){
  function definition(category:string,key:string){return ITEM_CATALOG.find(d=>d.key===equipmentCatalogKey(category,key));}
  function itemCard(category:string,key:string,instance?:EquipmentInstance){
   const card=node('article'),def=definition(category,key),label=(def?.name??key)+(key.startsWith('star_')?' ★ 色違い':'');card.className='commerce-card';
-  const texture=equipmentIconTexture((isEquipmentVariant(key)?'star_':'')+(def?.textureKey??equipmentCatalogKey(category,key)),scene);
-  if(scene.textures.exists(texture)){const img=node('img');img.alt=label;img.src=scene.textures.getBase64(texture);card.append(img);}
+  const art=(isEquipmentVariant(key)?'star_':'')+(def?.textureKey??equipmentCatalogKey(category,key));
+  const texture=equipmentIconTexture(art,scene,icons.needsTexture(art));
+  const src=icons.get(texture);if(src){const img=node('img');img.alt=label;icons.assign(img,src);card.append(img);}
   card.append(node('strong',label));if(def)card.append(node('p',def.summary));return card;
  }
  function listingCard(l:Listing){const card=itemCard(l.category,l.item_key,l.item_state);card.append(node('p',`${l.price.toLocaleString()}G · ${l.seller_name??'自分の出品'}`));

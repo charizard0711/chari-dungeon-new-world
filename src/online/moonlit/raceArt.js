@@ -10,7 +10,7 @@ const poses={
 const sheets=new Map(),portraits=new Map();
 function lowerBody(source){
  const layer=document.createElement('canvas');layer.width=1536;layer.height=1024;
- const c=layer.getContext('2d');c.drawImage(source,0,0);
+ const c=layer.getContext('2d',{willReadFrequently:true});c.drawImage(source,0,0);
  const patch=c.getImageData(0,706,1536,262), dst=patch.data,src=dst.slice();
  function ease(x){x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
  for(const center of [201,486,769,1056,1372]){
@@ -46,7 +46,7 @@ function sprite(src,dir,look,race){
  const w=[309,301,310,290,326][i],h=feet-top;
  const x=cx[i]-left,y=cy[i]-top;
  const image=document.createElement('canvas');image.width=w;image.height=h;
- const ctx=image.getContext('2d');
+ const ctx=image.getContext('2d',{willReadFrequently:true});
  ctx.drawImage(src,left,top,w,h,0,0,w,h);
  if(look.hair!==race.hair)dyeHair(ctx,w,h,x,y,i,female,dir,look.hair);
  return {image,x,y,w,h};

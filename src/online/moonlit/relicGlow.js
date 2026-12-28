@@ -5,7 +5,7 @@ function prepare({image,colors,grip,angle}){
  const ratio=200/Math.max(image.width,image.height),pad=36;
  const mask=document.createElement('canvas');
  mask.width=Math.ceil(image.width*ratio)+pad*2;mask.height=Math.ceil(image.height*ratio)+pad*2;
- const g=mask.getContext('2d');
+ const g=mask.getContext('2d',{willReadFrequently:true});
  g.drawImage(image,pad,pad,image.width*ratio,image.height*ratio);
  const pixels=g.getImageData(0,0,mask.width,mask.height).data;
  const edge=[],cs=Math.cos(angle),sn=Math.sin(angle);
@@ -21,7 +21,7 @@ function prepare({image,colors,grip,angle}){
  const tint='rgb('+rgb.map(x=>Math.round(42+(x-lo)*213/span)).join(',')+')';
  g.globalCompositeOperation='source-in';g.fillStyle=tint;g.fillRect(0,0,mask.width,mask.height);
  const halo=document.createElement('canvas');halo.width=mask.width;halo.height=mask.height;
- const h=halo.getContext('2d');
+ const h=halo.getContext('2d',{willReadFrequently:true});
  for(const blur of [13,6,2]){
   h.filter='blur('+blur+'px)';h.drawImage(mask,0,0);
  }

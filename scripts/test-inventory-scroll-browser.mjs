@@ -17,7 +17,7 @@ try {
         if (new URL(request.url()).origin === origin && ['GET', 'HEAD'].includes(request.method())) return route.continue();
         return route.abort();
       });
-      await page.goto(origin + '/dark-floor-check.html?mute=1&clean=1&mobile=' + Number(mobile));
+      await page.goto(origin + '/dark-floor-check.html?mute=1&noAudio=1&clean=1&mobile=' + Number(mobile));
       await page.waitForFunction(() => {
         const town = window.__game?.scene.keys.OnlineTownScene;
         return town?.preview && !town.busy && town.hud?.townUI && town.game.config.audio.noAudio;
@@ -28,7 +28,7 @@ try {
         town.packet.active.spiritElement = 'dark';
         const active=town.packet.active;
         active.equipment.shield=['s_iron_round'];
-        active.equipment.weapon = Array(96).fill('w_iron_dagger');
+        active.equipment.weapon = Array(144).fill('w_iron_dagger');
         active.equipment.weapon[2]='star_w_hw_emedral';
         active.instances = {...active.instances,weapon:active.equipment.weapon.map((key,index)=>({
           key,id:`inventory-check-${index}`,dur:0,max:0,passive:{code:index===0?'Z':index===1?'V':'A',level:1}
@@ -93,7 +93,7 @@ try {
       assert.ok(dockPosition.y+dockPosition.height<=viewport.height+1);
       const lastSlot=await slot(mobile?4:15).boundingBox();
       assert.ok(lastSlot.x+lastSlot.width<dockPosition.x+dockPosition.width,'last slot fits within the dock');
-      assert.equal(await slot(0).evaluate(el=>getComputedStyle(el).height),mobile?'42px':'38px');
+      assert.equal(await slot(0).evaluate(el=>getComputedStyle(el).height),mobile?'42px':'52px');
       const drag=async(from,to)=>{
         const a=await from.boundingBox(),b=await to.boundingBox();
         if(mobile){

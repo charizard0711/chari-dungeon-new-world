@@ -34,7 +34,7 @@ export function requestEquipmentArt(key:string):string {
  const starred=key.startsWith('star_w_')||key.startsWith('sheath_star_');
  if(!entry&&!starred)return key;
  const folder=expansionEquipmentKey(key.replace(/^sheath_/, '').replace(/^star_/,''))?'online/equipment-v2':key.startsWith('sheath_')?'katana-sheaths-v1':'star-weapons-v1';
- const path=arcadiaArt(key)??entry?.path??`assets/${folder}/${key}.webp`,kind=entry?.kind==='spritesheet'?'spritesheet':'image',temporary=`lazy_${++serial}_${key}`;
+ const path=key.startsWith('star_w_dark_handgun_')?'assets/online/dark-gun-v4/star.png':arcadiaArt(key)??entry?.path??`assets/${folder}/${key}.webp`,kind=entry?.kind==='spritesheet'?'spritesheet':'image',temporary=`lazy_${++serial}_${key}`;
  pending.add(key);inFlight.add(temporary);
  const stopped=()=>{
   inFlight.delete(temporary);
