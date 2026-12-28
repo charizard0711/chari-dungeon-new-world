@@ -24,7 +24,7 @@ const byScene=new WeakMap<Phaser.Scene, Map<CelestialAuraColor,MistSheet>>();
 
 async function loadMist(color:CelestialAuraColor){
   const image=new Image();
-  image.src='online/moonlit/aura-v2/'+color+'.webp';
+  image.src='online/moonlit/aura-v2/'+color+'.webp'+(color==='violet'?'?v=6c1d9ecb':'');
   await image.decode();
   return image;
 }

@@ -18,8 +18,9 @@ try{
    if(bytes.toString('ascii',8,12)!=='WEBP')throw Error('WebP encoder required');
    await fs.writeFile(dir+'/'+name+'.webp',bytes);console.log(name,bytes.length);
  };
- for(const color of ['violet','crimson','jade','aqua','ember'])
+ const violetOnly=process.argv.includes('--violet');
+ for(const color of violetOnly?['violet']:['violet','crimson','jade','aqua','ember'])
    await write(color,await page.evaluate(c=>painter.armor(c),color));
- for(const key of keys)for(const star of [false,true])
+ if(!violetOnly)for(const key of keys)for(const star of [false,true])
    await write((star?'star_':'')+key,await page.evaluate(([key,star])=>painter.weapon(key,star),[key,star]));
 }finally{await browser.close();await server.close()}

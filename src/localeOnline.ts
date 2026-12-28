@@ -118,7 +118,7 @@ const labels:Record<string,[string,string,string]>={
  '前方7マスの最初の敵か味方を目の前に引き寄せる。ボスは無効。対象がいなければ空振り。':['Pull the first foe or ally within 7 tiles ahead. Misses on bosses or empty ground.','전방 7칸 내 첫 적이나 아군을 당깁니다. 보스나 빈 공간에서는 빗나갑니다.','拉近前方7格内首个敌人或队友。首领免疫，无目标时落空。'],
  '上のマスを選ぼう':['Select the tile above you','위쪽 칸을 선택하세요','选择上方的格子'],
  'タップで発動・同じスキルで解除':['Tap to cast · Tap skill again to cancel','탭으로 시전 · 같은 스킬로 취소','点击施放 · 再次点击技能取消'],
- 'クリックで発動・右クリックまたは Esc で解除':['Click to cast · Right-click or Esc to cancel','클릭으로 시전 · 우클릭 또는 Esc로 취소','点击施放 · 右键或 Esc 取消'],
+ '左・右クリックで発動・Esc または同じスキルで解除':['Left or right click to cast · Esc or the same skill to cancel','좌클릭 또는 우클릭으로 시전 · Esc 또는 같은 스킬로 취소','左键或右键施放 · 按 Esc 或再次选择该技能取消'],
  '周囲2マスを1秒間炎で包み、敵に190%のダメージ。':['Ignite the surrounding 2 tiles for 1 second, dealing 190% damage.','주변 2칸을 1초간 불태워 190% 피해를 줍니다.','周围2格燃烧1秒，造成190%伤害。'],
  '自分と6マス以内の味方全員のHPを回復する。':['Heal yourself and all allies within 6 tiles.','자신과 6칸 이내 모든 아군을 회복합니다.','恢复自己与6格内所有队友的生命值。'],
  '引き寄せられる敵がいません。':['No enemy to pull.','끌어당길 적이 없습니다.','没有可拉近的敌人。'],

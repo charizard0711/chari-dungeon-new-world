@@ -1733,7 +1733,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    if(this.moveQueue.some(tile=>'press' in tile))return;
    if(bossCinematicLocked(this.packet.adventure,serverNow,this.packet.active?.id)){this.stopClickPath();this.clearMoveInput();return;}
    if(this.packet.adventure?.railTrip)return;
-   if(this.inDungeon&&!this.movementKeys?.fresh()&&this.canAttack()&&(this.spaceKey?.isDown||this.input.activePointer.rightButtonDown())){const point=this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y),dx=point.x/TILE-.5-this.player.x,dy=point.y/TILE-.5-this.player.y;const dir=this.spaceKey?.isDown?this.player.dir:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';void this.performAttack(dir as WorldPlayer['dir']);}
+   if(this.inDungeon&&!this.movementKeys?.fresh()&&this.canAttack()&&(this.spaceKey?.isDown||(!this.aim&&!this.skillRightHeld&&this.input.activePointer.rightButtonDown()))){const point=this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y),dx=point.x/TILE-.5-this.player.x,dy=point.y/TILE-.5-this.player.y;const dir=this.spaceKey?.isDown?this.player.dir:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';void this.performAttack(dir as WorldPlayer['dir']);}
    if(this.motionPause||(this.requestBusy&&!this.moveSending)||this.moveQueue.length>=(this.confirmedDungeonWalk?6:3)||time-this.lastMove<this.moveStepMs||this.hud?.overlayMode!=='none'||this.busy||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName??''))return;
    const self=this.actors.get(this.packet.active?.id??''),buffered=this.confirmedDungeonWalk&&this.moveQueue.length>0;
    const stillWalking=!!self?.stepping||!!self?.queue.length;
@@ -1902,6 +1902,8 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const point=this.cameras.main.getWorldPoint(x,y);
    return heading(Math.floor(point.x/TILE)-this.player.x,Math.floor(point.y/TILE)-this.player.y,this.player.dir);
   }
+  // Phaser also reads the pressed buttons on mousemove, even when we consumed mousedown.
+  private skillRightHeld=false;
   private installAimInput(){
    const canvas=this.game.canvas,doc=canvas.ownerDocument;
    const hint=doc.createElement('div');
@@ -1915,7 +1917,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const messages=doc.querySelector('.map-messages:has(.map-line.shown)');
     const bottom=r.top+(MAP_Y+MAP_H-12)*r.height/GAME_H;
     hint.style.top=Math.min(bottom,messages?messages.getBoundingClientRect().top-6:bottom)+'px';
-    const msg=translateVillage(IS_MOBILE?'タップで発動・同じスキルで解除':'クリックで発動・右クリックまたは Esc で解除');
+    const msg=translateVillage(IS_MOBILE?'タップで発動・同じスキルで解除':'左・右クリックで発動・Esc または同じスキルで解除');
     if(hint.textContent!==msg)hint.textContent=msg;
    };
    const escape=(e:KeyboardEvent)=>{
@@ -1931,7 +1933,11 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     const r=canvas.getBoundingClientRect(),x=(p.clientX-r.left)*GAME_W/r.width,y=(p.clientY-r.top)*GAME_H/r.height;
     if(x<MAP_X||x>=MAP_X+MAP_W||y<MAP_Y||y>=MAP_Y+MAP_H||this.hud?.isSkillPointer(x,y))return;
     e.preventDefault();e.stopImmediatePropagation();
-    if(('button' in e&&e.button!==0)||!this.aimValid()){this.cancelAim();return;}
+    if('button' in e){
+     if(e.button===2)this.skillRightHeld=true;
+     else if(e.button!==0){this.cancelAim();return;}
+    }
+    if(!this.aimValid()){this.cancelAim();return;}
     if(!aim.panel&&!this.canAttack()){this.skillWarning('今はスキルを使えません。');return;}
     const dir=this.aimDirection(x,y);
     if(this.lessonView?.guideUp()&&dir!=='up'){this.skillWarning('上のマスを選ぼう');return;}
@@ -1939,11 +1945,18 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     if(aim.panel)void this.runDockSkill('cast_panel_skill',{kind:aim.panel,dir});
     else void this.performAttack(dir,true,false,aim.slot);
    };
+   const releaseRight=(e:MouseEvent)=>{if(e.button===2)this.skillRightHeld=false;};
+   // A fresh press also resets the guard if mouseup happened outside the window.
+   doc.addEventListener('mousedown',releaseRight,true);
+   doc.addEventListener('mouseup',releaseRight,true);
    doc.addEventListener('keydown',escape,true);
    canvas.addEventListener('mousedown',click,true);
    canvas.addEventListener('touchstart',click,{capture:true,passive:false});
    this.events.on('postupdate',update);
    this.events.once('shutdown',()=>{
+    this.skillRightHeld=false;
+    doc.removeEventListener('mousedown',releaseRight,true);
+    doc.removeEventListener('mouseup',releaseRight,true);
     doc.removeEventListener('keydown',escape,true);
     canvas.removeEventListener('mousedown',click,true);
     canvas.removeEventListener('touchstart',click,true);

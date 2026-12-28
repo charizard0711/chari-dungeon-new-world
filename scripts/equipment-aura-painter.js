@@ -276,6 +276,72 @@ export async function weapon(key,star){
  }
  return png(g)
 }
+// At 24 fps the same volume travels one full period in 48 frames.
+// Sample in actor coordinates so the mist curls over the crown instead
+// of scaling the two sides of a single silhouette.
+function violetMist(sheet) {
+ const noise=new Float32Array(256*8)
+ for(let i=0;i<noise.length;i++)noise[i]=2*rand(i)-1
+ function field(x,y){
+   const a=Math.floor(x),b=Math.floor(y),u=smooth(0,1,x-a),v=smooth(0,1,y-b)
+   const x0=a&255,x1=(a+1)&255,y0=(b&7)*256,y1=((b+1)&7)*256
+   return (1-v)*((1-u)*noise[y0+x0]+u*noise[y0+x1])+v*((1-u)*noise[y1+x0]+u*noise[y1+x1])
+ }
+ const bell=z=>Math.exp(-z*z)
+ const frame=sheet.createImageData(112,144),rgba=frame.data
+ for(let i=0;i<48;i++){
+   const t=i/48,angle=t*2*pi
+   for(let row=0;row<144;row++){
+     const h=(126-row)*.85/.192
+     const air=smooth(165,402,h),fade=smooth(-38,7,h)
+     const drift=air*(16*sin(angle-h*.024)+7*sin(2*angle-h*.047))
+     const rise=h/54-t*8
+     for(let col=0;col<112;col++){
+       const x=(col-55.5)*2.5
+       const flow=field(x/61+21,h/108-8*t)
+       const eddy=field(x/30+flow+72,rise+.55*flow)
+       const fine=field(x/15+.6*eddy+45,rise*2+flow)
+       const depth=.58*flow+.28*eddy+.14*fine
+       const dx=x-drift-(8+air*19)*depth
+       const altitude=h+depth*49+eddy*12
+       const side=dx<0?-1:1
+       const curl=smooth(210+12*side,400+15*side,altitude)
+       const span=64+7*sin(h*.022-side*angle)-60*curl
+       const dist=Math.abs(dx)-span
+       const taper=1-smooth(293,460,altitude)
+       const base=bell(dx/(86-33*air))*bell((h-180)/220)
+       const crown=bell(dx/41)*bell((altitude-326)/74)
+       const veil=bell(dist/(35+15*depth))*taper
+       const light=bell((dist+7*eddy)/(13+8*air))*taper
+       const foot=bell(x/81)*bell((h-2)/19)
+       const flicker=field(dx/12+125+eddy*.72,rise+1.1*flow)
+       const ribbon=light*smooth(-.16,.88,flicker+.38*depth)
+       const density=(.42*base+.37*crown+.46*veil+.21*light)*(1+.56*depth)+.2*ribbon
+       const strength=Math.min(1,(.55*light+.20*veil+.48*ribbon+.15*crown)*(.8+.4*depth)+.45*foot)
+       const k=4*(row*112+col)
+       rgba[k]=91+101*strength+42*ribbon
+       rgba[k+1]=11+72*strength+64*ribbon
+       rgba[k+2]=178+99*strength+32*base
+       rgba[k+3]=255*fade*Math.min(.91,.94*density+.48*foot)*(1-smooth(383,484,altitude))*(1-smooth(107,137,Math.abs(x)))
+     }
+   }
+   const ox=i%8*112,oy=Math.floor(i/8)*208
+   sheet.putImageData(frame,ox,oy)
+   sheet.save()
+   sheet.beginPath();sheet.rect(ox,oy,112,144);sheet.clip()
+   sheet.translate(ox+56,oy+126);sheet.scale(.192/.48,.192/.85)
+   for(let j=0;j<27;j++){
+     const u=(rand(j+30)+t*(j%4===0?2:1))%1
+     const h=u*(310+112*rand(j+51)),s=j%2?1:-1
+     const x=s*(51+52*rand(j+61))*(1-.74*smooth(230,436,h))+8*sin(13*u+j)
+     sheet.globalAlpha=.8*sin(u*pi)**.8
+     glow(sheet,x,-h,6,12,'#c578ff')
+     glow(sheet,x,-h,2.5,5+rand(j)*5,'#ffe3ff')
+   }
+   sheet.restore()
+ }
+}
+
 export async function armor(color){
  const img=new Image();img.src='/online/moonlit/mist-v1/'+(color==='violet'?'crimson':color)+'.webp';await img.decode()
  const src=surface(img.width,img.height);src.drawImage(img,0,0)
@@ -286,12 +352,16 @@ export async function armor(color){
  }
  const P=({aqua:colors.ice,jade:emerald,ember:finishTint.w_astral_lance})[color]||colors[color]
  const sheet=surface(img.width,img.height)
+ if(color==="violet")violetMist(sheet)
  for(let i=0;i<48;i++){
    const x=i%8*112,y=Math.floor(i/8)*208
    sheet.save();sheet.beginPath();sheet.rect(x,y,112,144);sheet.clip()
    sheet.translate(x+56,y+126);sheet.scale(.192/.48,.192/.85)
-   headFlow(sheet,P,i/24,src.canvas,x,y);sheet.restore()
+   if(color!=='violet')headFlow(sheet,P,i/24,src.canvas,x,y)
+   sheet.restore()
+   sheet.globalAlpha=color==='violet' ? .4 : 1
    sheet.drawImage(src.canvas,x,y+144,112,64,x,y+144,112,64)
+   sheet.globalAlpha=1
  }
  return png(sheet)
 }
