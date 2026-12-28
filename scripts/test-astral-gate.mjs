@@ -8,7 +8,7 @@ const { db, login, rpc } = await makeHousingDb({ extensions: { pgcrypto } });
 try {
  for (const migration of ['towns','aquabelle','aquabelle-market','town-layouts','adventure-refresh','party-passage','villages',
   'cooldown','village-expansion','ramil','jelly-split',...(process.env.ZERO_TEST_ORIGINAL_CLOCK?[]:['attack-motion']),
-  'entry-rock','entry-rock-owner','combat-pace','stone-hall','entry-camp','mastery','six-book','six-combat','common-skills','skill-books','open-skills','skill-drink','skill-aim','arc-slash','arsenal','astral-gate','astral-gate']) {
+  'entry-rock','entry-rock-owner','combat-pace','stone-hall','entry-camp','mastery','six-book','six-combat','common-skills','skill-books','open-skills','skill-drink','skill-aim','arc-slash','arsenal','astral-gate','astral-gate','floor-one-specialties','nox-defense']) {
   await db.exec(await readFile('server/' + migration + '.sql', 'utf8'));
  }
 
@@ -66,6 +66,29 @@ try {
  await upd(s);await sync();s=await snap();assert(!s.bossEncounter.rainUsed);
  await q('update online_adventure_members set x=53,y=15 where room_id=$1 and character_id=$2',[room,ally]);
  e=s.enemies.find(v=>v.id==='vesper');e.hp=Math.floor(e.max/5);
+ // Reproduce a patch installed by postgres while the game's routines run as a non-superuser.
+ await db.exec(`
+  create role qa_game nologin;
+  alter table online_adventure_rooms owner to qa_game;
+  alter table online_characters owner to qa_game;
+  alter table online_presence owner to qa_game;
+  alter table online_adventure_members owner to qa_game;
+  alter table online_adventure_config owner to qa_game;
+  grant usage on schema public,auth to qa_game;
+  grant select,update on all tables in schema public to qa_game;
+  grant execute on all functions in schema public to qa_game;
+  revoke execute on function zero_astral_cast(uuid,jsonb,jsonb,bigint),zero_astral_impact(uuid,jsonb,jsonb,bigint),
+   zero_astral_loot(jsonb,jsonb) from qa_game;
+  alter function online_maze_sync_pre_panels(uuid) owner to qa_game;
+  alter function online_adventure_tick(uuid) owner to qa_game;
+  alter function online_floor_kill(uuid,int,uuid,jsonb) owner to qa_game;
+ `);
+ await upd(s);
+ await assert.rejects(sync(),err=>err.code==='42501'&&err.message.includes('zero_astral_cast'));
+ const fix=await readFile('server/astral-permissions.sql','utf8');
+ await db.exec(fix);await db.exec(fix);
+ assert.equal(await scalar("select count(*)::int from pg_proc where starts_with(proname,'zero_astral_') and has_function_privilege('qa_game',oid,'EXECUTE') and not has_function_privilege('authenticated',oid,'EXECUTE')"),3);
+ console.log('PASS reproduced 42501 at 20% and repaired game-only permissions');
  const baseline=structuredClone(s);
  const burst=structuredClone(baseline);burst.bossEncounter.smashCount=0;delete burst.bossEncounter.smash;
  await upd(burst);await sync();assert.equal((await snap()).telegraphs[0]?.kind,'starRain');
@@ -93,7 +116,15 @@ try {
  saved.realtimePaused=true; saved.realtimeAt=now-5000; await upd(saved);
  await q('select online_adventure_tick($1)',[room]);assert.equal((await snap()).telegraphs.filter(t=>t.kind==='starRain').length,1);
  await upd(s);await pos(48,17);
- await q('select online_floor_kill($1,1,$2,$3::jsonb)',[room,id,JSON.stringify(e)]);
+ // Finish through the ordinary combat RPC after the impact, with the same party.
+ const wounded=s.enemies.find(m=>m.id==='vesper');
+ Object.assign(wounded,{x:47,y:17,hp:1,def:0,nextAreaAt:now+90000,nextMoveAt:now+90000});
+ await upd(s);
+ await rpc('attack',{dir:'left'});
+ const after=await snap();
+ assert.equal(after.bossEncounter.phase,'cleared');
+ assert(after.stairs&&after.bossEncounter.nox?.party[id]);
+ console.log('PASS killing blow accepted, stairs and Nox defense created');
  const bundle=await scalar('select reward_loot from online_boss_chest_claims where room_id=$1',[room]);
  assert(bundle.filter(t=>t.category!=='item').length>=2);
  assert(bundle.every(t=>t.kind.startsWith('star_')===(t.category!=='item')));console.log('PASS: annexes, operator key, transfer, start panel, one cast at 20%, party knockback, 3x3 collapse, edge, resume, single hole, prismatic chest');
