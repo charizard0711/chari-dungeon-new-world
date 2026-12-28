@@ -18,7 +18,7 @@ for (const item of gear.armor) {
       assert.equal(celestialAuraColor((star?'star_':'')+name),expected);
       assert.equal(celestialAuraColor(name,star),expected);
     }
-    if(expected) assert(existsSync(new URL('../public/online/moonlit/mist-v1/'+(expected==='violet'?'crimson':expected)+'.webp',import.meta.url)));
+    if(expected) assert(existsSync(new URL('../public/online/moonlit/aura-v2/'+expected+'.webp',import.meta.url)));
   }
 }
 assert.equal(celestialAuraColor(null),undefined);
@@ -47,11 +47,11 @@ for(const gender of ['male','female'])for(const hair of ['black','brown','gold',
    cases++;
  }
  for(const k of ['w_dark_greatsword_a','w_dark_lance_s','w_dark_bow_s']){
-   assert.equal(moonLook({...base,weapon:k,armor:'armor_arcane'}).armor.key,'armor_eclipse');
-   assert.equal(moonLook({...base,weapon:k,armor:'leather'}).armor.key,'armor_shade');
+   assert.equal(moonLook({...base,weapon:k,armor:'armor_arcane'}).armor.key,'armor_arcane');
+   assert.equal(moonLook({...base,weapon:k,armor:'leather'}).armor.key,'armor_leather');
    for(const key of PLAYER_ARMORS)assert.equal(moonLook({...base,weapon:k,armor:'star_'+key}).armor.key,'armor_'+key);
  }
  assert.equal(moonLook({...base,armor:'star_pumpkin_'+gender}).armor.key,'armor_pumpkin');
  assert.equal(moonLook({...base,armor:'star_armor_pumpkin_'+gender}).star.armor,true);
 }
-console.log('Equipment resolver OK',cases,' + signature and legacy key tests.');
+console.log('Equipment resolver OK',cases,' + armor pairing and legacy key tests.');

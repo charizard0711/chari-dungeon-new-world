@@ -16,42 +16,17 @@ export function celestialAuraColor(key?:string|null, starred=isEquipmentVariant(
   return b>g?'crimson':'ember';
 }
 
-// Reuse all 48 frames, including the additive light at the feet. Build once
-// per scene on demand, preserving white highlights and the alpha channel.
-function violetSheet(image:HTMLImageElement|ImageBitmap){
-  const canvas=document.createElement('canvas');
-  canvas.width=image.width;canvas.height=image.height;
-  const ctx=canvas.getContext('2d',{willReadFrequently:true})!;
-  ctx.drawImage(image,0,0);
-  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
-  for(let i=0;i<d.length;i+=4){
-    const peak=d[i],low=d[i+1];
-    d[i]=low+.61*(peak-low);
-    d[i+2]=peak;
-  }
-  ctx.putImageData(pixels,0,0);
-  return canvas;
-}
-
+// The upper 144 pixels carry the curved plume. The foot light stays additive.
 const WIDTH=112, HEIGHT=208, COUNT=48;
-const keyFor=(color:CelestialAuraColor)=>'moonlit-mist-v1-'+color;
+const keyFor=(color:CelestialAuraColor)=>'moonlit-mist-v2-'+color;
 type MistSheet={key:string;loaded:boolean;retryAt:number};
 const byScene=new WeakMap<Phaser.Scene, Map<CelestialAuraColor,MistSheet>>();
 
 async function loadMist(color:CelestialAuraColor){
-  const url='online/moonlit/mist-v1/'+(color==='violet'?'crimson':color)+'.webp';
-  // Decode the full sheet before tinting it. Drawing a WebP straight into
-  // getImageData can force synchronous decoding during the first frame.
-  if(color==='violet'&&typeof createImageBitmap==='function'){
-    const bitmap=await fetch(url).then(r=>r.blob()).then(blob=>createImageBitmap(blob)).catch(()=>null);
-    if(bitmap){
-      try{return violetSheet(bitmap)}finally{bitmap.close()}
-    }
-  }
   const image=new Image();
-  image.src=url;
+  image.src='online/moonlit/aura-v2/'+color+'.webp';
   await image.decode();
-  return color==='violet'?violetSheet(image):image;
+  return image;
 }
 
 export async function portraitMist(color:CelestialAuraColor){
@@ -88,10 +63,7 @@ function requestSheet(scene:Phaser.Scene,color:CelestialAuraColor){
   sheets.set(color,entry);
   loadMist(color).then(image=>{
     if(sheets.get(color)!==entry)return;
-    // This sheet is static. CanvasTexture would duplicate all 48 frames in
-    // a second pixel buffer just to support editing operations we never use.
-    const texture=image instanceof HTMLCanvasElement?scene.textures.create(key,image):scene.textures.addImage(key,image);
-    if(image instanceof HTMLCanvasElement)texture?.add('__BASE',0,0,0,image.width,image.height);
+    const texture=scene.textures.addImage(key,image);
     if(!texture)throw Error('Failed to register '+key);
     // The cloud is behind the cloak. Only the low wisps and reflected light
     // cross the actor's boots. Keep both in the same texture for batching.

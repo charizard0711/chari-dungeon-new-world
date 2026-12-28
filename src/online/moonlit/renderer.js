@@ -8,7 +8,7 @@ import {decodeSheet} from './assets';
 import {sheets} from './index-art.js';
 import {loadItem,paintStar} from './gear.js';
 import {celestialAuraColor} from '../celestialAura';
-import {relicGlow} from './relicGlow.js';
+import {requestWeaponAura,drawWeaponAura,weaponTrail} from './weaponAura.js';
 import {legendFX} from './legendFX.js';
 import {thread,fabric,legs} from './brocade.js';
 import {bounds} from './bounds.js';
@@ -93,6 +93,7 @@ export async function outfit(look,portraitOnly=false){
    raceArt({...look,race:look.race??"human"},portraitOnly),look.bare?null:garmentFor(armor,star.armor,female,portraitOnly),look.unarmed?null:loadItem(weapon,star.weapon),loadItem(weapon.twoHanded?null:shield,star.shield),loadItem(necklace,star.necklace),...all.map(n=>bareOnly?null:atlas(n)),...all.map(n=>atlas("base-"+n))]);
  const pumpkin=!look.bare&&def===10?await pumpkinHeads(look):null;
  return {greave,gauntlet,art,garment,names,bare:true,base:Object.fromEntries(all.map((n,i)=>[n,images[all.length+i]])),atlas:Object.fromEntries(all.map((n,i)=>[n,images[i]])),dye:thread({...look,bare:true}),held,guard,mantle,mantleGrade:necklace?.grade,weapon,
+   weaponAura:held&&weapon.grade==='SSS'?requestWeaponAura(held,weapon.key,star.weapon):null,
    auraColor:hood?celestialAuraColor(armor.key,star.armor):undefined,
    ends:weapon.type==='bow'&&!weapon.crossbow?bowEnds(held):null,star:!!star.weapon,def,hood:false,female,pumpkin};
 }
@@ -169,9 +170,14 @@ function heldItem(c,info,suit,q,off=false){
    }
    c.restore();c.shadowColor='#ffd500';c.shadowBlur=6;
  }
- c.translate(...hand);c.rotate(heading-angle);c.scale(scale,scale);
- if(suit.weapon.grade==='SSS')relicGlow(c,suit.held,info.ms);
- c.drawImage(image,-grip[0],-grip[1]);
+ c.translate(...hand);
+ if(suit.weaponAura?.sheet){
+   c.rotate(heading);
+   drawWeaponAura(c,suit.weaponAura.sheet,info.ms,q.size);
+ }else{
+   c.rotate(heading-angle);c.scale(scale,scale);
+   c.drawImage(image,-grip[0],-grip[1]);
+ }
  c.restore();
  if(!suit.ends||off||info.t>.69)return;
  const rear=info.dir==='up';
@@ -285,6 +291,12 @@ export function renderActor(c,x,y,size,suit,direction,action,t,ms,fx=true,charge
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
 
  if(fx&&fight)legendFX(c,info,'back');
+ if(fx&&action==='attack'&&suit.weaponAura?.sheet&&!['lance','bow','handgun'].includes(info.type)){
+    const pose=phase=>frame(suit,dir,action,phase);
+    const color=suit.held.colors[0];
+    weaponTrail(c,pose,t,false,color);
+    if(suit.weapon.dual)weaponTrail(c,pose,t,true,color);
+ }
  // The mirror, lobby and in-world idle use the same fitted cel as movement.
  fullCel(c,suit,dir,q,info);
  if(fx&&fight)legendFX(c,info,'front');
