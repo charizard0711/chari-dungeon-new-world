@@ -181,6 +181,9 @@ export function mountRamil(sc:any,arena=true){
      const gx=Math.max(43.5,Math.min(56.5,Math.round(x+2*u/length-.5)+.5));
      const gy=Math.max(8,Math.min(19,Math.round(y+2*v/length)));
      const cells=occupiedTiles();
+     cells.push(...(state.brokenFloors??[]));
+     const rain=state.telegraphs.find(w=>w.kind==='starRain');
+     if(rain?.pit)cells.push(...rain.pit.filter(p=>Math.abs(p.x-spot.x)+Math.abs(p.y-spot.y)>1));
      for(const e of state.enemies)if(e.hp>0)cells.push({x:e.x,y:e.y});
      const blocked=(p:typeof spot)=>cells.some((c:typeof spot)=>Math.round(c.x)===p.x&&Math.round(c.y)===p.y);
      const atTile=rx===(spot.x+.5)*48&&ry===(spot.y+1)*48;

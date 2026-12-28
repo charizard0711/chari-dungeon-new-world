@@ -65,6 +65,7 @@ export const ITEM_CATALOG: readonly CatalogEntry[] = [
     return { key: `armor_${key}`, category: 'armor', name: armor.name, textureKey: armorTextureKey(key),
       grade: armor.grade, summary: `${armor.grade} / 服`, description: `最大HP +${armor.defBonus*5}\n入手時に追加効果を1つ抽選（HP・防御・スキル歩数・ポーション回復・特殊アイテムのドロップ率）\n${armorTraitDescription({...armor,plus:0,trait:'rare_drop'})}（付与率1%）` };
   }),
+    {key:'back_key_1',category:'item',name:'裏鍵No1',textureKey:'back_key_1',summary:'封印の転送室',description:'1層・泉の大広間の北にある転送陣で使う。'},
   ...['heal','burst','line','nova','pierce','surge','great_heal'].map((key):CatalogEntry=>({
     key:'book_'+key,category:'item',name:'スキルの書 · '+skillNames[key],textureKey:'book_'+key,
     summary:'共通スキル',description:'一度覚えると、どの武器でも使えます。'

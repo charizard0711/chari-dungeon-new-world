@@ -50,6 +50,7 @@ export function drawMazeGround(scene:any){
 }
 export function mountMazeMechanics(scene:any){
  const portal=mountGuardianPortal(scene,T);
+ const seals=C.props.filter(p=>p.kind==='seal').map(p=>({p,ring:mountGuardianPortal(scene,T,true)}));
  const cinematic=mountBossCinematic(scene),panels=mountEffectPanels(scene);
  const {bridge:crossing,panel:switchTile}=C.cooperative,bossPad=C.boss.pads[0];
  const hasBridge=C.areas.some(area=>area.id==="coop");
@@ -69,6 +70,13 @@ export function mountMazeMechanics(scene:any){
   const visible=fallen&&canSee(fallen.x,fallen.y),ready=phase==='waiting'||phase==='cleared';
   portal.update(visible?fallen:undefined,ready);
   const nearPortal=visible&&Math.hypot(scene.player.x-fallen.x,scene.player.y-fallen.y)<=5;
+  let sealHint='';
+  for(const {p,ring} of seals){
+   const seen=!arena&&canSee(p.x,p.y);
+   ring.update(seen?p:undefined,true);
+   if(seen&&Math.hypot(scene.player.x-p.x,scene.player.y-p.y)<=3)
+    sealHint=p.id==='seal_return'?'転送陣に触れて泉の大広間へ戻る':scene.packet.active?.inventory?.back_key_1?'転送陣に触れて裏鍵No1を使う':'封印を解くには裏鍵No1が必要です。';
+  }
   entry?.update(canSee);
   bridgeView?.update(bridge.phase,(x,y)=>!arena&&canSee(x,y));
   bridgePanel?.update(!arena&&canSee(switchTile.x,switchTile.y),bridge.phase==='rising'||bridge.phase==='up');
@@ -82,7 +90,7 @@ export function mountMazeMechanics(scene:any){
   const nearSealedEntry=!arena&&['opening','battle','returning'].includes(phase)&&
    [C.boss.rear].some(door=>Math.abs(scene.player.x-door.x-(door.w-1)*.5)+Math.abs(scene.player.y-door.y)<=5);
   const afterStory=phase==='cleared'&&stairsOpen&&(!boss.tutorial||railNow(scene)>=(boss.untilMs??0));
-  let hint='';
+  let hint=sealHint;
   if(nearPortal)hint=ready?'転送陣の中央を踏むとボス部屋へ進みます（一方通行）':BOSS_ENTRY_SEALED;
   else if(nearSealedEntry)hint=BOSS_ENTRY_SEALED;
   else if(arena){
@@ -96,5 +104,5 @@ export function mountMazeMechanics(scene:any){
    hint=bridge.phase==='down'?'岩を攻撃して右のスイッチまで押そう':bridge.phase==='rising'?'道がせり上がっています…':'橋が開いた！　宝物室へ進もう';
   }
   messages.show('hint',hint,'#ffe8ad',hint==='２層に行ってみよう！'?8500:4000);
- },destroy(){entry?.destroy();portal.destroy();panels.destroy();cinematic.destroy();bridgeView?.destroy();bridgePanel?.destroy();startPanel.destroy();scenery?.destroy();bars.destroy();messages.clear('hint');}};
+ },destroy(){for(const {ring} of seals)ring.destroy();entry?.destroy();portal.destroy();panels.destroy();cinematic.destroy();bridgeView?.destroy();bridgePanel?.destroy();startPanel.destroy();scenery?.destroy();bars.destroy();messages.clear('hint');}};
 }

@@ -1,3 +1,4 @@
+import {backKeyArt} from './backKey';
 import {createIconCache} from './iconCache';
 import {getLanguage,translate as masteryText} from '../i18n';
 import {masteryPanel,wielded,slotInfo,sockets,describeSkill} from './mastery';
@@ -181,6 +182,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  };
  const resize=new ResizeObserver(fit);resize.observe(gs.game.canvas);window.addEventListener('resize',fit);window.addEventListener('scroll',fit);fit();
  function iconURL(key:string){
+  const keyArt=backKeyArt(key);if(keyArt)return keyArt;
   if(key.startsWith('book_'))return 'assets/online/mastery/books/'+key.slice(5)+'.svg';
   if(key==='i_floorkey')return 'assets/online/floor-key.webp';
   const texture=equipmentIconTexture(key,hud,icons.needsTexture(key));
@@ -309,13 +311,18 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  }
  function say(message:string){notice=message;footer.textContent=message;}
  async function run(fn:()=>Promise<any>,onFailure?:()=>void){if(pending){onFailure?.();say('処理中です。完了してからもう一度お試しください。');return;}pending=true;if(mode==='guild')renderGuild();else if(mode==='inspect')renderInspection();else renderDetail();try{const deadline=Date.now()+3000;while(gs.requestBusy&&active&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,30));if(!active)return;if(gs.requestBusy)throw Error('通信中です。少し待ってからもう一度お試しください。');const state=await fn();signature='';refresh();return state;}catch(e){onFailure?.();say((e as Error).message);}finally{pending=false;if(mode==='gacha'&&!modal.hidden)renderGacha();else if(mode==='friends'&&!modal.hidden)renderFriends();else if(mode==='guild'&&!modal.hidden)renderGuild();else if(mode==='inspect'&&!modal.hidden)renderInspection();else renderDetail();}}
- function canUseOrdinaryItem(key:string){return key.startsWith('book_')&&!character()?.gear.skillsOpen&&!character()?.gear.learnedSkills?.includes(key.slice(5))||key==='stone'||key==='shieldstone'||key==='potion'||key==='skill_drink'||gs.inDungeon&&['warp','invis','dynamite','mystery_bread'].includes(key);}
+ function canUseOrdinaryItem(key:string){return key==='back_key_1'&&gs.inDungeon||key.startsWith('book_')&&!character()?.gear.skillsOpen&&!character()?.gear.learnedSkills?.includes(key.slice(5))||key==='stone'||key==='shieldstone'||key==='potion'||key==='skill_drink'||gs.inDungeon&&['warp','invis','dynamite','mystery_bread'].includes(key);}
  async function use(e:QuickEntry,equipOnly=false){
   if(e.category==='item'&&(e.key==='stone'||e.key==='shieldstone')){openForge(e.key);return;}
   if(e.category==='emote'){const emote=emoteById(e.key);if(emote)await run(()=>gs.action('chat',{message:`【エモート】${emote.label}`}));return;}
   if(e.category==='item'){
    const element=spiritEggElement(e.key);if(element){gs.log('精霊の卵は所持中に自動で発動します。');return;}
    if(!canUseOrdinaryItem(e.key)){playTownSound(gs,'deny');say('この道具はここでは使えません。');return;}
+   if(e.key==='back_key_1'){
+    const a=gs.packet.adventure;
+    if(a?.floor!==1||Math.max(Math.abs(a.x-51),Math.abs(a.y-36))>1){say(masteryText('1層・泉の大広間の北にある転送陣で使う。'));return;}
+    close();await run(()=>gs.action('interact',{id:'seal_no1'}));return;
+   }
    if(e.key.startsWith('book_')){
     await run(async()=>{await gs.action('mastery',{op:'read',skill:e.key.slice(5)});say(masteryText('習得済み')+' · '+describeSkill('',e.key.slice(5))[0]);});
     return;
@@ -582,7 +589,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   else if(mode==='shop'&&shopTab==='sell'){const sale=({D:10,C:25,B:50,A:100,S:200,SS:400,SSS:800} as Record<string,number>)[e.definition.grade??'D'];button(`売却 ${sale}G`,()=>void run(async()=>{await gs.action('sell_equipment',{slot:e.category,index:e.index,instanceId:e.instance?.id});say('売却しました。');}));}
   else {
    if(element)detail.append(node('p','所持中は自動発動。同じ卵の効果は重複しません。'));else button(e.key.startsWith('book_')?masteryText(character()?.gear.skillsOpen?'全開放中':canUseOrdinaryItem(e.key)?'読む':'習得済み'):e.category==='item'?'使用':e.equipped?'外す':'装備する',()=>void use(e),e.category==='item'&&!canUseOrdinaryItem(e.key));
-   button('落とす',()=>void run(async()=>{const before=new Set<string>((gs.packet.drops??[]).map((d:{id:string})=>d.id));if(e.category==='item')await gs.action('drop_item',{kind:e.key});else await gs.action('drop_equipment',{slot:e.category,index:e.index,key:e.key,instanceId:e.instance?.id});gs.ignoreOwnDrops(before);say(`${e.definition.name}を落としました。`);})).classList.add('danger');
+   if(e.key!=='back_key_1')button('落とす',()=>void run(async()=>{const before=new Set<string>((gs.packet.drops??[]).map((d:{id:string})=>d.id));if(e.category==='item')await gs.action('drop_item',{kind:e.key});else await gs.action('drop_equipment',{slot:e.category,index:e.index,key:e.key,instanceId:e.instance?.id});gs.ignoreOwnDrops(before);say(`${e.definition.name}を落としました。`);})).classList.add('danger');
   }
   detailWrapper.append(actions);requestAnimationFrame(()=>scrollSync.forEach(fn=>fn()));
  }

@@ -70,7 +70,7 @@ export function mountBossCinematic(scene:any){
   if(volume&&scene.cache.audio.exists(key))scene.sound.play(key,{volume,seek});
  }
  const now=()=>(scene.packet.serverTime??Date.now())+performance.now()-(scene.packet.clockReceivedAt??performance.now());
- return {introPose:body,falling:(start:number)=>now()-start<VESPER_LAND_MS,update(canSeeBody:(x:number,y:number)=>boolean){const a=scene.packet.adventure,b=a?.snapshot.bossEncounter,stamp=now(),active=b?.phase==='opening'&&bossCinematicLocked(a,stamp);body.setVisible(active);shadow.setVisible(active);fx.clear();
+ return {introPose:body,falling:(start:number)=>now()-start<VESPER_LAND_MS,update(canSeeBody:(x:number,y:number)=>boolean){const a=scene.packet.adventure,b=a?.snapshot.bossEncounter,stamp=now(),active=b?.phase==='opening'&&bossCinematicLocked(a,stamp);if(active){if(b.prismatic)body.setTint(0xffcc52,0xfff7a5,0xff7981,0xffb442);else body.clearTint();}body.setVisible(active);shadow.setVisible(active);fx.clear();
   const tiles=b?.phase==='battle'||b?.phase==='opening'?a?.snapshot.brokenFloors??[]:[];const needed=new Set<string>();
   for(const p of tiles){const id=p.x+','+p.y;needed.add(id);if(!rubble.has(id))rubble.set(id,scene.add.image((p.x+.5)*T,(p.y+.5)*T,fracturedFloorTexture(scene,terrainFrame(undefined,p.x,p.y))).setDisplaySize(T,T).setDepth(-3.8));}
   if(bossStage(a)&&b?.phase==='opening'&&stamp-b.at>=INTRO_STAB_MS){

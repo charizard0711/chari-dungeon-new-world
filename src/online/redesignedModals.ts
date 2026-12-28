@@ -1,3 +1,4 @@
+import {backKeyArt} from './backKey';
 import {createIconCache} from './iconCache';
 import {movementPadSetting} from '../movementPad';
 import {dedicated} from './gameSocket';
@@ -61,6 +62,7 @@ export function mountRedesignedModals(h:any){
  }
  const icons=createIconCache(h,512);
  function fillArt(image:HTMLImageElement,key:string){
+  const keyArt=backKeyArt(key);if(keyArt){image.src=keyArt;return;}
   const texture=key.startsWith('m_')?key:equipmentIconTexture(key,h,icons.needsTexture(key));
   image.dataset.texture=texture;
   image.dataset.equipmentKey=key;

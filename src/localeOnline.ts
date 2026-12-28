@@ -1,5 +1,14 @@
 import type {Language} from './localeCore';
 const labels:Record<string,[string,string,string]>={
+ "裏鍵No1は落とせません。":["Secret Key No. 1 cannot be dropped.","비밀 열쇠 No.1은 버릴 수 없습니다.","无法丢弃秘钥1号。"],
+ "裏鍵No1":["Secret Key No. 1","비밀 열쇠 No.1","秘钥1号"],
+ "封印の転送室":["Sealed Portal","봉인의 전송실","封印传送室"],
+ "泉の宝物庫":["Spring Treasury","샘의 보물고","泉水宝库"],
+ "星晶剣雨":["Astral Swordfall","성정검우","星晶剑雨"],
+ "転送陣に触れて泉の大広間へ戻る":["Touch the portal to return to the hall","전송진에 닿아 대광장으로 돌아가기","触碰传送阵返回大厅"],
+ "転送陣に触れて裏鍵No1を使う":["Touch the portal to use Secret Key No. 1","전송진에 닿아 비밀 열쇠 No.1 사용","触碰传送阵使用秘钥1号"],
+ "封印を解くには裏鍵No1が必要です。":["Secret Key No. 1 is required.","비밀 열쇠 No.1이 필요합니다.","需要秘钥1号才能解除封印。"],
+ "1層・泉の大広間の北にある転送陣で使う。":["Use at the portal north of the spring hall on 1F.","1층 샘의 대광장 북쪽 전송진에서 사용합니다.","在1层泉水大厅北侧的传送阵使用。"],
  "光の刻印が弾け、周囲にも追撃":["Marks burst, splashing nearby foes","빛의 표식이 폭발해 주위에도 추가 피해","光印爆炸，追加范围伤害"],
  "隣の敵にも電撃が伝わり麻痺":["Lightning chains to adjacent foes and paralyzes them","인접한 적에게 전격이 연쇄되어 마비","连锁电击并麻痹相邻敌人"],
  "光の道にいる味方を継続回復":["The light trail keeps healing allies","빛의 길 위에서 아군 지속 회복","持续治疗光路上的友军"],

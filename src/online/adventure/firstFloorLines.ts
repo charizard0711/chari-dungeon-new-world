@@ -37,7 +37,7 @@ export function floorLines(say:(key:Line,stamp:number,now:number)=>void){
   const heal=b.phase==='battle'?b.heal:s.ramil&&'heal' in s.ramil?s.ramil.heal:undefined;
   if(b.phase==='battle'){
    const boss=s.enemies.find(e=>e.id==='vesper');
-   if(b.smash&&now-b.smash.at<950&&!b.smash.applied){line('crack',true);return}
+   if(s.telegraphs.some(t=>t.kind==='starRain')||b.smash&&now-b.smash.at<950&&!b.smash.applied){line('crack',true);return}
    if(s.enemies.some(e=>e.retainer&&e.hp>0)&&elapsed<5000&&line('guards'))return;
    if(boss&&boss.hp>0&&boss.hp<=boss.max*.22&&line('finish'))return;
    if(s.telegraphs.some(a=>a.source==='vesper'&&a.pattern===2&&(a.resolvesAt??0)>now)&&line('sweep',true))return;

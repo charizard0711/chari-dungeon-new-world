@@ -1,15 +1,15 @@
 import type Phaser from 'phaser';
 
 type Tile={x:number;y:number};
-export function mountGuardianPortal(scene:Phaser.Scene,tile:number){
+export function mountGuardianPortal(scene:Phaser.Scene,tile:number,seal=false){
  const root=scene.add.container(0,0).setDepth(-.5).setVisible(false);
  const halo=scene.add.graphics(),ring=scene.add.graphics(),star=scene.add.graphics(),dust=scene.add.graphics();
  root.add([halo,ring,star,dust]);
- const gold=0xffbd40,light=0xfff0ab;
+ const gold=seal?0x9975ff:0xffbd40,light=seal?0x9bfeff:0xfff0ab;
  const point=(a:number,r:number)=>({x:Math.cos(a)*r,y:Math.sin(a)*r});
  for(let i=0;i<9;i++){
-  halo.fillStyle(0xff9b13,.052).fillCircle(0,0,78-i*8);
-  halo.lineStyle(2+i*2,0xffa310,.065).strokeCircle(0,0,61);
+  halo.fillStyle(seal?0x7d30ff:0xff9b13,.052).fillCircle(0,0,78-i*8);
+  halo.lineStyle(2+i*2,seal?0x438fff:0xffa310,.065).strokeCircle(0,0,61);
  }
  for(const r of [69,66,55,51,29,23,20])ring.lineStyle(r===66?2:1,r%2?gold:light,.94).strokeCircle(0,0,r);
  for(let i=0;i<32;i++){
@@ -43,7 +43,7 @@ export function mountGuardianPortal(scene:Phaser.Scene,tile:number){
    const x=(at.x+.5)*tile,y=(at.y+.5)*tile;
    root.setPosition(x,y).setVisible(true).setScale((tile/48)*(1-Math.pow(Math.max(0,1-(t-start)*3),3))).setAlpha(open?1:.32);
    ring.rotation=t*.29;star.rotation=-t*.18;
-   gem.setVisible(open).setPosition(x,y-39+4*Math.sin(3*t)).setScale(root.scaleX);
+   gem.setVisible(open&&!seal).setPosition(x,y-39+4*Math.sin(3*t)).setScale(root.scaleX);
    dust.clear();
    if(!open)return;
    for(let i=0;i<24;i++){

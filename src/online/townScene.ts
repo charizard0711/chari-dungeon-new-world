@@ -1,3 +1,4 @@
+import {backKeyArt} from './backKey';
 import {trackIconSources} from './iconCache';
 import {directions,footprint,heading,type Heading} from './skillAim';
 import {castTime,playAbsorb,playSix,preloadSix,sixPose,technique} from './sixCast';
@@ -416,6 +417,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    // other alternate finishes in the catalogue until first use.
    const visibleWeapons=new Set([hero?.gear.weapon_key,...this.packet.players.map(p=>p.weapon)]);
    const ownedWind=new Set([...(equipment?.weapon??[]),...(equipment?.shield??[])].map(baseEquipmentKey).filter(windEquipmentKey));
+   for(const {key} of ITEM_CATALOG){const url=backKeyArt(key);if(url&&!this.textures.exists(key))this.load.image(key,url);}
    const needed=new Set(ITEM_CATALOG.filter(e=>this.packet.superAccount||this.packet.active?.inventory[e.key]||
     equipment?.weapon.some(k=>k.replace(/^star_/, '')===e.key)||equipment?.shield.includes(e.key)||ownedWind.has(e.key)
    ).flatMap(e=>windEquipmentKey(e.key)?[e.key,`star_${e.key}`,`icon_star_${e.key}`,`held_${e.key}`,`held_star_${e.key}`]:
@@ -848,8 +850,9 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const adventure=this.packet.adventure;
    const smash=adventure?.snapshot.bossEncounter?.smash;
    const kingHit=adventure?.floor===5?adventure.snapshot.darkKingKnockback:undefined;
-   const knockback=kingHit??(smash?.applied?smash:undefined);
-   const knockbackUntil=kingHit?kingHit.at+950:smash?smash.at+smash.duration+450:0;
+   const rainHit=adventure?.floor===1?adventure.snapshot.bossEncounter?.rainHit:undefined;
+   const knockback=rainHit??kingHit??(smash?.applied?smash:undefined);
+   const knockbackUntil=rainHit?rainHit.at+950:kingHit?kingHit.at+950:smash?smash.at+smash.duration+450:0;
    const visiblePlayers=this.packet.players.filter(p=>p.character_id===this.packet.active?.id||!this.inDungeon||this.packet.adventure?.floor!==1||inStage(bossStage(this.packet.adventure),p.x,p.y));
    const living=new Set(visiblePlayers.map(p=>p.character_id));
    for(const [id,a] of this.actors){
@@ -900,6 +903,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
     }else if(!p.railTrip&&(hasRoute||a.x!==p.x||a.y!==p.y)){
      const impact=knockback&&a.knockbackAt!==knockback.at&&knockback.knockbacks?.some(k=>k.id===p.character_id&&k.x===p.x&&k.y===p.y)&&railNow(this)<knockbackUntil;
      if(impact&&knockback){
+      if(rainHit&&p.character_id===this.packet.active?.id){this.stopClickPath();this.clearMoveInput();this.moveQueue=[];this.cancelAim();}
       a.knockbackAt=knockback.at;a.fall={kind:'knockback',at:this.time.now,side:p.x<a.x?-1:1};
       a.attackUntil=0;a.queue=[];a.stepping=false;a.stepTarget=undefined;this.tweens.killTweensOf(a.anchor);
       this.tweens.add({targets:a.anchor,x,y,duration:195,ease:'Quad.easeOut'});
