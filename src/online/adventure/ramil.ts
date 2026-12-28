@@ -1,3 +1,6 @@
+import {mountDefense} from './noxDefense';
+import {translate as tr} from '../../i18n';
+import {mapMessages} from '../mapMessages';
 import {floorLines,ambushTime,dialogue} from './firstFloorLines';
 import {inBossRoom} from './stage';
 import {mountAmbush} from './ambush';
@@ -96,22 +99,46 @@ export function mountRamil(sc:any,arena=true){
   }
  }
  const ambush=arena?mountAmbush(sc):undefined;
+ const defense=mountDefense(sc,front,floor,label,effects,voice,ambush);
+ let complete=-1;
+ let pin:Phaser.GameObjects.Image|undefined;
  function update(now:number,visible=(x:number,y:number)=>true){
   if(!cast||disposed)return;
-  front.clear();floor.clear();veil.clear();ambush?.hide();
+  front.clear();floor.clear();veil.clear();ambush?.hide();pin?.setVisible(false);
   labels.forEach(v=>v.setVisible(false));
   cast.ramil.hide();cast.onyx.hide();cast.scarlet.hide();
   const state:AdventureSnapshot=sc.packet.adventure.snapshot,b=state.bossEncounter;
   const escort=state.ramil&&'x' in state.ramil?state.ramil:undefined;
   const follow=escort&&inBossRoom(escort.x,escort.y)===arena&&b?.phase==='waiting'?escort:undefined;
-  if(!b||!arena&&!follow||sc.packet.adventure.railTrip){reset();effects.stop();voice.stop();return}
+  if(!b||!arena&&!follow||sc.packet.adventure.railTrip){defense.hide();reset();effects.stop();voice.stop();return}
   const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;
   const party=b.captives??[];
   const finale=b.phase==='cleared'&&now<(b.untilMs??0)&&party.some(p=>p.id===sc.packet.active?.id);
+  const n=b.nox;
+  const post=n?now-n.stop:0;
+  if(n&&arena&&n.settled&&n.party[sc.packet.active.id]&&post>=24000&&post<30500&&complete!==b.at){
+   complete=b.at;
+   const acquired=n.party[sc.packet.active.id].earned.pin;
+   mapMessages(sc).show('gain',tr('第一章　奪われた光')+(acquired?'　✦ '+tr('ラミルの髪飾り'):''),'#f7de9f',5100);
+  }
+  if(n&&finale){
+   if(now<n.start){
+    if(oldZoom===undefined)oldZoom=camera.zoom;
+    cam.setPosition(51*48,13*48);
+    sc.cameraFollow?.focus(cam);
+    camera.setZoom(Math.min(camera.width/760,camera.height/530,1.03));
+   }else if(post<1950)reset();
+   defense.update(n,now,cast,dt);
+   if(post<1950){
+    effects.update(now,undefined,undefined);
+    return;
+   }
+   rx=(n.ramil.x+.5)*48;ry=(n.ramil.y+1)*48;
+  }else defense.hide();
   const battle=b.phase==='battle';
   const heal=battle?b.heal:b.phase==='waiting'?escort?.heal:undefined;
-  const extended=finale&&b.tutorial===true;
-  t=finale?(extended?ambushTime(now-b.at):17+(now-b.at)/1000):now/1000;
+  const extended=finale&&!n&&b.tutorial===true;
+  t=n&&finale?(post<11100?25.05+(post-1950)*3.59/9150:28.64+(post-11100)*10.36/12900):finale?(extended?ambushTime(now-b.at):17+(now-b.at)/1000):now/1000;
   effects.update(now,heal?.at,finale?b.at:undefined,party.length,t);
   const at=(start:number,dur:number)=>ease((t-start)/dur);
   const between=(a:number,z:number)=>t>=a&&t<z;
@@ -243,14 +270,14 @@ export function mountRamil(sc:any,arena=true){
   if(extended){
    for(const [key,delay] of dialogue)voice.say(key,b.at+delay,now);
   }
-  else voice.say('black',b.at+15360,now);
+  else if(!n)voice.say('black',b.at+15360,now);
   if(oldZoom===undefined)oldZoom=camera.zoom;
   const pull=at(32.35,3.05);
   const look=extended?ease((now-b.at-2550)/700)*(1-ease((now-b.at-6200)/1100)):0;
   cam.setPosition((50.5+at(18,2)*.55-.55*pull)*48,(12.16+.24*at(19,2)-.61*at(25.2,1.8)-4.30*pull-4.5*look)*48);
   sc.cameraFollow?.focus(cam);
   camera.setZoom(Math.min(camera.width/510,camera.height/335,1.11+.19*at(19,2)+.25*at(25,2)-.16*pull));
-  voice.update(now);
+  if(!n)voice.update(now);
   ambush?.fog(t);
   const count=Math.min(party.length,partyMarks.length);
   const strikes=impact;
@@ -265,10 +292,10 @@ export function mountRamil(sc:any,arena=true){
    const split=17+2.6*Math.abs(gather-startX)/(Math.abs(gather-startX)+Math.abs(ty-startY)||1);
    const path=walkPath(t,[[17,startX,startY],[split,gather,startY],[19.6,gather,ty],
     [20.95,gather,ty],[Math.min(22.1,strikes[i]-.45),tx,ty]],'up');
-   const x=path.x*48,y=path.y*48;
+   const x=(n?startX:path.x)*48,y=(n?startY:path.y)*48;
    a.anchor.setPosition(x,y-26);
    a.attackUntil=0;a.dir=path.moving?path.dir:t<20?'up':'right';
-   const age=t-strikes[i];
+   const age=n?post/1000-1.05:t-strikes[i];
    if(age<0){
     if(a.fall&&a.fall===original.fall){sc.finishActorFall(a);a.body.setData('awaitRevivalPose',false)}
    }else{
@@ -276,11 +303,11 @@ export function mountRamil(sc:any,arena=true){
      original.fall=a.fall={kind:'death',at:sc.time.now-Math.min(680,age*1000),side:-1};
     }
     const seal=drawSeal(floor,front,x,y,age,i);
-    label('stun'+i,'スタン',seal.x,seal.y,'#ffdf75',16).setScale(seal.scale);
+    label('stun'+i,tr('スタン'),seal.x,seal.y,'#ffdf75',16).setScale(seal.scale);
    }
   })
 
-  const approach=walkPath(t,[[17,rx/48,ry/48],[18.32,51.5,ry/48],[19.9,51.5,16],
+  const approach=n?walkPath(t,[[25.05,rx/48,ry/48],[25.85,51.5,ry/48],[27.34,...rescue] as [number,number,number]],'right'):walkPath(t,[[17,rx/48,ry/48],[18.32,51.5,ry/48],[19.9,51.5,16],
     [25.15,51.5,16],[27.34,...rescue] as [number,number,number]],'down');
   const hx=approach.x*48,hy=approach.y*48;
   if(t<30.83){
@@ -307,7 +334,7 @@ export function mountRamil(sc:any,arena=true){
   for(const role of ['onyx','scarlet'] as const){
    const bow=role==='scarlet',start=bow?20.41:19.96;
    if(!between(start,bow?36.5:30.83))continue;
-   const pos=walkPath(t,paths[role],'down');
+   const pos=n?walkPath(t,[[25.05,n[role].x+.5,n[role].y+1],[25.88,bow?54.5:50.5,n[role].y+1],[26.75,bow?54.5:50.5,12],...paths[role].filter(p=>p[0]>27)],'left'):walkPath(t,paths[role],'down');
    const attack=cues.find(c=>c.role===role&&between(c.contact-.36,c.contact+.34));
    const kneel=!bow&&t>=30.21;
    const sink=bow?at(35.58,.92):0,alpha=at(start,.52)*(1-sink);
@@ -335,11 +362,23 @@ export function mountRamil(sc:any,arena=true){
     go>0?go*552+sink*104:1-lift,t,1-sink,sink,lift);
    label('onyx','？？？',x+13*(1-lift),y+9,'#ff3548',15,1-at(37,.5));
   }
+  if(n&&between(31.75,38.7)&&sc.textures.exists('ramil_pin')){
+   const drop=at(31.75,.95),fade=1-at(37.25,1.4);
+   const x=hx+8+62*drop,y=hy-51+48*drop-25*sin(drop*Math.PI);
+   pin??=(sc as Phaser.Scene).add.image(x,y,'ramil_pin').setDepth(1089).setDisplaySize(34,34);
+   pin.setVisible(true).setPosition(x,y).setRotation(.53*drop).setAlpha(fade);
+   star(x-9,y-6,5+2*sin(10*t),0xffffff,fade);
+   floor.lineStyle(2,0x55efff,fade*.75).strokeEllipse(x,hy,42*drop,18*drop);
+  }
+  if(n&&post<3400){
+   const p=1-cap((post-1950)/1450);
+   veil.fillStyle(0x170521,p*.62).fillRect(40*48,2*48,20*48,22*48);
+  }
   if(t>38.48)veil.fillStyle(0x040812,at(38.48,.5)).fillRect(36*48,0,30*48,24*48);
  }
  function destroy(){
   if(disposed)return;
-  disposed=true;reset();effects.stop();voice.destroy();cam.destroy();ambush?.destroy();
+  disposed=true;pin?.destroy();defense.destroy();reset();effects.stop();voice.destroy();cam.destroy();ambush?.destroy();
   if(cast)dispose(cast);
   labels.forEach(l=>l.destroy());front.destroy();floor.destroy();veil.destroy();
   sc.events.off('shutdown',destroy);

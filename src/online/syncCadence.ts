@@ -13,6 +13,8 @@ export function combatSyncInterval(adventure:AdventureState|undefined|null){
  if(adventure.railTrip)return 320;
  if(adventure.floor>MAX_DUNGEON_FLOOR)return 480;
  const {snapshot,x,y}=adventure;
+ const defense=snapshot.bossEncounter?.nox;
+ if(defense&&!defense.done&&bossStage(adventure))return 160;
  if(escortMoving(adventure)||snapshot.telegraphs?.length||snapshot.bossEncounter?.smash&&!snapshot.bossEncounter.smash.applied)return 160;
  const boss=bossStage(adventure);
  const nearby=snapshot.enemies.some(enemy=>

@@ -89,7 +89,7 @@ export function mountMazeMechanics(scene:any){
   const nearBridge=hasBridge&&scene.player.x>=70&&scene.player.x<crossing.x+crossing.w+C.cooperative.room.w&&Math.abs(scene.player.y-crossing.y)<=4;
   const nearSealedEntry=!arena&&['opening','battle','returning'].includes(phase)&&
    [C.boss.rear].some(door=>Math.abs(scene.player.x-door.x-(door.w-1)*.5)+Math.abs(scene.player.y-door.y)<=5);
-  const afterStory=phase==='cleared'&&stairsOpen&&(!boss.tutorial||railNow(scene)>=(boss.untilMs??0));
+  const afterStory=phase==='cleared'&&stairsOpen&&(!(boss.tutorial||boss.nox)||railNow(scene)>=(boss.untilMs??0));
   let hint=sealHint;
   if(nearPortal)hint=ready?'転送陣の中央を踏むとボス部屋へ進みます（一方通行）':BOSS_ENTRY_SEALED;
   else if(nearSealedEntry)hint=BOSS_ENTRY_SEALED;
@@ -98,7 +98,7 @@ export function mountMazeMechanics(scene:any){
    if(phase==='opening'&&cinematic.falling(boss.at)&&!boss.tutorial)hint='頭上から守護者が降ってくる！';
    if(phase==='battle')hint='ボス戦中：出口は封鎖されています';
    if(phase==='returning')hint='全滅：守護者が姿を消す…';
-   if(afterStory)hint=boss.tutorial&&boss.captives?.some((p:any)=>p.id===scene.packet.active?.id)
+   if(afterStory)hint=boss.nox?.party[scene.packet.active?.id]?'ノクスを追って、第2層へ。ラミルを救い出そう！':boss.tutorial&&boss.captives?.some((p:any)=>p.id===scene.packet.active?.id)
     ?'２層に行ってみよう！':'討伐成功：出口を開放しました';
   }else if(nearBridge){
    hint=bridge.phase==='down'?'岩を攻撃して右のスイッチまで押そう':bridge.phase==='rising'?'道がせり上がっています…':'橋が開いた！　宝物室へ進もう';

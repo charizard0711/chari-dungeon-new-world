@@ -32,7 +32,7 @@ export function mountRamilEffects(scene:Phaser.Scene){
   active.forEach((_,sound)=>sound.destroy());
   active.clear();
  }
- return {stop,recall:()=>play({fx:'recall',at:0,level:.58,pan:0,rate:1}),
+ return {stop,cue:(fx:Cue['fx'])=>play({fx,at:0,level:.48,pan:0,rate:1}),recall:()=>play({fx:'recall',at:0,level:.58,pan:0,rate:1}),
   step:(alternate:boolean)=>play({fx:'stride',at:0,level:.16,pan:0,rate:alternate?1.01:.99}),
   update(now:number,healAt?:number,start?:number,count=0,sceneTime?:number){
   if(active.size){

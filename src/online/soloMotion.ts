@@ -10,7 +10,8 @@ export function soloRoom(state:WorldState){
 
 export function quietSolo(state:WorldState){
  const a=state.adventure;
- if(!a||!soloRoom(state)||escortMoving(a)||a.railTrip||a.snapshot.telegraphs?.length||
+ const defense=a?.snapshot.bossEncounter?.nox;
+ if(!a||defense&&!defense.done||!soloRoom(state)||escortMoving(a)||a.railTrip||a.snapshot.telegraphs?.length||
     a.snapshot.bossEncounter?.smash&&!a.snapshot.bossEncounter.smash.applied)return false;
  return !a.snapshot.enemies.some(e=>e.hp>0&&Math.abs(e.x-a.x)+Math.abs(e.y-a.y)<=12);
 }

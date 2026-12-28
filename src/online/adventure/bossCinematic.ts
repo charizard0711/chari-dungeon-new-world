@@ -1,3 +1,4 @@
+import {defending} from './noxDefense';
 import {drawVesperCharge,drawVesperSweep} from './vesperArt';
 import {VESPER_LAND_MS,INTRO_SLASH_MS,INTRO_STAB_MS,openingPose,stabPose,preloadVesperPoses,showVesperPose,VESPER_POSES} from './vesperPoses';
 import type Phaser from 'phaser';
@@ -12,8 +13,8 @@ import {inDarkArena} from './darkLayout';
 import {isElementalFloor,inElementalArena} from './elementalLayout';
 import {inSakuraArena} from './sakuraLayout';
 import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
-export function bossCinematicLocked(a:any,_now:number){const b=a?.snapshot?.bossEncounter;
- if(b?.phase==='cleared')return bossStage(a)&&_now<b.untilMs&&!!b.captives?.some((p:any)=>p.x===a.x&&p.y===a.y);
+export function bossCinematicLocked(a:any,_now:number,cid?:string){const b=a?.snapshot?.bossEncounter;
+ if(b?.phase==='cleared')return bossStage(a)&&!defending(b.nox,_now)&&_now<b.untilMs&&!!b.captives?.some((p:any)=>cid?p.id===cid:p.x===a.x&&p.y===a.y);
  return (bossStage(a)||a?.floor===2&&inSnowArena(a.x,a.y)||a?.floor===3&&inMagmaArena(a.x,a.y)||a?.floor===4&&inStormArena(a.x,a.y)||a?.floor===5&&inDarkArena(a.x,a.y)||a?.floor===6&&inSakuraArena(a.x,a.y)||isElementalFloor(a?.floor)&&inElementalArena(a.floor,a.x,a.y))&&b?.phase==='opening';}
 export function preloadBossStairsArt(scene:Phaser.Scene){
  if(!scene.textures.exists('boss_stage_stairs'))scene.load.image('boss_stage_stairs','assets/terrain/boss-entrances/boss-descent.png');

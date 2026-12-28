@@ -1,5 +1,6 @@
 import type {WorldState} from './worldApi';
 import './friendPanel.css';
+import {titleText} from './noxProfile';
 
 type Friend = NonNullable<WorldState['friends']>[number];
 type Tab = 'accepted' | 'incoming' | 'outgoing';
@@ -33,11 +34,14 @@ export function createFriendPanel(options:{
   const root=node('div');root.className='zero-friends';root.append(form,summary,filters,list);
   let tab:Tab='accepted', friends:Friend[]=[], avatars:Record<string,string>={}, pending=false;
 
+  let titles:Record<string,string>={};
   function row(f:Friend){
     const r=node('div'), person=node('div'), status=node('span'), actions=node('div');
     r.className='zero-friend-row';
     person.className='zero-friend-person';actions.className='zero-friend-actions';
-    person.append(options.avatar(avatars[f.id]),node('strong',f.name));
+    const name=node('strong',f.name),title=titleText(titles[f.id]);
+    if(title){const tag=node('small','✦ '+title);tag.className='nox-title';name.prepend(tag)}
+    person.append(options.avatar(avatars[f.id]),name);
     status.className='zero-friend-status';
     status.textContent=f.status==='accepted'?(f.online?'● オンライン':'● オフライン'):f.incoming?'承認待ち':'申請送信済み';
     status.dataset.online=String(f.online&&f.status==='accepted');
@@ -82,7 +86,7 @@ export function createFriendPanel(options:{
     }
   }
 
-  return {root,update(rows:Friend[],icons:Record<string,string>,busy:boolean){
-    friends=rows;avatars=icons;pending=busy;render();
+  return {root,update(rows:Friend[],icons:Record<string,string>,busy:boolean,shown:Record<string,string>={}){
+    titles=shown;friends=rows;avatars=icons;pending=busy;render();
   }};
 }

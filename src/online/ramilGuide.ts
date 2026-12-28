@@ -30,6 +30,15 @@ export function mountDossier(gs:any){
  const put=(s:string,v:string)=>{const e=panel.querySelector(s)!;if(e.textContent!==v)e.textContent=v};
  function update(){
   if(!id)return;
+  if(id==='onyx'||id==='scarlet'){
+   const n=gs.packet.adventure?.snapshot.bossEncounter?.nox;
+   if(!n||n.done||!n.party[gs.packet.active.id]){close();return}
+   panel.hidden=gs.busy||gs.hud?.overlayMode!=='none';
+   put('small','◆ NOX　 Lv.？？？');put('b','？？？');put('span','HP  ？？？');
+   panel.querySelector('em')!.style.width='100%';
+   put('div','◈ '+tr('黒蝕の加護')+'\n'+tr('ダメージ・状態異常・強制移動を無効化'));
+   return;
+  }
   const e=gs.packet.adventure?.snapshot.enemies.find((m:any)=>m.id===id);
   if(!e||e.hp<=0||!canSee()){close();return}
   panel.hidden=gs.busy||gs.hud?.overlayMode!=='none';

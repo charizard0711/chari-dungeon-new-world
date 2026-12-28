@@ -1,0 +1,8 @@
+.nox-defense{position:absolute;z-index:16;transform:translateX(-50%);min-width:19%;box-sizing:border-box;max-width:22%;padding:6px 18px;pointer-events:none;text-align:center;font:600 clamp(11px,1.05vw,16px)/1.4 Meiryo,sans-serif;background:linear-gradient(110deg,#071620eb,#1b2231f5,#071620eb);color:#fff3cf;border:1px solid #d5af6a;box-shadow:0 2px 13px #030510ab;border-radius:4px}
+.nox-defense i,.nox-defense em{display:block;height:5px;border-radius:3px}
+.nox-defense i{margin:4px 0;background:#332940}
+.nox-defense em{background:linear-gradient(90deg,#21b699,#96ffdc);transition:width .24s}
+.nox-defense small{color:#b5eada;font-size:.82em}
+.nox-defense.sealed{background:#240b20ec;color:#ffcce7;border-color:#de656e}
+.nox-defense.sealed i{display:none}
+.nox-defense.sealed small{color:#ffc16b}

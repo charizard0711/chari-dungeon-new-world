@@ -371,7 +371,7 @@ export function mountAdventureView(scene:any){
   const pose=railPose(p.railTrip,railNow(scene),floor);
   return {...p,x:Math.round(pose.x),y:Math.round(pose.y)};
  });
- const opening=!scene.deathPlaying&&!riding&&bossCinematicLocked(scene.packet.adventure,state.bossEncounter?.phase==='cleared'?railNow(scene):now);
+ const opening=!scene.deathPlaying&&!riding&&bossCinematicLocked(scene.packet.adventure,state.bossEncounter?.phase==='cleared'?railNow(scene):now,scene.packet.active?.id);
  scene.bossCinematicActive=opening;
  if(opening){
   if(scene.hud?.overlayMode==='inbox'||scene.hud?.overlayMode==='emotes')scene.hud.inboxUI?.close();

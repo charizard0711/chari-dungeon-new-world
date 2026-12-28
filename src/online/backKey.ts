@@ -6,6 +6,7 @@ const stones=[
 ];
 const cache=new Map<string,string>();
 export function backKeyArt(key:string){
+ if(key==='ramil_pin')return 'assets/online/nox/ramil-pin.svg';
  const match=/^back_key_([1-9]\d?)$/.exec(key);
  if(!match)return;
  if(cache.has(key))return cache.get(key)!;

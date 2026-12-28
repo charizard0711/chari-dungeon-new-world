@@ -1,3 +1,4 @@
+import {inBossRoom} from './stage';
 import {isElementalFloor,inElementalArena} from './elementalLayout';
 import {FLOOR_BGM, type BgmName} from '../../audio/config';
 import type {AdventureState} from './types';
@@ -12,10 +13,13 @@ const localArenas: Readonly<Record<number,(x:number,y:number)=>boolean>> = {
   2:inSnowArena, 3:inMagmaArena, 4:inStormArena, 5:inDarkArena, 6:inSakuraArena
 };
 
-/** Only the living floor boss changes music; key guardians retain exploration music. */
+/** Bosses and the Nox encounter have dedicated tracks. */
 export function adventureBgm(adventure?:AdventureState|null):BgmName {
   if(!adventure?.inside)return 'town';
   const {floor,x,y}=adventure;
+  const n=adventure.snapshot.bossEncounter?.nox;
+  if(floor===1&&n&&!n.done&&inBossRoom(x,y)&&
+     (adventure.snapshot.realtimeAt??0)>=n.start-15000)return 'darkBoss';
   const tracks=FLOOR_BGM[floor];
   if(tracks){
     const phase=adventure.snapshot.bossEncounter?.phase;

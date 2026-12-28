@@ -588,8 +588,8 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   }
   else if(mode==='shop'&&shopTab==='sell'){const sale=({D:10,C:25,B:50,A:100,S:200,SS:400,SSS:800} as Record<string,number>)[e.definition.grade??'D'];button(`売却 ${sale}G`,()=>void run(async()=>{await gs.action('sell_equipment',{slot:e.category,index:e.index,instanceId:e.instance?.id});say('売却しました。');}));}
   else {
-   if(element)detail.append(node('p','所持中は自動発動。同じ卵の効果は重複しません。'));else button(e.key.startsWith('book_')?masteryText(character()?.gear.skillsOpen?'全開放中':canUseOrdinaryItem(e.key)?'読む':'習得済み'):e.category==='item'?'使用':e.equipped?'外す':'装備する',()=>void use(e),e.category==='item'&&!canUseOrdinaryItem(e.key));
-   if(e.key!=='back_key_1')button('落とす',()=>void run(async()=>{const before=new Set<string>((gs.packet.drops??[]).map((d:{id:string})=>d.id));if(e.category==='item')await gs.action('drop_item',{kind:e.key});else await gs.action('drop_equipment',{slot:e.category,index:e.index,key:e.key,instanceId:e.instance?.id});gs.ignoreOwnDrops(before);say(`${e.definition.name}を落としました。`);})).classList.add('danger');
+   if(e.key==='ramil_pin')detail.append(node('p',masteryText('大切なもの')));else if(element)detail.append(node('p','所持中は自動発動。同じ卵の効果は重複しません。'));else button(e.key.startsWith('book_')?masteryText(character()?.gear.skillsOpen?'全開放中':canUseOrdinaryItem(e.key)?'読む':'習得済み'):e.category==='item'?'使用':e.equipped?'外す':'装備する',()=>void use(e),e.category==='item'&&!canUseOrdinaryItem(e.key));
+   if(e.key!=='back_key_1'&&e.key!=='ramil_pin')button('落とす',()=>void run(async()=>{const before=new Set<string>((gs.packet.drops??[]).map((d:{id:string})=>d.id));if(e.category==='item')await gs.action('drop_item',{kind:e.key});else await gs.action('drop_equipment',{slot:e.category,index:e.index,key:e.key,instanceId:e.instance?.id});gs.ignoreOwnDrops(before);say(`${e.definition.name}を落としました。`);})).classList.add('danger');
   }
   detailWrapper.append(actions);requestAnimationFrame(()=>scrollSync.forEach(fn=>fn()));
  }
@@ -649,7 +649,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
  function renderFriends(){
   tabs.replaceChildren();body.className='town-friends-body';
   if(friendsPanel.root.parentElement!==body)body.replaceChildren(friendsPanel.root);
-  friendsPanel.update(gs.packet.friends??[],iconData?.friends??{},pending);
+  friendsPanel.update(gs.packet.friends??[],iconData?.friends??{},pending,iconData?.titles);
  }
  async function loadFriendIcons(){
   const id=++iconRequest;

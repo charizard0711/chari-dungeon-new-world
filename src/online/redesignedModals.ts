@@ -1,3 +1,4 @@
+import {mountNoxProfile} from './noxProfile';
 import {backKeyArt} from './backKey';
 import {createIconCache} from './iconCache';
 import {movementPadSetting} from '../movementPad';
@@ -43,6 +44,7 @@ export function mountRedesignedModals(h:any){
   profileAction.append(el('p',translate('所持している装備から、フレンド欄に表示するアイコンを選べます。')),
    button('フレンドアイコンを変更',()=>{close();h.townUI?.openFriendIcon();},'accent'));
   profile.append(profileAction);
+  if(!h.gs.lessonView)mountNoxProfile(profile,h.gs);
   for(const [kind,label]of [['bgm','音楽'],['se','効果音']]as const){
    const row=el('div','','redesign-volume'),title=el('span',translate(label)),toggle=button('',()=>{}),minus=button('−',()=>{}),plus=button('＋',()=>{}),slider=el('input'),value=el('output');slider.type='range';slider.min='0';slider.max='1';slider.step='.05';slider.setAttribute('aria-label',label+'音量');toggle.setAttribute('aria-label',label+'の切り替え');minus.setAttribute('aria-label',label+'音量を下げる');plus.setAttribute('aria-label',label+'音量を上げる');
    const sync=()=>{const volume=kind==='bgm'?Audio.bgmVolume:Audio.seVolume,on=kind==='bgm'?Audio.bgmOn:Audio.seOn;slider.value=String(volume);value.textContent=Math.round(volume*100)+'%';slider.style.setProperty('--fill',value.textContent);toggle.textContent=on?'入':'切';toggle.setAttribute('aria-pressed',String(on));};

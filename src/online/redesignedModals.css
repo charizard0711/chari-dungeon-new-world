@@ -58,3 +58,10 @@
 .mobile .skill-index-tools select{font-size:13px}
 .mobile .skill-index-tools select:nth-child(2){grid-column:2/-1}
 .redesign-super-actions{overflow:auto;min-height:0}
+
+.nox-profile{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin-top:10px;padding-top:9px;border-top:1px solid #a8884f55}
+.nox-profile label{display:flex;align-items:center;gap:9px;font-size:14px;color:#f2deb7}
+.nox-profile select{min-width:150px;background:#16181d;border:1px solid #a4804e;color:#ffd990;border-radius:5px;padding:7px;font:inherit}
+.nox-profile small{display:grid;gap:3px;color:#c1b8a8;line-height:1.45}
+.nox-profile input{width:16px;height:16px;accent-color:#ceaa66}
+.nox-profile small .unlocked,.zero-friend-person .nox-title{display:block;color:#87e2d4;font-size:12px}

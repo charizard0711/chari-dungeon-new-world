@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { makeHousingDb } from './housing-test-db.mjs';
+
+const { db, login, rpc } = await makeHousingDb({ extensions: { pgcrypto } });
+try {
+ for (const migration of ['towns','aquabelle','aquabelle-market','town-layouts','adventure-refresh','party-passage','villages',
+  'cooldown','village-expansion','ramil','jelly-split',...(process.env.ZERO_TEST_ORIGINAL_CLOCK?[]:['attack-motion']),
+  'entry-rock','entry-rock-owner','combat-pace','stone-hall','entry-camp','mastery','six-book','six-combat','common-skills','skill-books','open-skills','skill-drink','skill-aim','arc-slash','arsenal','astral-gate','floor-one-specialties','nox-defense','nox-defense']) {
+  await db.exec(await readFile('server/' + migration + '.sql', 'utf8'));
+ }
+
+ const q = async (sql,params=[]) => (await db.query(sql,params)).rows;
+ const scalar = async (...args) => Object.values((await q(...args))[0])[0];
+ const uid=randomUUID();await q("insert into auth.users values($1)",[uid]);await login(uid);
+ const id=(await rpc('create_character',{name:'GearTest',gender:'male'})).characters[0].id;
+ await rpc('join',{character_id:id});
+ const room=(await rpc('room_create',{name:'GearTest'})).adventure.id;
+ const other=randomUUID();await q('insert into auth.users values($1)',[other]);await login(other);
+ const ally=(await rpc('create_character',{name:'NoxAlly',gender:'female'})).characters[0].id;
+ await rpc('join',{character_id:ally});
+ const friend=await scalar("insert into online_friendships(requester,recipient,status) values ($1,$2,'accepted') returning id",[uid,other]);
+ await rpc('room_join',{room_id:room});await login(uid);
+ await q('update online_adventure_members set x=45,y=17 where character_id=$1',[ally]);
+ const set=async patch=>scalar('update online_adventure_rooms set snapshot=snapshot||$2::jsonb where id=$1 returning snapshot',[room,JSON.stringify(patch)]);
+ const snap=()=>scalar('select snapshot from online_adventure_rooms where id=$1',[room]);
+ const profile=(op='list',arg=null)=>scalar("select online_friend_icons($1,$2)",[op,arg]);
+ const at=()=>scalar("select online_adventure_now_ms()::float8");
+ const t=await at();
+ await db.exec("create or replace function public.online_adventure_now_ms() returns bigint language sql volatile security definer set search_path=public,pg_temp as $$select current_setting('test.ms')::bigint$$");
+ const clock=async ms=>{await q("select set_config('test.ms',$1,false)",[String(t+ms)]);};
+ await clock(0);
+ await q("select online_give_equipment($1,'w_soldier_blade',false)",[id]);
+ const weapons=await scalar("select instances->'weapon' from online_characters where id=$1",[id]);
+ const wi=weapons.findIndex(w=>w.key==='w_soldier_blade'), w=weapons[wi];
+ await rpc('equip',{slot:'weapon',instanceId:w.id,equipped:true});
+ const move=(x,y)=>q('update online_adventure_members set x=$2,y=$3 where character_id=$1',[id,x,y]);
+ // Trigger the actual start pad, then land the killing blow through online_world.
+ await clock(-40000);await move(49,20);
+ await q("update online_presence set moved_at=now()-interval '4 seconds' where user_id=$1",[uid]);
+ const start=await scalar("select online_dungeon_walk($1::jsonb)",[JSON.stringify({roomId:room,sequence:1,session:randomUUID(),floor:1,steps:[{x:49,y:19}]})]);
+ assert.equal(start.ack.accepted,1);
+ await clock(-24000);await q('select online_maze_sync($1)',[room]);
+ const fight=await snap();assert.equal(fight.bossEncounter.phase,'battle');
+ const boss=fight.enemies.find(m=>m.id==='vesper');
+ Object.assign(boss,{x:55,y:14,hp:1,def:0,nextAreaAt:t+90000,nextMoveAt:t+90000});
+ await move(54,14);
+ await set({enemies:fight.enemies,realtimeAt:t-24000});
+ await rpc('attack',{dir:'right'});
+ const b=(await snap()).bossEncounter;
+ assert.equal(b.phase,'cleared');
+ assert.equal(b.nox.start,t);
+ assert.equal((await profile()).cleared,true);
+ await q("update online_adventure_members set attack_at='-infinity' where room_id=$1",[room]);
+ await clock(0);
+ assert(b.nox.party[ally]);
+ const session=randomUUID();let seq=0;
+ const walk=async(x,y)=>{
+  await q("update online_presence set moved_at=clock_timestamp()-interval '1 second' where character_id=$1",[id]);
+  return (await scalar("select online_dungeon_walk($1::jsonb)",[JSON.stringify({session,sequence:++seq,floor:1,roomId:room,steps:[{x,y}]})])).ack.accepted;
+ };
+ assert.equal(await walk(55,14),0);
+ await assert.rejects(profile('title','guardian'));
+ await rpc('attack',{dir:'right'});
+ const current=async()=>(await snap()).bossEncounter.nox;
+
+ assert.equal((await current()).scarlet.immune,t);
+ const pulse=async(ms)=>{await clock(ms); await scalar("select online_combat_pulse()");return current()};
+ assert.equal((await pulse(300)).last,t+300);
+ const frame=await scalar("select online_room_frame('{}'::jsonb)");
+ assert.equal(frame.snapshot.bossEncounter.nox.start,t);
+ assert.equal((await rpc('room_stairs')).adventure.floor,1);
+ const bag=()=>scalar("select inventory from online_characters where id=$1",[id]);
+ const bagBefore=await bag();
+ await rpc('use_item',{kind:'potion'});
+ assert.deepEqual(await bag(),bagBefore);
+ const status=()=>scalar("select jsonb_build_object('hp',hp,'gold',gold,'xp',xp_progress,'marks',nox_marks,'pin',inventory->'ramil_pin') from online_characters where id=$1",[id]);
+ const before=await status();
+ const advance=async(start,end)=>{for(let i=start;i<=end;i+=300)await pulse(i)};
+ await advance(600,1500);
+ assert((await status()).hp<before.hp);
+ assert.equal(await walk(53,14),1);
+ await move(48,14);
+ assert.equal(await walk(49,14),0);
+ await advance(1800,14400);
+ assert((await current()).ramil.hp<120);
+ const skill=async code=>{
+  await q("update online_characters set hp=online_character_hp_max(id),weapon_ready_at=null,mastery_ready='{}',instances=jsonb_set(instances,array['weapon',$2::text,'master'],$3::jsonb) where id=$1",[id,String(wi),JSON.stringify({...w.master,bar:[code,'heal','second']})]);
+  await q("update online_adventure_members set attack_at='-infinity' where room_id=$1",[room]);
+  await rpc('skill',{dir:'right',masterSlot:0,masterId:w.id});
+ };
+ await skill('great_heal');
+ assert.equal((await current()).ramil.healed,t+14400);
+ await skill('nova');
+ await advance(14700,19200);
+ assert((await current()).scarlet.blocked);
+ await move(50,14);
+ await advance(19500,30000);
+ assert((await current()).done);
+ assert.equal((await current()).scarlet.covered,true);
+ assert.equal((await status()).xp,before.xp+100);
+ assert.equal((await status()).gold,before.gold+1000);
+ assert.deepEqual((await profile()).marks,{guardian:true,resist:true,xp:true,gold:true});
+ const lock=()=>scalar('select zero_ramil_locked(snapshot,$2,online_adventure_now_ms()) from online_adventure_rooms where id=$1',[room,id]);
+ assert.equal(await lock(),true);assert.equal(await walk(50,15),0);
+ await pulse(54001);
+ assert.equal(await lock(),false);assert.equal(await walk(50,15),1);
+ assert.equal((await status()).pin,1);
+ assert((await current()).party[id].earned.pin);
+ assert.equal((await profile('title','guardian')).title,'guardian');
+ assert.equal((await profile('title','resist')).title,'resist');
+ await login(other);
+ assert.equal((await profile()).titles[friend],'resist');
+ assert.equal((await profile()).marks.resist,true);
+ await assert.rejects(profile('title','guardian'));
+ await login(uid);
+ assert.equal((await profile('title')).title,null);
+ console.log('PASS normal attack, shield, heal, nova, party awards, profile and movement lock');
+ const saved=await status();
+
+ const next=async ms=>{
+  await clock(ms);
+  await set({bossEncounter:{phase:'waiting',at:t+ms}});
+  await set({bossEncounter:{phase:'battle',participants:[id],at:t+ms}});
+  return (await set({bossEncounter:{phase:'cleared',at:t+ms},realtimeAt:t+ms})).bossEncounter;
+ };
+ assert.equal((await next(55000)).nox,undefined);
+ assert.equal((await profile('replay','on')).replay,true);
+ await move(46,16);
+ const retry=await next(56000);
+ assert(retry.nox);
+ assert.equal((await profile()).replay,false);
+ assert.equal(await lock(),true);
+ await pulse(80000);
+ await move(46,14);
+ await skill('pierce');
+ assert.equal((await current()).ramil.x,47);
+ await move(46,16);
+ await advance(80300,109999);
+ const lost=await current();
+ assert(lost.done&&lost.ramil.hp===0&&lost.stop<t+110000);
+ assert.equal(await lock(),true);
+ await pulse(134001);
+ assert.equal(await lock(),false);
+ assert.deepEqual(await status(),saved);
+ assert.deepEqual((await current()).party[id].earned,{});
+ await assert.rejects(rpc('drop_item',{kind:'ramil_pin'}));
+ const stairs=await scalar("select p from online_adventure_config,jsonb_array_elements(data->'props') p where id='floor1' and p->>'id'='stairs'");
+ await move(stairs.x,stairs.y+1);
+ assert.equal((await rpc('room_stairs')).adventure.floor,2);
+ console.log('PASS replay, chain, early defeat, no duplicate rewards and transition to 2F');
+}finally{await db.close()}
