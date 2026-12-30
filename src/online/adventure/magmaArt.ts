@@ -194,7 +194,7 @@ export function mountMagmaScenery(scene:MagmaScene){
  };
  const titleSigns=F.areas.filter(a=>a.id!=='approach').map(a=>{
   const x=a.sign.x+.5,y=a.sign.y+.15;
-  const message=a.id==='entry'?'番兵を倒し、東西の圧力弁で大門を開く':undefined;
+  const message=a.id==='entry'?'西の冷却弁を回して橋を渡る':undefined;
   return {id:a.id,x,y,view:mountDungeonSign(scene,x*TILE,y*TILE,a.name,{message,depth:1002})};
  });
  const decor=F.decor.map(p=>{
@@ -208,7 +208,7 @@ export function mountMagmaScenery(scene:MagmaScene){
   const img=scene.add.image((p.x+.5)*TILE,(p.y+1)*TILE,'magma-valve')
    .setOrigin(.5,1).setTint(0xc7aaa2).setDepth(p.y+.72).setVisible(false).setName(p.id);
   img.setScale(85/Math.max(img.width,img.height));
-  const sign=mountDungeonSign(scene,img.x,img.y-113,i===0?'西の圧力弁':'東の圧力弁',{message:'焼鉄工房の番兵を倒す',depth:1002});
+  const sign=mountDungeonSign(scene,img.x,img.y-113,i===0?'西の冷却弁':'東の冷却弁',{message:'焼鉄工房の番兵を倒す',depth:1002});
   return {p,img,sign,color:0xb25c39};
  });
  const gateX=(F.gate.x+F.gate.w*.5)*TILE,gateY=(F.gate.y+1)*TILE;
@@ -218,6 +218,13 @@ export function mountMagmaScenery(scene:MagmaScene){
  const arch=scene.add.image(gateX,gateY+26,'magma-gate-arch').setOrigin(.5,1).setDisplaySize(176,73)
   .setDepth(F.gate.y+.82).setName('magma-sluice-arch');
  const gateSign=mountDungeonSign(scene,gateX,gateY+48,'熔冠の大門',{message:'番兵を倒し、東西の弁を作動させる',depth:1002});
+ const bridges=F.bridges.map(b=>{
+  const tiles:Phaser.GameObjects.Image[]=[];
+  for(let x=b.x;x<b.x+b.w;x++)for(let y=b.y;y<b.y+b.h;y++)
+   tiles.push(scene.add.image((x+.5)*TILE,(y+.5)*TILE,'magma_lava',(y%12)*12+x%12)
+    .setDepth(-4).setDisplaySize(TILE,TILE));
+  return {b,tiles};
+ });
  const start=mountTriggerPanel(scene,F.bossPad.x,F.bossPad.y,'boss');
  const particles=scene.add.graphics().setDepth(41).setName('magma-ambient-embers');
  const light=scene.add.graphics().setDepth(-4.4).setName('magma-local-firelight');
@@ -242,6 +249,12 @@ export function mountMagmaScenery(scene:MagmaScene){
    const serverNow=(scene.packet.serverTime??Date.now())+performance.now()-
     (scene.packet.clockReceivedAt??performance.now());
    const phase=state.bossEncounter?.phase;
+   for(const {b,tiles} of bridges){
+    const open=state.magmaGateOpen||!!state.magmaValves?.[b.id];
+    for(const tile of tiles)tile.setVisible(canSee(Math.floor(tile.x/TILE),Math.floor(tile.y/TILE)))
+      .setTexture(open?'magma_face':'magma_lava',open?2:Math.floor(clock/115+tile.x+tile.y)%144)
+      .setDisplaySize(TILE,TILE).setTint(open?0x81d4e7:0xffffff);
+   }
    for(const sign of titleSigns)sign.view.setVisible(
     (sign.id!=='boss'||phase!=='opening'&&phase!=='battle')&&canSee(Math.floor(sign.x),Math.floor(sign.y)));
    for(const {p,img} of decor)img.setVisible(canSee(p.x,p.y));
@@ -256,15 +269,14 @@ export function mountMagmaScenery(scene:MagmaScene){
     const color=synchronized||charge?0xffd997:state.magmaMidbossDown?0xe5ba8e:0xc7aaa2;
     if(img.tintTopLeft!==color)img.setTint(color);
     valve.color=synchronized||charge?0xffce70:state.magmaMidbossDown?0xff9342:0xb25c39;
-    sign.setMessage(synchronized?(state.magmaValvesSynchronized?'協力で圧力を同期済み':'圧力を同期済み'):charge?`作動中　残り ${charge} 秒`:
-     state.magmaMidbossDown?'もう一方の弁も作動させる':'焼鉄工房の番兵を倒す');
+    sign.setMessage(synchronized||charge?'冷却完了':p.x===57||state.magmaMidbossDown?'弁を回して橋を冷やす':'焼鉄工房の番兵を倒す');
    }
 
    const closed=magmaGateClosed(state),gateSeen=canSee(F.gate.x+1,F.gate.y)||canSee(F.gate.x+1,F.gate.y+1);
    arch.setVisible(gateSeen);bars.setVisible(gateSeen);
    gateSign.setVisible(gateSeen&&canSee(F.gate.x+1,F.gate.y+1));
    gateSign.setMessage(state.magmaGateOpen?(closed?BOSS_ENTRY_SEALED:'東西の圧力がそろい、開門済み'):
-    state.magmaMidbossDown?'東西の弁を制限時間内に作動':'番兵を倒し、東西の弁を作動させる');
+    state.magmaMidbossDown?'東西の弁を作動させる':'番兵を倒し、東西の弁を作動させる');
    if(closed!==previousGate){
     scene.tweens.killTweensOf(bars);
     const y=doorY-(closed?0:33),alpha=Number(closed);
@@ -315,6 +327,7 @@ export function mountMagmaScenery(scene:MagmaScene){
    }
   },
   destroy(){
+   bridges.forEach(({tiles})=>tiles.forEach(t=>t.destroy()));
    titleSigns.forEach(v=>v.view.destroy());
    decor.forEach(v=>v.img.destroy());
    valves.forEach(v=>{v.img.destroy();v.sign.destroy();});

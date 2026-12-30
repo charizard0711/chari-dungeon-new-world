@@ -30,16 +30,18 @@ type Point = {x: number; y: number};
 type Visibility = (x: number, y: number) => boolean;
 
 export function preloadElementalArt(scene: Phaser.Scene, id: number) {
- const folder=id>10?'assets/online/deep-floor-v1/':PATH;
+ const folder=id>30?'assets/online/arc50/':id>10?'assets/online/deep-floor-v1/':PATH;
  const image = (name: string, file = name + id) => {
   const key = keyOf(id, name);
-  if (!scene.textures.exists(key)) scene.load.image(key, (name==='glow'?PATH:folder) + file + '.webp');
+  if (!scene.textures.exists(key)) scene.load.image(key, (name==='glow'?PATH:name==='column'&&id>30?'assets/online/deep-floor-v1/':name==='prop'||name==='sky'?'assets/online/arc50/':folder) + file + '.webp');
  };
  const sheet = (name: string, file: string, frameWidth: number, frameHeight: number) => {
   const key = keyOf(id, name);
   if (!scene.textures.exists(key)) scene.load.spritesheet(key, folder + file + '.webp', {frameWidth, frameHeight});
  };
- for (const name of ['sky','column','prop','event']) image(name);
+ // Match shelter silhouettes to the destination (e.g. ships on 47F and ice on 48F).
+ const column=[13,20,14,17,14,16,29,22,16,25,12,18,23,17,24,19,13,28,27,30][id-31];
+ for (const name of ['sky','column','prop','event']) image(name,id>30&&name==='column'?'column'+column:name+id);
  image('glow','glow');
  if(hasShrine(id))for(const name of ['base','left','right',...(id===15?['rotor']:['beam','sun','moon'])])image(name);
  sheet('tiles', 'tiles' + id, T, T);
@@ -104,13 +106,11 @@ function mountBackdrop(scene: Phaser.Scene, id: number, fog: Graphics) {
  const plan=elementalFloor(id);
  function update(){
   const view=scene.cameras.main.worldView;
-  const width=Math.max(view.width+80,(view.height+80)*2),height=width*.5;
-  const offsetX=id===10||hasShrine(id)||id>=21?Math.max(-width*.48,Math.min(width*.48,center(plan.boss.x)-view.centerX)):
-   (view.centerX/(plan.width*T)-.5)*56;
+  const width=Math.max(view.width+80,view.height+80),height=width;
+  const offsetX=(view.centerX/(plan.width*T)-.5)*56;
   const x=view.centerX+offsetX,y=view.centerY+(view.centerY/(plan.height*T)-.5)*58;
   for(const image of [backdrop,covered]){
-   // A fixed split in the twin world travels with the seam in the floor.
-   image.setDisplaySize(id===10||hasShrine(id)||id>=21?width+Math.abs(offsetX)*2:width,height).setPosition(x,y).setTint(0xcedbe1);
+   image.setDisplaySize(width,height).setPosition(x,y).setTint(0x8995a9);
   }
  }
  update();
@@ -210,22 +210,22 @@ function mountAmbient(scene:Phaser.Scene,id:number) {
     const speed=.65+(i%7)*.08,t=now*speed;
     const x=view.left+((i*293+t*(id===7||id===15||id===24||id===28?.13:id===12?.072:.009))%w)+Math.sin(i+t*.002)*7;
     const ice=id===10&&x>center(floor.boss.x);
-    const y=view.top+((i*179+t*(ice||id===7||id===16||id===17||id===22||id===23||id===25||id===28?.046:-.042))%h+h)%h;
+    const y=view.top+((i*179+t*(ice||id===7||id===16||id===17||id===36||id===49||id===22||id===23||id===25||id===28?.046:-.042))%h+h)%h;
     if(!see(Math.floor(x/T),Math.floor(y/T)))continue;
     const alpha=.45+.25*Math.sin(i+now*.003);
     if(id>10){
-     const c=id===30?prismColors[i%7]:accent(id,x>center(floor.boss.x));
-     if(id===21||id===26){
+     const c=summitFloor(id)?.event==='prism'?prismColors[i%7]:accent(id,x>center(floor.boss.x));
+     if(id===21||id===26||id===31||id===38||id===42||id===47){
       const r=1+i%4;
       particles.lineStyle(1,c,alpha*.64).strokeCircle(x,y,r).fillStyle(0xffffff,.55).fillCircle(x-1,y-r*.55,.82);
-     }else if(id===23||id===29){
+     }else if(id===23||id===29||id===35||id===43||id===39){
       particles.lineStyle(1.3,c,alpha).lineBetween(x-3,y-5,x,y).lineBetween(x,y,x-2,y+2).lineBetween(x-2,y+2,x+1,y+5);
-     }else if(id===24||id===27){
+     }else if(id===24||id===27||id===33||id===34||id===37||id===45){
       particles.fillStyle(c,alpha*.4).fillEllipse(x,y,4,9).fillStyle(0xfff0ac,alpha).fillCircle(x,y,1.55);
      }else if(id===16||id===17){
       const r=Math.sin(i+t*.004)*4;
       particles.fillStyle(c,alpha+.14).fillTriangle(x-4,y+r,x,y-2,x+5,y-r).fillStyle(id===16?0xd7fb98:0xffbcba,alpha).fillTriangle(x-4,y+r,x,y+2,x+5,y-r);
-     }else if(id===15||id===12||id===28){
+     }else if(id===15||id===12||id===28||id===41||id===48){
       particles.lineStyle(1,c,.75*alpha).lineBetween(x,y,x-4-i%15,y-2);
      }else if(id===11||id===13){
       particles.fillStyle(c,alpha*.19).fillCircle(x,y,4).fillStyle(c,alpha).fillCircle(x,y,1.55);
@@ -264,7 +264,7 @@ function mountDevices(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
    fontFamily:'"Yu Gothic", Meiryo, sans-serif',fontSize:'12px',fontStyle:'bold',color:'#ffefce',
    backgroundColor:'#0d1727ed',padding:{x:6,y:3},
   }).setOrigin(.5).setDepth(95).setVisible(false);
-  return {p,body,badge,name,x,y,plate,color:id===30?prismColors[p.order-1]:id>=21?accent(id,p.x>floor.boss.x):plate?accent(id,p.order===2):ice?0x71dcff:primary[i]};
+  return {p,body,badge,name,x,y,plate,color:summitFloor(id)?.event==='prism'?prismColors[p.order-1]:id>=21?accent(id,p.x>floor.boss.x):plate?accent(id,p.order===2):ice?0x71dcff:primary[i]};
  });
  const bridgeHint=id>10?[pathLabel(id,false),pathLabel(id,true)]:[
   ['北へ開通','東へ開通'],['西側へ開通','東側へ開通'],['満潮','干潮'],['溶岩が固まった','氷壁が融けた'],
@@ -276,7 +276,7 @@ function mountDevices(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
    const alt=!!s.elementAlt,done=s.elementCrests??[],steps=s.eventSteps??[];
    const redraw=t-last>=42;
    if(redraw){last=t;glow.clear();energy.clear();}
-   const timeLeft=(id===18||id===23)&&steps.length===1&&s.eventAt?Math.max(0,Math.min(12,Math.ceil((s.eventAt+12000-railNow(scene))/1000))):0;
+   const timeLeft=(id===18||summitFloor(id)?.event==='timed')&&steps.length===1&&s.eventAt?Math.max(0,Math.min(12,Math.ceil((s.eventAt+12000-railNow(scene))/1000))):0;
    for(const {body,badge,name,p,x,y,color,plate} of pads){
     const shown=see(p.x,p.y)&&(!p.event||id!==9||!s.eventDone);
     body.setVisible(shown);badge.setVisible(shown);
@@ -321,10 +321,10 @@ function mountDevices(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
     if(p.event){
      if(id!==8)body.setY(y+2*Math.sin(t*.004));
      if(id>=21&&active){
-      const n=id===30?7:4;
+      const n=summitFloor(id)?.event==='prism'?7:4;
       for(let j=0;j<n;j++){
        const a=j*Math.PI*2/n-t*.00064;
-       const c=id===30?prismColors[j]:accent(id,j%2===0);
+       const c=summitFloor(id)?.event==='prism'?prismColors[j]:accent(id,j%2===0);
        sparkle(energy,x+Math.cos(a)*20,y+Math.sin(a)*15,1.8+pulse,c,.85);
       }
      }
@@ -423,7 +423,9 @@ export function mountElementalScenery(scene:Phaser.Scene,id:number,reveal:(image
  const side=mountDungeonSign(scene,center(rear.x+1),center(rear.y)-42,gateName[index],{message:gateText[index]});
  const start=mountTriggerPanel(scene,bossPad.x,bossPad.y,'boss');
  const signs=floor.areas.map(area=>({area,sign:mountDungeonSign(scene,center(area.sign.x),center(area.sign.y)-18,area.name)}));
- const staticProps=[...floor.decor,...[gate.x-1,gate.x+gate.w].map((x,n)=>({
+ // On deep floors the interactive device already occupies the center of the room.
+ const ornaments=id>30?floor.decor.filter(d=>d.art!=='prop'||!floor.crests.some(c=>Math.abs(c.x-d.x)<=2&&Math.abs(c.y-d.y)<=2)):floor.decor;
+ const staticProps=[...ornaments,...[gate.x-1,gate.x+gate.w].map((x,n)=>({
   x,y:gate.y,size:127,art:n===1&&(id===10||hasShrine(id)||id>=21)?'prop':'column',
  }))];
  const decor=staticProps.map(prop=>{

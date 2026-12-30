@@ -42,7 +42,7 @@ function terrainFor(packet: WorldState) {
     floor, railGates: adventure.railGates, keys: snapshot.keys, stairs: snapshot.stairs,
     bridge: snapshot.bridge && { phase: snapshot.bridge.phase }, brokenFloors: snapshot.brokenFloors,
     bossEncounter: snapshot.bossEncounter && { phase: snapshot.bossEncounter.phase },
-    snowGateOpen: snapshot.snowGateOpen, iceWalls: snapshot.iceWalls, magmaGateOpen: snapshot.magmaGateOpen,
+    snowball: snapshot.snowball, wallBroken: snapshot.wallBroken, snowGateOpen: snapshot.snowGateOpen, iceWalls: snapshot.iceWalls, magmaGateOpen: snapshot.magmaGateOpen,
     stormGateOpen: snapshot.stormGateOpen, darkGateOpen: snapshot.darkGateOpen, sakuraGateOpen: snapshot.sakuraGateOpen,
     elementAlt: snapshot.elementAlt, elementGateOpen: snapshot.elementGateOpen, bossChest: snapshot.bossChest
   };

@@ -48,13 +48,13 @@ for(let floor=11;floor<=20;floor++){
         sounds.add(key);
       },
       spritesheet(key:string,path:string,config:{frameWidth:number;frameHeight:number}){
-        assert.ok(!textures.has(key)&&path.startsWith('assets/online/deep-motion-v1/'));
+        assert.ok(!textures.has(key)&&/^assets\/online\/(deep-motion-v1|arc50)\//.test(path));
         const raw=readFileSync('public/'+path);
         total+=raw.byteLength;
         assert.equal(raw.toString('ascii',8,16),'WEBPVP8X');
         assert.ok(raw[20]&16,'alpha missing in '+path);
         assert.equal(raw.readUIntLE(24,3)+1,config.frameWidth*4);
-        assert.equal(raw.readUIntLE(27,3)+1,config.frameHeight*(key.endsWith('-poses')?1:4));
+        assert.equal(raw.readUIntLE(27,3)+1,config.frameHeight*(config.frameWidth===308?3:4));
         textures.add(key);
       },
     },
@@ -64,7 +64,7 @@ for(let floor=11;floor<=20;floor++){
     preloadElementalMotion(scene,floor);
     preloadMobAttackAudio(scene,floor);
   }
-  assert.equal(textures.size,4,'only current floor assets');
+  assert.equal(textures.size,3,'only current floor assets');
   assert.ok(sounds.has('online-mob-attack-'+theme.cue));
   for(const key of actors){
     const spec=elementalEnemyArt(key)!;
@@ -73,6 +73,7 @@ for(let floor=11;floor<=20;floor++){
     assert.ok(sounds.has('online-mob-attack-'+mobAttackProfile(key)[0]));
     const image={
       scene,texture:{key:''},frame:{name:-1},originY:0,x:0,y:0,displayWidth:0,displayHeight:0,
+      flipX:false,setFlipX(v:boolean){this.flipX=v;},
       setTexture(name:string,n:number){this.texture.key=name;this.frame.name=n;},
       setFrame(n:number){this.frame.name=n;},setOrigin(_:number,y:number){this.originY=y;},
       setDisplaySize(w:number,h:number){this.displayWidth=w;this.displayHeight=h;},
@@ -83,8 +84,8 @@ for(let floor=11;floor<=20;floor++){
       for(const [i,age] of [0,1300,0,460].entries()){
         const show=i<2?drawElementalIntroduction:drawElementalDefeat;
         assert.ok(show(body,spec.size,key,age));
-        assert.equal(image.frame.name,i);
-        assert.equal(image.texture.key,spec.texture+'-poses');
+        assert.equal(image.frame.name,[0,2,3,0][i]);
+        assert.equal(image.texture.key,spec.texture);
       }
     }
     for(const [row,dir] of (['down','left','right','up'] as const).entries()){
@@ -93,7 +94,8 @@ for(let floor=11;floor<=20;floor++){
         unit.moving=pose<2;
         if(pose===3)unit.swingAt=t-spec.attackMs*.4;
         assert.ok(drawElementalEnemy(unit,key,t,t,pose===2?{dir,castAt:0,resolvesAt:480}:undefined));
-        assert.equal(image.frame.name,row*4+pose);
+        assert.equal(image.frame.name,spec.boss?[0,4,4,8][row]+pose:floor>30?Number(pose===3):row*4+pose);
+        if(spec.boss)assert.equal(image.flipX,dir==='right');
         assert.equal(image.texture.key,spec.texture);
       }
       if(dir==='left'||dir==='right')assert.equal(Math.sign(image.x),dir==='left'?-1:1);

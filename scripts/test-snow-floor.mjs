@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {makeHousingDb} from './housing-test-db.mjs';
 
-const layout=JSON.parse(readFileSync(new URL('../src/online/adventure/floor2-snow.json',import.meta.url),'utf8'));
+// This suite runs the original Supabase migrations, before server/whitepeak.sql.
+const layout=JSON.parse(readFileSync(new URL('../supabase/migrations/202611300008_online_maze_and_station.sql',import.meta.url),'utf8').split('$snow_maze$')[1]);
+Object.assign(layout,JSON.parse(readFileSync(new URL('../supabase/migrations/202612030005_online_deep_rail_and_maze.sql',import.meta.url),'utf8').split('$floor2$')[1]));
 const {db,login,rpc}=await makeHousingDb();
 try{
  const users=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'];
@@ -21,7 +23,7 @@ try{
  const set=async(data)=>db.query('select online_snow_save($1,online_snow_state($1)||$2::jsonb)',[rid,JSON.stringify(data)]);
  const frozen=9999999999999;
 
- assert.deepEqual(await query('select online_snow_plan() v'),layout,'client and server use identical tiles and objects');
+ assert.deepEqual(await query('select online_snow_plan() v'),layout,'snow layout after legacy maze expansion');
  for(let i=0;i<2;i++){
   await db.query('insert into auth.users values($1)',[users[i]]);
   await login(users[i]);
@@ -110,9 +112,11 @@ try{
  const squad=(await state()).enemies.filter(e=>e.retainer);
  assert.equal(squad.length,4);
  assert.equal(squad.filter(e=>!e.healer).length,3);
- const healer=squad.find(e=>e.healer);
+ const healer={...squad.find(e=>e.healer)};
  const blockingWall=layout.rows[healer.y+2][healer.x];
  assert.equal(blockingWall,'#','healer starts behind an actual wall');
+ // A later migration requires a clear sight line directly behind the boss.
+ Object.assign(healer,{x:boss.x,y:boss.y-2,dir:'down'});
  await place(0,healer.x-1,healer.y);
  await set({enemies:[...idle,{...boss,hp:250,nextMoveAt:frozen,nextAttackAt:frozen,nextAreaAt:frozen},healer]});
  let healing=await pulse();
@@ -122,7 +126,7 @@ try{
  healing=await pulse();
  assert.equal(healing.snapshot.enemies.find(e=>e.id===boss.id).hp,275);
  assert.equal(healing.hp,ownerHp,'healer deals no damage even at melee range');
- assert.deepEqual(healing.snapshot.enemies.find(e=>e.id===healer.id),healer,'healer remains in its nook');
+ assert.deepEqual(healing.snapshot.enemies.find(e=>e.id===healer.id),healer,'healer holds its rear casting position');
  await set({snowHealing:{...healing.snapshot.snowHealed,endsAt:Date.now()-1},
   enemies:[...idle,{...boss,hp:220,nextMoveAt:frozen,nextAttackAt:frozen,nextAreaAt:frozen},{...healer,hp:0}]});
  healing=await pulse();

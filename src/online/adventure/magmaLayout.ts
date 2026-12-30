@@ -34,7 +34,8 @@ export function magmaGateClosed(state?:MagmaSnapshot){
 /** Lava pools block feet but remain visible. Rock and the furnace gate block sight. */
 export function magmaBarrier(x:number,y:number,state?:MagmaSnapshot){
  const tile=magmaTile(x,y);
- return tile==='#'||tile==='R'&&magmaGateClosed(state);
+ return tile==='#'||tile==='R'&&magmaGateClosed(state)||
+  !state?.magmaGateOpen&&plan.bridges.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h&&!state?.magmaValves?.[b.id]);
 }
 export function magmaBlocked(x:number,y:number,state?:MagmaSnapshot,opened?:readonly string[]){
  if(magmaTile(x,y)==='T'||magmaTile(x,y)==='M'||magmaBarrier(x,y,state))return true;

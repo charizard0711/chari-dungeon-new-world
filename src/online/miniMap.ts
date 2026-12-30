@@ -171,7 +171,7 @@ export function mountMiniMap(scene: Phaser.Scene, openMap: () => void) {
         adventure?.id, adventure?.floor, adventure?.exploration?.revision,
         adventure?.railGates, snapshot?.keys, snapshot?.stairs, snapshot?.bridge?.phase,
         snapshot?.brokenFloors, snapshot?.bossEncounter?.phase, snapshot?.iceWalls,
-        snapshot?.snowGateOpen, snapshot?.magmaGateOpen, snapshot?.stormGateOpen, snapshot?.darkGateOpen,
+        snapshot?.snowGateOpen, snapshot?.wallBroken, snapshot?.snowball, snapshot?.magmaGateOpen, snapshot?.stormGateOpen, snapshot?.darkGateOpen,
         snapshot?.bossChest, snapshot?.personalChests?.[selfId ?? ''],
         snapshot?.darkKingVeil && [snapshot.darkKingVeil.fromX, snapshot.darkKingVeil.fromY, darkLordVeiled(snapshot, railNow(world))],
       ]);

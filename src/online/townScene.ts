@@ -117,7 +117,7 @@ import {groundDropAvailable,walkoverDrop} from './groundLoot';
 import {mountGroundLootView} from './groundLootView';
 import {BOSS_CHEST_IDS,CHEST_REACH,bossChestBlocks,fixedChestBlocks} from './adventure/chests';
 import {townPath,type TownTile} from './gridPath';
-import {entrySeats,townSeats,houseSeats,seatAtCell,seatAtPoint,seatBodyPosition,type SeatSpot} from './seats';
+import {entrySeats,snowSeats,townSeats,houseSeats,seatAtCell,seatAtPoint,seatBodyPosition,type SeatSpot} from './seats';
 import {townArtClaimsClick} from './townPointer';
 import {mountVillageShopView} from './villageShopView';
 import { versionedPlayerAssetPath,playerFrameIndex, playerSheetKey,makePlayerArmor,isPlayerArmor } from '../playerAppearance';
@@ -656,7 +656,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    },80);
    this.events.once('shutdown',()=>{this.generation++;this.sessionPoll=undefined;clearInterval(this.pollTimer);clearInterval(this.combatPulseTimer);this.chat?.destroy();this.chat=undefined;this.scene.stop('OnlineUIScene');if(!this.transitioning){this.mapAssets.release(this);void Audio.playBgm('title');if(!this.preview&&!this.lessonView&&!this.exitedTown)void world('leave').catch(()=>{});}});
   }
-  private seatSpots(){return this.inDungeon?(this.packet.adventure?.floor===1?entrySeats:[]):this.inInn?[]:this.inHouse?houseSeats(this.packet.house!):townSeats(publicPlaza?'public':aqua?'aqua':'garden');}
+  private seatSpots(){return this.inDungeon?(this.packet.adventure?.floor===1?entrySeats:this.packet.adventure?.floor===2?snowSeats:[]):this.inInn?[]:this.inHouse?houseSeats(this.packet.house!):townSeats(publicPlaza?'public':aqua?'aqua':'garden');}
   private acceptsTownArtClick(pointer:any){
    if(this.inDungeon||this.inHouse)return true;
    const point=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
@@ -995,7 +995,12 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    }
    if(!this.destination){const options=[[0,1],[-1,0],[1,0],[0,-1]].map(([dx,dy])=>({x:TRAINING_TARGET.x+dx,y:TRAINING_TARGET.y+dy})).filter(p=>!townBlocked(p.x,p.y)&&!this.occupiedByOther(p.x,p.y));options.sort((a,b)=>Math.abs(a.x-this.player.x)+Math.abs(a.y-this.player.y)-Math.abs(b.x-this.player.x)-Math.abs(b.y-this.player.y));this.destination=options[0];if(!this.destination){this.attackTarget=false;this.log('樽の周りが埋まっています。');}}
   }
+  private snowFrozen(now=railNow(this)){
+   const a=this.packet.adventure;
+   return this.inDungeon&&a?.floor===2&&(a.snapshot.cold?.[this.packet.active?.id??'']?.until??0)>now;
+  }
   private canAttack(){
+   if(this.snowFrozen()||this.inDungeon&&this.packet.adventure?.floor===2&&this.player.y>=85&&this.player.x<=37)return false;
    if(this.inDungeon&&this.packet.adventure?.floor===1&&entrySafe(this.player.x,this.player.y))return false;
    return !this.inHouse&&!this.busy&&!this.requestBusy&&!this.attackPending&&
     this.hud?.overlayMode==='none'&&this.time.now>=this.attackVisualUntil;
@@ -1731,7 +1736,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
       this.hud?.overlayMode!=='none'||this.packet.adventure?.railTrip||this.motionPause)this.partyPress=undefined;
    // Wait for the server before queuing a step beyond a teammate.
    if(this.moveQueue.some(tile=>'press' in tile))return;
-   if(bossCinematicLocked(this.packet.adventure,serverNow,this.packet.active?.id)){this.stopClickPath();this.clearMoveInput();return;}
+   if(this.snowFrozen(serverNow)||bossCinematicLocked(this.packet.adventure,serverNow,this.packet.active?.id)){this.stopClickPath();this.clearMoveInput();return;}
    if(this.packet.adventure?.railTrip)return;
    if(this.inDungeon&&!this.movementKeys?.fresh()&&this.canAttack()&&(this.spaceKey?.isDown||(!this.aim&&!this.skillRightHeld&&this.input.activePointer.rightButtonDown()))){const point=this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y),dx=point.x/TILE-.5-this.player.x,dy=point.y/TILE-.5-this.player.y;const dir=this.spaceKey?.isDown?this.player.dir:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';void this.performAttack(dir as WorldPlayer['dir']);}
    if(this.motionPause||(this.requestBusy&&!this.moveSending)||this.moveQueue.length>=(this.confirmedDungeonWalk?6:3)||time-this.lastMove<this.moveStepMs||this.hud?.overlayMode!=='none'||this.busy||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName??''))return;
@@ -1774,7 +1779,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    const chest=adventure?.snapshot.bossChest;
    const opened=adventure?.snapshot.personalChests?.[this.packet.active?.id??''];
    const prop=adventure?this.adventureProps.find(p=>p.x===x&&p.y===y&&
-    p.id!==SURVEYOR_ID&&!['decor','pad','start','gate','crest'].includes(p.kind)&&
+    p.id!==SURVEYOR_ID&&!['reset','decor','pad','start','gate','crest'].includes(p.kind)&&
     (p.kind!=='chest'||fixedChestBlocks(p.id,opened))&&
     (p.kind!=='stairs'||adventure.snapshot.stairs||adventure.snapshot.exitUnlocked)&&
     !(p.kind==='rail'&&adventure.railGates?.[p.id.endsWith('entry')?'entry':'boss'])&&

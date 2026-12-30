@@ -1,3 +1,5 @@
+import {withVault} from './arcAnnex';
+import arcMaps from './arcMaps.json';
 import steam from './floor21-steam.json';
 import aurora from './floor22-aurora.json';
 import torrent from './floor23-torrent.json';
@@ -25,8 +27,33 @@ import scales from './floor20-scales.json';
 import {buildAbyssWallCorners} from './abyssWallCorners';
 import {fixedChestBlocks} from './chests';
 
-export const ELEMENTAL_FLOORS=[wind,light,water,twin,spore,sand,wreck,gear,tempest,root,rose,mirror,rift,scales,steam,aurora,torrent,cinder,chime,abyss,solar,blizzard,umbra,prism] as const;
-export const isElementalFloor=(n?:number):n is 7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30=>
+export const ELEMENTAL_FLOORS=[
+ withVault(wind,7),
+ withVault(light,8),
+ withVault(water,9),
+ withVault(twin,10),
+ withVault(spore,11),
+ withVault(sand,12),
+ withVault(wreck,13),
+ withVault(gear,14),
+ withVault(tempest,15),
+ withVault(root,16),
+ withVault(rose,17),
+ withVault(mirror,18),
+ withVault(rift,19),
+ withVault(scales,20),
+ withVault(steam,21),
+ withVault(aurora,22),
+ withVault(torrent,23),
+ withVault(cinder,24),
+ withVault(chime,25),
+ withVault(abyss,26),
+ withVault(solar,27),
+ withVault(blizzard,28),
+ withVault(umbra,29),
+ withVault(prism,30),
+ ...arcMaps] as const;
+export const isElementalFloor=(n?:number):n is 7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50=>
  n!==undefined&&Number.isInteger(n)&&n>=7&&n<7+ELEMENTAL_FLOORS.length;
 export function elementalFloor(n:number){
  const plan=ELEMENTAL_FLOORS[n-7];

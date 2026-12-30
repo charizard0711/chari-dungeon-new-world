@@ -18,21 +18,22 @@ for (const [i, floor] of floors.entries()) {
       const raw = readFileSync('public/' + path);
       assert.equal(raw.toString('ascii',8,16), 'WEBPVP8X', 'extended WebP with alpha');
       assert.ok(raw[20] & 16);
-      assert.equal(raw.readUIntLE(24,3)+1, config.frameWidth*(name.endsWith('-poses') ? 2 : 4));
-      assert.equal(raw.readUIntLE(27,3)+1, config.frameHeight*(name.endsWith('-poses') ? 1 : 4));
+      assert.equal(raw.readUIntLE(24,3)+1, config.frameWidth*4);
+      assert.equal(raw.readUIntLE(27,3)+1, config.frameHeight*(config.frameWidth===308?3:4));
       assert.ok(!loaded.has(name));
       loaded.add(name);
     }},
   };
   preloadElementalMotion(scene as unknown as Phaser.Scene, 7+i);
   preloadElementalMotion(scene as unknown as Phaser.Scene, 7+i);
-  assert.equal(loaded.size, keys.size+1);
+  assert.equal(loaded.size, keys.size);
   for (const key of keys) {
     const spec = elementalEnemyArt(key);
     assert.ok(spec && loaded.has(spec.texture));
     assert.equal(spec.floor, i+7);
     const input = {
       scene, texture:{key:''}, frame:{name:-1}, originY:0, x:0, y:0, displayWidth:0, displayHeight:0,
+      flipX:false,setFlipX(v:boolean){this.flipX=v;},
       setTexture(name:string, n:number) {this.texture.key=name; this.frame.name=n;},
       setFrame(n:number){this.frame.name=n;}, setOrigin(_:number,y:number){this.originY=y;},
       setDisplaySize(w:number,h:number){this.displayWidth=w;this.displayHeight=h;},
@@ -43,12 +44,12 @@ for (const [i, floor] of floors.entries()) {
       assert.ok(drawElementalIntroduction(body,spec.size,key));
       assert.equal(input.frame.name,0);
       assert.ok(drawElementalDefeat(body,spec.size,key));
-      assert.equal(input.frame.name,1);
-      assert.ok(input.texture.key.endsWith('-poses'));
+      assert.equal(input.frame.name,2);
+      assert.ok(input.texture.key===spec.texture);
     }
     for (const [row,dir] of directions.entries()) {
       const unit: Parameters<typeof drawElementalEnemy>[0]={body, size:spec.size, dir, moving:true, strideAt:500, stepDuration:380, swingAt:-Infinity, hitUntil:0};
-      const first=row*4;
+      const first=spec.boss?[0,4,4,8][row]:row*4;
       assert.ok(drawElementalEnemy(unit,key,500,0));
       assert.equal(input.frame.name,first);
       assert.equal(input.texture.key,spec.texture);

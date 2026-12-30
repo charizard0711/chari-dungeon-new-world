@@ -1,3 +1,4 @@
+import {preloadArcBurst} from './adventure/arcBurst';
 import {preloadRamilEffects} from './adventure/ramilAudio';
 import {preloadRamilVoices} from './adventure/ramilVoices';
 import catalog from './furnishings.json';
@@ -167,6 +168,7 @@ const magma: AssetGroup = {
     preloadDeepRailArt(scene,3);
     preloadMagmaArt(scene);
     preloadMagmaCombat(scene);
+    preloadArcBurst(scene,3);
   },
   generated: ['magma_valve_hit'],
 };
@@ -176,6 +178,7 @@ const storm: AssetGroup = {
     preloadDeepRailArt(scene,4);
     preloadStormArt(scene);
     preloadStormCombat(scene);
+    preloadArcBurst(scene,4);
   },
   generated: ['storm_relay_hit'],
 };
@@ -185,6 +188,7 @@ const dark: AssetGroup = {
     preloadDeepRailArt(scene,5);
     preloadDarkArt(scene);
     preloadDarkCombat(scene);
+    preloadArcBurst(scene,5);
   },
   generated: ['dark_prop_hit', 'dark-rift-glow'],
 };
@@ -194,6 +198,7 @@ const elemental = ELEMENTAL_FLOORS.map(({floor}):AssetGroup=>({
     preloadDeepRailArt(scene,floor);
     preloadElementalArt(scene,floor);
     preloadElementalMotion(scene,floor);
+    preloadArcBurst(scene,floor);
     preloadBossDefeatSound(scene);
   },
 }));
@@ -201,6 +206,7 @@ const sakura: AssetGroup = {
   preload(scene) {
     preloadSakuraArt(scene);
     preloadSakuraMotion(scene);
+    preloadArcBurst(scene,6);
     preloadBossDefeatSound(scene);
   },
 };

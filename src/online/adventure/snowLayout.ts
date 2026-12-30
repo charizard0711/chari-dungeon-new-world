@@ -19,16 +19,21 @@ export const snowTile=(x:number,y:number)=>plan.rows[y]?.[x]??'#';
 export function snowWallSurface(x:number,y:number){
  return snowTile(x,y)==='#'&&WALL_SURFACE_NEIGHBORS.some(([dx,dy])=>snowTile(x+dx,y+dy)!=='#');
 }
-export function snowBarrier(x:number,y:number,s?:Partial<AdventureSnapshot>){
+type SnowCollision=Pick<AdventureSnapshot,'wallBroken'|'snowball'|'snowGateOpen'|'iceWalls'>&{
+ bossEncounter?:{phase:string};railGates?:Record<string,boolean>;stairs?:boolean;bridge?:{phase:string};
+};
+export function snowBarrier(x:number,y:number,s?:SnowCollision){
  if(snowTile(x,y)==='#')return true;
+ if(!s?.wallBroken&&x===75&&y>=68&&y<=70)return true;
  if(!s?.snowGateOpen&&gateGrid.has(layoutKey(x,y)))return true;
  if(s?.iceWalls?.some(p=>p.x===x&&p.y===y))return true;
  const phase=s?.bossEncounter?.phase;
  return (phase==='opening'||phase==='battle')&&
-  (y===plan.arena.y+plan.arena.h&&x>=34&&x<=35||y===plan.arena.y-1&&x>=42&&x<=43);
+  (y===26&&x>=25&&x<=27||x===38&&(y===14||y===15));
 }
-export function snowBlocked(x:number,y:number,s?:Partial<AdventureSnapshot>&{railGates?:Record<string,boolean>},opened?:readonly string[]){
- if(snowBarrier(x,y,s)||SNOW_RAIL_CELLS.has(x+','+y)||snowTile(x,y)==='B'&&s?.bridge?.phase!=='up')return true;
+export function snowBlocked(x:number,y:number,s?:SnowCollision,opened?:readonly string[]){
+ if(!s?.wallBroken&&x===(s?.snowball?.x??59)&&y===(s?.snowball?.y??69))return true;
+ if(snowTile(x,y)==='D'||snowBarrier(x,y,s)||SNOW_RAIL_CELLS.has(x+','+y)||snowTile(x,y)==='B'&&s?.bridge?.phase!=='up')return true;
  if(plan.railway.stations.some(p=>p.gateY===y&&x>=p.gateX&&x<=p.gateX+1&&!s?.railGates?.[p.id]))return true;
  const prop=snowPropAt(x,y);
  return !!prop&&(['portal','hearth','furnace'].includes(prop.kind)||prop.kind==='chest'&&fixedChestBlocks(prop.id,opened)||prop.kind==='decor'&&prop.frame!==10||prop.kind==='stairs'&&!!s?.stairs);

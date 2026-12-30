@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import summitSpecs from './summitSpecs.json';
+import {summit as summitSpecs} from './arcThemes';
 import {prismElements,prismElement} from './deepSpecial';
 import {actionSoundVolume} from '../actionAudio';
 
@@ -9,7 +9,7 @@ type Tile={x:number;y:number};
 type Attacker=Tile&{key:string;attackBeat?:number};
 const PATH='assets/online/se-v1/mob-attack-audio/';
 const key=(name:Cue)=>'online-mob-attack-'+name;
-const profiles:readonly Record<string,Profile>[]=[
+const profiles: Record<string,Profile>[]=[
  {m_jelly:['gel'],m_moss:['blade',1.12],m_mush:['brush',1.15],m_bat:['bat'],m_spider:['skitter'],
   m_ghost:['shade',1.14],m_wisp:['pulse'],m_guard:['blade',.82],m_golem:['stone'],boss_vesper:['blade',.69],
   vesper_retainer:['blade',.88]},
@@ -48,6 +48,11 @@ const profiles:readonly Record<string,Profile>[]=[
  {umbra_imp:['thunder',1.15],umbra_knight:['blade',.86],umbra_vlad:['split',.71]},
  {prism_whelp:['pulse',1.11],prism_sentinel:['blade',.93],prism_iris:['beast',.67]},
 ];
+for(const s of summitSpecs.slice(10)) profiles.push({
+ [s.scout]:[prismElement(s.element).cue,1.1],
+ [s.guard]:[prismElement(s.secondary).cue,.86],
+ [s.boss]:[prismElement(s.element).cue,.71]
+});
 const byEnemy=new Map(profiles.flatMap(list=>Object.entries(list)));
 export const mobAttackProfile=(enemyKey:string):Profile=>byEnemy.get(enemyKey)??['blade'];
 

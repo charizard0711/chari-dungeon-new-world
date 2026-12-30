@@ -4,6 +4,7 @@ import type {AdventureEnemy,AdventureSnapshot} from './types';
 import {preloadCardinalMobs} from './mobCardinalArt';
 import {MAGMA_FLOOR,inMagmaArena} from './magmaLayout';
 import {actionSoundVolume} from '../actionAudio';
+import {IGNION_LAND, IGNION_DEFEAT_MS, ignionCeremony} from './ignion';
 import {Audio} from '../../audio/manager';
 import {mountMagmaTechniqueEffects,preloadMagmaTechniqueEffects,prepareMagmaStrike,type MagmaStrike} from './magmaTechniqueEffects';
 import {drawDeepBossCeremony,drawDeepBossMotion,preloadDeepBossMotion,releaseDeepBossMotion,type BossMotionCue} from './deepBossMotion';
@@ -42,7 +43,14 @@ type Warning = AdventureSnapshot['telegraphs'][number];
 
 export function updateMagmaEnemy(unit:Unit,enemy:AdventureEnemy,warning:BossMotionCue|undefined,time:number,serverTime?:number) {
  const dragon = enemy.id === dragonId;
- if(dragon&&drawDeepBossMotion(unit,'magma-dragon',time,serverTime,warning))return;
+ if(dragon&&drawDeepBossMotion(unit,'magma-dragon',time,serverTime,warning)){
+  const age=(serverTime??0)-((enemy as AdventureEnemy & {collapseAt?:number}).collapseAt??-Infinity);
+  if(age>=660&&age<5000&&time>=unit.hitUntil){
+   const rest=Math.min(1,(age-660)/400,(5000-age)/440);
+   unit.body.setY(unit.body.y+10*rest).setTint(0xa3cfed);
+  }
+  return;
+ }
  const age = time - unit.swingAt;
  const attack = age >= 0 && age < 420 ? Math.sin(Math.PI * age / 420) : 0;
  const stride = unit.moving ? Math.PI * 2 * (time - unit.strideAt) / unit.stepDuration : time * .004;
@@ -77,6 +85,7 @@ export function mountMagmaCombat(scene:any) {
  const effects=mountMagmaTechniqueEffects(scene,gfx);
  let nextMeteor:MagmaStrike|undefined;
  let lastPaint=-Infinity,painted=false;
+ let landed=false;
  let seenPhase:string|undefined, seenAt:number|undefined, lastSound=-Infinity, defeatStart=-1, finished=false;
 
  function sound(name:'dynamite'|'elementFire'|'seal') {
@@ -107,6 +116,17 @@ export function mountMagmaCombat(scene:any) {
  }
 
  function drawStrike(strike:MagmaStrike,age:number,canSee:(x:number,y:number)=>boolean) {
+  if(strike.warn.source===dragonId&&strike.warn.pattern===3){
+   for(const {x,y} of strike.tiles){
+    if(!canSee(x,y))continue;
+    const t=(age-((x*19+y*31)%197))/560;
+    if(t<0||t>1)continue;
+    const a=Math.sin(Math.PI*t);
+    gfx.fillStyle(0xff400a,.54*a).fillRect(x*T,y*T,T,T);
+    if((x+y)%3===0)effects.plume(x*T+24,y*T+34,57,129,a,age,x+y);
+   }
+   return;
+  }
   if(strike.warn.source===dragonId){
    effects.draw(strike,age,canSee);
    return;
@@ -123,7 +143,7 @@ export function mountMagmaCombat(scene:any) {
  function update(state:AdventureSnapshot,now:number,canSee:(x:number,y:number)=>boolean,canSeeBody=canSee) {
   const {bossEncounter}=state,phase=bossEncounter?.phase,stamp=bossEncounter?.at;
   if(phase!==seenPhase||stamp!==seenAt){
-   seenPhase=phase;seenAt=stamp;defeatStart=-1;finished=false;
+   landed=false;seenPhase=phase;seenAt=stamp;defeatStart=-1;finished=false;
   }
   const inside=inMagmaArena(scene.player.x,scene.player.y);
   const live=scene.time.now;
@@ -134,29 +154,51 @@ export function mountMagmaCombat(scene:any) {
   }else if(!incoming){
    nextMeteor=undefined;
   }
-  const active=strikes.length>0||!!nextMeteor||inside&&(phase==='opening'||phase==='cleared'&&!finished);
+  const collapse=inside&&state.telegraphs.some(w=>w.source===dragonId&&w.pattern===3&&(w.resolvesAt??0)>now);
+  const cooling=state.enemies.find(e=>e.id==='magma_sentinel'&&e.hp>0&&
+   ((e as AdventureEnemy & {quenchedUntil?:number}).quenchedUntil??0)>now&&canSee(e.x,e.y));
+  const active=cooling||collapse||strikes.length>0||!!nextMeteor||inside&&(phase==='opening'||phase==='cleared'&&!finished);
   const paint=active&&live-lastPaint>=32;
   if(paint){gfx.clear();effects.begin();lastPaint=live;painted=true;}
   else if(!active&&painted){gfx.clear();effects.begin();effects.end();painted=false;}
   if(paint&&nextMeteor)effects.draw(nextMeteor,now-nextMeteor.warn.resolvesAt!,canSee);
+  if(paint&&cooling){
+   const x=(cooling.x+.5)*T,y=(cooling.y+.8)*T;
+   gfx.lineStyle(2,0x8af9ff,.85).strokeEllipse(x,y,65,24);
+   for(let i=0;i<9;i++){
+    const t=(i/9+live/1050)%1;
+    gfx.fillStyle(0x95edff,Math.sin(t*Math.PI)*.7).fillCircle(x+24*Math.cos(i*4),y-74*t,2+4*t);
+   }
+  }
+  if(paint&&collapse)for(const x of [34,50]){
+   const cx=(x+1.5)*T,cy=13.5*T,pulse=.5+.5*Math.sin(live*.009);
+   gfx.fillStyle(0x009de6,.48).fillRect(x*T,12*T,3*T,3*T);
+   gfx.lineStyle(6,0x37eaff,.6).strokeRect(x*T,12*T,3*T,3*T);
+   gfx.lineStyle(2,0xcaffff,1).strokeRect(x*T+4,12*T+4,3*T-8,3*T-8);
+   gfx.lineStyle(3,0xabffff,.92-pulse*.65).strokeCircle(cx,cy,37+pulse*24);
+   gfx.fillStyle(0x062969,.85).lineStyle(4,0xe1ffff,1);
+   gfx.beginPath().moveTo(cx,cy-26).lineTo(cx+22,cy-17).lineTo(cx+18,cy+9)
+    .lineTo(cx,cy+27).lineTo(cx-18,cy+9).lineTo(cx-22,cy-17).closePath().fillPath().strokePath();
+   gfx.lineStyle(5,0x8dffff,1).lineBetween(cx-11,cy-1,cx+11,cy-1).lineBetween(cx,cy-12,cx,cy+10);
+  }
   ceremony.setVisible(false);
   if(inside&&phase==='opening'&&stamp!==undefined) {
    const t=clamp((now-stamp)/2800),{x:bx,y:by}=MAGMA_FLOOR.boss;
-   const x=(bx+.5)*T,y=(by+.9)*T-45*(1-t);
-   const size=105+t*53;
+   const x=(bx+.5)*T,floorY=(by+.9)*T,y=floorY-ignionCeremony(false,t).lift;
+   const size=158;
    if(!drawDeepBossCeremony(ceremony,'magma-dragon',false,t,size)){
     ceremony.setTexture('magma-dragon-roar').setDisplaySize(size*ceremony.width/Math.max(1,ceremony.height),size);
    }
    ceremony.setVisible(canSeeBody(bx,by)).setPosition(x,y).setAlpha(clamp(t*3.5));
    if(paint){
-    gfx.fillStyle(0xff5d13,.27*(1-t)).fillEllipse(x,y+9,68+t*104,18+t*28);
-    gfx.lineStyle(2.5,0xffbe5d,.92*(1-t)).strokeEllipse(x,y+7,62+t*112,16+t*34);
+    gfx.fillStyle(0xff5d13,.27*(1-t)).fillEllipse(x,floorY+9,68+t*104,18+t*28);
+    gfx.lineStyle(2.5,0xffbe5d,.92*(1-t)).strokeEllipse(x,floorY+7,62+t*112,16+t*34);
     for(let i=0;i<5;i++){
      const spread=(i-2)*(14+t*11);
-     effects.plume(x+spread,y+7+Math.abs(spread)*.18,37,79,.64*Math.sin(t*Math.PI),live,i*7);
+     effects.plume(x+spread,floorY+7+Math.abs(spread)*.18,37,79,.64*Math.sin(t*Math.PI),live,i*7);
     }
    }
-   if(t>.35&&t<.39) sound('seal');
+   if(!landed&&t>=IGNION_LAND){landed=true;if(t<IGNION_LAND+.12)sound('seal');}
   }
   let playingDefeat=false;
   const dragon=inside&&phase==='cleared' ? state.enemies.find(e=>e.id===dragonId&&e.hp===0) : undefined;
@@ -165,11 +207,11 @@ export function mountMagmaCombat(scene:any) {
    else {
     if(defeatStart<0&&scene.time.now>=(scene.combatImpactUntil??0)) {defeatStart=scene.time.now;sound('dynamite');}
     playingDefeat=true;
-    const age=defeatStart>=0?scene.time.now-defeatStart:0,t=clamp((age-530)/1890);
+    const age=defeatStart>=0?scene.time.now-defeatStart:0,t=clamp((age-IGNION_DEFEAT_MS)/(2460-IGNION_DEFEAT_MS));
     const x=(dragon.x+.5)*T,y=(dragon.y+.92)*T;
     if(age>=2460){finished=true;playingDefeat=false;}
     else {
-     if(!drawDeepBossCeremony(ceremony,'magma-dragon',true,age/530,159)){
+     if(!drawDeepBossCeremony(ceremony,'magma-dragon',true,age/IGNION_DEFEAT_MS,159)){
       ceremony.setTexture('magma-dragon-fall').setDisplaySize(159*ceremony.width/Math.max(1,ceremony.height),159);
      }
      ceremony.setVisible(defeatStart>=0&&canSeeBody(dragon.x,dragon.y)).setPosition(x,y-t*34).setAlpha(1-t);

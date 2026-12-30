@@ -18,8 +18,11 @@ export function preloadSnowStructures(scene:Phaser.Scene){
  }
 }
 
-export function snowPropArt(scene:Phaser.Scene,prop:{kind:string;frame?:number}):{key:string;frame?:number;alpha?:number}|undefined{
- const name=prop.kind==='hearth'?'hearth':prop.kind==='furnace'||prop.frame===7?'core':prop.frame===10?'bell':undefined;
+export function snowPropArt(scene:Phaser.Scene,prop:{kind:string;frame?:number}):{key:string;frame?:number|string;alpha?:number}|undefined{
+ if(prop.kind==='portal')return {key:'peakCrystal'};
+ if(prop.kind==='hearth')return {key:'whitepeak',frame:'fire' as const};
+ if(prop.kind==='reset')return {key:'whitepeak',frame:'plate' as const};
+ const name=prop.kind==='furnace'||prop.frame===7?'core':prop.frame===10?'bell':undefined;
  return name&&scene.textures.exists(key(name))?{key:key(name)}:undefined;
 }
 
@@ -106,7 +109,7 @@ export function mountSnowGate(scene:Phaser.Scene,p:Tile,height:number){
 export function mountSnowHeat(scene:Phaser.Scene,hearth:Tile,core:Tile){
  prepareStructureEffects(scene);
  const at=(p:Tile,v:number)=>({x:(p.x+.5)*TILE,y:(p.y+1+((v-1)*(p.h??1)))*TILE});
- const focus=at(hearth,.86),crystal=at(core,.27);
+ const focus=at(hearth,.35),crystal=at(core,.27);
  const glow=scene.add.image(focus.x,focus.y,glowKey).setTint(0xff7c2f).setDepth(hearth.y+.79)
   .setDisplaySize(105,59).setName('snow-hearth-glow');
  const flame=scene.add.image(focus.x,focus.y,flameKey,0).setOrigin(.5,.9).setDepth(hearth.y+.83)

@@ -32,6 +32,8 @@ type CollisionState={
  brokenFloors?:{x:number;y:number}[];
  bossEncounter?:{phase:string};
  snowGateOpen?:boolean;
+ wallBroken?:boolean;
+ snowball?:AdventureSnapshot['snowball'];
  magmaGateOpen?:boolean;
  stormGateOpen?:boolean;
  darkGateOpen?:boolean;
@@ -47,7 +49,7 @@ export const bridgeRock=(s?:CollisionState)=>s?.bridge?.rock??{x:72,y:67};
 export function adventureBlocked(x:number,y:number,state?:CollisionState,opened?:readonly string[]){
  if(bossChestBlocks(state?.bossChest,x,y))return true;
  if(state?.floor!==2&&state?.brokenFloors?.some(p=>p.x===x&&p.y===y))return true;
- if(state?.floor===2)return snowBlocked(x,y,state as Parameters<typeof snowBlocked>[2],opened);
+ if(state?.floor===2)return snowBlocked(x,y,state,opened);
  if(state?.floor===6)return sakuraBlocked(x,y,state,opened);
  if(state?.floor&&state.floor>=3&&deepRailGateBlocked(state.floor,x,y,state.railGates))return true;
  if(isElementalFloor(state?.floor))return elementalBlocked(state.floor,x,y,state,opened);

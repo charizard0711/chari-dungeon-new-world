@@ -1,8 +1,10 @@
-import plan from './floor5-dark.json';
+import original from './floor5-dark.json';
+import {withVault} from './arcAnnex';
 import {fixedChestBlocks} from './chests';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
 import {buildAbyssWallCorners} from './abyssWallCorners';
 
+const plan=withVault(original,5);
 export const DARK_FLOOR = plan;
 export const DARK_SHOCK_PERIOD = 5200;
 export const DARK_SHOCK_DURATION = 1500;

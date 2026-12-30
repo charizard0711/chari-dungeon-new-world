@@ -1,3 +1,4 @@
+import {IGNION_CELL, IGNION_ORIGIN, IGNION_ROOT, ignionCeremony, ignionPose} from './ignion';
 import type Phaser from 'phaser';
 
 type Boss = 'magma-dragon' | 'dark-lord';
@@ -9,6 +10,7 @@ type Unit = {
   swingDir?: string;
   moving: boolean;
   strideAt: number;
+  stepTarget?: {x: number; y: number};
   stepDuration: number;
   swingAt: number;
   hitUntil: number;
@@ -36,8 +38,9 @@ export function preloadDeepBossMotion(scene: Phaser.Scene, boss: Boss) {
   for (const sheet of SHEETS) {
     const key = atlasKey(boss, sheet);
     if (scene.textures.exists(key)) continue;
-    const size = sheet === 'signature' ? SIGNATURE_CELL_SIZE : CELL_SIZE;
-    scene.load.spritesheet(key, ART_ROOT + boss + '-' + sheet + '.webp', {
+    const size = boss === 'magma-dragon' ? IGNION_CELL : sheet === 'signature' ? SIGNATURE_CELL_SIZE : CELL_SIZE;
+    const prefix = boss === 'magma-dragon' ? IGNION_ROOT : ART_ROOT + boss + '-';
+    scene.load.spritesheet(key, prefix + sheet + '.webp', {
       frameWidth: size, frameHeight: size,
     });
   }
@@ -50,24 +53,27 @@ export function releaseDeepBossMotion(scene: Phaser.Scene, boss: Boss) {
   }
 }
 
-function showFrame(body: Body, key: string, frame: number, height: number, originY: number) {
+function showFrame(body: Body, key: string, frame: number, height: number, originY: number, flip = false) {
   if (!body.scene.textures.exists(key)) return false;
   if (body.texture.key !== key || Number(body.frame.name) !== frame) {
     body.setTexture(key, frame);
     body.input?.hitArea?.setTo?.(0, 0, body.width, body.height);
   }
   if (body.originY !== originY) body.setOrigin(.5, originY);
-  if (body.flipX) body.setFlipX(false);
+  if (body.flipX !== flip) body.setFlipX(flip);
   if (Math.abs(body.displayHeight - height) > .01) body.setDisplaySize(height, height);
   return true;
 }
 
 export function drawDeepBossCeremony(body: Body, boss: Boss, defeat: boolean, progress: number, height: number) {
+  if (boss === 'magma-dragon') {
+    return showFrame(body, atlasKey(boss, 'ceremony'), ignionCeremony(defeat, progress).frame, height * 1.18, IGNION_ORIGIN);
+  }
   const frame = Math.min(7, Math.floor(clamp(progress) * 8)) + (defeat ? 8 : 0);
   return showFrame(body, atlasKey(boss, 'ceremony'), frame, height * 1.12, .9125);
 }
 
-export function drawDeepBossSignature(body: Body, boss: Boss, direction: string, pattern: number | undefined,
+export function drawDeepBossSignature(body: Body, boss: 'dark-lord', direction: string, pattern: number | undefined,
   pose: number, height: number) {
   if (pattern === undefined || !Number.isInteger(pattern) || pattern < 0 || pattern >= SIGNATURES[boss]) return false;
   const row = ROW[direction as keyof typeof ROW] ?? ROW.down;
@@ -95,6 +101,19 @@ export function drawDeepBossMotion(unit: Unit, boss: Boss, localTime: number, se
   const row = ROW[facing as keyof typeof ROW] ?? ROW.down;
   const stride = unit.moving ? clamp((localTime - unit.strideAt) / Math.max(1, unit.stepDuration)) : 0;
 
+  if (boss === 'magma-dragon') {
+    const step = unit.stepTarget;
+    const pose = ignionPose(facing, unit.moving ? stride : undefined, windingUp ? charge : undefined,
+      attacking ? attackAge / attackLength : undefined, cue?.pattern, !!step && (step.x + step.y) % 2 === 1);
+    if (!showFrame(body, atlasKey(boss, pose.sheet), pose.frame, unit.size * 1.18, IGNION_ORIGIN, pose.flip)) return false;
+    if (localTime >= unit.hitUntil) {
+      body.setAngle(0).setPosition(pose.x, pose.y);
+      const tint = windingUp ? 0xffe0ad : 0xffffff;
+      if (body.tintTopLeft !== tint) body.setTint(tint);
+    }
+    return true;
+  }
+
   let attackFrame: number | undefined;
   if (windingUp) attackFrame = charge < .46 ? 0 : 1;
   else if (attacking) {
@@ -103,19 +122,19 @@ export function drawDeepBossMotion(unit: Unit, boss: Boss, localTime: number, se
       : Math.min(3, Math.floor(progress * 4));
   }
   const frame = row * 4 + (attackFrame === undefined ? Math.min(3, Math.floor(stride * 4)) : 16 + attackFrame);
-  const size = unit.size * (boss === 'magma-dragon' ? 1.18 : 1.13);
+  const size = unit.size * 1.13;
   const pattern = cue?.pattern;
   const signature = attackFrame !== undefined && drawDeepBossSignature(body, boss, facing, pattern, attackFrame, size);
   if (!signature && !showFrame(body, atlasKey(boss, 'action'), frame, size, .9125)) return false;
   if (localTime < unit.hitUntil) return true;
 
-  const spell = signature && (boss === 'magma-dragon' ? pattern === 2 : pattern === 3);
+  const spell = signature && pattern === 3;
   const momentum = attacking && !spell ? Math.sin(Math.PI * clamp((attackAge + 25) / attackLength)) : 0;
   const contact = unit.moving && !attacking && !windingUp ? Math.sin(Math.PI * stride) * 2 : 0;
   const x = (row === ROW.left ? -1 : row === ROW.right ? 1 : 0) * momentum * 6;
   const y = (row === ROW.up ? -1 : row === ROW.down ? 1 : 0) * momentum * 3 - contact;
   body.setAngle(0).setPosition(x, y);
-  const tint = windingUp ? (boss === 'magma-dragon' ? 0xffe0ad : 0xebd0ff) : 0xffffff;
+  const tint = windingUp ? 0xebd0ff : 0xffffff;
   if (body.tintTopLeft !== tint) body.setTint(tint);
   return true;
 }

@@ -8,7 +8,7 @@ import {prepareDeepRailArt} from './deepRailArt';
 import {mountStationArchitecture,prepareStationArt} from './stations';
 import {railTilePath} from './railGeometry';
 import {railwayForFloor,railPose} from './railRoute';
-import {SNOW_FLOOR} from './snowLayout';
+
 export function prepareRailArt(scene:any){
  if(scene.textures.exists('maze_rail_gate'))return;
  const atlas=scene.textures.get('maze_rail_atlas').getSourceImage() as HTMLImageElement;
@@ -24,10 +24,8 @@ export function mountRailStations(scene:any){
  const floor=scene.packet.adventure.floor,winter=floor===2,{route,stations: stops}=railwayForFloor(floor);
  if(!winter)prepareStationArt(scene);
  const architecture=floor===1?mountStationArchitecture(scene):undefined,audio=createRailAudio(scene);const T=48,objects:any[]=[];
- if(winter)for(const s of SNOW_FLOOR.railway.stations){
-  const x=s.id==='entry'?33.7:40.3,y=s.id==='entry'?76.4:6.5;
-  objects.push(scene.add.image(x*T,y*T,'snow_rail','6').setOrigin(.5,1).setDisplaySize(3.9*T,2.3*T).setDepth(y-.3));
- }
+ const parkedTrain=winter?scene.add.image(31.5*T,98.9*T,'snow_rail','0').setOrigin(.5,1).setDepth(98.8).setDisplaySize(153,95):undefined;
+ if(parkedTrain)objects.push(parkedTrain);
  const deepRail=prepareDeepRailArt(scene,floor);
  const sheet=!winter&&!deepRail?scene.textures.get('maze_rail_directions'):undefined;
  if(sheet&&!sheet.has('north')){const src=sheet.getSourceImage(),c=document.createElement('canvas');c.width=src.width;c.height=src.height;const ctx=c.getContext('2d')!;ctx.drawImage(src,0,0);const rgba=ctx.getImageData(0,0,c.width,c.height).data;for(const [i,name]of ['north','east','south','west'].entries()){const x0=Math.round((i%2)*src.width/2),y0=Math.round(Math.floor(i/2)*src.height/2),x1=Math.round((i%2+1)*src.width/2),y1=Math.round((Math.floor(i/2)+1)*src.height/2);let left=x1,top=y1,right=x0,bottom=y0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(rgba[(y*c.width+x)*4+3]>180){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);}sheet.add(name,0,left,top,right-left+1,bottom-top+1);}}
@@ -39,7 +37,7 @@ export function mountRailStations(scene:any){
  for(const side of [-1,1]){const rail=points.map((p,i)=>{const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],d=Math.hypot(b.x-a.x,b.y-a.y)||1;return{x:p.x-(b.y-a.y)/d*8*side,y:p.y+(b.x-a.x)/d*8*side};});for(const [width,color]of [[5,0x171b1e],[3,0x939da2],[1,0xe3e9e8]]){g.lineStyle(width,color);g.beginPath();g.moveTo(rail[0].x,rail[0].y);for(const p of rail.slice(1))g.lineTo(p.x,p.y);g.strokePath();}}
  g.generateTexture(key,T,T);g.destroy();}
  for(let i=0;i<route.length;i++){const p=route[i],a=route[Math.max(0,i-1)],b=route[Math.min(route.length-1,i+1)];const dirs=[a,b].map(q=>q.x<p.x?'W':q.x>p.x?'E':q.y<p.y?'N':q.y>p.y?'S':'');let f=dirs.includes('N')||dirs.includes('S')?1:0;if(dirs.includes('N')&&dirs.includes('E'))f=2;if(dirs.includes('E')&&dirs.includes('S'))f=3;if(dirs.includes('S')&&dirs.includes('W'))f=4;if(dirs.includes('W')&&dirs.includes('N'))f=5;objects.push(scene.add.image((p.x+.5)*T,(p.y+.5)*T,(winter?'snow-rail-connected-':'rail-connected-')+f).setDisplaySize(T,T).setDepth(p.y<0?-98:-1.7));}
- for(const stop of [route[0],route[route.length-1]])objects.push(...mountCoveredSiding(scene,stop,winter,deepRail));
+ if(!winter)for(const stop of [route[0],route[route.length-1]])objects.push(...mountCoveredSiding(scene,stop,winter,deepRail));
  const stations=stops.map(s=>({id:s.id,x:s.gateX,y:s.gateY,label:s.name}));
  const pads=stops.map(({id,padX:x,padY:y})=>{const p={id,x,y},g=scene.add.graphics().setDepth(-.8),text=scene.add.text((x+.5)*T,(y+.5)*T,'乗車',{fontFamily:'Meiryo',fontSize:'12px',fontStyle:'bold',color:'#efffff',stroke:'#082b36',strokeThickness:3}).setOrigin(.5).setDepth(-.7);objects.push(g,text);return{p,g,text};});
  const gateTexture=scene.textures.get('rail_gate_v5');if(!gateTexture.has('closed')){const img=gateTexture.getSourceImage(),c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d')!;ctx.drawImage(img,0,0);const alpha=ctx.getImageData(0,0,c.width,c.height).data;for(let i=0;i<2;i++){const start=Math.round(i*c.width/2),end=Math.round((i+1)*c.width/2);let l=end,r=start,t=c.height,b=0;for(let y=0;y<c.height;y++)for(let x=start;x<end;x++)if(alpha[(y*c.width+x)*4+3]>160){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}gateTexture.add(i?'open':'closed',0,l,t,r-l+1,b-t+1);}}
@@ -47,27 +45,26 @@ export function mountRailStations(scene:any){
  const gates=stations.map(s=>{
   const gate=scene.add.image((s.x+(floor===1?.5:1))*T,(s.y+1)*T,winter?'snow_rail':'rail_gate_v5',winter?'4':'closed')
    .setOrigin(.5,1).setDisplaySize(...gateSize).setDepth(s.y+.9);
-  // The snow entrance sign sits beside the return crystal, clear of its art.
-  const besideCrystal=winter&&s.id==='entry';
-  const offsetX=floor===1?-2.72:besideCrystal?(IS_MOBILE?-.45:-1.5):.5;
-  const offsetY=floor===1?-.24:besideCrystal?.36:.85;
+  const offsetX=floor===1?-2.72:winter?1:.5;
+  const offsetY=floor===1?-.24:winter?2:.85;
   const sign=mountDungeonSign(scene,(s.x+offsetX)*T,(s.y-offsetY)*T,s.label,
-   {fare:500,depth:floor===1?1000.6:72,pointer:floor===1||besideCrystal?'right':'center'});
+   {fare:500,depth:floor===1?1000.6:winter?130:72,pointer:floor===1?'right':'center'});
   objects.push(gate,sign);
   return {s,gate,sign,opened:false};
  });
  const messages=mapMessages(scene);
  return{update(canSee:(x:number,y:number)=>boolean){const a=scene.packet.adventure;
+ parkedTrain?.setVisible((canSee(31,98)||canSee(31,96)||Math.abs(scene.player.x-31)<=12&&Math.abs(scene.player.y-96)<=6)&&!scene.packet.players.some((p:any)=>p.railTrip&&!p.railTrip.reverse));
  for(const {p,g,text}of pads){
   const show=canSee(p.x,p.y);g.setVisible(show);text.setVisible(show);
   if(!show)continue;const open=!!a.railGates?.[p.id],pulse=.3+Math.sin(scene.time.now*.004)*.12;g.clear().fillStyle(open?0x42f4d9:0x5d8ca7,open?pulse:.16).fillRoundedRect(p.x*T+3,p.y*T+3,T-6,T-6,5).lineStyle(2,open?0xb1fff4:0x6e9bb3,.95).strokeRoundedRect(p.x*T+4,p.y*T+4,T-8,T-8,5);if(open)drawPanelGloss(g,p.x*T+4,p.y*T+4,scene.time.now,.65,T-8);text.setAlpha(open?1:.65);}
  for(const g of gates){
   const {s,sign,gate}=g;
   const open=!!a.railGates?.[s.id];
-  const visible=canSee(s.x,s.y)||(floor!==1&&canSee(s.x+1,s.y));
+  const visible=winter&&Math.abs(scene.player.x-s.x)<=12&&Math.abs(scene.player.y-s.y)<=6||canSee(s.x,s.y)||(floor!==1&&canSee(s.x+1,s.y));
   gate.setVisible(visible);
   sign.setVisible(visible);
-  if(visible)sign.setMessage(open&&floor>=3&&scene.packet.active?.gold<500?'乗車には500Gが必要です':open?'光るパネルを踏んで乗車':a.railUnlocked?(IS_MOBILE?'改札をタップして開く':'改札をクリックして開く'):'ボス戦に参加すると解放');
+  if(visible)sign.setMessage(open&&floor>=2&&scene.packet.active?.gold<500?'乗車には500Gが必要です':open?'光るパネルを踏んで乗車':a.railUnlocked?(IS_MOBILE?'改札をタップして開く':'改札をクリックして開く'):'ボス戦に参加すると解放');
   if(open!==g.opened){
    g.opened=open;
    gate.setFrame(winter?(open?'5':'4'):(open?'open':'closed')).setDisplaySize(...gateSize);

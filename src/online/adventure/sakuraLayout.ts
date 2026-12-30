@@ -1,7 +1,9 @@
-import plan from './floor6-sakura.json';
+import original from './floor6-sakura.json';
+import {withVault} from './arcAnnex';
 import {buildAbyssWallCorners} from './abyssWallCorners';
 import {fixedChestBlocks} from './chests';
 
+const plan=withVault(original,6);
 export const SAKURA_FLOOR = plan;
 
 type SakuraState = {sakuraGateOpen?: boolean; bossEncounter?: {phase: string}; stairs?: boolean};

@@ -1,4 +1,5 @@
-import summit from './summitSpecs.json';
+import {summit} from './arcThemes';
+import arc from './arcSpecs.json';
 export const summitFloor = (id:number) => summit[id-21];
 /** Display data for the deeper floors. Layouts and server state own all coordinates. */
 export const DEEP_THEMES = [
@@ -22,6 +23,7 @@ export const DEEP_THEMES = [
   ['blizzard', '吹雪の空中回廊', 0x91d6ff, '氷翼', '天翔の扉', '氷翼をすべて広げる', '風の振り子', '追い風', '向かい風'],
   ['umbra', '黒雷の封印城', 0xffcd43, '封魔針', '黒雷の城門', 'すべての封魔針を抜く', '皆既月食', '月光', '月蝕'],
   ['prism', '七界の竜巣', 0xffb845, '七界の印', '虹竜の門', '七界の印を番号順に踏む', '七彩の共鳴', '暁', '宵'],
+ ...arc.map(f=>[f.prefix,f.name,parseInt(f.colors[0].slice(1),16),f.device,f.door,f.order?f.device+'を番号順に起動':f.device+'をすべて起動',f.quest,f.low,f.high] as const),
 ] as const;
 export const MAX_DUNGEON_FLOOR = 10 + DEEP_THEMES.length;
 export const deepTheme = (id: number) => DEEP_THEMES[id - 11];

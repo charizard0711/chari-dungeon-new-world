@@ -11,11 +11,11 @@ const frames = [
 ] as const;
 
 export function preloadDeepRailArt(scene: Phaser.Scene, floor: number) {
-  scene.load.image('deep-rail-' + floor, 'assets/online/deep-rail-v1/floor-' + floor + '.webp');
+  scene.load.image('deep-rail-' + floor, 'assets/online/deep-rail-v1/floor-' + (floor>30?floor-20:floor) + '.webp');
 }
 
 export function prepareDeepRailArt(scene: Phaser.Scene, floor: number): string | undefined {
-  if (floor < 3 || floor > 30) return;
+  if (floor < 3 || floor > 50) return;
   const key = 'deep-rail-' + floor;
   if (!scene.textures.exists(key)) return;
   const sheet = scene.textures.get(key);

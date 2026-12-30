@@ -3,10 +3,8 @@ import fs from 'node:fs/promises';
 import {makeHousingDb} from './housing-test-db.mjs';
 
 const migration='202611300008_online_maze_and_station.sql';
-const floor = async n => JSON.parse(await fs.readFile(
- new URL(n===1?'../src/online/adventure/floor1-maze.json':'../src/online/adventure/floor2-snow.json',import.meta.url)
-));
-const [floor1,snow]=await Promise.all([floor(1),floor(2)]);
+const floor1=JSON.parse(await fs.readFile(new URL('../src/online/adventure/floor1-maze.json',import.meta.url)));
+const snow=JSON.parse((await fs.readFile('supabase/migrations/'+migration,'utf8')).split('$snow_maze$')[1]);
 const {db,login,rpc}=await makeHousingDb({before:migration});
 const users=['15111111-1111-4111-8111-111111111111','25222222-2222-4222-8222-222222222222'];
 const ids=[];

@@ -23,7 +23,7 @@ export function mountTownLoading(scene:Phaser.Scene,destination?:string,race?:st
     root.setAttribute('aria-label',label);
     bar.setAttribute('aria-label',label);
     const key=floor===1?'floor-1-hd':floor?'floor-'+floor:inn?'inn':raceOf(hostRace).id;
-    const url=new URL('assets/online/journeys-v1/'+key+'.webp',scene.game.canvas.ownerDocument.baseURI).href;
+    const url=new URL(floor&&floor>30?'assets/online/arc50/arena'+floor+'.webp':'assets/online/journeys-v1/'+key+'.webp',scene.game.canvas.ownerDocument.baseURI).href;
     if(painting.src!==url)painting.src=url;
   };
   if(race)setDestination(villageName(race)+'へ',undefined,race);

@@ -91,7 +91,7 @@ export function mountMagmaTechniqueEffects(scene: Phaser.Scene, graphics: Phaser
     const dx = Math.cos(heading), dy = Math.sin(heading);
     const sideways = Math.abs(dx) > .5;
     const x = middle(origin.x) + (sideways ? dx * 76 : 0);
-    const y = middle(origin.y) - (sideways ? 29 : dy < 0 ? 83 : 9);
+    const y = middle(origin.y) - (sideways ? 18 : dy < 0 ? 119 : 31);
     let reach = 0, width = 0;
     for (const tile of tiles) {
       if (!canSee(tile.x, tile.y)) continue;

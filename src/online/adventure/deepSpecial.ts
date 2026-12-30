@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import summitSpecs from './summitSpecs.json';
+import {summit as summitSpecs} from './arcThemes';
 
 type Point={x:number;y:number};
 type Strike={warning:{tiles:readonly Point[];pattern?:number;element?:string;reversed?:boolean;source:string;kind?:string};origin:Point;target:Point};
@@ -44,7 +44,7 @@ const summitTimings:Record<number,[duration:number,lift:number,pitch:number]>={
  29:[945,97,.78],30:[1180,149,.59],
 };
 for(const {floor,colors,element,secondary} of summitSpecs){
- const [duration,lift,pitch]=summitTimings[floor];
+ const [duration,lift,pitch]=summitTimings[floor]??[930+floor%5*56,floor%2?98:-85,.72+floor%6*.07];
  themes[floor]={
   primary:parseInt(colors[0].slice(1),16),secondary:parseInt(colors[1].slice(1),16),
   cue:prismElement(element).cue,secondaryCue:prismElement(secondary).cue,duration,lift,pitch,

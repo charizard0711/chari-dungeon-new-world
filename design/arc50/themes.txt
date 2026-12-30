@@ -1,0 +1,20 @@
+reef|珊瑚灯台の環礁|water|fire|灯台蟹 フレネル|剣珊瑚魚|錨の巨兵|灯台|満潮の扉|潮騒の航路|引潮|満潮|#ff8768|#4de0fa|sequence|灯台の旋光|u*u+v*v between 14 and 24 or u=v and u<7
+atlas|星読みの天球儀|dark|light|星図の司祭 セト|星甲虫|月の朱鷺|天球儀|黄道の門|逆行する星座|新月|満月|#839bff|#ffcf58|reverse|星辰十字|u*v=0 or a=b and a<6
+verdigris|緑青の大鋳造所|fire|wind|熔角牛 タロス|真鍮虫|銅の鍛冶師|高炉|鋳鉄門|送風試験|送風|排熱|#ff642d|#52ffc9|timed|熔銅突進|ahead between 0 and 10 and across in (0,1,4)
+kitsune|百鬼の灯籠街|fire|dark|九尾の舞姫 朱音|化け提灯|狐面の槍兵|絵馬|朱の鳥居|狐火渡り|現世|幽世|#ff454d|#fff8ba|alternate|九尾乱舞|u+v in (3,6,9) and v<=6
+orloj|真夜中の時計塔|thunder|ice|時梟 ホロロギウム|銀の歯車蛾|振子兵|時針|零時の扉|鐘の残響|短針|長針|#ffd567|#477fff|echo|時針の逆転|u+v<=9 and (u=v or u*v=0 or u+v=7)
+orchid|食夢蘭の温室|wind|dark|蘭鎌の女王 ネペンテス|紅蘭蜂|花冠ラミア|蕾|花弁の門|眠りの花粉|休眠|開花|#ff69cf|#abff76|still|五弁の鎌|u*u+v*v between 21 and 38 or u+v<=2 or u=v
+ironclad|断罪の鎖獄|dark|fire|鉄鎖の刑吏 ガロウ|鉄球虫|監獄犬|巻上機|断頭門|灼熱の鎖|冷却|灼熱|#da3948|#ffaa55|surge|鉄鎖封鎖|u in (0,4,8) or v in (2,5)
+baleen|白鯨の氷海|ice|water|星泳鯨 ネーヴェ|雪蛍イカ|氷海潜兵|氷笛|鯨骨門|潮の振り子|凪|波|#abedff|#289dff|pendulum|氷海の潮壁|v in (0,3,6) or u=2 and v<=4
+quetzal|翡翠蛇の階段神殿|wind|thunder|三首蛇 ククル|翡翠マムシ|碧鱗の蜥蜴王|蛇紋|蛇眼の扉|三首の視線|閉眼|開眼|#3effad|#ffe330|eclipse|蛇行雷|ahead between 0 and 11 and abs(across-(ahead%4))<=1
+silence|無音の大聖堂|light|dark|無音天使 レクイエム|聖歌の亡霊|無貌の聖騎士|聖櫃|沈黙の扉|七声の祈り|独唱|斉唱|#ffe198|#af93e2|prism|弔鐘の輪|a*a+b*b between 8 and 17 or u+v in (2,6) or u=0
+clay|兵馬の地下陵|fire|wind|兵馬将軍 煌牙|翡翠馬|埴輪弩兵|軍旗|将軍の扉|陣形の反転|左軍|右軍|#ff9150|#4afda0|reverse|兵馬突撃|v<7 and (u+(y%2))%3=0
+pearl|真珠の螺旋宮|water|light|螺貝の巫女 マリス|桜エイ|貝殻の人魚|真珠|白蝶門|泡の記憶|泡|真珠|#ffb5dd|#63ffe7|echo|真珠の渦|u*u+v*v between 6 and 13 or (u+v=7 and u>1) or v=1
+drum|雷鼓の連峰|thunder|wind|雷鼓虎 轟天|雷山猫|鼓鬼|太鼓|鳴神の門|連打の稲光|遠雷|落雷|#ffe438|#95edff|timed|六鼓落雷|u*v=0 or a+b in (2,5,8)
+weaver|紅糸の繭窟|dark|fire|時紡ぎの蜘蛛 アラクネア|紅糸蜘蛛|金鎌兵|繭玉|結び目|織り交ぜる糸|縦糸|横糸|#ef3561|#f6bf55|alternate|紅糸縛陣|u=v or u+v in (4,8) or a*b=0
+corona|日蝕の火口|fire|light|蝕陽鳥 コロナ|焔雛|陽炎武者|日輪鏡|金環の門|日蝕の刻|陽|影|#ff5929|#fff4a2|eclipse|金環日蝕|a*a+b*b between 16 and 32 or u*u+v*v<=6
+geode|紫晶の立方庭園|ice|dark|結晶巨像 ヘキサ|晶洞蝙蝠|紫晶斧兵|結晶柱|六面の扉|静止座標|固定|回転|#bb77ff|#77f7ff|still|結晶立方陣|greatest(u,v) in (2,5) or greatest(a,b)=3
+armada|冥海の連合艦隊|water|dark|幽艦提督 ディーゼル|海賊霊|呪骨水兵|信号旗|旗艦の門|一斉砲撃|停船|前進|#25facb|#ac7bff|surge|舷側斉射|v in (1,4) or u<=1 and v<7 or a=b
+hart|月下の雪華原|ice|light|月華の聖鹿 ルネ|月兎|枝角の近衛|雪華|月白の扉|月の満ち欠け|三日月|十六夜|#81dcff|#fffac7|pendulum|氷花開華|u+v<=8 and (u=2*v or v=2*u or u=v or u+v=6)
+fate|運命の白糸宮|light|fire|赤糸の神 モイラ|操り人形|紅糸の魔導師|糸車|宿命の門|縁の結び直し|過去|未来|#ffebca|#ff254d|sequence|運命の断糸|u<=9 and (abs((x-tx)+2*(y-ty))<=1 or a=b or v=2 or u=4)
+umbriel|星を喰らう黒天座|dark|light|星蝕竜皇 アンブラ|彗星竜の仔|黒曜竜騎士|星核|星蝕門|七星の帰還|星光|暗黒|#9e72ff|#fff192|prism|星蝕崩壊|a+b in (3,7) or u*v=0 or u=v or u*u+v*v<=5

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>深層遠征録　|　Chari Dungeon ZERO</title>
+<style>
+*{box-sizing:border-box}body{--gold:#e1bf7c;--ice:#9ecee8;background:#0d1019;color:#f2eee6;margin:0;font:15px/1.65 'Yu Gothic UI','Meiryo',sans-serif}main{width:min(1320px,96vw);margin:auto;padding:26px 0}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #847044;padding-bottom:17px}small{color:var(--gold);letter-spacing:.2em;font:600 12px/1.8 Georgia}h1,h2,h3{font-family:'Yu Mincho',serif;margin:0;font-weight:650}h1{font-size:25px;letter-spacing:.14em}h2{font-size:clamp(23px,2.4vw,39px)}h3{font-size:20px;color:#ffdda1}button,a,select{cursor:pointer;background:#161f2d;color:#ecdfc6;border:1px solid #434d5f;border-radius:5px;font:inherit;padding:.45em .82em;text-decoration:none}button:hover,a:hover,button.on{background:#473621;color:#ffe6aa;border-color:#dcb773}nav{margin:18px 0;display:grid;grid-template-columns:repeat(24,1fr);gap:5px}nav button{padding:6px 0;font:16px Georgia}#main{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:18px}article,aside{background:#121925;border:1px solid #4a4f58;border-radius:10px;overflow:hidden}#art{display:block;width:100%;aspect-ratio:1.58;background:#131523}aside{padding:18px 22px}#map{object-fit:contain;display:block;height:400px;width:100%;margin:10px 0}#legend{font-size:13px;color:#bac9d6;display:flex;flex-wrap:wrap;gap:16px}i{font-style:normal;font-size:16px;margin-right:5px}.caption{padding:18px 24px}p{margin:5px 0 10px;color:#c6d3df}footer{margin-top:18px;color:#a1acbf;font-size:13px}a{background:#eed19b;color:#17120d}#focus{color:#f7dfab} @media(max-width:900px){#main{grid-template-columns:1fr}nav{grid-template-columns:repeat(12,1fr)}#map{height:340px}}@media(max-width:550px){nav{grid-template-columns:repeat(8,1fr)}}
+</style></head><body><main><header><div><small>CHARI DUNGEON　/　ZERO</small><h1>深層遠征録</h1></div><div class="row"><button id="prev">‹ 前の層</button><select id="choice"></select><button id="next">次の層 ›</button></div></header>
+<nav></nav>
+<section id="main"><article><canvas id="art" width="1000" height="630"></canvas><div class="caption"><div class="row"><h3 id="enemy"></h3><button id="retry">技を再生</button></div><p id="species"></p><p id="feature"></p></div></article>
+<aside><small id="no"></small><h2 id="title"></h2><canvas id="map" width="680" height="810"></canvas>
+<div id="legend"><span><i style="color:#f2f3ed">•</i>宝箱</span><span><i style="color:#6be4c1">●</i>入口</span><span><i style="color:#ffcc66">◆</i>装置</span><span><i style="color:#86aefa">■</i>駅</span><span><i style="color:#ff737d">✦</i>ボス</span></div><p id="objective"></p></aside></section>
+<footer><span>図鑑用の演出見本です。実際の戦闘演出と判定はゲーム内で確認できます。</span><a id="play">ゲーム画面で技を試す　↗</a></footer></main>
+<script src="catalog.js"></script><script>
+const $=s=>document.querySelector(s),art=$('#art').getContext('2d'),map=$('#map').getContext('2d'),choice=$('#choice')
+const local=location.protocol==='file:',root=local?'../../public/assets/online/':'/assets/online/'
+let floor=0,current,assets=[],start=0
+for(const [i,p] of atlas.entries()){
+ const f=i+3,b=document.createElement('button')
+ b.textContent=f;b.onclick=()=>show(f);$('nav').append(b);choice.add(new Option(f+'F　'+p.name,f))
+}
+function show(f){
+ if(f<3||f>50)return
+ current=atlas[f-3];floor=f;choice.value=f;location.hash=f
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i+3===f))
+ $('#title').textContent=current.name;$('#enemy').textContent=current.boss.name;$('#no').textContent='DEPTH　'+String(f).padStart(2,'0')+'　／　'+current.rows[0].length+' × '+current.rows.length
+ $('#species').textContent='道中　'+current.species.join(' ・ ')
+ $('#feature').textContent=current.skill?'固有技　'+current.skill:''
+ $('#objective').textContent=current.hint
+ $('#play').href=(local?'http://127.0.0.1:55673/design/arc50/':'')+'game.html?mute=1&noAudio=1&f='+f
+ drawMap(current)
+ assets=['sky','boss','burst',...(f>30?['arena','scout','guard']:[])].map(k=>{const a=new Image;a.src=root+(f===3&&k==='boss'?'ignion-v2/signature.webp':'arc50/'+k+f+'.webp');return a})
+ start=performance.now()
+}
+function drawMap(p){
+ const g=map,n=p.rows[0].length,m=p.rows.length,s=Math.min(640/n,777/m)
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,680,810);g.translate((680-n*s)/2,(810-m*s)/2)
+ p.rows.forEach((r,y)=>[...r].forEach((c,x)=>{
+  if('M# '.includes(c))return
+  g.fillStyle=({T:'#667797',R:'#f5ce86',H:'#7394c1',A:'#915862',X:'#7ab69a',Y:'#7785ca'})[c]||'#576e7e'
+  g.fillRect(x*s,y*s,s+.38,s+.38)
+ }))
+ function mark(o,c,n=8,d=false){
+  if(!o)return
+  g.save();g.translate((o.x+.5)*s,(o.y+.5)*s);g.fillStyle=c;g.strokeStyle='#101420';g.lineWidth=3;g.beginPath()
+  if(d){g.rotate(.785);g.rect(-n,-n,2*n,2*n)}else g.arc(0,0,n,0,Math.PI*2)
+  g.fill();g.stroke();g.restore()
+ }
+ p.loot.forEach(o=>mark(o,'#ebeee8',6));p.devices.forEach(o=>mark(o,'#ffcc66',9,true))
+ mark(p.spawn,'#6be4c1',12);mark(p.boss,'#ff737d',15,true)
+}
+function draw(t){
+ requestAnimationFrame(draw)
+ const [sky,boss,fx,arena,scout,guard]=assets
+ if(!assets.every(a=>a.complete&&a.naturalWidth))return
+ const g=art,ms=(t-start)%4900,u=Math.max(0,Math.min(1,(ms-1850)/1350)),k=Math.sin(u*Math.PI)
+ g.drawImage(sky,0,0,1000,1000);if(arena)g.drawImage(arena,0,34,1000,586)
+ const glow=g.createRadialGradient(500,310,25,500,310,601)
+ glow.addColorStop(0,'#050a1655');glow.addColorStop(1,'#02040df9');g.fillStyle=glow;g.fillRect(0,0,1000,630)
+ const n=floor===3?360:308,i=floor===3?(ms<1040?0:ms<1550?1:ms<1870?2:ms<2420?4:ms<2840?3:5):(ms<1020?0:ms<1280?1:ms<1850?2:ms<2420?3:ms<2800?1:0)
+ const y=97+Math.sin(ms*.004)*4+23*k
+ g.fillStyle='#06081899';g.beginPath();g.ellipse(500,463,152,32,0,0,7);g.fill()
+ g.drawImage(boss,i*n,0,n,n,304,y,392,392)
+ if(scout)for(const [j,a] of [scout,guard].entries())g.drawImage(a,ms>1900&&ms<2360?176:0,0,176,176,92+j*664,342,152,152)
+ g.save();g.globalCompositeOperation='lighter';g.globalAlpha=k*.94;const size=195+u*335
+ g.drawImage(fx,500-size/2,396-size/2,size,size);g.restore()
+ g.fillStyle='#efd290';g.font='20px Georgia';g.textAlign='center';g.fillText('—    '+String(floor).padStart(2,'0')+'    —',500,55)
+ g.fillStyle='#fff1d7';g.font='bold 33px Yu Mincho,serif';g.fillText(current.boss.name,500,566)
+}
+$('#retry').onclick=()=>start=performance.now()-900;$('#prev').onclick=()=>show(floor-1);$('#next').onclick=()=>show(floor+1);choice.onchange=()=>show(+choice.value)
+onkeydown=e=>{if(e.target===choice)return;if(e.key==='ArrowLeft')show(floor-1);if(e.key==='ArrowRight')show(floor+1)}
+show(atlas[Number(location.hash.slice(1))-3]?Number(location.hash.slice(1)):50);requestAnimationFrame(draw)
+</script></body></html>

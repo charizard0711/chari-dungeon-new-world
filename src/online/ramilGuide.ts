@@ -16,6 +16,7 @@ export function tourProgress(cid:string,n?:number){
  }catch{return null}
 }
 
+const snowSpecialties:Record<string,string>={snow_wolf:'靴',snow_raven:'弓',snow_hare:'手袋',snow_golem:'盾',snow_bear:'ハンマー'};
 export function mountDossier(gs:any){
  const panel=document.createElement('aside');
  panel.className='enemy-dossier';panel.hidden=true;
@@ -47,7 +48,8 @@ export function mountDossier(gs:any){
   put('b',tr(e.name));put('span','HP  '+e.hp+' / '+e.max);
   panel.querySelector('em')!.style.width=100*Math.min(1,e.hp/Math.max(1,e.max))+'%';
   const rate=(ms:number)=>ms>0?(1000/ms).toFixed(1)+'/s':'—';
-  put('div',tr('攻撃')+'  '+(e.atk??'—')+'　 '+tr('防御')+'  '+(e.def??'—')+(e.attackIntervalMs||e.moveIntervalMs?'\n'+tr('攻速')+'  '+rate(e.attackIntervalMs)+'　 '+tr('移動')+'  '+rate(e.moveIntervalMs):''));
+  put('div',tr('攻撃')+'  '+(e.atk??'—')+'　 '+tr('防御')+'  '+(e.def??'—')+(e.attackIntervalMs||e.moveIntervalMs?'\n'+tr('攻速')+'  '+rate(e.attackIntervalMs)+'　 '+tr('移動')+'  '+rate(e.moveIntervalMs):'')+
+   (snowSpecialties[e.key]?'\n'+tr('特産装備')+'　'+tr(snowSpecialties[e.key])+'  C / B\n'+tr('装備抽選時 95%') : ''));
  }
  gs.events.on('postupdate',update);
  gs.events.once('shutdown',()=>{gs.events.off('postupdate',update);panel.remove()});

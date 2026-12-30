@@ -1,8 +1,10 @@
-import plan from './floor4-storm.json';
+import original from './floor4-storm.json';
+import {withVault} from './arcAnnex';
 import {fixedChestBlocks} from './chests';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
 import {buildAbyssWallCorners} from './abyssWallCorners';
 
+const plan=withVault(original,4);
 export const STORM_FLOOR = plan;
 export const STORM_SHOCK_PERIOD = 4400;
 export const STORM_SHOCK_DURATION = 1500;

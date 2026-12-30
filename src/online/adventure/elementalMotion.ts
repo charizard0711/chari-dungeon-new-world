@@ -1,10 +1,11 @@
+import arc from './arcSpecs.json';
 import type Phaser from 'phaser';
 import { CARDINAL_ROW } from './mobCardinalArt';
 import type { AdventureEnemy } from './types';
 
 const ROOT = 'assets/online/elemental-motion-v1/';
 const MOB_CELL = 128;
-const BOSS_CELL = 224;
+
 type Direction = NonNullable<AdventureEnemy['dir']>;
 type Unit = {
   body: Phaser.GameObjects.Image;
@@ -110,6 +111,11 @@ const deep = [
 
 const units = [
   ...deep,
+  ...arc.flatMap(s=>[
+    motion(s.scout,s.floor,70,336,9,4,4),
+    motion(s.guard,s.floor,82,413,13,6),
+    motion(s.boss,s.floor,s.floor%5===0?236:209,535,14,5,[32,35,38,40,42,45,46,47,49,50].includes(s.floor)?9:0,0,true)
+  ]),
   motion('wind_fox', 7, 64, 316, 7, 4, 3, 213),
   motion('wind_guard', 7, 73, 370, 8, 3, 7, 185),
   motion('wind_verga', 7, 189, 480, 14, 5, 0, 0, true),
@@ -126,18 +132,24 @@ const units = [
 const byKey = new Map(units.map(entry => [entry.key, entry]));
 export const elementalEnemyArt = (key: string) => byKey.get(key);
 
-// Only the current three atlases and its boss portrait/defeat pair belong to this floor's map cache.
+// Only the current three atlases belong to this floor's map cache.
 export function preloadElementalMotion(scene: Phaser.Scene, floor: number) {
   for (const {key, texture, floor: id, boss} of units) {
     if (id !== floor) continue;
+    if (boss || floor > 30) {
+      if (!scene.textures.exists(texture)) {
+        const role=boss?'boss':key===arc[id-31].scout?'scout':'guard';
+        const cell=boss?308:176;
+        scene.load.spritesheet(texture,'assets/online/arc50/'+role+id+'.webp',{frameWidth:cell,frameHeight:cell});
+      }
+      continue;
+    }
     const root = floor >= 11 ? NEW_ROOT : ROOT;
-    const cell = boss ? BOSS_CELL : MOB_CELL;
+    const cell = MOB_CELL;
     if (!scene.textures.exists(texture)) {
       scene.load.spritesheet(texture, root + key + '.webp', {frameWidth: cell, frameHeight: cell});
     }
-    if (boss && !scene.textures.exists(texture + '-poses')) {
-      scene.load.spritesheet(texture + '-poses', root + key + '-poses.webp', {frameWidth: cell, frameHeight: cell});
-    }
+
   }
 }
 
@@ -158,7 +170,7 @@ function drawFrame(body: Phaser.GameObjects.Image, texture: string, index: numbe
 }
 function bossPose(body: Phaser.GameObjects.Image, size: number, key: string, index: number) {
   const art = elementalEnemyArt(key);
-  return !!art?.boss && drawFrame(body, art.texture + '-poses', index, size);
+  return !!art?.boss && drawFrame(body, art.texture, [0,2,3,0][index], size);
 }
 
 export function drawElementalIntroduction(body:Phaser.GameObjects.Image,size:number,key:string,age=0) {
@@ -182,7 +194,7 @@ function flightClock(unit: Unit, now: number) {
   return now + phase;
 }
 
-/** Rows face south, west, east and north. Columns are ready, stride, wind-up and strike. */
+/** Boss rows face south, west (mirrored for east) and north. Classic mob rows also include east. Columns are ready, stride, wind-up and strike. */
 export function drawElementalEnemy(unit: Unit, key: string, time: number, serverTime: number,
   cue?: ElementalMotionCue) {
   const art = elementalEnemyArt(key);
@@ -200,12 +212,16 @@ export function drawElementalEnemy(unit: Unit, key: string, time: number, server
   const moving = unit.moving && !casting && !striking;
   const stride = moving ? bound((time - unit.strideAt) / Math.max(1, unit.stepDuration)) : 0;
   const facing = casting ? cue?.dir ?? unit.dir : striking ? cue?.dir ?? unit.swingDir ?? unit.dir : unit.dir;
-  const flight = art.wingMs ? flightClock(unit, time) / art.wingMs : 0;
+  const flight = art.wingMs ? flightClock(unit, time) / art.wingMs : art.hover ? flightClock(unit,time)/390 : 0;
   const pose = casting ? (charge < .15 ? 0 : 2)
     : striking ? (phase < .15 ? 2 : phase < .69 ? 3 : phase < .84 ? 1 : 0)
     : moving ? +(stride >= .14 && stride < .72)
-    : Math.floor(flight) % 2;
-  if (!drawFrame(unit.body, art.texture, (CARDINAL_ROW[facing] ?? 0) * 4 + pose, unit.size)) return false;
+    : art.wingMs ? Math.floor(flight) % 2 : 0;
+  const illustrated = art.boss || art.floor>30;
+  const frame = art.boss ? pose : illustrated ? Number(pose===3) : (CARDINAL_ROW[facing] ?? 0) * 4 + pose;
+  const side=art.boss&&(facing==='left'||facing==='right');
+  if (!drawFrame(unit.body, art.texture, frame+(side?4:art.boss&&facing==='up'?8:0), unit.size)) return false;
+  if (illustrated && facing==='right') unit.body.setFlipX(true);
   // Do not cancel the separate hit tween.
   if (time < unit.hitUntil) return true;
 
