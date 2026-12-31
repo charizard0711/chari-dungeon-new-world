@@ -1,3 +1,4 @@
+import {actionFrame} from './actorFrames';
 import type Phaser from 'phaser';
 import type { AdventureEnemy } from './types';
 
@@ -5,7 +6,7 @@ const CELL = 128;
 const SWING_MS = 360;
 export const CARDINAL_ROW = { down: 0, left: 1, right: 2, up: 3 } as const;
 type Direction = NonNullable<AdventureEnemy['dir']>;
-type Floor = 2 | 3 | 4 | 5;
+type Floor = 1 | 2 | 3 | 4 | 5;
 type Motion = { texture: string; asset: string; columns: number; floating: boolean };
 type Cue = { dir?: Direction; castAt?: number; resolvesAt?: number; durationMs?: number };
 type Unit = {
@@ -21,20 +22,24 @@ type Unit = {
 };
 
 const floors = {
+  1: ['guardian', 'weaver', 'm_jelly', 'm_bat', 'm_ghost', 'm_spider', 'm_wisp', 'm_mush'],
   2: ['snow_wolf', 'snow_raven', 'snow_hare', 'snow_golem', 'snow_bear', 'snow_retainer', 'snow_healer'],
   3: ['magma_bat', 'magma_salamander', 'magma_golem', 'magma_sentinel'],
   4: ['storm_wisp', 'storm_hound', 'storm_golem', 'storm_conductor'],
   5: ['dark_wraith', 'dark_hound', 'dark_knight', 'dark_warden'],
 } as const;
-const airborne = new Set(['snow_raven', 'snow_healer', 'magma_bat', 'storm_wisp', 'dark_wraith']);
+const mids = new Set(['guardian','weaver','snow_bear','magma_sentinel','storm_conductor','dark_warden']);
+const airborne = new Set(['m_bat','m_ghost','m_wisp','snow_raven', 'snow_healer', 'magma_bat', 'storm_wisp', 'dark_wraith']);
 const motions = new Map<string, Motion>();
 for (const [floor, species] of Object.entries(floors)) {
   for (const name of species) {
     const healer = name === 'snow_healer';
+    const mid = mids.has(name);
+    const folder = mid || Number(floor) < 4 ? 'acting-v1' : 'mob-cardinals-v1';
     motions.set(name, {
       texture: 'mob-cardinal-' + name,
-      asset: healer ? 'assets/online/snow-encounter-v5/frost-healer.webp' : 'assets/online/mob-cardinals-v1/' + name + '.webp',
-      columns: healer || Number(floor) >= 4 ? 4 : 3,
+      asset: healer ? 'assets/online/snow-encounter-v5/frost-healer.webp' : 'assets/online/' + folder + '/' + name + '.webp',
+      columns: mid ? 6 : 4,
       floating: airborne.has(name),
     });
   }
@@ -46,7 +51,8 @@ export function preloadCardinalMobs(scene: Phaser.Scene, floor: Floor) {
   for (const species of floors[floor]) {
     const motion = motions.get(species)!;
     if (!scene.textures.exists(motion.texture)) {
-      scene.load.spritesheet(motion.texture, motion.asset, { frameWidth: CELL, frameHeight: CELL });
+      const cell = motion.columns === 6 ? 192 : CELL;
+      scene.load.spritesheet(motion.texture, motion.asset, { frameWidth: cell, frameHeight: cell });
     }
   }
 }
@@ -61,6 +67,14 @@ export function releaseCardinalMobs(scene: Phaser.Scene, floor: number) {
 const bound = (n: number) => Math.max(0, Math.min(1, n));
 export function cardinalMobFrame(motion: Motion, dir: Direction, cycle: number, stride: number | undefined,
   swingAge: number, charge?: number) {
+  if (motion.columns === 6) {
+    if (charge !== undefined) return actionFrame(dir, undefined, charge);
+    if (swingAge >= 0 && swingAge < SWING_MS) {
+      return swingAge < 120 ? actionFrame(dir, undefined, swingAge / 120)
+        : actionFrame(dir, undefined, undefined, (swingAge - 120) / 240);
+    }
+    return actionFrame(dir, stride);
+  }
   const strike = motion.columns - 1;
   let column = 0;
   if (charge !== undefined) {
@@ -93,7 +107,8 @@ export function drawCardinalMob(unit: Unit, motion: Motion, time: number, server
     if (changedSheet) body.input?.hitArea?.setTo?.(0, 0, body.width, body.height);
   }
   if (body.originY !== .92) body.setOrigin(.5, .92);
-  if (body.flipX) body.setFlipX(false);
+  const mirror = motion.columns === 6 && facing === 'right';
+  if (body.flipX !== mirror) body.setFlipX(mirror);
   const height = unit.size * 1.08;
   if (Math.abs(body.displayHeight - height) > .01 || Math.abs(body.displayWidth - height) > .01) {
     body.setDisplaySize(height, height);

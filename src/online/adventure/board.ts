@@ -1,5 +1,6 @@
 import {dedicated} from '../gameSocket';
 const entrance=dedicated?'冒険のクリスタル':'冒険の掲示板';
+import {ZERO_FLOOR, floorName} from './floorLabels';
 import {DEEP_THEMES} from './deepThemes';
 
 import {loadAdventureBoard,type AdventureBoardState,type BoardGuest,type BoardListing,type OwnAdventure,type RecruitGoal} from './boardApi';
@@ -79,7 +80,7 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
   select.setAttribute('aria-label',label);
   select.disabled=busy;
   for(let floor=1;floor<=maxFloor;floor++){
-   const option=node('option',`第${floor}層`);
+   const option=node('option',floorName(floor));
    option.value=String(floor);
    select.append(option);
   }
@@ -103,7 +104,7 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
     report();
    };
    content.append(picker);
-  }else content.append(node('span',`第${choice}層`,'board-floor-tag'));
+  }else content.append(node('span',floorName(choice),'board-floor-tag'));
   content.append(title);
   if(own)content.append(node('p',own.name,'board-adventure-name'));
   const controls=node('div','','board-hero-actions');
@@ -120,12 +121,12 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
  }
  function guestCard(guest:BoardGuest){
   const guestPanel=node('section','','board-guest');
-  guestPanel.append(node('span','同行中','board-purpose'),node('h3',guest.name),node('p',`第${guest.floor}層`));
+  guestPanel.append(node('span','同行中','board-purpose'),node('h3',guest.name),node('p',floorName(guest.floor)));
   const controls=node('div','','board-guest-actions');
   if(gs.packet.adventure?.inside){
    const floorInput=node('select');floorInput.setAttribute('aria-label','転送先の階層');
    for(let floor=1;floor<=guest.maxFloor;floor++){
-    const option=node('option',`第${floor}層`);option.value=String(floor);floorInput.append(option);
+    const option=node('option',floorName(floor));option.value=String(floor);floorInput.append(option);
    }
    floorInput.value=String(guest.floor);floorInput.disabled=busy;
    controls.append(floorInput,button('入口へ転送',()=>void act('room_teleport',{floor:Number(floorInput.value)})),
@@ -169,11 +170,12 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
    return section;
   }
   if(own.completed){
-   section.append(node('p',own.maxFloor>=7?'第'+own.maxFloor+'層の'+FLOORS[own.maxFloor-1]+'を攻略しました。':own.maxFloor>=6?'桜守の大鹿 オボロを討伐しました。':'黒蝕王 ダークロードを討伐しました。'));
+   section.append(node('p',own.zeroCleared?'零層・時の還る海を攻略しました。':
+    own.maxFloor===ZERO_FLOOR?'第100層を攻略し、零層への道を開きました。':own.maxFloor>=7?'第'+own.maxFloor+'層の'+FLOORS[own.maxFloor-1]+'を攻略しました。':own.maxFloor>=6?'桜守の大鹿 オボロを討伐しました。':'黒蝕王 ダークロードを討伐しました。'));
   }else if(own.goal){
    section.append(node('span',own.recruiting?'募集中':own.remaining===0?'満員':'受付を一時停止中','board-purpose'),
     node('p',own.recruitName??own.name,'board-adventure-name'),
-    node('p',`第${own.floor}層 · ${GOALS[own.goal]}`),node('strong',`あと${own.remaining}人`),
+    node('p',`${floorName(own.floor??1)} · ${GOALS[own.goal]}`),node('strong',`あと${own.remaining}人`),
     button('募集を締め切る',()=>void act('room_board_recruit')));
    if(own.locked)section.append(node('small','この募集には合言葉が必要です。'));
   }else if(showRecruit){
@@ -196,9 +198,10 @@ export function mountAdventureBoard(root:HTMLElement,gs:any,onOpen:()=>void,onCl
   return section;
  }
  function listingCard(listing:BoardListing){
-  const row=imageCard(listing.floor,'board-listing');
+  const hidden=listing.floor===ZERO_FLOOR&&!data?.own?.completed&&data?.guest?.maxFloor!==ZERO_FLOOR;
+  const row=imageCard(hidden?0:listing.floor,'board-listing');
   const content=node('div','','board-listing-content');
-  content.append(node('span',`第${listing.floor}層 · ${GOALS[listing.goal]}`,'board-purpose'),node('h3',listing.name),
+  content.append(node('span',`${hidden?'未知の階層':floorName(listing.floor)} · ${GOALS[listing.goal]}`,'board-purpose'),node('h3',listing.name),
    node('p',`あと${listing.remaining}人${listing.locked?' · 合言葉あり':''}`));
   const form=node('form','','board-listing-controls');
   const key=node('input');key.type='password';key.autocomplete='off';key.maxLength=64;key.required=listing.locked;

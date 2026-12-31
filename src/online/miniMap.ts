@@ -1,3 +1,4 @@
+import {floorBadge} from './adventure/floorLabels';
 import type Phaser from 'phaser';
 import { darkLordVeiled } from './adventure/darkLordArt';
 import { explored, mapFloorColor, mapStationHidden, markPreviewMap } from './adventure/exploration';
@@ -180,7 +181,7 @@ export function mountMiniMap(scene: Phaser.Scene, openMap: () => void) {
         terrainKey = nextTerrain;
         drawTerrain(terrainCtx, world, cell);
         floorPill.setVisible(!!adventure && adventure.id!=='sanctuary');
-        floorLabel.setText(adventure?.id==='sanctuary'?'':adventure ? `${floor}F` : '');
+        floorLabel.setText(adventure?.id==='sanctuary'?'':adventure ? floorBadge(floor) : '');
       }
 
       const inView = ({ x, y }: { x: number; y: number }) => (

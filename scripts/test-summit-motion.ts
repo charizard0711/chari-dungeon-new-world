@@ -42,7 +42,7 @@ for(const {floor,boss,guard,scout,element,secondary,prefix,minions} of specs){
         sounds.add(key);
       },
       spritesheet(key:string,path:string,{frameWidth:w,frameHeight:h}:{frameWidth:number;frameHeight:number}){
-        assert.ok(!textures.has(key)&&/^assets\/online\/(deep-motion-v1|arc50)\//.test(path));
+        assert.ok(!textures.has(key)&&/^assets\/online\/(deep-motion-v1|acting-v1)\//.test(path));
         const raw=readFileSync('public/'+path);
         const fingerprint=createHash('sha256').update(raw).digest('hex');
         assert.ok(!files.has(fingerprint),'duplicate '+path);
@@ -50,8 +50,8 @@ for(const {floor,boss,guard,scout,element,secondary,prefix,minions} of specs){
         total+=raw.byteLength;
         assert.equal(raw.toString('ascii',8,16),'WEBPVP8X');
         assert.ok(raw[20]&16,'alpha missing '+path);
-        assert.equal(raw.readUIntLE(24,3)+1,w*(w===176?2:4));
-        assert.equal(raw.readUIntLE(27,3)+1,h*(w===308?3:w===176?1:4));
+        assert.equal(raw.readUIntLE(24,3)+1,w*(w===224?9:4));
+        assert.equal(raw.readUIntLE(27,3)+1,h*(w===224?6:4));
         textures.add(key);
       },
     },
@@ -84,7 +84,7 @@ for(const {floor,boss,guard,scout,element,secondary,prefix,minions} of specs){
     if(key===boss){
       for(const [i,age] of [0,1300,0,460].entries()){
         assert.ok((i<2?drawElementalIntroduction:drawElementalDefeat)(body,spec.size,key,age));
-        assert.equal(image.frame.name,[0,2,3,0][i]);
+        assert.equal(image.frame.name,[48,50,51,52][i]);
         assert.equal(image.texture.key,spec.texture);
         poses++;
       }
@@ -95,7 +95,7 @@ for(const {floor,boss,guard,scout,element,secondary,prefix,minions} of specs){
         unit.moving=pose<2;
         if(pose===3)unit.swingAt=t-spec.attackMs*.4;
         assert.ok(drawElementalEnemy(unit,key,t,t,pose===2?{dir,castAt:0,resolvesAt:480}:undefined));
-        assert.equal(image.frame.name,spec.boss?[0,4,4,8][row]+pose:floor>30?Number(pose===3):row*4+pose);
+        assert.equal(image.frame.name,spec.boss?[[0,3,19,39],[6,9,25,43],[6,9,25,43],[12,15,31,47]][row][pose]:row*4+pose);
         if(spec.boss)assert.equal(image.flipX,dir==='right');
         assert.equal(image.texture.key,spec.texture);
         assert.ok(Number.isFinite(image.x)&&Number.isFinite(image.y));
@@ -175,8 +175,8 @@ for(const {floor,boss,guard,scout,element,secondary,prefix,minions} of specs){
   combat.destroy();
   assert.equal(live,0,'unreleased combat objects');
 }
-assert.equal(casts,216);
-assert.equal(files.size,90);
-assert.equal(frames,1440);
-assert.equal(poses,120);
-console.log('PASS 21–50F, '+frames+' directional motion frames, '+poses+' cinematic poses, '+casts+' cast cycles, paired cues and seven dragon sounds. '+Math.ceil(total/1024)+' KiB total.');
+assert.equal(casts,522);
+assert.equal(files.size,243);
+assert.equal(frames,3888);
+assert.equal(poses,324);
+console.log('PASS 21–100F & zero, '+frames+' directional motion frames, '+poses+' cinematic poses, '+casts+' cast cycles, paired cues and seven dragon sounds. '+Math.ceil(total/1024)+' KiB total.');

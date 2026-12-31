@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import {deepCombatTheme,deepShade,drawDeepSpecial,prismElements,prismElement} from './deepSpecial';
+import {playSignature} from './arcBurst';
 import {actionSoundVolume} from '../actionAudio';
 import {elementalFloor, inElementalArena} from './elementalLayout';
 import {drawElementalDefeat, drawElementalEnemy, drawElementalIntroduction, elementalEnemyArt} from './elementalMotion';
@@ -115,11 +116,12 @@ export function mountElementalCombat(scene:Scene,id:number){
   const now=scene.time.now;
   if(!isBoss&&Math.max(Math.abs(target.x-scene.player.x),Math.abs(target.y-scene.player.y))>13)return;
   if(isBoss&&!inElementalArena(id,scene.player.x,scene.player.y))return;
-  const duration=!isBoss?300:id===30||warning.pattern===0?(theme?.duration??[940,810,1200,1060][idx]):610;
+  const duration=!isBoss?300:id===101&&warning.pattern===0?590:id===30||warning.pattern===0?(theme?.duration??[940,810,1200,1060][idx]):610;
   strikes.push({warning,origin,target,at:now,duration,boss:isBoss});
   if(strikes.length>10)strikes.splice(Math.max(0,strikes.findIndex(s=>!s.boss)),1);
   if(isBoss&&now-lastStrikeSound>200){
    lastStrikeSound=now;
+   if(warning.pattern===0&&playSignature(scene,id,actionSoundVolume(scene)))return;
    if(id>=21&&theme){
     if(id===30){
      sound('online-mob-attack-'+prismElement(warning.element).cue,.76,warning.pattern===0?.72:.94);
@@ -318,6 +320,39 @@ export function mountElementalCombat(scene:Scene,id:number){
   }
   sparks(impact,tx,ty,p,155,hue,alpha,21);
  }
+ // The impact clock runs backwards. Each arc sits on the resolved tile, leaving
+ // the escape lanes between arcs visible even while the next wave counts down.
+ function midnight(s:Strike,p:number,alpha:number,see:Visible){
+  const {target,warning}=s,tx=pixel(target.x),ty=pixel(target.y);
+  const radius=Math.max(...warning.tiles.map(t=>Math.hypot(t.x-target.x,t.y-target.y)));
+  const center=radius<2, pulse=Math.sin(pi*p),tint=center?0xffe3a0:radius>4?0x75ebff:0xe3afff;
+  for(const tile of warning.tiles){
+   if(!see(tile.x,tile.y))continue;
+   const a=Math.atan2(tile.y-target.y,tile.x-target.x),c=Math.cos(a),b=Math.sin(a);
+   const x=pixel(tile.x),y=pixel(tile.y),d=Math.hypot(x-tx,y-ty);
+   if(d>0){
+    const r=d+12*(1-p)**3;
+    floorFX.lineStyle(10,tint,alpha*.23).beginPath().arc(tx,ty,r,a-22/d,a+22/d).strokePath()
+     .lineStyle(2,0xfff6c8,alpha).beginPath().arc(tx,ty,r,a-20/d,a+20/d).strokePath();
+    floorFX.lineStyle(3,tint,alpha).lineBetween(x-8*c,y-8*b,x+8*c,y+8*b);
+   }
+   const rise=(24+(tile.x+tile.y*5)%6*7)*pulse;
+   impact.lineStyle(2,tint,alpha*.83).lineBetween(x,y-2,x,y-rise);
+   star(impact,x,y-rise,7*pulse,0xfffbe0,alpha);
+  }
+  if(!see(target.x,target.y))return;
+  const r=center?42+64*p:27;
+  floorFX.lineStyle(2,0xffd58d,alpha*.9).strokeCircle(tx,ty,r);
+  for(let i=0;i<12;i++){
+   const a=i*pi/6-p*.72,c=Math.cos(a),b=Math.sin(a),len=i%3?4:9;
+   floorFX.lineStyle(2,0xffe9af,alpha).lineBetween(tx+r*c,ty+r*b,tx+(r-len)*c,ty+(r-len)*b);
+  }
+  for(const speed of [1,3]){
+   const a=-pi*.5-p*speed*2.2;
+   floorFX.lineStyle(2,tint,alpha).lineBetween(tx,ty,tx+r*.8*Math.cos(a),ty+r*.8*Math.sin(a));
+  }
+  if(center){star(impact,tx,ty,72*pulse,0xfff6dc,alpha);sparks(impact,tx,ty,p,150,tint,alpha,24);}
+ }
  function render(s:Strike,p:number,see:Visible,stun:boolean){
   const w=s.warning;
   const alpha=Math.min(clamp(.36+p*9),clamp((1-p)*3.6));
@@ -337,6 +372,7 @@ export function mountElementalCombat(scene:Scene,id:number){
   // danger overlay. The world-X boundary does not turn with the attacker.
   if(id>=21){
    if(!w.tiles.length)return;
+   if(id===101&&w.pattern===0){midnight(s,p,alpha,see);return;}
    const hue=deepShade(id,s.target.x,s.origin.x,w);
    drawDeepSpecial(id,floorFX,impact,s,p,alpha,see);
    if(id===30){prismImpact(s,p,alpha,see);return;}
@@ -491,7 +527,8 @@ export function mountElementalCombat(scene:Scene,id:number){
  }
  return {
   introPose:figure,area,update,
-  activeCast:()=>strikes.find(s=>s.boss&&scene.time.now-s.at<(id===30||s.warning.pattern===0?s.duration:365))?.warning,
+  activeCast:()=>strikes.find(s=>s.boss)?.warning,
+  impactDuration:()=>strikes.find(s=>s.boss)?.duration,
   destroy(){
    strikes.length=0;figure.destroy();halo.destroy();floorFX.destroy();impact.destroy();crown.destroy();
    for(const g of gusts)g.destroy();

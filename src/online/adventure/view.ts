@@ -208,7 +208,7 @@ export function mountAdventureView(scene:any){
  function createEnemy(e:any){
   const motion=stage?elementalEnemyArt(e.key):floor===6?sakuraEnemyArt(e.key):undefined;
   const winter=floor===2?snowEnemyFrame(e):undefined,floorTexture=motion?.texture??(floor===3?magmaEnemyTexture(e):floor===4?stormEnemyTexture(e):floor===5?darkEnemyTexture(e):undefined);
-  const isWisp=e.key==='snow_healer',art=e.boss?undefined:cardinalMob(e.key);
+  const isWisp=e.key==='snow_healer',art=e.boss?undefined:cardinalMob(floor===1&&e.elite?e.id:e.key);
   const mob=MOB_FRAMES[e.key],directional=e.boss||e.retainer||e.elite||mob,key=floorTexture??winter?.key??(e.boss?VESPER_ART:e.retainer?RETAINER_ART:e.elite?'adventure_guardians_v2':mob?'adventure_mobs_'+mob.sheet:e.key),size=motion?.size??(e.boss?(floor===5?168:floorTexture?162:114):isWisp?45:e.retainer?64:e.elite?82:e.fragment?36:54);
   const body=scene.add.image(0,0,key,floorTexture?undefined:winter?(winter.key==='snow_behemoth'?winter.frame:String(winter.frame)):directional?(e.elite?(e.id==='weaver'?4:0):(mob?.row??0)*4)+(DIRECTION[e.dir as keyof typeof DIRECTION]??0):undefined).setOrigin(.5,1).setDisplaySize(size,size).setInteractive();
   if(floorTexture)body.setOrigin(.5,.93).setDisplaySize(size*body.width/Math.max(1,body.height),size);
@@ -575,6 +575,7 @@ export function mountAdventureView(scene:any){
    if(drawCardinalMob(n,n.art,scene.time.now,now,{dir,castAt:healing.startedAt,resolvesAt:healing.endsAt})){overhang.show(n.body,tileCovered,n.root);continue;}
   }
   if(drawCardinalMob(n,n.art,scene.time.now,now,cue)){
+   if(floor===1)drawFirstStrike(n,enemy.key,scene.time.now,swordArc,true);
    overhang.show(n.body,tileCovered,n.root);
    continue;
   }
@@ -594,7 +595,7 @@ export function mountAdventureView(scene:any){
  }else if(stage&&enemy){
   const warning=mobWarnings.get(id);
   const resolved=enemy.boss?elementalCombat?.activeCast():undefined;
-  drawElementalEnemy(n,enemy.key,scene.time.now,now,(warning?.resolvesAt??0)>now?warning:resolved&&{...resolved,resolved:true,poseImpactAt:n.swingAt});
+  drawElementalEnemy(n,enemy.key,scene.time.now,now,(warning?.resolvesAt??0)>now?warning:resolved&&{...resolved,resolved:true,poseImpactAt:n.swingAt,impactDuration:elementalCombat?.impactDuration()});
  }else if(floor===6&&enemy){
   const warning=mobWarnings.get(id);
   const resolved=enemy.boss?sakuraCombat?.activeCast():undefined;

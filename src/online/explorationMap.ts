@@ -1,3 +1,4 @@
+import {floorName} from './adventure/floorLabels';
 import {townName} from './townMode';
 import {aqua} from './aquabelle';
 import { adventureMapSize, explored, mapFloorColor, mapStationHidden } from './adventure/exploration';
@@ -36,7 +37,7 @@ function terrainFor(packet: WorldState) {
   const height = house?.height ?? size.h;
   const origin = { x: house || adventure ? 0 : aqua ? 0 : TOWN_MIN_X, y: house || adventure ? 0 : aqua ? 8 : TOWN_MIN_Y };
   const scene = house ? `house:${house.id}` : adventure ? `adventure:${adventure.id}:${floor}` : 'town';
-  const caption = house ? house.name || `${house.ownerName}の家` : adventure ? `第${floor}層 · 探索マップ` : townName();
+  const caption = house ? house.name || `${house.ownerName}の家` : adventure ? `${floorName(floor)} · 探索マップ` : townName();
   const snapshot = adventure?.snapshot;
   const collision = snapshot && {
     floor, railGates: adventure.railGates, keys: snapshot.keys, stairs: snapshot.stairs,

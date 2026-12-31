@@ -7,6 +7,11 @@ import {tsImport} from 'tsx/esm/api';
 // Run the real manager against in-memory Phaser and HTTP doubles, without a browser or an audio device.
 const config = await tsImport('../src/audio/config.ts', import.meta.url);
 const {BGM_DEFS, FLOOR_BGM, FLOOR_BGM_NAMES} = config;
+for(let f=2;f<=101;f++){
+  const pair=FLOOR_BGM[f];
+  assert.ok(pair && pair.boss!==pair.explore,'missing pair for '+f);
+  for(const key of Object.values(pair))assert.ok(BGM_DEFS[key].path.includes('suno'),key);
+}
 const code = ts.transpileModule(readFileSync('src/audio/manager.ts', 'utf8'), {
   compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true}
 }).outputText;
@@ -103,4 +108,4 @@ assert.deepEqual([...cache.keys()],[BGM_DEFS.boss.key]);
 await Audio.playBgm('midboss');
 Audio.stopBgm();
 assert.equal(cache.size,0,'first-floor buffers released');
-console.log('PASS: floors 2–30 lazy music requests, volume, mute, stale requests and buffer eviction. Mock playback only.');
+console.log('PASS: floors 2–100 and zero lazy music requests, volume, mute, stale requests and buffer eviction. Mock playback only.');

@@ -1,3 +1,4 @@
+import {floorBadge} from './adventure/floorLabels';
 import {panelIcons} from './adventure/effectPanels';
 import {getSpiritEgg} from './spiritEggs';
 import {GAME_W,GAME_H,MAP_X,MAP_Y,MAP_H,IS_MOBILE} from '../layout';
@@ -85,7 +86,7 @@ export function mountFloorRoster(canvas:HTMLCanvasElement,inspect:(id:string)=>v
    for(const [index,row] of members.entries()){
     const b=document.createElement('button'),name=document.createElement('span'),hp=document.createElement('progress');
     b.type='button';
-    name.textContent=row.name+(row.floor===state.adventure?.floor?'':` · ${row.floor}F`);
+    name.textContent=row.name+(row.floor===state.adventure?.floor?'':` · ${floorBadge(row.floor)}`);
     if(Number.isFinite(row.hpMax)&&row.hpMax>0&&Number.isFinite(row.hp)){
      hp.max=row.hpMax;hp.value=Math.max(0,row.hp);
      hp.setAttribute('aria-label',`HP ${row.hp} / ${row.hpMax}`);

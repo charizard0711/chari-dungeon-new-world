@@ -13,15 +13,19 @@ try {
  }
 
  await db.exec(await readFile('server/arc50.sql','utf8'))
+ await db.exec(await readFile('server/arc100.sql','utf8'))
+ await db.exec(await readFile('server/arc-zero.sql','utf8'))
  const q=async(s,args=[])=> (await db.query('select '+s+' as value',args)).rows[0].value
  const hits={}
  for(const [i,key] of ['magma','storm','dark','sakura'].entries()){
   const {boss:{x,y}}=await q('online_'+key+'_plan()')
   hits[i+3]=await q('online_'+key+'_pattern(online_'+key+'_plan(),0,$1,$2,$1,$3'+(i===3?",\'down\'":'')+')',[x,y,y+2])
  }
- for(let f=7;f<=50;f++)hits[f]=await q("online_element_pattern(online_element_plan($1),0,35,8,35,10,'down')",[f])
+ for(let f=7;f<=101;f++)hits[f]=await q("online_element_pattern(online_element_plan($1),0,35,8,35,10,'down')",[f])
+ const echoWaves=await Promise.all([0,1,2].map(tone=>q("online_summit_pattern(online_element_plan(101),0,35,8,35,10,'down',$1)",[tone])))
+ await writeFile('design/zero/waves.json',JSON.stringify(echoWaves)+'\n')
  await writeFile('design/arc50/hits.json',JSON.stringify(hits))
- for(let f=31;f<=50;f++){
+ for(let f=31;f<=101;f++){
   const cfg=await q('online_element_plan($1)',[f])
   assert.equal(cfg.floor,f)
   assert.equal(await q('online_area_boss_id($1)',[f]),cfg.boss.id)
@@ -99,6 +103,8 @@ async function land(i, point) {
    await assert.rejects(act(0,'interact',{id:chest.id}),/開封済み|開け|開いて|取得済み/)
   }
   console.log('PASS vaults 4–30')
+  // The test skips 1F and 2F. Preserve the entry discovery that room_finish requires.
+  await db.query(`update online_adventure_rooms set snapshot=jsonb_set(snapshot,'{discovered}',coalesce(snapshot->'discovered','[]')||'["depth3"]'::jsonb) where id=$1`,[room])
   await place(0,{x:58,y:65},3)
   await act(0,'interact',{id:'magma_valve_west'})
   const forge=()=>value('select online_magma_state($1) value',[room])
@@ -155,8 +161,35 @@ async function land(i, point) {
   }
   await place(0,{x:43,y:9})
   assert.equal((await act(0,'interact',{id:'magma_exit'})).adventure.floor,4)
-  for(let f=30;f<=50;f++){
+  const starterGear=await q('(select equipment from online_characters where id=$1)',[chars[0]])
+  for(let f=30;f<=101;f++){
     floor=f;plan=await value('select online_element_plan($1) value',[floor])
+    if(f===100){
+     const own=(await board(0)).own
+     assert.equal(own.completed,false)
+     assert.equal(own.zeroCleared,false)
+     assert.equal(own.maxFloor,100)
+     const stairs=plan.props.find(p=>p.kind==='stairs')
+     await place(0,{x:stairs.x,y:stairs.y+1})
+     await assert.rejects(act(0,'interact',{id:'origin_exit',nextFloor:101}),/階段/)
+     // A stale exit flag must not grant access before the actual 100F clear.
+     await save({exitUnlocked:true})
+     await assert.rejects(act(0,'interact',{id:'origin_exit',nextFloor:101}),/第100層/)
+     assert.equal((await board(0)).own.maxFloor,100)
+     await save({exitUnlocked:false})
+    }
+    if(f===101){
+     const own=(await board(0)).own
+     assert.equal(own.completed,true)
+     assert.equal(own.zeroCleared,false)
+     assert.equal(own.maxFloor,101)
+     assert.equal(plan.prefix,'nullsea')
+     await act(0,'room_return')
+     await db.query('update online_presence set x=13,y=9 where user_id=$1',[users[0]])
+     await act(0,'room_board_recruit',{goal:'boss',floor:101,vacancies:2})
+     assert.equal((await board(0)).own.floor,101)
+     assert.equal((await act(0,'room_board_resume',{floor:101})).adventure.floor,101)
+    }
     if(f>30){
      await save({enemies:[],telegraphs:[],elementGateOpen:false,realtimeAt:0})
      const route={sequence:[1,2,3],reverse:[3,2,1],timed:[1,2],alternate:[1,2],echo:[1,2,1],still:[1,2],surge:[1,2,3],pendulum:[2,1,3],eclipse:[1,2,3],prism:[1,2,3,4,5,6,7]}[plan.event]
@@ -178,6 +211,30 @@ async function land(i, point) {
      await save({enemies:[plan.boss],telegraphs:[],realtimeAt:0})
      const combat=await pulse(0,1500)
      assert(combat.snapshot.telegraphs.some(w=>w.name===plan.skill&&w.tiles.length>0),f+' skill')
+     if(f===101){
+      const waves=combat.snapshot.telegraphs.filter(w=>w.source===plan.boss.id)
+      assert.equal(waves.length,3)
+      assert.equal(new Set(waves.map(w=>w.id)).size,3)
+      assert.deepEqual(waves.map(w=>w.resolvesAt-waves[0].resolvesAt),[0,620,1240])
+      for(const [i,w] of waves.entries()){
+       assert.equal(w.name,'零時回帰')
+       assert.equal(w.castAt+w.durationMs,w.resolvesAt)
+       assert(w.tiles.length)
+       for(const {x,y} of w.tiles){
+        const dx=Math.abs(x-w.targetX),dy=Math.abs(y-w.targetY),r2=dx*dx+dy*dy
+        assert(i===0?r2>=24&&r2<=40&&Math.abs(dx-dy)>1:
+         i===1?r2>=7&&r2<=15&&dx>0&&dy>0:r2<=2)
+       }
+      }
+      // Stay in the lane between impacts, proving each warning resolves separately.
+      await place(0,{x:35,y:12})
+      await pulse(0,waves[0].durationMs+1)
+      assert.equal((await state()).telegraphs.filter(w=>w.source===plan.boss.id).length,2)
+      await pulse(0,620)
+      assert.equal((await state()).telegraphs.filter(w=>w.source===plan.boss.id).length,1)
+      await pulse(0,620)
+      assert.equal((await state()).telegraphs.filter(w=>w.source===plan.boss.id).length,0)
+     }
     }
     if(f===30)await save({bossEncounter:{phase:'battle',at:time-9000},elementGateOpen:true})
     await save({enemies:[{...plan.boss,hp:1,def:0,nextAttackAt:9e12,nextMoveAt:9e12},...plan.minions],telegraphs:[]})
@@ -189,6 +246,8 @@ async function land(i, point) {
     assert(!end.enemies.some(e=>e.escort),'escorts '+f)
     assert.equal(end.bossChest.id,plan.prefix+'_reward')
     assert(await q('online_room_boss_cleared($1,$2)',[room,f]))
+    // Simulate restocking between long runs. Never alter live inventory limits.
+    if(f%10===0)await db.query("update online_characters set inventory='{}',equipment=$2 where id=$1",[chars[0],JSON.stringify(starterGear)])
     assert((await act(0,'interact',{id:plan.prefix+'_reward'})).bossChestRewards.length)
     await assert.rejects(act(0,'interact',{id:plan.prefix+'_reward'}),/開封済み/)
     if(f>30)for(const [i,station] of plan.railway.stations.entries()){
@@ -204,18 +263,33 @@ async function land(i, point) {
      const arrived=await pulse(0,plan.railway.duration+1)
      assert.deepEqual(xy(arrived),{x:dest.padX,y:dest.padY})
     }
-    if(f===50)break
+    if(f===101)break
     const exit=plan.props.find(p=>p.kind==='stairs')
     await place(0,{x:exit.x,y:exit.y+1})
+    if(f===100){
+     // The standard ending still ends at 100. Roll back only the test branch, then take the hidden stairs.
+     const own=(await board(0)).own
+     assert.equal(own.completed,true)
+     assert.equal(own.zeroCleared,false)
+     assert.equal(own.maxFloor,100)
+     await db.exec('begin')
+     try{
+      assert.equal((await act(0,'interact',{id:'origin_exit'})).active.location,'town')
+      await db.query('update online_presence set x=13,y=9 where user_id=$1',[users[0]])
+      await act(0,'room_finish')
+     }finally{await db.exec('rollback')}
+    }
     const res=await act(0,'interact',{id:plan.prefix+'_exit',nextFloor:f+1})
     assert.equal(res.adventure.floor,f+1)
     assert.equal((await board(0)).own.maxFloor,f+1)
     console.log('advanced to',f+1)
   }
   assert.equal((await board(0)).own.completed,true)
+ assert.equal((await board(0)).own.zeroCleared,true)
+ assert.equal(await q('online_element_plan(102)'),null)
  const finalStairs=plan.props.find(p=>p.kind==='stairs')
  await place(0,{x:finalStairs.x,y:finalStairs.y+1})
- await assert.rejects(act(0,'interact',{id:plan.prefix+'_exit',nextFloor:51}),/行き先/)
+ await assert.rejects(act(0,'interact',{id:plan.prefix+'_exit',nextFloor:102}),/行き先/)
  assert.equal((await act(0,'interact',{id:plan.prefix+'_exit'})).active.location,'town')
- console.log('PASS 31–50 server configs, IDs, techniques and bridge collision')
+ console.log('PASS 31–100 + Zero Layer configs, IDs, access, rail, boss damage rings, rewards, board and exits')
 } catch(e){console.error(e.message,e.where?.slice(0,265),e.detail,e.stack?.slice(0,380));process.exitCode=1}finally{await db.close()}

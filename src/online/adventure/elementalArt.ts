@@ -40,7 +40,7 @@ export function preloadElementalArt(scene: Phaser.Scene, id: number) {
   if (!scene.textures.exists(key)) scene.load.spritesheet(key, folder + file + '.webp', {frameWidth, frameHeight});
  };
  // Match shelter silhouettes to the destination (e.g. ships on 47F and ice on 48F).
- const column=[13,20,14,17,14,16,29,22,16,25,12,18,23,17,24,19,13,28,27,30][id-31];
+ const column=[13,20,14,17,14,16,29,22,16,25,12,18,23,17,24,19,13,28,27,30][(id-31)%20];
  for (const name of ['sky','column','prop','event']) image(name,id>30&&name==='column'?'column'+column:name+id);
  image('glow','glow');
  if(hasShrine(id))for(const name of ['base','left','right',...(id===15?['rotor']:['beam','sun','moon'])])image(name);

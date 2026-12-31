@@ -9,7 +9,7 @@ try{
  const p=await b.newPage({viewport:{width:1060,height:750}})
  p.on('pageerror',e=>{errors.push(e.stack?.slice(0,330));console.log(errors.at(-1))})
  p.on('response',r=>{if(r.status()>=400||r.status()===200&&r.url().endsWith('webp')&&!r.headers()['content-type']?.startsWith('image/'))errors.push([r.url(),r.status(),r.headers()['content-type']])})
- for(const f of (process.argv.length>2?process.argv.slice(2).map(Number):Array.from({length:48},(_,i)=>50-i))){
+ for(const f of (process.argv.length>2?process.argv.slice(2).map(Number):Array.from({length:99},(_,i)=>101-i))){
   await p.goto('http://127.0.0.1:55673/design/arc50/game.html?mute=1&noAudio=1&f='+f,{waitUntil:'domcontentloaded'})
   await p.waitForFunction(f=>{
    const s=window.__game?.scene.keys.OnlineTownScene
@@ -17,7 +17,7 @@ try{
   },f,{timeout:14000})
   await p.waitForFunction(()=>!document.querySelector('.town-entry-loading'))
   const shot=name=>p.screenshot({path:folder+'/'+f+'-'+name+'.png'})
-  const example=[50,48,45,43,40,36,31,30,23,17,10,7,6,5,4,3].includes(f)
+  const example=[101,100,99,83,72,55,51,50,48,45,43,40,36,31,30,23,17,10,7,6,5,4,3].includes(f)
   if(example)await shot('boss')
   await p.getByText('技を試す',{exact:true}).click()
   await p.waitForFunction(f=>window.__game.scene.keys.OnlineTownScene.children.list.some(o=>o.name==='signature-'+f&&o.visible&&o.alpha>.15),f,{timeout:5000})

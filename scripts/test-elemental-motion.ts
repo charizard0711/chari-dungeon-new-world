@@ -18,8 +18,8 @@ for (const [i, floor] of floors.entries()) {
       const raw = readFileSync('public/' + path);
       assert.equal(raw.toString('ascii',8,16), 'WEBPVP8X', 'extended WebP with alpha');
       assert.ok(raw[20] & 16);
-      assert.equal(raw.readUIntLE(24,3)+1, config.frameWidth*4);
-      assert.equal(raw.readUIntLE(27,3)+1, config.frameHeight*(config.frameWidth===308?3:4));
+      assert.equal(raw.readUIntLE(24,3)+1, config.frameWidth*(config.frameWidth===224?9:4));
+      assert.equal(raw.readUIntLE(27,3)+1, config.frameHeight*(config.frameWidth===224?6:4));
       assert.ok(!loaded.has(name));
       loaded.add(name);
     }},
@@ -42,29 +42,29 @@ for (const [i, floor] of floors.entries()) {
     const body = input as unknown as Phaser.GameObjects.Image;
     if (key===plan.boss.key) {
       assert.ok(drawElementalIntroduction(body,spec.size,key));
-      assert.equal(input.frame.name,0);
+      assert.equal(input.frame.name,48);
       assert.ok(drawElementalDefeat(body,spec.size,key));
-      assert.equal(input.frame.name,2);
+      assert.equal(input.frame.name,51);
       assert.ok(input.texture.key===spec.texture);
     }
     for (const [row,dir] of directions.entries()) {
       const unit: Parameters<typeof drawElementalEnemy>[0]={body, size:spec.size, dir, moving:true, strideAt:500, stepDuration:380, swingAt:-Infinity, hitUntil:0};
-      const first=spec.boss?[0,4,4,8][row]:row*4;
+      const first=spec.boss?[0,6,6,12][row]:row*4;
       assert.ok(drawElementalEnemy(unit,key,500,0));
       assert.equal(input.frame.name,first);
       assert.equal(input.texture.key,spec.texture);
       assert.ok(drawElementalEnemy(unit,key,660,160));
-      assert.equal(input.frame.name,first+1);
+      assert.equal(input.frame.name,first+(spec.boss?2:1));
       unit.moving=false;
       drawElementalEnemy(unit,key,700,200,{dir, castAt:0, resolvesAt:400});
-      assert.equal(input.frame.name,first+2);
+      assert.equal(input.frame.name,first+(spec.boss?19:2));
       unit.swingAt=900;
       drawElementalEnemy(unit,key,900+spec.attackMs*.4,400);
-      assert.equal(input.frame.name,first+3);
+      assert.equal(input.frame.name,spec.boss?[39,43,43,47][row]:first+3);
       if (dir==='left'||dir==='right') assert.equal(Math.sign(input.x),dir==='left'?-1:1);
       if (spec.boss) {
-        drawElementalEnemy(unit,key,1800,1300,{dir,pattern:0,resolved:true,poseImpactAt:900});
-        assert.equal(input.frame.name,first+3,'remain in phase with sustained effects');
+        drawElementalEnemy(unit,key,1800,1300,{dir,pattern:0,resolved:true,poseImpactAt:900,impactDuration:1600});
+        assert.equal(input.frame.name,first+21,'remain in phase with sustained effects');
       }
       input.x=35;unit.hitUntil=1300;
       drawElementalEnemy(unit,key,1100,600);
@@ -74,4 +74,4 @@ for (const [i, floor] of floors.entries()) {
   }
 }
 assert.equal(actors,12);
-console.log('PASS 7–10 motion: 4 isolated floor loads, 12 monsters, 192 directional poses and 8 boss poses');
+console.log('PASS 7–10 motion: 4 isolated floor loads, 12 monsters, directional poses and boss ceremonies');

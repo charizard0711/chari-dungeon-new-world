@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import {playSignature} from './arcBurst';
 import { Audio } from '../../audio/manager';
 import type { SeName } from '../../audio/config';
 import { REFRESHED_EFFECT_ART } from '../../effectRefresh';
@@ -158,6 +159,7 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     const impactAt = scene.time.now;
     strikes.push({ warning: { ...warning, resolved: true, poseImpactAt: impactAt }, origin, focus, tiles, at: impactAt });
     if (warning.source === BOSS) {
+      if(warning.pattern===0&&playSignature(scene,5,actionSoundVolume(scene)))return;
       sound(eclipse ? 'warp' : warning.pattern === 2 ? 'dynamite' : warning.pattern === 1 ? 'skillGreatsword' : 'weaponGreatsword');
     }
   }

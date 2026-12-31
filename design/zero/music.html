@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>零層と深層の音楽室｜CHARI DUNGEON ZERO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070d18;color:#dce9fa;font:14px/1.6 Meiryo,sans-serif;color-scheme:dark}
+main{margin:auto;max-width:880px;padding:24px 15px 48px}
+header{background:linear-gradient(90deg,#070f1dfc,#070f1da3 48%,#070f1d24),url('/assets/online/arc50/journey101.webp') center 42%/cover;padding:32px;border:1px solid #8b805f;border-radius:12px 12px 0 0}
+small{letter-spacing:.18em;color:#f4d594}h1{font:700 32px 'Yu Mincho',serif;letter-spacing:.08em;margin:10px 0;color:#fff2cd}
+section,footer{padding:16px;background:#101d30;border:1px solid #35465b}section{margin-bottom:18px}
+select,button{font:inherit;cursor:pointer;border:1px solid #526377;border-radius:5px;background:#13243b;padding:9px;color:inherit}
+select{max-width:100%;margin-bottom:12px}button{color:#b6ecff;font-weight:bold}button:last-child{color:#ffceaa;background:#292335}
+button:hover,button[aria-pressed=true]{background:#2d4058;border-color:#ffd783;color:white}
+.row{display:grid;grid-template-columns:minmax(110px,1.4fr) 1fr 1fr;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #263548}
+.row b{font-weight:500}.row span{font:12px monospace;color:#c6b491;margin-right:12px}
+section .row{border:0;padding:0}h2{font-size:17px;color:#ead39d;font-weight:500}
+footer{position:sticky;bottom:0;margin-top:20px;box-shadow:0 -6px 20px #030711bb;border-radius:8px}audio{display:block;width:100%;height:38px;margin-top:8px}
+@media(max-width:540px){header{padding:20px}h1{font-size:25px}.row{font-size:12px;gap:4px;grid-template-columns:1.4fr 1fr 1fr}.row span{margin-right:5px}button{padding:9px 3px}section{padding:10px}}
+</style></head>
+<body><main>
+<header><small>CHARI DUNGEON　/　ZERO</small><h1>深層の音楽室</h1>探索とボス戦の新曲　全18曲　·　Suno</header>
+<section><select aria-label="試聴する階層"></select><div id="pair" class="row"></div></section>
+<h2>テーマ別に聴く</h2><div id="list"></div>
+<footer><div id="now" role="status">聴きたい曲を選んでください</div><audio controls preload="none"></audio></footer>
+</main>
+<script src="../arc50/catalog.js"></script>
+<script type="module">
+import {BGM_DEFS,FLOOR_BGM} from '../../src/audio/config.ts'
+const themes=['水晶洞窟','星の機構','幻影の墓所','火山の深淵','聖域','灯籠の里','嵐の空','常夜','時の還る海']
+const kinds={explore:'探索',boss:'ボス戦'}
+const select=document.querySelector('select'),player=document.querySelector('audio'),status=document.querySelector('#now')
+const muted=new URLSearchParams(location.search).get('mute')==='1'||new URLSearchParams(location.search).get('noAudio')==='1'
+player.muted=muted
+const rows=new Map()
+for(const [floor,pair] of Object.entries(FLOOR_BGM)){
+ if(+floor<9)continue
+ for(const [kind,id] of Object.entries(pair)){
+   const index=Number(BGM_DEFS[id].key.split('_')[2])
+   if(!rows.has(index))rows.set(index,{})
+   rows.get(index)[kind]=id
+ }
+}
+function update(){
+ for(const btn of document.querySelectorAll('[data-track]'))btn.setAttribute('aria-pressed',String(!player.paused&&btn.dataset.track===player.dataset.track))
+}
+for(const ev of ['pause','play','ended'])player.addEventListener(ev,update)
+function render(row,title,pair,index){
+ const label=document.createElement('b')
+ if(index){const n=document.createElement('span');n.textContent=String(index).padStart(2,'0');label.append(n)}
+ label.append(title);row.replaceChildren(label)
+ for(const [kind,caption] of Object.entries(kinds)){
+  const id=pair[kind],track=BGM_DEFS[id],number=track.key.split('_')[2],theme=themes[Number(number)-1]
+  const button=document.createElement('button')
+  button.textContent='▶ '+caption+(index?'':' '+number)
+  button.dataset.track=id;button.setAttribute('aria-label',title+' '+caption+' '+theme)
+  button.onclick=async()=>{
+   if(muted){status.textContent='消音プレビュー中';return}
+   if(player.dataset.track!==id){
+    player.pause();player.src='/'+track.path;player.dataset.track=id
+    status.textContent=number+'　'+theme+'　／　'+caption
+   }else if(!player.paused){player.pause();return}
+   try{await player.play()}catch(e){if(e.name!=='AbortError')status.textContent='音源を読み込めませんでした'}
+  }
+  row.append(button)
+ }
+}
+for(const f of [101,...Array.from({length:92},(_,i)=>i+9)]){
+ const title=(f===101?'零層':f+'層')+'　'+atlas[f-3].name
+ select.add(new Option(title,String(f)))
+}
+select.onchange=()=>{
+ const f=Number(select.value)
+ render(document.querySelector('#pair'),f===101?'零層 専用曲':f+'層 の使用曲',FLOOR_BGM[f])
+ update()
+}
+for(const [i,theme] of themes.entries()){
+ const row=document.createElement('div');row.className='row'
+ render(row,theme,rows.get(i+1),i+1);document.querySelector('#list').append(row)
+}
+player.volume=.25
+select.onchange()
+</script></body></html>

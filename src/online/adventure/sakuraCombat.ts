@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import {playSignature} from './arcBurst';
 import {actionSoundVolume} from '../actionAudio';
 import {SAKURA_FLOOR, inSakuraArena} from './sakuraLayout';
 import {drawSakuraDefeat, drawSakuraEnemy, drawSakuraIntroduction, sakuraEnemyArt} from './sakuraMotion';
@@ -49,6 +50,7 @@ export function mountSakuraCombat(scene: Scene) {
   if (strikes.length > 4) strikes.shift();
   const nearby = warning.tiles.some(t => Math.abs(t.x - scene.player.x) + Math.abs(t.y - scene.player.y) <= 6);
   if (nearby) {
+   if(warning.pattern===0&&playSignature(scene,6,actionSoundVolume(scene)))return;
    const stomp = warning.pattern === 2;
    sound('online-mob-attack-' + (stomp ? 'stone' : 'blade'), .64, stomp ? .72 : .88);
   }
@@ -116,7 +118,7 @@ export function mountSakuraCombat(scene: Scene) {
    unit.moving = progress < .58;
    unit.strideAt = scene.time.now - ((progress * 2200) % unit.stepDuration);
    if (unit.moving) drawSakuraEnemy(unit, BOSS.key, scene.time.now, now);
-   else drawSakuraIntroduction(figure, art.size);
+   else drawSakuraIntroduction(figure, art.size,progress);
    figure.setDisplaySize(figure.displayWidth * (.74 + .26 * step), figure.displayHeight * (.74 + .26 * step))
     .setPosition(p.x, y).setDepth(y / T - .1).setAlpha(.4 + step * .6).setVisible(true);
    flyingPetals(ceremony, p, progress + .14, 145, .85 * Math.sin(progress * Math.PI), 32);
@@ -145,7 +147,7 @@ export function mountSakuraCombat(scene: Scene) {
   if (canSeeBody(boss.x, boss.y)) {
    const p = feet(boss), rise = clamp((age - 650) / (DEFEAT_MS - 650));
    const y = p.y - 100 * rise * rise;
-   drawSakuraDefeat(figure, art.size);
+   drawSakuraDefeat(figure, art.size,age);
    figure.setPosition(p.x, y).setDepth(y / T - .1).setAlpha(1 - rise).setVisible(true);
    flyingPetals(ceremony, p, rise + .1, 169, Math.sin(rise * Math.PI) * .9, 32);
    ceremony.lineStyle(3, 0xffdbc0, Math.sin(rise * Math.PI)).strokeEllipse(p.x, p.y, 83 + 106 * rise, 28 + 31 * rise);
@@ -154,7 +156,7 @@ export function mountSakuraCombat(scene: Scene) {
  }
  return {
   introPose: figure, area, update,
-  activeCast: () => strikes.find(s => scene.time.now - s.at < 325)?.warning,
+  activeCast: () => strikes.find(s => scene.time.now - s.at < 495)?.warning,
   destroy() {figure.destroy(); impact.destroy(); ceremony.destroy(); strikes.length = 0;},
  };
 }

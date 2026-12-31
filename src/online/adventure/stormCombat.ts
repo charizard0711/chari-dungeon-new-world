@@ -1,5 +1,6 @@
 import {spellCue} from '../zeroAudio';
 import type Phaser from 'phaser';
+import {playSignature} from './arcBurst';
 import {Audio} from '../../audio/manager';
 import {actionSoundVolume} from '../actionAudio';
 import {STORM_FLOOR,inStormArena} from './stormLayout';
@@ -10,8 +11,9 @@ import {BOSS_PRESENTATION_DEPTH} from './bossPresentation';
 const TILE=48;
 const ROC='storm_roc';
 const PREFIX='storm-';
-const SPRITES=['roc-fall','wisp','hound','golem','conductor'];
+const SPRITES=['wisp','hound','golem','conductor'];
 const ROC_WINGS='storm-roc-wingbeats',ROC_ATTACK='storm-roc-cardinal-attack';
+const ROC_CEREMONY='storm-roc-landing';
 const ROC_CELL=208;
 const FRAME_END_MS=[112,204,278,347,443,529,612,710];
 const INTRO_MS=2800;
@@ -28,6 +30,9 @@ const world=(tile:Point):Point=>({x:(tile.x+.5)*TILE,y:(tile.y+.5)*TILE});
 
 export function preloadStormCombat(scene:Phaser.Scene){
  preloadCardinalMobs(scene,4);
+ if(!scene.textures.exists(ROC_CEREMONY)){
+  scene.load.spritesheet(ROC_CEREMONY,'assets/online/acting-v1/roc.webp',{frameWidth:224,frameHeight:224});
+ }
  if(!scene.textures.exists(ROC_WINGS)){
   scene.load.spritesheet(ROC_WINGS,'assets/online/storm-enemies-v2/roc-wingbeats.webp',
    {frameWidth:ROC_CELL,frameHeight:ROC_CELL});
@@ -151,6 +156,7 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
   const focus={x:(bounds.left+bounds.right)/2,y:(bounds.top+bounds.bottom)/2};
   if(strikes.length===3)strikes.shift();
   strikes.push({warn,born:scene.time.now,origin,focus,tiles});
+  if(warn.source===ROC&&warn.pattern===0&&playSignature(scene,4,actionSoundVolume(scene)))return;
   sound('elementThunder');
  }
 
@@ -266,7 +272,8 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
    const x=(STORM_FLOOR.boss.x+.5)*TILE+54*(1-landing)**2;
    const y=(STORM_FLOOR.boss.y+.94)*TILE-81*(1-landing)**2;
    const size=91+77*landing;
-   drawRocWings(ceremony,t<.45?'left':'down',scene.time.now);
+   if(t<.42)drawRocWings(ceremony,'left',scene.time.now);
+   else ceremony.setTexture(ROC_CEREMONY,[6,7,8,9,10,11,5,4,3,0,1,2][Math.min(11,Math.floor((t-.42)*21))]).setFlipX(false);
    ceremony.setPosition(x,y)
     .setVisible(canSeeBody(STORM_FLOOR.boss.x,STORM_FLOOR.boss.y)).setAngle(-11*(1-landing)).setAlpha(clamp(.25+t*4));
    ceremony.setDisplaySize(size,size);
@@ -297,7 +304,7 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
     if(disappearing&&defeatStart>=0){
      const t=clamp((age-540)/(DEFEAT_MS-540)),x=(boss.x+.5)*TILE,y=(boss.y+.95)*TILE;
      const height=132+8*t;
-     ceremony.setTexture(PREFIX+'roc-fall').setFlipX(false).setPosition(x,y-t*33)
+     ceremony.setTexture(ROC_CEREMONY,12+Math.min(5,Math.floor(age/155))).setFlipX(false).setPosition(x,y-t*33)
       .setVisible(canSeeBody(boss.x,boss.y)).setAngle(0).setAlpha(1-t);
      ceremony.setDisplaySize(height*ceremony.width/ceremony.height,height);
      for(let i=0;i<21;i++){

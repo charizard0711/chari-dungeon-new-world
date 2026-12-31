@@ -1,3 +1,4 @@
+import {preloadCardinalMobs} from './adventure/mobCardinalArt';
 import {preloadArcBurst} from './adventure/arcBurst';
 import {preloadRamilEffects} from './adventure/ramilAudio';
 import {preloadRamilVoices} from './adventure/ramilVoices';
@@ -120,6 +121,7 @@ const maze: AssetGroup = {
     }
     scene.load.spritesheet('adventure_bridges_v3', 'assets/online/exploration-v3/bridges.webp', {frameWidth: 512, frameHeight: 512});
     scene.load.spritesheet('adventure_arch_v2', 'assets/online/adventure-v2/architecture.webp', {frameWidth: 256, frameHeight: 256});
+    preloadCardinalMobs(scene,1);
     scene.load.spritesheet('adventure_guardians_v2', 'assets/online/adventure-v2/guardians.webp', {frameWidth: 256, frameHeight: 256});
     scene.load.spritesheet('entry-fire','assets/online/sanctuary-v1/fire.webp',{frameWidth:144,frameHeight:192});
     scene.load.spritesheet('entry-camp','assets/online/sanctuary-v1/camp.webp',{frameWidth:256,frameHeight:256});

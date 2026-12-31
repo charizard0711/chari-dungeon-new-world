@@ -1,5 +1,27 @@
 import type {Language} from './localeCore';
 const labels:Record<string,[string,string,string]>={
+ "町へ戻る":["Return to town","마을로 돌아가기","返回城镇"],
+ "零層":["Floor Zero","영층","零层"],
+ "零層へ":["To Floor Zero","영층으로","前往零层"],
+ "零層へ進む":["Enter Floor Zero","영층으로 이동","进入零层"],
+ "零層・時の還る海":["Floor Zero · Sea of Returning Time","영층 · 시간이 돌아오는 바다","零层・时光回溯之海"],
+ "零層 · 時の還る海":["Floor Zero · Sea of Returning Time","영층 · 시간이 돌아오는 바다","零层・时光回溯之海"],
+ "零層・時の還る海へ":["To Floor Zero · Sea of Returning Time","영층 · 시간이 돌아오는 바다로","前往零层・时光回溯之海"],
+ "階段の先から、逆さに響く鐘の音が聞こえる。":["Beyond the stairs, a bell tolls in reverse.","계단 너머로 종소리가 거꾸로 울린다.","阶梯深处，钟声倒着回响。"],
+ "零層 · 探索マップ":["Floor Zero · Exploration map","영층 · 탐험 지도","零层・探索地图"],
+ "先に第100層のボスを倒してください。":["Defeat the Floor 100 boss first.","먼저 100층 보스를 쓰러뜨리세요.","请先击败第100层首领。"],
+ "第100層を攻略し、零層への道を開きました。":["You cleared Floor 100 and opened the path to Floor Zero.","100층을 공략해 영층으로 가는 길이 열렸습니다.","已通关第100层，通往零层的道路已开启。"],
+ "第100層の零へ還る創世殿を攻略しました。":["You cleared Floor 100, Genesis of Zero.","100층 제로의 창세전을 공략했습니다.","已通关第100层归零创世殿。"],
+ "零層・時の還る海を攻略しました。":["You cleared Floor Zero, the Sea of Returning Time.","영층 시간이 돌아오는 바다를 공략했습니다.","已通关零层时光回溯之海。"],
+ "未知の階層":["Unknown floor","미지의 층","未知楼层"],
+ "全員で零層のボス部屋へ":["Warp party to the Floor Zero boss","전원 영층 보스 방으로","全员传送至零层首领房"],
+ "同じ部屋でダンジョンにいる全員を、零層のボス部屋へ転送します。討伐済みなら、開始パネルを踏む前の状態から再戦できます。":["Warp everyone in this dungeon room to the Floor Zero boss. If the boss is defeated, the battle resets to the starting panel.","같은 방의 던전 참가자 전원을 영층 보스 방으로 이동합니다. 이미 토벌했다면 시작 패널을 밟기 전부터 다시 싸울 수 있습니다.","将同房间的地下城玩家全部传送至零层首领房。已讨伐时可回到踩下开始面板前的状态再次挑战。"],
+ "零層 · 迷路探索":["Floor Zero · Explore","영층 · 미로 탐험","零层・迷宫探索"],
+ "零層 · 宝箱探し":["Floor Zero · Treasure hunt","영층 · 보물 찾기","零层・寻宝"],
+ "零層 · ボス討伐":["Floor Zero · Boss hunt","영층 · 보스 토벌","零层・讨伐首领"],
+ "未知の階層 · 迷路探索":["Unknown floor · Explore","미지의 층 · 미로 탐험","未知楼层・迷宫探索"],
+ "未知の階層 · 宝箱探し":["Unknown floor · Treasure hunt","미지의 층 · 보물 찾기","未知楼层・寻宝"],
+ "未知の階層 · ボス討伐":["Unknown floor · Boss hunt","미지의 층 · 보스 토벌","未知楼层・讨伐首领"],
  "回避成功！":["Dodged!","회피 성공!","闪避成功！"],
  "もう一度、鐘を調べてみよう。":["Ring the bell to try again.","다시 종을 울려 보세요.","再敲一次钟试试。"],
  "霜牙ウルフ":["Frostfang Wolf","서리송곳니 늑대","霜牙狼"],
@@ -642,6 +664,7 @@ const labels:Record<string,[string,string,string]>={
  'が町に入りました。':[' entered town.',' 님이 마을에 입장했습니다.','进入了城镇。'],
  'がダンジョンに入りました。':[' entered the dungeon.',' 님이 던전에 입장했습니다.','进入了地下城。']
 };
+import {arc100Labels} from './online/localeArc100';
 const expeditionLabels:Record<string,[string,string,string]>={
 "雷鳥の止まり木":["Roost of the Thunderbird","뇌조의 횃대","雷鸟栖台"],
 "亡王の隠し墓":["The Lost King's Tomb","망왕의 비밀 무덤","亡王秘墓"],
@@ -1105,7 +1128,8 @@ const expeditionLabels:Record<string,[string,string,string]>={
 "星核 2":["Star Core 2","별핵 2","星核 2"],
 "星核 3":["Star Core 3","별핵 3","星核 3"],
 "星核 4":["Star Core 4","별핵 4","星核 4"],
-"星核 5":["Star Core 5","별핵 5","星核 5"]
+"星核 5":["Star Core 5","별핵 5","星核 5"],
+...arc100Labels
 };
 export function onlineLabel(source:string,lang:Language){
  if(lang==='ja')return;

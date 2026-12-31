@@ -1,5 +1,6 @@
 import {spellCue} from '../zeroAudio';
 import type Phaser from 'phaser';
+import {playSignature} from './arcBurst';
 import type {AdventureEnemy,AdventureSnapshot} from './types';
 import {preloadCardinalMobs} from './mobCardinalArt';
 import {MAGMA_FLOOR,inMagmaArena} from './magmaLayout';
@@ -112,6 +113,7 @@ export function mountMagmaCombat(scene:any) {
   strikes.push({...strike,start,pose:warn.source===dragonId?{...warn,resolved:true,poseImpactAt:start}:undefined});
   if(sameCast)nextMeteor=undefined;
   lastPaint=-Infinity;
+  if(warn.source===dragonId&&warn.pattern===0&&playSignature(scene,3,actionSoundVolume(scene)))return;
   sound(warn.source===dragonId&&warn.pattern!==0?'dynamite':'elementFire');
  }
 

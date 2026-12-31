@@ -1,3 +1,4 @@
+import {actionFrame, readyFrame, ceremonyFrame} from './actorFrames';
 import type Phaser from 'phaser';
 import {CARDINAL_ROW} from './mobCardinalArt';
 import type {AdventureEnemy} from './types';
@@ -41,7 +42,7 @@ const sakuraArt: Record<string,Art> = {
   sakura_fox: {texture:'sakura-fox',file:'fox.webp',size:62,cell:MOB_CELL},
   sakura_lantern: {texture:'sakura-lantern-yokai',file:'lantern.webp',size:59,cell:MOB_CELL,floating:true},
   sakura_samurai: {texture:'sakura-samurai',file:'samurai.webp',size:71,cell:MOB_CELL},
-  sakura_oboro: {texture:'sakura-oboro-motion',file:'oboro-motion.webp',size:175,cell:BOSS_CELL,boss:true},
+  sakura_oboro: {texture:'sakura-oboro-motion',file:'boss6.webp',size:175,cell:224,boss:true},
 };
 
 const standalone = {
@@ -58,7 +59,7 @@ export function sakuraEnemyArt(key:string):Art|undefined {
 export function preloadSakuraMotion(scene:Phaser.Scene) {
   for (const {texture,file,cell} of art) {
     if (!scene.textures.exists(texture)) {
-      scene.load.spritesheet(texture,ASSETS+file,{frameWidth:cell,frameHeight:cell});
+      scene.load.spritesheet(texture,(cell===224?'assets/online/acting-v1/':ASSETS)+file,{frameWidth:cell,frameHeight:cell});
     }
   }
   for (const [key,file] of Object.entries(standalone)) {
@@ -81,11 +82,15 @@ function showFrame(body:Phaser.GameObjects.Image,key:string,frame:number|undefin
   return true;
 }
 
-export function drawSakuraIntroduction(body:Phaser.GameObjects.Image,size:number) {
+export function drawSakuraIntroduction(body:Phaser.GameObjects.Image,size:number,progress=1) {
+  if (body.flipX) body.setFlipX(false);
+  if (progress<.93) return showFrame(body,sakuraArt.sakura_oboro.texture,ceremonyFrame((progress-.58)*5200,false),size);
   return showFrame(body,SAKURA_FRONT_TEXTURE,undefined,size,378/384);
 }
 
-export function drawSakuraDefeat(body:Phaser.GameObjects.Image,size:number) {
+export function drawSakuraDefeat(body:Phaser.GameObjects.Image,size:number,age=0) {
+  if (body.flipX) body.setFlipX(false);
+  if (age<1050) return showFrame(body,sakuraArt.sakura_oboro.texture,ceremonyFrame(age,true),size);
   return showFrame(body,SAKURA_DEFEAT_TEXTURE,1,size);
 }
 
@@ -108,7 +113,7 @@ export function drawSakuraEnemy(unit:Unit,key:string,time:number,serverTime:numb
   const started = cue?.castAt??(finish??serverTime)-(cue?.durationMs??950);
   const windup = preparing?clamp((serverTime-started)/Math.max(1,finish-started)):0;
   const attackLength = motion.boss?495:350;
-  const sinceAttack = cue?.poseImpactAt!==undefined?time-cue.poseImpactAt:
+  const sinceAttack = cue?.resolved && finish!==undefined ? Math.max(0,serverTime-finish) : cue?.poseImpactAt!==undefined?time-cue.poseImpactAt:
     finish!==undefined&&!preparing?serverTime-finish:time-unit.swingAt;
   const attacking = !preparing&&sinceAttack>=0&&sinceAttack<attackLength;
   const attack = attacking?sinceAttack/attackLength:0;
@@ -130,8 +135,14 @@ export function drawSakuraEnemy(unit:Unit,key:string,time:number,serverTime:numb
       shown = showFrame(body,CHARGE_TEXTURE,undefined,unit.size*.94,378/384);
     }
   }
-  if (!shown&&!showFrame(body,motion.texture,row*4+pose,unit.size)) return false;
-  if (body.flipX) body.setFlipX(false);
+  const frame = !motion.boss ? row*4+pose
+    : moving ? actionFrame(facing,stride)
+    : preparing ? actionFrame(facing,undefined,windup)
+    : attacking && cue ? actionFrame(facing,undefined,undefined,attack)
+    : readyFrame(facing,pose);
+  if (!shown&&!showFrame(body,motion.texture,frame,unit.size)) return false;
+  const mirror = !!motion.boss && facing==='right';
+  if (body.flipX!==mirror) body.setFlipX(mirror);
   // The shared hit reaction already owns the body's offsets until it finishes.
   if (time<unit.hitUntil) return true;
 

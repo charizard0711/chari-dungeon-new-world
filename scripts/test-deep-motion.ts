@@ -48,13 +48,13 @@ for(let floor=11;floor<=20;floor++){
         sounds.add(key);
       },
       spritesheet(key:string,path:string,config:{frameWidth:number;frameHeight:number}){
-        assert.ok(!textures.has(key)&&/^assets\/online\/(deep-motion-v1|arc50)\//.test(path));
+        assert.ok(!textures.has(key)&&/^assets\/online\/(deep-motion-v1|acting-v1)\//.test(path));
         const raw=readFileSync('public/'+path);
         total+=raw.byteLength;
         assert.equal(raw.toString('ascii',8,16),'WEBPVP8X');
         assert.ok(raw[20]&16,'alpha missing in '+path);
-        assert.equal(raw.readUIntLE(24,3)+1,config.frameWidth*4);
-        assert.equal(raw.readUIntLE(27,3)+1,config.frameHeight*(config.frameWidth===308?3:4));
+        assert.equal(raw.readUIntLE(24,3)+1,config.frameWidth*(config.frameWidth===224?9:4));
+        assert.equal(raw.readUIntLE(27,3)+1,config.frameHeight*(config.frameWidth===224?6:4));
         textures.add(key);
       },
     },
@@ -84,7 +84,7 @@ for(let floor=11;floor<=20;floor++){
       for(const [i,age] of [0,1300,0,460].entries()){
         const show=i<2?drawElementalIntroduction:drawElementalDefeat;
         assert.ok(show(body,spec.size,key,age));
-        assert.equal(image.frame.name,[0,2,3,0][i]);
+        assert.equal(image.frame.name,[48,50,51,52][i]);
         assert.equal(image.texture.key,spec.texture);
       }
     }
@@ -94,7 +94,7 @@ for(let floor=11;floor<=20;floor++){
         unit.moving=pose<2;
         if(pose===3)unit.swingAt=t-spec.attackMs*.4;
         assert.ok(drawElementalEnemy(unit,key,t,t,pose===2?{dir,castAt:0,resolvesAt:480}:undefined));
-        assert.equal(image.frame.name,spec.boss?[0,4,4,8][row]+pose:floor>30?Number(pose===3):row*4+pose);
+        assert.equal(image.frame.name,spec.boss?[[0,3,19,39],[6,9,25,43],[6,9,25,43],[12,15,31,47]][row][pose]:row*4+pose);
         if(spec.boss)assert.equal(image.flipX,dir==='right');
         assert.equal(image.texture.key,spec.texture);
       }

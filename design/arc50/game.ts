@@ -9,11 +9,13 @@ import {SAKURA_FLOOR as sakura} from '/src/online/adventure/sakuraLayout';
 import vaults from '/src/online/adventure/arcAnnex.json';
 import {ELEMENTAL_FLOORS} from '/src/online/adventure/elementalLayout';
 import hits from './hits.json';
+import waves from '../zero/waves.json';
+import {openZeroStairs} from '../../src/online/adventure/zeroStairs';
 import techniques from './techniques.json';
 const plans=[MAGMA_FLOOR,storm,dark,sakura,...ELEMENTAL_FLOORS]
 const options = new URLSearchParams(location.search);
 if((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV && options.get('mute')==='1'){
- const id=Number(options.get('f'))||50
+ const id=options.get('f')==='0'?101:Number(options.get('f'))||100
  const floor:any=plans[id-3]
  const title=(p:any,i:number)=>p.name??['熔冠の火炉迷宮','雷雲の天空楼','黒蝕の王廟'][i]
  const select=document.createElement('select')
@@ -27,7 +29,7 @@ if((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV && options.get('mut
  nav.style.cssText='position:fixed;top:0;left:0;z-index:999999;display:flex;gap:4px;max-width:100vw;overflow:auto;padding:4px;background:#1f1813;color:#fff3de;white-space:nowrap';
  nav.hidden=options.has('clean');if(nav.hidden)nav.style.display='none';
  document.body.append(nav)
- plans.forEach((p,i)=>select.add(new Option((i+3)+'F '+title(p,i),String(i+3))))
+ plans.forEach((p,i)=>select.add(new Option((i===98?'零層 ':(i+3)+'F ')+title(p,i),String(i+3))))
  select.value=String(id)
  select.style.cssText='background:#191d28;color:#ffe1ae;padding:5px'
  select.onchange=()=>{options.set('f',select.value);location.search=options.toString()}
@@ -73,13 +75,28 @@ if((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV && options.get('mut
   const castAt=Date.now(),resolvesAt=castAt+durationMs
   const tiles=hits[id]
   snapshot.telegraphs=[{id:'sample'+castAt,castAt,resolvesAt,durationMs,tiles,source:boss.id,kind:floor.prefix??['fire','storm','dark','sakura'][id-3],pattern:0,element:floor.element,dir:'down',originX:boss.x,originY:boss.y,damage:0,name:floor.skill??techniques[id-3],remaining:2}]
+  if(id===101){
+   const first=snapshot.telegraphs[0]
+   snapshot.telegraphs=waves.map((tiles,i)=>({...first,tiles,id:first.id+':'+i,targetX:35,targetY:10,
+     durationMs:durationMs+620*i,resolvesAt:resolvesAt+620*i,remaining:Math.ceil((durationMs+620*i)/1000)}))
+  }
   town.adventureView.sync()
-  pendingAttacks=setTimeout(()=>{snapshot.telegraphs=[];town.adventureView?.sync()},durationMs+100)
+  function resolveNext(){
+   snapshot.telegraphs.shift()
+   town.adventureView?.sync()
+   if(snapshot.telegraphs.length)pendingAttacks=setTimeout(resolveNext,620)
+  }
+  pendingAttacks=setTimeout(resolveNext,durationMs+100)
  }
  for(const [label,mode] of [['入口','start'],['道中','route'],['登場','intro'],['ボス','boss'],['撃破','end']])button(label,()=>present(mode))
  const vault=vaults[id-4]
  if(vault)button('宝物庫',()=>position(vault.entry.x,vault.entry.y))
  button('技を試す',attack)
+ if(id===101)button('時の輪',()=>position(35,54))
+ if(id===100)button('階段の選択',()=>openZeroStairs(choice=>{
+  if(choice==='zero'){options.set('f','0');options.set('mode','start');location.search=options.toString()}
+  if(choice==='town')present('end')
+ }))
  present(options.get('mode')??'boss')
  // Leave enough space above the monster to inspect its crown and wings.
  const timer=setInterval(()=>{

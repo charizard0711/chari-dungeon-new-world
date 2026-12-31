@@ -12,7 +12,11 @@ const specs=read('themes').map((line,index)=>{
  minions:[2,0,3,4,1,3,2,0,3,4,5,2,3,4,0,2,4,1,3,0][index],event,order:['sequence','timed','prism','surge'].includes(event),colors:[a,b],device,door,quest,low,high,skill,pattern}
 })
 assert.equal(specs.length,20);assert.equal(paths.length,20)
-const tuning=specs.map(({floor,minions},i)=>[11500+i*590+(floor%5===0?2300:0)-minions*220,117+i*2,220+(i*13%51),1240+(i*37%240)])
+import {extraPaths,extraSpecs} from './arc100-worlds.mjs'
+import {zeroSpec,zeroRoutes} from './zero-world.mjs'
+specs.push(...extraSpecs,zeroSpec);paths.push(...extraPaths,zeroRoutes)
+assert.equal(new Set(specs.map(s=>s.prefix)).size,specs.length,'duplicate adventure prefix')
+const tuning=specs.map(({floor,minions},i)=>floor===101?[63500,266,210,1190]:[11500+i*590+(floor%5===0?2300:0)-minions*220,117+i*2,220+(i*13%51),1240+(i*37%240)])
 const maps=[]
 for(const [index,spec] of specs.entries()){
  const {floor,prefix,name,element,secondary,boss:bossKey,bossName,scout,scoutName,guard,guardName,order}=spec;
@@ -82,10 +86,13 @@ for(const [index,spec] of specs.entries()){
  panel(37,88,'speed_up');panel(26,14,'attack_up');panel(44,14,'defense_up');panel(40,16,'heal');panel(30,16,'speed_up');
 
  const tracks=paths[index]
- for(const polyline of tracks)path(polyline,3+Number(floor%4===0))
+ for(const polyline of tracks)path(polyline,floor===101?4:floor>50?2+(floor+polyline.length)%4:3+Number(floor%4===0))
  // Rooms follow the actual intersections; marks are spaced by graph distance from spawn.
  const vertices=[...new Map(tracks.flat().map(p=>[String(p),p])).values()]
- for(const [x,y] of vertices)room(x-3,y-3,7,7,index%3)
+ for(const [x,y] of vertices){
+  const rx=floor>50?2+(floor+y)%4:3,ry=floor>50?2+(floor+x)%3:3
+  room(x-rx,y-ry,rx*2+1,ry*2+1,index%3)
+ }
  const d=new Map(),queue=[[35,74,0]]
  for(const [x,y,n] of queue){
   if(d.has(x+','+y)||grid[y]?.[x]!=='.')continue
@@ -102,13 +109,13 @@ for(const [index,spec] of specs.entries()){
  chest(cx,cy,true)
  const chosen=[center,[35,74],[35,27]]
  const free=spots.filter(p=>p!==center)
- while(chosen.length<7&&free.length){
+ while(chosen.length<(floor>50?6+floor%3:7)&&free.length){
   const rank=([x,y])=>Math.min(...chosen.map(([a,b])=>Math.hypot(a-x,b-y)))
   free.sort((a,b)=>rank(b)-rank(a))
   if(rank(free[0])<8)break
   chosen.push(free.shift())
  }
- const devices=chosen.slice(3).sort((a,b)=>d.get(String(a))-d.get(String(b)))
+ const devices=floor===101?[[13,63],[10,51],[60,51],[57,63]]:chosen.slice(3).sort((a,b)=>d.get(String(a))-d.get(String(b)))
  if(devices.length<3)devices.push([35,27])
  for(const [x,y] of devices){
   area('relay'+crests.length,spec.device+' '+(crests.length+1),x,y,9,7,2)
@@ -135,7 +142,7 @@ for(const [index,spec] of specs.entries()){
    const exits=[grid[y][x-1],grid[y][x+1],grid[y-1][x],grid[y+1][x]].filter(c=>c==='.').length;
    if(exits>=2)candidates.push({x,y,weight:exits===4?1.3:1,dist:Infinity});
  }
- for(let i=0;i<24;i++){
+ for(let i=0;i<(floor>50?22+floor%9:24);i++){
    const last=enemies.at(-1)??spawn;
    let best;
    for(const p of candidates){

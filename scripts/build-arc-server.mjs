@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 const get=f=>JSON.parse(readFileSync('src/online/adventure/'+f+'.json','utf8'))
-const plans=[{floor:3,...get('floor3-magma')},...get('arcMaps')]
-const specs=get('arcSpecs')
+const plans=[{floor:3,...get('floor3-magma')},...get('arcMaps').slice(0,20)]
+const specs=get('arcSpecs').slice(0,20)
 const patterns=readFileSync('design/arc50/themes.txt','utf8').trim().split(/\r?\n/).map(l=>l.split('|').at(-1))
 const list=fn=>specs.map(fn).join('\n')
 const changes=[]

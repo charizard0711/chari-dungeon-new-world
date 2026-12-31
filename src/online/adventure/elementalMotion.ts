@@ -1,3 +1,4 @@
+import {actionFrame, readyFrame, ceremonyFrame} from './actorFrames';
 import arc from './arcSpecs.json';
 import type Phaser from 'phaser';
 import { CARDINAL_ROW } from './mobCardinalArt';
@@ -26,6 +27,7 @@ export interface ElementalMotionCue {
   durationMs?: number;
   resolved?: boolean;
   poseImpactAt?: number;
+  impactDuration?: number;
 }
 interface Motion {
   key: string;
@@ -139,8 +141,8 @@ export function preloadElementalMotion(scene: Phaser.Scene, floor: number) {
     if (boss || floor > 30) {
       if (!scene.textures.exists(texture)) {
         const role=boss?'boss':key===arc[id-31].scout?'scout':'guard';
-        const cell=boss?308:176;
-        scene.load.spritesheet(texture,'assets/online/arc50/'+role+id+'.webp',{frameWidth:cell,frameHeight:cell});
+        const cell=boss?224:128;
+        scene.load.spritesheet(texture,'assets/online/acting-v1/'+role+id+'.webp',{frameWidth:cell,frameHeight:cell});
       }
       continue;
     }
@@ -170,16 +172,14 @@ function drawFrame(body: Phaser.GameObjects.Image, texture: string, index: numbe
 }
 function bossPose(body: Phaser.GameObjects.Image, size: number, key: string, index: number) {
   const art = elementalEnemyArt(key);
-  return !!art?.boss && drawFrame(body, art.texture, [0,2,3,0][index], size);
+  return !!art?.boss && drawFrame(body, art.texture, index, size);
 }
 
 export function drawElementalIntroduction(body:Phaser.GameObjects.Image,size:number,key:string,age=0) {
-  const deep=(elementalEnemyArt(key)?.floor??0)>=11;
-  return bossPose(body,size,key,deep&&age>750&&age<1950?1:0);
+  return bossPose(body,size,key,ceremonyFrame(age,false));
 }
 export function drawElementalDefeat(body:Phaser.GameObjects.Image,size:number,key:string,age=0) {
-  const deep=(elementalEnemyArt(key)?.floor??0)>=11;
-  return bossPose(body,size,key,deep?(age<445?2:3):1);
+  return bossPose(body,size,key,ceremonyFrame(age,true));
 }
 
 // Offset flight cycles once per actor without timers or per-scene cleanup.
@@ -194,7 +194,6 @@ function flightClock(unit: Unit, now: number) {
   return now + phase;
 }
 
-/** Boss rows face south, west (mirrored for east) and north. Classic mob rows also include east. Columns are ready, stride, wind-up and strike. */
 export function drawElementalEnemy(unit: Unit, key: string, time: number, serverTime: number,
   cue?: ElementalMotionCue) {
   const art = elementalEnemyArt(key);
@@ -203,12 +202,15 @@ export function drawElementalEnemy(unit: Unit, key: string, time: number, server
   const casting = finish !== undefined && !cue?.resolved && serverTime < finish;
   const start = cue?.castAt ?? (finish ?? serverTime) - (cue?.durationMs ?? 920);
   const charge = casting ? bound((serverTime - start) / Math.max(1, finish - start)) : 0;
-  const age = cue?.poseImpactAt !== undefined && Number.isFinite(cue.poseImpactAt) ? time - cue.poseImpactAt :
+  const age = cue?.resolved && finish !== undefined ? Math.max(0, serverTime - finish) :
+    cue?.poseImpactAt !== undefined && Number.isFinite(cue.poseImpactAt) ? time - cue.poseImpactAt :
     finish !== undefined && !casting ? serverTime - finish : time - unit.swingAt;
   // Multi-frame attacks such as the twin breath stay anchored until their effect ends.
   const sustained = art.boss && cue?.resolved && (cue.pattern === 0 || art.floor === 30);
-  const striking = !casting && (sustained || age >= 0 && age < art.attackMs);
-  const phase = sustained ? .45 : striking ? age / art.attackMs : 0;
+  const duration = Math.max(1, cue?.impactDuration ?? art.attackMs);
+  const striking = !casting && (sustained || age >= 0 && age < duration);
+  const phase = striking ? bound(age / duration) : 0;
+  const extension = sustained ? bound((phase - .55) / .45) : phase;
   const moving = unit.moving && !casting && !striking;
   const stride = moving ? bound((time - unit.strideAt) / Math.max(1, unit.stepDuration)) : 0;
   const facing = casting ? cue?.dir ?? unit.dir : striking ? cue?.dir ?? unit.swingDir ?? unit.dir : unit.dir;
@@ -217,11 +219,16 @@ export function drawElementalEnemy(unit: Unit, key: string, time: number, server
     : striking ? (phase < .15 ? 2 : phase < .69 ? 3 : phase < .84 ? 1 : 0)
     : moving ? +(stride >= .14 && stride < .72)
     : art.wingMs ? Math.floor(flight) % 2 : 0;
-  const illustrated = art.boss || art.floor>30;
-  const frame = art.boss ? pose : illustrated ? Number(pose===3) : (CARDINAL_ROW[facing] ?? 0) * 4 + pose;
-  const side=art.boss&&(facing==='left'||facing==='right');
-  if (!drawFrame(unit.body, art.texture, frame+(side?4:art.boss&&facing==='up'?8:0), unit.size)) return false;
-  if (illustrated && facing==='right') unit.body.setFlipX(true);
+  let frame = (CARDINAL_ROW[facing] ?? 0) * 4 + pose;
+  if (art.boss) {
+    if (casting) frame = actionFrame(facing, undefined, charge);
+    else if (striking && (cue?.resolved || cue?.pattern !== undefined)) {
+      frame = actionFrame(facing, undefined, undefined, extension);
+    } else if (moving) frame = actionFrame(facing, stride);
+    else frame = readyFrame(facing, pose);
+  }
+  if (!drawFrame(unit.body, art.texture, frame, unit.size)) return false;
+  if (art.boss && facing==='right') unit.body.setFlipX(true);
   // Do not cancel the separate hit tween.
   if (time < unit.hitUntil) return true;
 

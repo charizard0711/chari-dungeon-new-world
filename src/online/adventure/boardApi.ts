@@ -22,6 +22,7 @@ export interface OwnAdventure {
  available:number;
  recruiting:boolean;
  completed?:boolean;
+ zeroCleared?:boolean;
  locked:boolean;
 }
 export interface BoardGuest {

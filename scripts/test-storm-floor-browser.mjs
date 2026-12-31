@@ -4,8 +4,8 @@ import {join} from 'node:path';
 import {chromium} from 'playwright';
 
 const [port='5272',screenshots]=process.argv.slice(2);
-const url=`http://localhost:${port}/storm-floor-check.html?mute=1`;
-const browser=await chromium.launch({channel:'chrome',headless:true});
+const url=`http://localhost:${port}/storm-floor-check.html?mute=1&noAudio=1`;
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
 const errors=[];
 
 async function open(options){
@@ -101,7 +101,7 @@ try{
  await button('討伐後').click();
  await page.waitForFunction(()=>{
   const roc=window.__game.scene.keys.OnlineTownScene.children.getByName('storm-roc-ceremony');
-  return roc?.visible&&roc.texture.key==='storm-roc-fall';
+  return roc?.visible&&roc.texture.key==='storm-roc-landing';
  });
  await snap('roc-defeat');
  await page.waitForFunction(()=>window.__game.scene.keys.OnlineTownScene.children.list.some(
