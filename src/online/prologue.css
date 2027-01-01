@@ -21,11 +21,17 @@
 .escort-guide b{color:#76ffed;white-space:nowrap}
 .escort-guide button,.enemy-dossier button{pointer-events:auto;cursor:pointer}
 .escort-guide button{padding:.36em .7em;white-space:nowrap}
-.enemy-dossier{transform:translateX(-100%);width:15.6em;padding:.76em 1em;line-height:1.6}
+.enemy-dossier{transform:translateX(-100%);width:min(17em,40vw);overflow-wrap:anywhere;padding:.76em 1em;line-height:1.6}
 .enemy-dossier b{display:block;color:#ffdd92;font-size:1.11em;padding-right:1.2em}
 .enemy-dossier button{position:absolute;right:.34em;top:.25em;background:none;border:none;color:white;font-size:1.32em}
 .enemy-dossier small{color:#94e9ff;letter-spacing:.11em}
 .enemy-dossier i{display:block;height:6px;border-radius:3px;background:#020910;overflow:hidden}
 .enemy-dossier em{height:100%;display:block;background:linear-gradient(90deg,#bb1845,#ff7154);transition:width .16s}
 .enemy-dossier div{font-size:.87em;font-variant-numeric:tabular-nums;color:#cae7f6;white-space:pre-line}
-@media(max-width:650px){.enemy-dossier{font-size:11px}.escort-guide{gap:.4em;padding:.5em}}
+.dossier-drops{border-top:1px solid #b19056a1;margin-top:.45em;padding-top:.45em;font-size:.94em;line-height:1.4}
+.dossier-drops>strong{color:#ffda8e;display:block}
+.dossier-drops p{margin:.1em 0 .3em;font-size:.86em;color:#b9cad8}
+.dossier-drops .dossier-prismatic{color:#ffd078;margin:.4em 0 0}
+.dossier-drops div{display:grid;grid-template-columns:2.4em minmax(0,1fr);align-items:start;gap:.5em;color:#f6f4e8;margin-top:.24em}
+.dossier-drops div strong{background:#020a13a8;border-radius:3px;text-align:center;font-family:Arial,sans-serif;line-height:1.5}
+@media(max-width:650px){.enemy-dossier{font-size:11px;padding:.55em}.enemy-dossier b{padding-right:0}.dossier-drops div,.dossier-drops p{font-size:10px}.escort-guide{gap:.4em;padding:.5em}}

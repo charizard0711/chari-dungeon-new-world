@@ -1,3 +1,4 @@
+import {showSovereign, sovereignPose, showFinale, sovereignKey, chargeTween, recoveryTween} from './sovereignPoses';
 import {actionFrame, readyFrame, ceremonyFrame} from './actorFrames';
 import type Phaser from 'phaser';
 import {CARDINAL_ROW} from './mobCardinalArt';
@@ -84,12 +85,14 @@ function showFrame(body:Phaser.GameObjects.Image,key:string,frame:number|undefin
 
 export function drawSakuraIntroduction(body:Phaser.GameObjects.Image,size:number,progress=1) {
   if (body.flipX) body.setFlipX(false);
+  if (progress>=.82 && progress<.93 && showFinale(body,6,'landing',size)) return true;
   if (progress<.93) return showFrame(body,sakuraArt.sakura_oboro.texture,ceremonyFrame((progress-.58)*5200,false),size);
   return showFrame(body,SAKURA_FRONT_TEXTURE,undefined,size,378/384);
 }
 
 export function drawSakuraDefeat(body:Phaser.GameObjects.Image,size:number,age=0) {
   if (body.flipX) body.setFlipX(false);
+  if ((age<175||age>=720) && showFinale(body,6,age<175?'hurt':'defeat',size)) return true;
   if (age<1050) return showFrame(body,sakuraArt.sakura_oboro.texture,ceremonyFrame(age,true),size);
   return showFrame(body,SAKURA_DEFEAT_TEXTURE,1,size);
 }
@@ -135,11 +138,14 @@ export function drawSakuraEnemy(unit:Unit,key:string,time:number,serverTime:numb
       shown = showFrame(body,CHARGE_TEXTURE,undefined,unit.size*.94,378/384);
     }
   }
+  const detailed=motion.boss && (preparing||attacking) && body.scene.textures.exists(sovereignKey(6));
   const frame = !motion.boss ? row*4+pose
     : moving ? actionFrame(facing,stride)
-    : preparing ? actionFrame(facing,undefined,windup)
-    : attacking && cue ? actionFrame(facing,undefined,undefined,attack)
+    : preparing ? actionFrame(facing,undefined,detailed?chargeTween(windup):windup)
+    : attacking && cue ? actionFrame(facing,undefined,undefined,detailed?recoveryTween(attack):attack)
     : readyFrame(facing,pose);
+  if (!shown && motion.boss) shown = showSovereign(body,6,facing,
+    sovereignPose(moving, preparing ? windup : undefined, attacking ? attack : undefined, !cue),unit.size);
   if (!shown&&!showFrame(body,motion.texture,frame,unit.size)) return false;
   const mirror = !!motion.boss && facing==='right';
   if (body.flipX!==mirror) body.setFlipX(mirror);

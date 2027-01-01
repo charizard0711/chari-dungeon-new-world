@@ -2,6 +2,8 @@ import {mountArcBurst} from './arcBurst';
 import {starRain} from './starRain';
 import {mapMessages} from '../mapMessages';
 import {MAZE_LAMPS} from './scenery';
+import {showFinale} from './sovereignPoses';
+import {mountWaystation,skinWaystone} from './waystationArt';
 import {mountEntryCamp} from './entryCamp';
 import {mountSpiritRavine} from './spiritRavine';
 import {enemyLead} from '../soloMotion';
@@ -127,17 +129,18 @@ export function mountAdventureView(scene:any){
  if(stage)drawElementalGround(scene,floor);else if(floor===1)drawMazeGround(scene);else if(floor===2)drawSnowGround(scene);else if(floor===4)drawStormGround(scene);else if(floor===5)drawDarkGround(scene);else if(floor===6)drawSakuraGround(scene);else drawMagmaGround(scene);
  const terrace=stage??(floor===4?STORM_FLOOR:floor===5?DARK_FLOOR:floor===6?SAKURA_FLOOR:undefined);
  const perimeter=terrace?drawTerraceWalls(scene,floor,terrace):undefined;
- const mechanisms=floor===1?mountMazeMechanics(scene):undefined;const railway=(!arena&&floor!==6?mountRailStations(scene):undefined);const snow=floor===2?mountSnowScenery(scene):undefined;const magmaScenery=floor===3?mountMagmaScenery(scene):undefined;
+ const mechanisms=floor===1?mountMazeMechanics(scene):undefined;const railway=(!arena&&floor!==6?mountRailStations(scene):undefined);const snow=floor===2?mountSnowScenery(scene):undefined;const magmaScenery=floor===3?mountMagmaScenery(scene,image=>overhang.show(image,tileCovered),fog):undefined;
  const magmaCombat=floor===3?mountMagmaCombat(scene):undefined;
- const stormScenery=floor===4?mountStormScenery(scene):undefined;
+ const stormScenery=floor===4?mountStormScenery(scene,image=>overhang.show(image,tileCovered)):undefined;
  const camp=floor===1&&!arena?mountEntryCamp(scene):undefined;
+ const waystation=floor>=3?mountWaystation(scene,floor,image=>overhang.show(image,tileCovered)):undefined;
  const spiritRavine=floor===1?mountSpiritRavine(scene,fog):undefined;
  const stormFog=floor===4?mountStormFog(scene,fog):undefined;
  const stormCombat=floor===4?mountStormCombat(scene):undefined;
  const darkScenery=floor===5?mountDarkScenery(scene,(image,depthOffset)=>overhang.show(image,tileCovered,undefined,depthOffset)):undefined;
  const darkFog=floor===5?mountDarkFog(scene,fog):undefined;
  const darkCombat=floor===5?mountDarkCombat(scene):undefined;
- const sakuraScenery=floor===6?mountSakuraScenery(scene,image=>overhang.show(image,tileCovered)):undefined;
+ const sakuraScenery=floor===6?mountSakuraScenery(scene,image=>overhang.show(image,tileCovered),fog):undefined;
  const sakuraCombat=floor===6?mountSakuraCombat(scene):undefined;
  const elementalScenery=stage?mountElementalScenery(scene,floor,(image:any)=>overhang.show(image,tileCovered),fog):undefined;
  const elementalCombat=stage?mountElementalCombat(scene,floor):undefined;
@@ -191,6 +194,7 @@ export function mountAdventureView(scene:any){
   const key=propArt?.key??winterKey??(p.kind==='rail_board'?'maze_rail_directions':p.kind==='rail'?'maze_rail_gate':p.kind==='stairs'?'boss_stage_stairs':p.kind==='blessing'?'maze_fountain_'+(scene.packet.adventure.snapshot.fountainKind==='normal'?'healing':scene.packet.adventure.snapshot.fountainKind??'healing'):p.kind==='chest'?`online_chest_${p.chestType==='gold'?'rare':p.chestType??'common'}`:ATLAS[p.atlas??'detail']),frame=propArt?propArt.frame:winterKey?String(p.kind==='rail_board'?2:p.kind==='rail'?4:p.id==='entry_crystal'?1:p.frame):p.kind==='rail_board'?'south':p.kind==='rail'||p.kind==='chest'||p.kind==='stairs'||p.kind==='blessing'?undefined:p.frame;
   const isSurveyor=p.id===SURVEYOR_ID;
   const image=scene.add.image((p.x+.5)*T,(p.y+1)*T,isSurveyor?SURVEYOR_TEXTURE:key,isSurveyor?0:frame).setOrigin(.5,1).setDisplaySize(p.w?p.w*T:p.size??60,p.h?p.h*T:p.size??60).setDepth(p.y+.8);
+  if(floor>=3&&p.id==='entry_crystal')skinWaystone(image,floor);
   if(p.kind==='seal')image.setTint(0xd294ff).setY((p.y+.65)*T).setName(p.id);
   if(isSurveyor){
    image.setName('dungeon-surveyor').setDisplaySize(68,68).setVisible(false);
@@ -446,8 +450,14 @@ export function mountAdventureView(scene:any){
  }
  if(sig!==sightSignature){
   sightSignature=sig;
-  const stationVisible=(x:number,y:number)=>floor===2?SNOW_FLOOR.railway.stations.some(s=>
-    x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h&&snowTile(x,y)!=='#'&&allies.some((p:any)=>Math.abs(p.y-s.gateY)<=6&&Math.abs(p.x-s.gateX)<=12)):floor>=2?!!railStationAt(floor,x,y)&&allies.some((p:any)=>railStationAt(floor,p.x,p.y)&&Math.abs(p.y-y)<9):!arena&&stationDecorVisible(x,y,allies);
+  const stationVisible=(x:number,y:number)=>{
+   if(floor===1)return !arena&&stationDecorVisible(x,y,allies);
+   const stop=railStationAt(floor,x,y);
+   if(!stop)return false;
+   if(floor===2)return snowTile(x,y)!=='#'&&allies.some((p:any)=>Math.abs(p.y-stop.gateY)<=6&&Math.abs(p.x-stop.gateX)<=12);
+   return allies.some((p:any)=>stop.id==='entry'&&Math.abs(p.x-stop.gateX)<=11&&Math.abs(p.y-stop.gateY)<=6
+    ||railStationAt(floor,p.x,p.y)===stop);
+  };
   // A wall is revealed by the visible floor it borders, never by a ray
   // through empty sky. Otherwise detached corner stones float over the fog.
   const visibleGround=(x:number,y:number)=>(perimeter?perimeter.ground(x,y):ground(x,y))||riding&&railTrackAt(floor,x,y);
@@ -486,6 +496,7 @@ export function mountAdventureView(scene:any){
    }
   }
  }
+ waystation?.update(canSeeBody,scene.player,scene.time.now);
  const endingActive=ending?.update(arena||floor===2&&inSnowArena(scene.player.x,scene.player.y),now,canSeeBody);
  revival.clear();
  for(const mark of state.respawning??[]){
@@ -662,6 +673,9 @@ export function mountAdventureView(scene:any){
   const swing=drawArmedStrike(n,enemy.key,scene.time.now,swordArc);
   if(swing){overhang.show(swing,tileCovered,n.root);continue;}
  }else if(floor===1&&enemy&&!enemy.boss&&!enemy.retainer)drawFirstStrike(n,enemy.key,scene.time.now,swordArc);
+ if(floor>=3&&enemy?.boss&&enemy.hp>0&&(enemy.stunnedUntil??0)>now){
+  showFinale(n.body,floor,'hurt',n.size*(floor===3?1.18:floor===5?1.13:1));
+ }
  if(enemy?.prismatic&&enemy.boss){
   if(n.hitUntil<scene.time.now)n.body.setTint(0xffcc52,0xfff7a5,0xff7981,0xffb442);
   const t=scene.time.now*.002;
@@ -681,5 +695,5 @@ export function mountAdventureView(scene:any){
    overhang.show(aura.front,tileCovered,undefined,.03);
   }
  }
- if(arena)rain.update(state,now);arenaFX.update(arena,belongs);if(scene.packet.adventure?.snapshot.telegraphs.length)danger.setAlpha(.75+Math.sin(scene.time.now*.012)*.2);},destroy(){messages.clear('turn');scene.bossCinematicActive=false;story?.destroy();bossIntro.destroy();ending?.destroy();overhang.destroy();rain.destroy();arenaFX.destroy();swordArc.destroy();for(const n of enemies.values()){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();}enemies.clear();releaseCardinalMobs(scene,floor);for(const image of webSprites.values())image.destroy();webSprites.clear();enemyEffects.destroy();mechanisms?.destroy();railway?.destroy();snow?.destroy();magmaScenery?.destroy();stormScenery?.destroy();camp?.destroy();spiritRavine?.destroy();stormFog?.destroy();darkScenery?.destroy();sakuraScenery?.destroy();elementalScenery?.destroy();darkFog?.destroy();eclipseMarkers?.destroy();eclipseHint?.destroy();arcBurst?.destroy();floorCombat?.destroy();floorPanels?.destroy();objectLights?.destroy();sideEventArt.destroy();surveyorSpeech?.destroy();}};
+ if(arena)rain.update(state,now);arenaFX.update(arena,belongs);if(scene.packet.adventure?.snapshot.telegraphs.length)danger.setAlpha(.75+Math.sin(scene.time.now*.012)*.2);},destroy(){messages.clear('turn');scene.bossCinematicActive=false;story?.destroy();bossIntro.destroy();ending?.destroy();overhang.destroy();rain.destroy();arenaFX.destroy();swordArc.destroy();for(const n of enemies.values()){scene.tweens.killTweensOf(n.root);scene.tweens.killTweensOf(n.body);n.root.destroy();}enemies.clear();releaseCardinalMobs(scene,floor);for(const image of webSprites.values())image.destroy();webSprites.clear();enemyEffects.destroy();mechanisms?.destroy();railway?.destroy();snow?.destroy();magmaScenery?.destroy();stormScenery?.destroy();camp?.destroy();waystation?.destroy();spiritRavine?.destroy();stormFog?.destroy();darkScenery?.destroy();sakuraScenery?.destroy();elementalScenery?.destroy();darkFog?.destroy();eclipseMarkers?.destroy();eclipseHint?.destroy();arcBurst?.destroy();floorCombat?.destroy();floorPanels?.destroy();objectLights?.destroy();sideEventArt.destroy();surveyorSpeech?.destroy();}};
 }

@@ -438,6 +438,14 @@
 .gear-info h3 small{font-size:14px;color:var(--grade)}
 .gear-meta,.gear-sub,.gear-hp{display:flex;gap:4px 10px;flex-wrap:wrap;color:#c2d6e5;font-size:12px}
 .gear-meta em{font-style:normal;color:#ffda86}
+.gear-trophy-badge{
+ display:inline-block;box-sizing:border-box;max-width:100%;margin-top:5px;padding:1px 8px;
+ border:1px solid #af8548;border-radius:4px;background:linear-gradient(105deg,#392811,#211a12);
+ color:var(--gold-text,#ffdc95);font-size:12px;line-height:1.5;text-wrap:balance;
+}
+.gear-trophy-badge::before{content:'◆';color:#ffcf6e;font-size:.84em;margin-right:.45em}
+.gear-trophy-badge .badge-label{white-space:nowrap}
+.gear-meta:has(+.gear-trophy-badge){justify-content:center}
 .gear-stats{display:grid;grid-template-columns:1fr 1.2fr 1fr;background:#081726;border-block:1px solid #355169;text-align:center;padding:6px 0;color:#bed2df;font-size:12px}
 .gear-stats>div+div{border-left:1px solid #30485e}
 .gear-stats b{display:block;color:#fff;font:bold 18px/1.35 Arial}
@@ -453,6 +461,8 @@
 .mobile .gear-pane>.town-detail-actions{margin-right:10px}
 .gear-pane{container-type:inline-size}
 @container (max-width:245px){
+ .gear-trophy-badge{font-size:11px;padding-inline:4px;text-align:center}
+ .gear-meta:has(+.gear-trophy-badge){justify-content:start}
  .gear-pane .gear-info .town-detail-heading{flex-wrap:wrap}
  .gear-pane .gear-info .town-detail-heading h3{font-size:15px}
  .gear-pane .gear-info .gear-stats{display:flex;flex-direction:column;padding:3px 6px}

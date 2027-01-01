@@ -120,7 +120,7 @@ import {groundDropAvailable,walkoverDrop} from './groundLoot';
 import {mountGroundLootView} from './groundLootView';
 import {BOSS_CHEST_IDS,CHEST_REACH,bossChestBlocks,fixedChestBlocks} from './adventure/chests';
 import {townPath,type TownTile} from './gridPath';
-import {entrySeats,snowSeats,townSeats,houseSeats,seatAtCell,seatAtPoint,seatBodyPosition,type SeatSpot} from './seats';
+import {entrySeats,snowSeats,waystationSeats,townSeats,houseSeats,seatAtCell,seatAtPoint,seatBodyPosition,type SeatSpot} from './seats';
 import {townArtClaimsClick} from './townPointer';
 import {mountVillageShopView} from './villageShopView';
 import { versionedPlayerAssetPath,playerFrameIndex, playerSheetKey,makePlayerArmor,isPlayerArmor } from '../playerAppearance';
@@ -659,7 +659,7 @@ export function installOnlineScenes(host:Phaser.Scene,lobby:(scene:Phaser.Scene)
    },80);
    this.events.once('shutdown',()=>{this.generation++;this.sessionPoll=undefined;clearInterval(this.pollTimer);clearInterval(this.combatPulseTimer);this.chat?.destroy();this.chat=undefined;this.scene.stop('OnlineUIScene');if(!this.transitioning){this.mapAssets.release(this);void Audio.playBgm('title');if(!this.preview&&!this.lessonView&&!this.exitedTown)void world('leave').catch(()=>{});}});
   }
-  private seatSpots(){return this.inDungeon?(this.packet.adventure?.floor===1?entrySeats:this.packet.adventure?.floor===2?snowSeats:[]):this.inInn?[]:this.inHouse?houseSeats(this.packet.house!):townSeats(publicPlaza?'public':aqua?'aqua':'garden');}
+  private seatSpots(){return this.inDungeon?(this.packet.adventure?.floor===1?entrySeats:this.packet.adventure?.floor===2?snowSeats:waystationSeats(this.packet.adventure?.floor??0)):this.inInn?[]:this.inHouse?houseSeats(this.packet.house!):townSeats(publicPlaza?'public':aqua?'aqua':'garden');}
   private acceptsTownArtClick(pointer:any){
    if(this.inDungeon||this.inHouse)return true;
    const point=this.cameras.main.getWorldPoint(pointer.x,pointer.y);

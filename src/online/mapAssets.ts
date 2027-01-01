@@ -1,4 +1,5 @@
 import {preloadCardinalMobs} from './adventure/mobCardinalArt';
+import {preloadWaystation} from './adventure/waystationArt';
 import {preloadArcBurst} from './adventure/arcBurst';
 import {preloadRamilEffects} from './adventure/ramilAudio';
 import {preloadRamilVoices} from './adventure/ramilVoices';
@@ -171,6 +172,7 @@ const magma: AssetGroup = {
     preloadMagmaArt(scene);
     preloadMagmaCombat(scene);
     preloadArcBurst(scene,3);
+    preloadWaystation(scene,3);
   },
   generated: ['magma_valve_hit'],
 };
@@ -181,6 +183,7 @@ const storm: AssetGroup = {
     preloadStormArt(scene);
     preloadStormCombat(scene);
     preloadArcBurst(scene,4);
+    preloadWaystation(scene,4);
   },
   generated: ['storm_relay_hit'],
 };
@@ -191,6 +194,7 @@ const dark: AssetGroup = {
     preloadDarkArt(scene);
     preloadDarkCombat(scene);
     preloadArcBurst(scene,5);
+    preloadWaystation(scene,5);
   },
   generated: ['dark_prop_hit', 'dark-rift-glow'],
 };
@@ -201,6 +205,7 @@ const elemental = ELEMENTAL_FLOORS.map(({floor}):AssetGroup=>({
     preloadElementalArt(scene,floor);
     preloadElementalMotion(scene,floor);
     preloadArcBurst(scene,floor);
+    preloadWaystation(scene,floor);
     preloadBossDefeatSound(scene);
   },
 }));
@@ -209,6 +214,7 @@ const sakura: AssetGroup = {
     preloadSakuraArt(scene);
     preloadSakuraMotion(scene);
     preloadArcBurst(scene,6);
+    preloadWaystation(scene,6);
     preloadBossDefeatSound(scene);
   },
 };

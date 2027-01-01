@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>入口の風景帳 ｜ Chari Dungeon ZERO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 62% 0%,#262530,transparent 65%) fixed,#0e0e13;color:#f4ead7;font:15px/1.6 "Yu Gothic UI",Meiryo,sans-serif;--gold:#e8c785;--line:#544a3b}
+main{margin:auto;width:min(96%,1410px);padding:20px 12px 40px}
+header,section,footer,.tools,.links{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:16px;padding:0 0 15px;border-bottom:1px solid var(--line)}
+h1,h2{font-family:"Yu Mincho",serif;letter-spacing:.08em;margin:0}h1{font-size:clamp(24px,2vw,31px)}h2{font-size:clamp(23px,2vw,32px);line-height:1.4}
+small,.no,dt{color:var(--gold);font-weight:600;font-size:12px;letter-spacing:.16em}
+a,button,select,input{font:inherit;font-weight:600;text-decoration:none;color:inherit;background:#221f21;border:1px solid #6f6049;padding:7px 13px;cursor:pointer;border-radius:5px}
+button:hover,a:hover,select:hover,button:focus-visible{border-color:var(--gold);color:#ffdfa4}
+button:disabled{opacity:.35;cursor:default}
+input{cursor:text;max-width:100%}select{max-width:min(86vw,320px)}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,23%);gap:24px;align-items:center}
+#view{display:block;width:100%;aspect-ratio:1152/565;background:#121317;object-fit:contain;border:1px solid #b6965b;box-shadow:0 5px 18px #0008;border-radius:8px}
+.no{display:block;margin-bottom:8px}dl{display:grid;gap:6px;margin:18px 0}dt{border-top:1px solid var(--line);padding-top:8px}dd{margin:0 0 7px}
+.links a{flex:1;text-align:center;font-size:14px;white-space:nowrap}.links{gap:7px}
+.links a:first-child{flex-basis:100%;background:linear-gradient(#ffe5af,#d0a563);color:#241809;font-size:16px}
+section{margin:22px 0 14px;padding-top:14px;border-top:1px solid var(--line)}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(259px,100%),1fr));gap:15px}
+#grid button{padding:0;overflow:hidden;text-align:left;max-width:485px;font-size:14px;background:#18181e}
+#grid button[aria-pressed=true]{border-color:#f5cc7d;box-shadow:0 0 0 2px #d1a15680;background:#352a1a}
+#grid img{display:block;width:100%;aspect-ratio:1152/565;object-fit:contain}
+#grid strong{display:inline-block;padding:9px 10px 9px 12px;color:var(--gold)}
+#count{font-variant-numeric:tabular-nums;font-size:13px;color:#c3b6a2}
+@media(max-width:860px){article{grid-template-columns:1fr;gap:12px}dl{grid-template-columns:auto 1fr;align-items:center;gap:8px}dt,dd{border:0;padding:0;margin:0}.tools{gap:6px}select{order:-1;width:100%;max-width:none}.links a:first-child{flex-basis:auto}#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#grid strong{display:block;padding:5px}#grid button{padding-bottom:6px;font-size:12px;text-align:center}}
+</style>
+</head>
+<body><main>
+<header>
+<div><small>CHARI DUNGEON　/　ZERO</small><h1>入口の風景帳</h1></div>
+<div class="tools"><button id="prev">‹ 前の層</button><select id="floor" aria-label="階層"></select><button id="next">次の層 ›</button></div>
+</header>
+<article>
+<img id="view" alt="">
+<aside aria-live="polite"><span class="no" id="no"></span><h2 id="title"></h2>
+<dl><dt>寄り道</dt><dd id="cache"></dd><dt>フロアボス</dt><dd id="boss"></dd></dl>
+<div class="links"><a id="walk">ゲーム画面で見る　↗</a><a id="map">全体図</a><a id="motion">ボスの動き</a><a id="drops">特産装備</a></div>
+</aside>
+</article>
+<section><div><small>3〜100層・零層</small>　<span id="count"></span></div>
+<input type="search" id="filter" placeholder="階層・地名・ボス名で検索" aria-label="入口を検索"></section>
+<div id="grid"></div>
+</main>
+<script>
+const data=/*floor-data*/[]
+const $=s=>document.getElementById(s),label=id=>id===101?'零層':id+'層'
+const local=location.protocol==='file:',base=local?'http://127.0.0.1:55673':''
+const buttons=[]
+let focus=20
+function show(n){
+ const r=data[n-3];if(!r)return
+ focus=n
+ $('floor').value=n
+ $('prev').disabled=n===3;$('next').disabled=n===101
+ $('title').textContent=r.name;$('no').textContent=label(n)+'　／　入口'
+ $('boss').textContent=r.boss;$('cache').textContent=r.cache
+ $('view').src='entry-'+n+'.png';$('view').alt=r.name+'の入口のゲーム画面'
+ $('walk').href=base+'/design/arc50/game.html?mute=1&noAudio=1&mode=start&f='+n
+ $('map').href=(local?'../../design/arc50/guide.html':'/design/arc50/guide.html')+'#'+n
+ $('drops').href=base+'/design/waystations/drops.html?mute=1&noAudio=1#'+n
+ $('motion').href=base+'/design/acting/index.html?mute=1&noAudio=1&f='+n
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i+3===n)))
+ history.replaceState(null,'','#'+n)
+}
+for(const r of data){
+ const b=document.createElement('button'),img=new Image(),no=document.createElement('strong')
+ img.loading='lazy';img.alt='';img.src='entry-'+r.id+'.png'
+ no.textContent=label(r.id)
+ b.append(img,no,r.name);buttons.push(b);$('grid').append(b)
+ b.onclick=()=>{show(r.id);scrollTo(0,0);$('floor').focus({preventScroll:true})}
+ $('floor').add(new Option(label(r.id)+'　'+r.name,r.id))
+}
+$('floor').onchange=e=>show(+e.target.value)
+$('prev').onclick=()=>show(focus-1);$('next').onclick=()=>show(focus+1)
+$('filter').oninput=()=>{
+ const s=$('filter').value.normalize('NFKC').trim().toLowerCase()
+ let count=0
+ data.forEach((r,i)=>{
+  const match=/^\d+[f層]?$/.test(s)?r.id===Number.parseInt(s)||s==='0'&&r.id===101:
+    [label(r.id),r.name,r.boss,r.cache].some(t=>t.normalize('NFKC').toLowerCase().includes(s))
+  buttons[i].hidden=!match;if(match)count++
+ })
+ $('count').textContent=count+' / '+data.length+' 件'
+}
+$('filter').oninput()
+const id=Number(location.hash.slice(1))
+show(location.hash==='#0'?101:data[id-3]?id:20)
+</script>
+</body></html>

@@ -1,9 +1,11 @@
+import {withExpedition} from './expeditions';
+import {entryCourtBlocked} from './entryCourt';
 import original from './floor6-sakura.json';
 import {withVault} from './arcAnnex';
 import {buildAbyssWallCorners} from './abyssWallCorners';
 import {fixedChestBlocks} from './chests';
 
-const plan=withVault(original,6);
+const plan=withExpedition(withVault(original,6),6);
 export const SAKURA_FLOOR = plan;
 
 type SakuraState = {sakuraGateOpen?: boolean; bossEncounter?: {phase: string}; stairs?: boolean};
@@ -29,6 +31,7 @@ export function sakuraBarrier(x: number, y: number, state?: SakuraState) {
 }
 
 export function sakuraBlocked(x: number, y: number, state?: SakuraState, opened?: readonly string[]) {
+ if(entryCourtBlocked(6,x,y))return true;
  const tile = sakuraTile(x, y);
  if (tile === '#' || tile === 'M' || tile === 'W' || tile === 'R' && sakuraGateClosed(state)) return true;
  const prop = propsByTile.get(y * plan.width + x);

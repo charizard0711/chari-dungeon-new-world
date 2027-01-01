@@ -1,3 +1,4 @@
+import {preloadRouteScenery,mountRouteScenery,ROUTE_STONES} from './routeScenery';
 import type Phaser from 'phaser';
 import {mountDungeonSign} from './dungeonSign';
 import {BOSS_ENTRY_SEALED,mountTriggerPanel} from './triggerPanels';
@@ -21,6 +22,7 @@ const objectImages = {
 };
 
 export function preloadDarkArt(scene: Phaser.Scene) {
+ preloadRouteScenery(scene,5);
  for (const [name, size] of Object.entries(sheets)) {
   const key = 'dark_' + name;
   if (!scene.textures.exists(key)) scene.load.spritesheet(key, PATH + name + '.webp', {frameWidth: size, frameHeight: size});
@@ -133,7 +135,8 @@ export function drawDarkGround(scene: Phaser.Scene) {
     }
     const localX = x - floor.boss.x + 3, localY = y - floor.boss.y + 2;
     const engraved = tile === 'A' && localX >= 0 && localX < 8 && localY >= 0 && localY < 8;
-    stamp.setTexture(engraved ? 'dark_sigil' : 'dark_floor', engraved ? localY * 8 + localX : variation)
+    if(tile==='.'||tile==='H')stamp.setTexture(ROUTE_STONES,variation*16+2).clearTint().setDisplaySize(TILE,TILE);
+    else stamp.setTexture(engraved ? 'dark_sigil' : 'dark_floor', engraved ? localY * 8 + localX : variation)
      .setTint(TINT[tile] ?? TINT['.']).setDisplaySize(TILE, TILE);
     render.batchDraw(stamp, left, top);
     if (north === '#') ink.fillStyle(0x080712, .52).fillRect(left, top, TILE, 6)
@@ -218,6 +221,7 @@ function shadowWisp(g: Phaser.GameObjects.Graphics, x: number, y: number, age: n
 }
 
 export function mountDarkScenery(scene: DarkScene, paintOverhang: (image: Phaser.GameObjects.Image, depthOffset: number) => void) {
+ const route=mountRouteScenery(scene,5,floor,image=>paintOverhang(image,0));
  prepareDarkHitArea(scene);
  const titleSigns = floor.areas.filter(area => area.id !== 'gate').map(area => {
   const x = area.sign.x + .5, y = area.sign.y + .15;
@@ -274,6 +278,7 @@ export function mountDarkScenery(scene: DarkScene, paintOverhang: (image: Phaser
 
  return {
   update(canSee: (x: number, y: number) => boolean, stairsOpen: boolean) {
+   route.update(canSee);
    const now = scene.time.now;
    const state = scene.packet.adventure.snapshot;
    const serverNow = (scene.packet.serverTime ?? Date.now()) +
@@ -387,6 +392,7 @@ export function mountDarkScenery(scene: DarkScene, paintOverhang: (image: Phaser
    for (let i=flameCount; i<shadowFlames.length; i++) shadowFlames[i].setVisible(false);
   },
   destroy() {
+   route.destroy();
    for (const {sign} of titleSigns) sign.destroy();
    for (const {view} of decor) view.destroy();
    for (const {view, sign} of [...seals, ...braziers]) {view.destroy(); sign.destroy();}

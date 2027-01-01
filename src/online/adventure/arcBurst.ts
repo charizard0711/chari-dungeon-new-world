@@ -1,3 +1,4 @@
+import {preloadSovereign} from './sovereignPoses';
 import type Phaser from 'phaser';
 import type {AdventureSnapshot} from './types';
 
@@ -15,6 +16,7 @@ export function playSignature(scene:Phaser.Scene,floor:number,level:number){
 }
 const key=(floor:number)=>'arc-burst-'+floor;
 export function preloadArcBurst(scene:Phaser.Scene,floor:number){
+ preloadSovereign(scene,floor);
  const cue=signatureCue(floor);
  if(!scene.game.config.audio.noAudio&&!scene.cache.audio.exists(cue.key))scene.load.audio(cue.key,cue.path);
  if(!scene.textures.exists(key(floor)))scene.load.image(key(floor),'assets/online/arc50/burst'+floor+'.webp');

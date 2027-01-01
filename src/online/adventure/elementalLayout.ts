@@ -1,3 +1,5 @@
+import {withExpedition} from './expeditions';
+import {entryCourtBlocked} from './entryCourt';
 import {withVault} from './arcAnnex';
 import arcMaps from './arcMaps.json';
 import steam from './floor21-steam.json';
@@ -28,31 +30,31 @@ import {buildAbyssWallCorners} from './abyssWallCorners';
 import {fixedChestBlocks} from './chests';
 
 export const ELEMENTAL_FLOORS=[
- withVault(wind,7),
- withVault(light,8),
- withVault(water,9),
- withVault(twin,10),
- withVault(spore,11),
- withVault(sand,12),
- withVault(wreck,13),
- withVault(gear,14),
- withVault(tempest,15),
- withVault(root,16),
- withVault(rose,17),
- withVault(mirror,18),
- withVault(rift,19),
- withVault(scales,20),
- withVault(steam,21),
- withVault(aurora,22),
- withVault(torrent,23),
- withVault(cinder,24),
- withVault(chime,25),
- withVault(abyss,26),
- withVault(solar,27),
- withVault(blizzard,28),
- withVault(umbra,29),
- withVault(prism,30),
- ...arcMaps] as const;
+ withExpedition(withVault(wind,7),7),
+ withExpedition(withVault(light,8),8),
+ withExpedition(withVault(water,9),9),
+ withExpedition(withVault(twin,10),10),
+ withExpedition(withVault(spore,11),11),
+ withExpedition(withVault(sand,12),12),
+ withExpedition(withVault(wreck,13),13),
+ withExpedition(withVault(gear,14),14),
+ withExpedition(withVault(tempest,15),15),
+ withExpedition(withVault(root,16),16),
+ withExpedition(withVault(rose,17),17),
+ withExpedition(withVault(mirror,18),18),
+ withExpedition(withVault(rift,19),19),
+ withExpedition(withVault(scales,20),20),
+ withExpedition(withVault(steam,21),21),
+ withExpedition(withVault(aurora,22),22),
+ withExpedition(withVault(torrent,23),23),
+ withExpedition(withVault(cinder,24),24),
+ withExpedition(withVault(chime,25),25),
+ withExpedition(withVault(abyss,26),26),
+ withExpedition(withVault(solar,27),27),
+ withExpedition(withVault(blizzard,28),28),
+ withExpedition(withVault(umbra,29),29),
+ withExpedition(withVault(prism,30),30),
+ ...arcMaps.map(p=>withExpedition(p,p.floor))] as const;
 export const isElementalFloor=(n?:number):n is 7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101=>
  n!==undefined&&Number.isInteger(n)&&n>=7&&n<7+ELEMENTAL_FLOORS.length;
 export function elementalFloor(n:number){
@@ -85,6 +87,7 @@ export function elementalBarrier(n:number,x:number,y:number,s?:State){
  return v==='#'||v==='R'&&elementalGateClosed(n,s);
 }
 export function elementalBlocked(n:number,x:number,y:number,s?:State,opened?:readonly string[]){
+ if(entryCourtBlocked(n,x,y))return true;
  const tile=elementalTile(n,x,y);
  if(tile==='M'||tile==='T'||elementalBarrier(n,x,y,s))return true;
  if(tile==='X'||tile==='Y')return (tile==='Y')===!!s?.elementAlt;

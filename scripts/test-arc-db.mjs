@@ -16,6 +16,29 @@ try {
  await db.exec(await readFile('server/arc100.sql','utf8'))
  await db.exec(await readFile('server/arc-zero.sql','utf8'))
  const q=async(s,args=[])=> (await db.query('select '+s+' as value',args)).rows[0].value
+ const update=await readFile('server/expeditions.sql','utf8')
+ const expedition=JSON.parse(await readFile('src/online/adventure/expeditions.json','utf8'))
+ const orig=(await db.query("select data from online_adventure_config where id ~ '^floor[0-9]+$' and substring(id from 6)::int between 3 and 101 order by substring(id from 6)::int")).rows.map(r=>r.data)
+ await db.exec(update)
+ await db.exec(update)
+ for(const [i,v] of expedition.entries()){
+  const f=i+3,kind=['magma','storm','dark','sakura'][i]??'element'
+  const lookup=f<7?'online_'+kind+'_plan()':'online_element_plan('+f+')'
+  const cfg=await q(lookup)
+  assert.deepEqual(cfg.rows,Object.assign(orig[i].rows.slice(),v.rows))
+  assert.deepEqual(cfg.props,[...orig[i].props,v.chest])
+  assert.deepEqual(cfg.enemies,[...orig[i].enemies,{...orig[i].enemies[0],...v.guard}])
+  assert.deepEqual(cfg.areas,[...orig[i].areas.map(a=>a.id==='entry'&&f!==4&&f!==5?{...a,...v.entry}:a),v.area])
+  assert.deepEqual(cfg.decor,v.decor??orig[i].decor)
+  assert.deepEqual(cfg.railway,orig[i].railway)
+  const check='online_'+kind+'_blocked'
+  const hits=await q("(select count(*)::int from jsonb_object_keys("+lookup+"->'courtBlocks') p where "+check+"("+lookup+",'{}',split_part(p,',',1)::int,split_part(p,',',2)::int,'{}'))")
+  assert.equal(hits,11,'court '+f)
+  for(const [{x,y},opened,blocked] of [[cfg.spawn,[],false],[v.guard,[],false],[v.chest,[],true],[v.chest,[v.chest.id],false]]){
+   assert.equal(await q(check+"("+lookup+",'{}',$1,$2,$3)",[x,y,JSON.stringify(opened)]),blocked,'blocked '+f+' '+x+','+y)
+  }
+ }
+ console.log('PASS server geometry, court masks, guards, cache checks and migration replay for 3–101')
  const hits={}
  for(const [i,key] of ['magma','storm','dark','sakura'].entries()){
   const {boss:{x,y}}=await q('online_'+key+'_plan()')
@@ -96,13 +119,20 @@ async function land(i, point) {
   for(const [i,{entry,chest,changes}] of vaults.entries()){
    const f=i+4
    const cfg=f<7?await q('online_'+['storm','dark','sakura'][i]+'_plan()'):await q('online_element_plan($1)',[f])
-   for(const {i,row} of changes)assert.equal(cfg.rows[i],row)
+   for(const {i,row} of changes)assert.equal(cfg.rows[i],expedition[f-3].rows[i]??row)
    assert.equal(cfg.rows[entry.y][entry.x],'.')
    await place(0,entry,f)
    await act(0,'interact',{id:chest.id})
    await assert.rejects(act(0,'interact',{id:chest.id}),/開封済み|開け|開いて|取得済み/)
   }
   console.log('PASS vaults 4–30')
+  for(const f of [3,4,5,6,7,20,31,57,100,101]){
+   const {chest}=expedition[f-3]
+   await place(0,{x:chest.x,y:chest.y+1},f)
+   await act(0,'interact',{id:chest.id})
+   await assert.rejects(act(0,'interact',{id:chest.id}),/開封済み|開け|開いて|取得済み/)
+  }
+  console.log('PASS personal waypost loot and duplicate prevention')
   // The test skips 1F and 2F. Preserve the entry discovery that room_finish requires.
   await db.query(`update online_adventure_rooms set snapshot=jsonb_set(snapshot,'{discovered}',coalesce(snapshot->'discovered','[]')||'["depth3"]'::jsonb) where id=$1`,[room])
   await place(0,{x:58,y:65},3)

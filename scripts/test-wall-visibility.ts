@@ -32,7 +32,11 @@ const shared=terrainVisibility(12,13,party,ground);assert(shared(3,11));assert(s
 const h=SNOW_FLOOR.areas.find(area=>area.id==='hearth')!;
 const snowGround=(x:number,y:number)=>snowTile(x,y)!=='#';
 for(const dx of [-1,1])for(const dy of [-1,1]){
- const x=dx<0?h.x:h.x+h.w-1,y=dy<0?h.y:h.y+h.h-1;
+ // Whitepeak now has a bevel at the north end, inside the bounding rectangle.
+ const y=dy<0?h.y:h.y+h.h-1;
+ let x=dx<0?h.x:h.x+h.w-1;
+ while(x>=h.x&&x<h.x+h.w&&!snowGround(x,y))x-=dx;
+ assert(x>=h.x&&x<h.x+h.w,'the hearth rim has walkable tiles');
  const wx=x+dx,wy=y+dy;
  assert(snowWallSurface(wx,wy),'the diagonal rock is drawn at each room corner');
  const direct=(px:number,py:number)=>px===x&&py===y;
@@ -126,7 +130,7 @@ for(const plan of [MAGMA_FLOOR,STORM_FLOOR,DARK_FLOOR,SAKURA_FLOOR,...ELEMENTAL_
  assert(count>0);
  joins+=count;
 }
-console.log('PASS',joins,'perimeter tiles including diagonal turns, 3F–30F');
+console.log('PASS',joins,'perimeter tiles including diagonal turns, 3F–100F + Zero');
 
 // A hidden side passage is not a stone corner. A true solid turn still joins.
 const seen=(x:number,y:number)=>x===2&&y===2;

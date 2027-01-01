@@ -1,4 +1,5 @@
 import '/src/main';
+import {entryCourt} from '/src/online/adventure/entryCourt';
 import {installOnlineScenes} from '/src/online/townScene';
 import {MAGMA_FLOOR} from '/src/online/adventure/magmaLayout';
 import type {AdventureSnapshot} from '/src/online/adventure/types';
@@ -59,9 +60,20 @@ if((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV && options.get('mut
  }
 
 
+ const cache=floor.props.find((p:any)=>p.id==='waycache_'+id)
+ const landing=entryCourt(id)!
  const boss=floor.boss,spot=(floor.crests??floor.relays??floor.seals??floor.valves)[0]
  function present(mode:string){
-  if(mode==='start')return position(floor.spawn.x,floor.spawn.y)
+  if(mode==='start'||(mode==='station'&&!floor.railway))return position(floor.spawn.x,floor.spawn.y)
+  if(mode==='cache'&&cache){
+   const {x,y}=cache
+   const near=(p:any)=>p.x===x&&p.y===y+2
+   const clear=floor.rows[y+2]?.[x]==='.'&&!floor.enemies.some(near)&&!floor.props.some(near)
+   return position(x,y+(clear?2:1))
+  }
+  if(mode==='station'&&floor.railway){const s=floor.railway.stations[0];return position(s.gateX,s.gateY-1)}
+  if(mode==='bench')return position(landing.bench.x,landing.bench.y+1)
+  if(mode==='arch')return position(landing.exit.x,landing.exit.y+1)
   if(mode==='route')return position(spot.x,spot.y+1)
   if(mode==='intro')return position(boss.x,boss.y+2,'opening',true)
   if(mode==='end')return position(boss.x,boss.y+2,'cleared',true)
@@ -88,10 +100,15 @@ if((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV && options.get('mut
   }
   pendingAttacks=setTimeout(resolveNext,durationMs+100)
  }
- for(const [label,mode] of [['入口','start'],['道中','route'],['登場','intro'],['ボス','boss'],['撃破','end']])button(label,()=>present(mode))
+ for(const [label,mode] of [['入口','start'],['駅','station'],['出発','arch'],['寄り道','cache'],['道中','route'],['登場','intro'],['ボス','boss'],['撃破','end']]){
+  if(mode==='station'&&!floor.railway)continue
+  button(label,()=>{options.set('mode',mode);history.replaceState(null,'',location.pathname+'?'+options.toString());present(mode)})
+ }
  const vault=vaults[id-4]
  if(vault)button('宝物庫',()=>position(vault.entry.x,vault.entry.y))
  button('技を試す',attack)
+ button('全体図',()=>location.assign('/design/arc50/guide.html?mute=1&noAudio=1#'+id))
+ button('ボスの絵',()=>location.assign('/design/acting/index.html?mute=1&noAudio=1&f='+id))
  if(id===101)button('時の輪',()=>position(35,54))
  if(id===100)button('階段の選択',()=>openZeroStairs(choice=>{
   if(choice==='zero'){options.set('f','0');options.set('mode','start');location.search=options.toString()}

@@ -412,7 +412,7 @@ export function mountTownEquipmentUI(hud:any,gs:any){
   const focused=grid.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.entryId:undefined;
   if(!list.some(e=>keyOf(e)===selected))selected=list[0]?keyOf(list[0]):'';
   const cacheKey=mode+':'+shopTab+':'+category;
-  const cacheSig=JSON.stringify(list.map(e=>[keyOf(e),e.key,e.index,e.count,e.equipped,e.instance?.plus,e.instance?.dur,e.instance?.passive?.code,e.instance?.passive?.level,e.price]));
+  const cacheSig=JSON.stringify(list.map(e=>[keyOf(e),e.key,e.index,e.count,e.equipped,e.instance?.plus,e.instance?.dur,e.instance?.trophyFloor,e.instance?.passive?.code,e.instance?.passive?.level,e.price]));
   let cached=gridCache.get(cacheKey);
   if(!cached||cached.signature!==cacheSig){
    const icons=list.map(e=>{
@@ -521,6 +521,16 @@ export function mountTownEquipmentUI(hud:any,gs:any){
    name.textContent=e.definition.name;
    if(e.definition.grade&&!e.definition.name.endsWith('['+e.definition.grade+']'))name.append(node('small',' '+e.definition.grade));
    text.append(name,meta);heading.append(text);
+   const floor=e.instance?.trophyFloor;
+   if(e.category==='weapon'&&w&&typeof floor==='number'&&Number.isInteger(floor)&&floor>=4&&floor<=101){
+    const badge=node('strong');
+    badge.className='gear-trophy-badge';
+    badge.dataset.i18n='';
+    const label=node('span','ボスの刻印');
+    label.className='badge-label';
+    badge.append(floor===101?'零層':floor+'F',' ',label);
+    text.append(badge);
+   }
   }
   if(mode==='inventory'&&e.category==='item')detail.append(node('p','所持 '+e.count.toLocaleString()+' / '+itemStackLimit(e.key).toLocaleString()));
   if(w){

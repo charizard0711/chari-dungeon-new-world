@@ -1,3 +1,4 @@
+import {preloadRouteScenery,mountRouteScenery,ROUTE_STONES} from './routeScenery';
 import type Phaser from 'phaser';
 import {mountDungeonSign} from './dungeonSign';
 import {BOSS_ENTRY_SEALED,mountTriggerPanel} from './triggerPanels';
@@ -15,6 +16,7 @@ const objects={
 };
 
 export function preloadMagmaArt(scene:Phaser.Scene){
+ preloadRouteScenery(scene,3);
  preloadMagmaFlame(scene);
  if(!scene.textures.exists('magma_hearth'))scene.load.image('magma_hearth','assets/online/magma-floor-v3/hearth-shell.webp');
  if(!scene.textures.exists('magma-lava-motion'))scene.load.spritesheet('magma-lava-motion','assets/online/magma-floor-v3/lava-motion.webp',
@@ -74,7 +76,8 @@ export function drawMagmaGround(scene:Phaser.Scene){
    }
    const ax=x-F.boss.x+4,ay=y-F.boss.y;
    const arena=tile==='A'&&ax>=0&&ax<9&&ay>=0&&ay<9;
-   atlas.setTexture(arena?'magma_arena':tile==='P'||tile==='R'?'magma_face':'magma_floor',arena?ay*9+ax:tile==='P'||tile==='R'?variation%4:variation)
+   if(tile==='.'||tile==='H')atlas.setTexture(ROUTE_STONES,variation*16).clearTint().setDisplaySize(TILE,TILE);
+   else atlas.setTexture(arena?'magma_arena':tile==='P'||tile==='R'?'magma_face':'magma_floor',arena?ay*9+ax:tile==='P'||tile==='R'?variation%4:variation)
     .setTint(floorTint[tile]??0xd5c0b7).setDisplaySize(TILE,TILE);
    layer.batchDraw(atlas,sx,sy);
    if(magmaTile(x,y-1)==='#'){
@@ -185,7 +188,8 @@ type MagmaScene=Phaser.Scene&{
  }
 };
 
-export function mountMagmaScenery(scene:MagmaScene){
+export function mountMagmaScenery(scene: MagmaScene, reveal?: (image: Phaser.GameObjects.Image) => void, fog?: Phaser.GameObjects.Graphics){
+ const route=mountRouteScenery(scene,3,F,reveal,fog);
  prepareClickTarget(scene);
  const current=mountLavaCurrent(scene);
  const visibleFire=(x:number,y:number)=>{
@@ -244,6 +248,7 @@ export function mountMagmaScenery(scene:MagmaScene){
  let previousGate:boolean|undefined,lastFX=-Infinity;
  return {
   update(canSee:(x:number,y:number)=>boolean,stairsOpen:boolean){
+   route.update(canSee);
    const state=scene.packet.adventure.snapshot;
    const clock=scene.time.now;
    const serverNow=(scene.packet.serverTime??Date.now())+performance.now()-
@@ -327,6 +332,7 @@ export function mountMagmaScenery(scene:MagmaScene){
    }
   },
   destroy(){
+   route.destroy();
    bridges.forEach(({tiles})=>tiles.forEach(t=>t.destroy()));
    titleSigns.forEach(v=>v.view.destroy());
    decor.forEach(v=>v.img.destroy());

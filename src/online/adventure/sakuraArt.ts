@@ -1,6 +1,8 @@
+import {preloadRouteScenery,mountRouteScenery,ROUTE_STONES} from './routeScenery';
 import type Phaser from 'phaser';
 import {paintAbyssWallCorners} from './abyssWallCorners';
 import {mountDungeonSign} from './dungeonSign';
+import {PARTY_FOG_DEPTH} from './bossPresentation';
 import {SAKURA_FLOOR as floor, inSakuraArena, sakuraGateClosed, sakuraTile, sakuraWallCorners} from './sakuraLayout';
 import {streamTerrain, TERRAIN_CHUNK} from './terrainChunks';
 import {BOSS_ENTRY_SEALED, mountTriggerPanel} from './triggerPanels';
@@ -20,6 +22,7 @@ const seed = (x: number, y: number) => ((x * 587 + y * 727 + x * y * 107) ^ (x *
 const edges = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
 
 export function preloadSakuraArt(scene: Phaser.Scene) {
+ preloadRouteScenery(scene,6);
  scene.load.image(TREE, TEXTURE_DIR + 'tree.webp');
  scene.load.image(TORII, TEXTURE_DIR + 'torii.webp');
  scene.load.image(LANTERN, TEXTURE_DIR + 'stone-lantern.webp');
@@ -85,7 +88,8 @@ export function drawSakuraGround(scene: Phaser.Scene) {
      continue;
     }
     const tint = tile === 'A' ? 0xd0a3a6 : tile === 'R' ? 0xf1b19f : 0xcac5a8;
-    stamp.setTexture(STONE, variation % 4).setTint(tint).setDisplaySize(T, T);
+    if(tile==='.'||tile==='H')stamp.setTexture(ROUTE_STONES,(variation%8)*16+3).clearTint().setDisplaySize(T,T);
+    else stamp.setTexture(STONE, variation % 4).setTint(tint).setDisplaySize(T, T);
     texture.batchDraw(stamp, px, py);
     ink.lineStyle(1, 0x283b33, .3).strokeRect(px, py, T, T);
     if (sakuraTile(x, y - 1) === '#') ink.fillStyle(0x17271c, .35).fillRect(px, py, T, 7);
@@ -140,7 +144,8 @@ function drawGateGrille(g: Phaser.GameObjects.Graphics, x: number, y: number, wi
   .fillStyle(0x715045).fillRect(left, y - 13, right - left, 5);
 }
 
-export function mountSakuraScenery(scene: Phaser.Scene, revealOverhang: (image: Phaser.GameObjects.Image) => void) {
+export function mountSakuraScenery(scene: Phaser.Scene, revealOverhang: (image: Phaser.GameObjects.Image) => void, fog?: Phaser.GameObjects.Graphics) {
+ const route=mountRouteScenery(scene,6,floor,revealOverhang,fog);
  const objects = floor.decor.filter(prop => prop.art !== 'torii').map(prop => {
   const px = center(prop.x), py = (prop.y + .93) * T;
   if (prop.art === 'tree') {
@@ -163,7 +168,7 @@ export function mountSakuraScenery(scene: Phaser.Scene, revealOverhang: (image: 
  });
  const signs = floor.areas.map(area => ({
   area,
-  sign: mountDungeonSign(scene, center(area.sign.x), center(area.sign.y) - 19, area.name),
+  sign: mountDungeonSign(scene, center(area.sign.x), center(area.sign.y) - 19, area.name, {depth:PARTY_FOG_DEPTH+2}),
  }));
  const gateX = (floor.gate.x + floor.gate.w / 2) * T, gateY = (floor.gate.y + .9) * T;
  const gateWidth = floor.gate.w * T + 45;
@@ -187,6 +192,7 @@ export function mountSakuraScenery(scene: Phaser.Scene, revealOverhang: (image: 
  let lastPetalFrame = -Infinity;
  return {
   update(snapshot: AdventureSnapshot, canSee: (x: number, y: number) => boolean) {
+   route.update(canSee);
    const view = scene.cameras.main.worldView;
    const inFrame = (x: number, y: number, margin = 56) =>
     center(x) > view.x - margin && center(x) < view.right + margin &&
@@ -248,6 +254,7 @@ export function mountSakuraScenery(scene: Phaser.Scene, revealOverhang: (image: 
    }
   },
   destroy() {
+   route.destroy();
    start.destroy(); gate.destroy(); grille.destroy(); gateSign.destroy(); petals.destroy(); ripples.destroy();
    for (const {sign} of signs) sign.destroy();
    for (const {base, text} of crests) {base.destroy(); text.destroy();}

@@ -1,3 +1,4 @@
+import {showSovereign, sovereignPose, showFinale, showStride, strideSample} from './sovereignPoses';
 import {IGNION_CELL, IGNION_ORIGIN, IGNION_ROOT, ignionCeremony, ignionPose} from './ignion';
 import type Phaser from 'phaser';
 
@@ -66,6 +67,12 @@ function showFrame(body: Body, key: string, frame: number, height: number, origi
 }
 
 export function drawDeepBossCeremony(body: Body, boss: Boss, defeat: boolean, progress: number, height: number) {
+  const floor = boss === 'magma-dragon' ? 3 : 5;
+  const size = height * (floor === 3 ? 1.18 : 1.12);
+  if (defeat && (progress < .16 || progress >= .68) &&
+    showFinale(body,floor,progress < .16 ? 'hurt' : 'defeat',size)) return true;
+  if (!defeat && floor === 3 && progress >= .4 && progress < .55 &&
+    showFinale(body,3,'landing',size)) return true;
   if (boss === 'magma-dragon') {
     return showFrame(body, atlasKey(boss, 'ceremony'), ignionCeremony(defeat, progress).frame, height * 1.18, IGNION_ORIGIN);
   }
@@ -105,7 +112,13 @@ export function drawDeepBossMotion(unit: Unit, boss: Boss, localTime: number, se
     const step = unit.stepTarget;
     const pose = ignionPose(facing, unit.moving ? stride : undefined, windingUp ? charge : undefined,
       attacking ? attackAge / attackLength : undefined, cue?.pattern, !!step && (step.x + step.y) % 2 === 1);
-    if (!showFrame(body, atlasKey(boss, pose.sheet), pose.frame, unit.size * 1.18, IGNION_ORIGIN, pose.flip)) return false;
+    const keyPose=sovereignPose(unit.moving, windingUp ? charge : undefined,
+      attacking ? attackAge / attackLength : undefined, !released);
+    // Keep the special meteor and earthquake poses on their own timing.
+    const accent=unit.moving && !attacking && !windingUp
+      ? showStride(body,3,facing,strideSample(stride),unit.size*1.18)
+      : (cue?.pattern===undefined || breath) && showSovereign(body,3,facing,keyPose,unit.size*1.18);
+    if (!accent && !showFrame(body, atlasKey(boss, pose.sheet), pose.frame, unit.size * 1.18, IGNION_ORIGIN, pose.flip)) return false;
     if (localTime >= unit.hitUntil) {
       body.setAngle(0).setPosition(pose.x, pose.y);
       const tint = windingUp ? 0xffe0ad : 0xffffff;
@@ -124,8 +137,10 @@ export function drawDeepBossMotion(unit: Unit, boss: Boss, localTime: number, se
   const frame = row * 4 + (attackFrame === undefined ? Math.min(3, Math.floor(stride * 4)) : 16 + attackFrame);
   const size = unit.size * 1.13;
   const pattern = cue?.pattern;
-  const signature = attackFrame !== undefined && drawDeepBossSignature(body, boss, facing, pattern, attackFrame, size);
-  if (!signature && !showFrame(body, atlasKey(boss, 'action'), frame, size, .9125)) return false;
+  const accent = pattern !== 3 && showSovereign(body,5,facing,
+    sovereignPose(unit.moving, windingUp ? charge : undefined, attacking ? attackAge / attackLength : undefined, !released),size);
+  const signature = !accent && attackFrame !== undefined && drawDeepBossSignature(body, boss, facing, pattern, attackFrame, size);
+  if (!accent && !signature && !showFrame(body, atlasKey(boss, 'action'), frame, size, .9125)) return false;
   if (localTime < unit.hitUntil) return true;
 
   const spell = signature && pattern === 3;

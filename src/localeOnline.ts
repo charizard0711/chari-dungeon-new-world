@@ -664,6 +664,8 @@ const labels:Record<string,[string,string,string]>={
  'が町に入りました。':[' entered town.',' 님이 마을에 입장했습니다.','进入了城镇。'],
  'がダンジョンに入りました。':[' entered the dungeon.',' 님이 던전에 입장했습니다.','进入了地下城。']
 };
+import {specialtyLabels} from './online/localeSpecialties';
+import {expeditionLabels as waypostLabels} from './online/localeExpeditions';
 import {arc100Labels} from './online/localeArc100';
 const expeditionLabels:Record<string,[string,string,string]>={
 "雷鳥の止まり木":["Roost of the Thunderbird","뇌조의 횃대","雷鸟栖台"],
@@ -1129,7 +1131,9 @@ const expeditionLabels:Record<string,[string,string,string]>={
 "星核 3":["Star Core 3","별핵 3","星核 3"],
 "星核 4":["Star Core 4","별핵 4","星核 4"],
 "星核 5":["Star Core 5","별핵 5","星核 5"],
-...arc100Labels
+...arc100Labels,
+...waypostLabels,
+...specialtyLabels
 };
 export function onlineLabel(source:string,lang:Language){
  if(lang==='ja')return;

@@ -1,3 +1,5 @@
+import {routeFloorMaterial} from './routeMaterials';
+import {preloadRouteScenery,mountRouteScenery,ROUTE_STONES} from './routeScenery';
 import {prismColors,summitHint} from './summitEvents';
 import {DEEP_THEMES, hasShrine, accent, pathLabel, summitFloor} from './deepThemes';
 import {mountDeepShrine} from './deepShrine';
@@ -30,10 +32,11 @@ type Point = {x: number; y: number};
 type Visibility = (x: number, y: number) => boolean;
 
 export function preloadElementalArt(scene: Phaser.Scene, id: number) {
+ preloadRouteScenery(scene,id);
  const folder=id>30?'assets/online/arc50/':id>10?'assets/online/deep-floor-v1/':PATH;
  const image = (name: string, file = name + id) => {
   const key = keyOf(id, name);
-  if (!scene.textures.exists(key)) scene.load.image(key, (name==='glow'?PATH:name==='column'&&id>30?'assets/online/deep-floor-v1/':name==='prop'||name==='sky'?'assets/online/arc50/':folder) + file + '.webp');
+  if (!scene.textures.exists(key)) scene.load.image(key, (name==='glow'?PATH:name==='column'&&id>30?'assets/online/deep-floor-v1/':name==='prop'?'assets/online/arc50/':folder) + file + '.webp');
  };
  const sheet = (name: string, file: string, frameWidth: number, frameHeight: number) => {
   const key = keyOf(id, name);
@@ -41,10 +44,9 @@ export function preloadElementalArt(scene: Phaser.Scene, id: number) {
  };
  // Match shelter silhouettes to the destination (e.g. ships on 47F and ice on 48F).
  const column=[13,20,14,17,14,16,29,22,16,25,12,18,23,17,24,19,13,28,27,30][(id-31)%20];
- for (const name of ['sky','column','prop','event']) image(name,id>30&&name==='column'?'column'+column:name+id);
+ for (const name of ['column','prop','event']) image(name,id>30&&name==='column'?'column'+column:name+id);
  image('glow','glow');
  if(hasShrine(id))for(const name of ['base','left','right',...(id===15?['rotor']:['beam','sun','moon'])])image(name);
- sheet('tiles', 'tiles' + id, T, T);
  sheet('arena', 'arena' + id, T, T);
  if (id === 7 || id === 9) image('strike');
  if (id === 9) image('bubble','bubble');
@@ -59,11 +61,11 @@ export function elementalPropArt(prop: {kind:string;chestType?:string}): {key:st
  return {key:'online_chest_' + (prop.chestType === 'gold' ? 'rare' : prop.chestType ?? 'common')};
 }
 
-/** The atlas contains sixteen connected edge variants per material and a separate front face.
+/** Eight variations of each stone, then sixteen connected edge inlays per material.
  * Only the cells of a raised/lowered path live outside the static terrain chunks. */
 export function drawElementalGround(scene: Phaser.Scene, id: number) {
  const floor = elementalFloor(id), {arena} = floor;
- const tiles = keyOf(id,'tiles'), stage = keyOf(id,'arena');
+ const tiles = ROUTE_STONES, stage = keyOf(id,'arena');
  const stamp = scene.make.image({key:tiles,frame:0,add:false}).setOrigin(0);
  const cell = (x:number,y:number) => floor.rows[y]?.[x] ?? '#';
  const terrain = streamTerrain(scene, floor.width, floor.height, (cx,cy) => {
@@ -73,21 +75,24 @@ export function drawElementalGround(scene: Phaser.Scene, id: number) {
   for (let y=cy;y<Math.min(floor.height,cy+TERRAIN_CHUNK);y++) {
    for (let x=cx;x<Math.min(floor.width,cx+TERRAIN_CHUNK);x++) {
     const tile = cell(x,y), px=(x-cx)*T, py=(y-cy)*T, variation=seed(x,y)%8;
-    const icy = (id===10||hasShrine(id)||id>=21) && x>floor.boss.x;
     const ax=x-arena.x+1, ay=y-arena.y+1;
     if (tile==='X'||tile==='Y'||tile==='T') continue;
     if (tile!=='R' && tile!=='M' && ax>=0 && ax<arena.w+2 && ay>=0 && ay<arena.h+2) {
      // Side walls are in the outside cell of the arena atlas. The walkable cells remain 48 px.
      stamp.setTexture(stage,ay*(arena.w+2)+ax);
-     if (tile==='#' && ax>=1&&ax<=arena.w && ay>=1&&ay<=arena.h) stamp.setTexture(tiles,8*16+15);
+     if (tile==='#' && ax>=1&&ax<=arena.w && ay>=1&&ay<=arena.h) stamp.setTexture(tiles,10);
     } else if (edge(tile)) {
      // Perimeter masonry replaces the thin hanging fascia.
      continue;
     } else {
      let mask=0;
      for(let bit=0;bit<4;bit++) if(edge(cell(x+dirs[bit][0],y+dirs[bit][1]))) mask|=1<<bit;
-     const material=(tile==='H'||tile==='B')?10:variation+(icy?12:0);
-     stamp.setTexture(tiles,material*16+mask);
+     const material=routeFloorMaterial(id,x,y,floor.boss.x,mask!==0);
+     stamp.setTexture(tiles,variation*16+material);
+     if(mask){
+      chunk.batchDraw(stamp,px,py);
+      stamp.setTexture(tiles,16*(8+mask)+material);
+     }
     }
     chunk.batchDraw(stamp,px,py);
    }
@@ -98,25 +103,6 @@ export function drawElementalGround(scene: Phaser.Scene, id: number) {
  scene.events.once('shutdown',()=>{terrain.destroy();stamp.destroy();});
 }
 
-function mountBackdrop(scene: Phaser.Scene, id: number, fog: Graphics) {
- const backdrop=scene.add.image(0,0,keyOf(id,'sky')).setDepth(-8).setName('elemental-sky');
- // Reuse exactly the same background above the opaque sight mask, never the hidden terrain.
- const covered=scene.add.image(0,0,keyOf(id,'sky')).setDepth(fog.depth+.3)
-  .setMask(fog.createGeometryMask()).setName('elemental-sky-fog');
- const plan=elementalFloor(id);
- function update(){
-  const view=scene.cameras.main.worldView;
-  const width=Math.max(view.width+80,view.height+80),height=width;
-  const offsetX=(view.centerX/(plan.width*T)-.5)*56;
-  const x=view.centerX+offsetX,y=view.centerY+(view.centerY/(plan.height*T)-.5)*58;
-  for(const image of [backdrop,covered]){
-   image.setDisplaySize(width,height).setPosition(x,y).setTint(0x8995a9);
-  }
- }
- update();
- return {update,destroy(){covered.clearMask(true);covered.destroy();backdrop.destroy();}};
-}
-
 function mountCauseways(scene: Phaser.Scene, id: number) {
  const floor=elementalFloor(id);
  const panels: {x:number;y:number;alt:boolean;image:Image}[]=[];
@@ -125,8 +111,8 @@ function mountCauseways(scene: Phaser.Scene, id: number) {
    const v=row[x]; if(v!=='X'&&v!=='Y') continue;
    let mask=0;
    for(let i=0;i<4;i++) if(edge(floor.rows[y+dirs[i][1]]?.[x+dirs[i][0]]??'#'))mask|=1<<i;
-   const material=id===9&&v==='Y'?10:(seed(x,y)%8)+((id===10||hasShrine(id)||id>=21)&&x>floor.boss.x?12:0);
-   const image=scene.add.image(center(x),center(y),keyOf(id,'tiles'),material*16+mask)
+   const material=routeFloorMaterial(id,x,y,floor.boss.x,mask!==0);
+   const image=scene.add.image(center(x),center(y),ROUTE_STONES,(seed(x,y)%8)*16+material)
     .setDepth(-4.85).setVisible(false).setName('elemental-bridge-'+v);
    image.setTint(id>10?accent(id,x>floor.boss.x):id===7?0xc5ffdd:id===8?0xffe39a:id===9?0xb5faff:x>floor.boss.x?0xcdf3ff:0xffc381);
    panels.push({x,y,alt:v==='X',image});
@@ -260,8 +246,8 @@ function mountDevices(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
   const height=p.event||plate?47:100;
   body.setDisplaySize(height*body.width/body.height,height);
   const name=p.event&&floor.eventPads.length===1?eventName[i]:p.event?'':id===10?(ice?'氷の結晶':'火の結晶'):deviceName[i];
-  const badge=scene.add.text(x+(plate?(p.order===1?16:-16):0),y+(p.event?(id>=21?-59:-32):38),'',{
-   fontFamily:'"Yu Gothic", Meiryo, sans-serif',fontSize:'12px',fontStyle:'bold',color:'#ffefce',
+  const badge=scene.add.text(x+(plate?(p.order===1?16:-16):0),y+(p.event?(id>=21?-59:-32):plate?38:-134),'',{
+   fontFamily:'"Yu Gothic", Meiryo, sans-serif',fontSize:'12px',resolution:2,fontStyle:'bold',color:'#ffefce',
    backgroundColor:'#0d1727ed',padding:{x:6,y:3},
   }).setOrigin(.5).setDepth(95).setVisible(false);
   return {p,body,badge,name,x,y,plate,color:summitFloor(id)?.event==='prism'?prismColors[p.order-1]:id>=21?accent(id,p.x>floor.boss.x):plate?accent(id,p.order===2):ice?0x71dcff:primary[i]};
@@ -314,6 +300,16 @@ function mountDevices(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
      .lineStyle(1,0xf9d89d,.67).strokeCircle(x,y,17)
      .fillStyle(highlight,.15+.18*pulse).fillCircle(x,y,14);
     if(!active||!p.event)drawPanelGloss(glow,x-22,y-22,t,p.order*.25,44);
+    if(!plate&&!p.event){
+     // A four-point brass recess guides the foot to the trigger tile.
+     for(let j=0;j<4;j++){
+      const a=Math.PI*j/2;
+      const u=Math.cos(a),v=Math.sin(a);
+      glow.fillStyle(0xffdf91,.92).fillTriangle(x+u*14,y+v*14,
+       x+u*7+v*3,y+v*7-u*3,x+u*7-v*3,y+v*7+u*3);
+     }
+     glow.fillStyle(highlight,.75+.25*pulse).fillCircle(x,y,4+pulse);
+    }
     if(plate){
      if(active||eligible)sparkle(energy,x+8,y-17-pulse*10,active?6:3,color,.93);
      continue;
@@ -411,7 +407,7 @@ function mountShelters(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void){
 
 export function mountElementalScenery(scene:Phaser.Scene,id:number,reveal:(image:Image)=>void,fog:Graphics){
  const floor=elementalFloor(id),index=id-7;
- const backdrop=mountBackdrop(scene,id,fog);
+ const route=mountRouteScenery(scene,id,floor,reveal,fog);
  const ambient=mountAmbient(scene,id);
  const devices=mountDevices(scene,id,reveal);
  const shrine=mountDeepShrine(scene,id,reveal);
@@ -422,7 +418,8 @@ export function mountElementalScenery(scene:Phaser.Scene,id:number,reveal:(image
  const seal=mountDungeonSign(scene,(gate.x+gate.w/2)*T,center(gate.y)+48,gateName[index],{message:gateText[index]});
  const side=mountDungeonSign(scene,center(rear.x+1),center(rear.y)-42,gateName[index],{message:gateText[index]});
  const start=mountTriggerPanel(scene,bossPad.x,bossPad.y,'boss');
- const signs=floor.areas.map(area=>({area,sign:mountDungeonSign(scene,center(area.sign.x),center(area.sign.y)-18,area.name)}));
+ // The crest label already contains each named relay and its path state.
+ const signs=floor.areas.filter(a=>!/^relay\d+$/.test(a.id)).map(area=>({area,sign:mountDungeonSign(scene,center(area.sign.x),center(area.sign.y)-18,area.name,{depth:fog.depth+2})}));
  // On deep floors the interactive device already occupies the center of the room.
  const ornaments=id>30?floor.decor.filter(d=>d.art!=='prop'||!floor.crests.some(c=>Math.abs(c.x-d.x)<=2&&Math.abs(c.y-d.y)<=2)):floor.decor;
  const staticProps=[...ornaments,...[gate.x-1,gate.x+gate.w].map((x,n)=>({
@@ -458,12 +455,12 @@ export function mountElementalScenery(scene:Phaser.Scene,id:number,reveal:(image
     sign.setVisible(see(x,y)&&!(inElementalArena(id,x,y)&&(battle||s.stairs)));
    }
    start.update(!!s.elementGateOpen&&phase==='waiting'&&see(bossPad.x,bossPad.y));
-   backdrop.update();spans.update(!!s.elementAlt,see,now);ambient.update(see,now);
+   route.update(see);spans.update(!!s.elementAlt,see,now);ambient.update(see,now);
    devices.update(s,see,now);shrine?.update(s,see,now);shelters.update(s,see,now);
   },
   destroy(){
    start.destroy();seal.destroy();side.destroy();frontGate.destroy();rearGate.destroy();
-   backdrop.destroy();spans.destroy();ambient.destroy();devices.destroy();shrine?.destroy();shelters.destroy();
+   route.destroy();spans.destroy();ambient.destroy();devices.destroy();shrine?.destroy();shelters.destroy();
    for(const {body,shadow} of decor){body.destroy();shadow.destroy();}
    for(const {sign} of signs)sign.destroy();
   },

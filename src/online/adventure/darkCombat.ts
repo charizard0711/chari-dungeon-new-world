@@ -11,6 +11,7 @@ import {preloadCardinalMobs} from './mobCardinalArt';
 import { mountDarkRift, playDarkLordRoar, preloadDarkLordRoar } from './darkRift';
 import { darkLordVeiled, drawDarkRosePose, drawDarkThronePose, hasDarkLordRose, mountDarkRoseAura,
   preloadDarkLordArt, releaseDarkLordArt } from './darkLordArt';
+import {showFinale} from './sovereignPoses';
 import { drawDeepBossCeremony, drawDeepBossMotion, drawDeepBossSignature, preloadDeepBossMotion,
   releaseDeepBossMotion, type BossMotionCue } from './deepBossMotion';
 import { BOSS_PRESENTATION_DEPTH } from './bossPresentation';
@@ -330,7 +331,9 @@ export function mountDarkCombat(scene: Phaser.Scene & { player: Point; combatImp
     const y = throne.y + (p.y + TILE * .45 - throne.y) * walk;
     const row = Math.floor(y / TILE);
     if (!canSee(DARK_THRONE.x, row)) return;
-    if (standing) {
+    if (standing && walk >= .87 && walk < 1 && showFinale(figure,5,'landing',BOSS_HEIGHT*1.13)) {
+      figure.setAngle(0);
+    } else if (standing) {
       drawDeepBossMotion({
         body: figure, size: BOSS_HEIGHT, dir: 'down', moving: walk > .02 && walk < 1,
         strideAt: 0, stepDuration: 380, swingAt: -Infinity, hitUntil: 0

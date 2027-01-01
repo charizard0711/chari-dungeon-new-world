@@ -1,5 +1,7 @@
+import {preloadRouteScenery,mountRouteScenery,ROUTE_STONES} from './routeScenery';
 import type Phaser from 'phaser';
 import {mountDungeonSign} from './dungeonSign';
+import {PARTY_FOG_DEPTH} from './bossPresentation';
 import {BOSS_ENTRY_SEALED,mountTriggerPanel} from './triggerPanels';
 import {
  STORM_FLOOR as floor, STORM_SHOCK_DURATION, STORM_SHOCK_PERIOD, stormGateClosed,
@@ -25,6 +27,7 @@ const scenery = {
 };
 
 export function preloadStormArt(scene: Phaser.Scene) {
+ preloadRouteScenery(scene,4);
  for (const [name, size] of Object.entries(sections)) {
   const key = 'storm_' + name;
   if (!scene.textures.exists(key)) scene.load.spritesheet(key, PATH + name + '.webp', {frameWidth: size, frameHeight: size});
@@ -139,7 +142,8 @@ export function drawStormGround(scene: Phaser.Scene) {
     const arenaEngraving = tile === 'A' && medallionX >= 0 && medallionX < 6 && medallionY >= 0 && medallionY < 6;
     const sanctuaryEngraving = tile === 'H' && x >= 32 && x < 38 && y >= 44 && y < 50;
     const engravedFrame = arenaEngraving ? medallionY * 6 + medallionX : sanctuaryEngraving ? (y - 44) * 6 + x - 32 : -1;
-    stamp.setTexture(engravedFrame >= 0 ? 'storm_medallion' : 'storm_floor', engravedFrame >= 0 ? engravedFrame : variation)
+    if(engravedFrame<0&&(tile==='.'||tile==='H'))stamp.setTexture(ROUTE_STONES,variation*16+1).clearTint().setDisplaySize(TILE,TILE);
+    else stamp.setTexture(engravedFrame >= 0 ? 'storm_medallion' : 'storm_floor', engravedFrame >= 0 ? engravedFrame : variation)
      .setTint(FLOOR_TINT[tile] ?? FLOOR_TINT['.']).setDisplaySize(TILE, TILE);
     chunk.batchDraw(stamp, sx, sy);
     if (north === '#') ink.fillStyle(0x080b17, .52).fillRect(sx, sy, TILE, 5).fillStyle(0x0e101d, .28).fillRect(sx, sy + 5, TILE, 4);
@@ -194,12 +198,13 @@ type StormScene = Phaser.Scene & {packet: {
  clockReceivedAt?: number;
 }};
 
-export function mountStormScenery(scene: StormScene) {
+export function mountStormScenery(scene: StormScene, reveal?: (image: Phaser.GameObjects.Image) => void) {
+ const route=mountRouteScenery(scene,4,floor,reveal);
  prepareStormProps(scene);
  const titleSigns = floor.areas.map(area => {
   const x = area.sign.x + .5, y = area.sign.y + .15;
   const message = area.id === 'entry' ? '雷導装甲を倒し、東西の端末を通電させる' : undefined;
-  return {area, sign: mountDungeonSign(scene, x * TILE, y * TILE, area.name, {message})};
+  return {area, sign: mountDungeonSign(scene, x * TILE, y * TILE, area.name, {message, depth: PARTY_FOG_DEPTH+2})};
  });
  const decor = floor.decor.map(prop => {
   const art = scenery[prop.art as keyof typeof scenery] ?? scenery.spire;
@@ -238,6 +243,7 @@ export function mountStormScenery(scene: StormScene) {
 
  return {
   update(canSee: (x: number, y: number) => boolean, stairsOpen: boolean) {
+   route.update(canSee);
    const state = scene.packet.adventure.snapshot;
    const localNow = scene.time.now;
    const serverNow = (scene.packet.serverTime ?? Date.now()) + (scene.packet.clockReceivedAt === undefined ? 0 : performance.now() - scene.packet.clockReceivedAt);
@@ -330,6 +336,7 @@ export function mountStormScenery(scene: StormScene) {
    for (let index = lightCount; index < ambient.length; index++) ambient[index].setVisible(false);
   },
   destroy() {
+   route.destroy();
    for (const {sign} of titleSigns) sign.destroy();
    for (const {view} of decor) view.destroy();
    for (const {view, sign} of relays) {view.destroy(); sign.destroy();}

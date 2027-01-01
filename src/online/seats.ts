@@ -1,3 +1,4 @@
+import {entryCourt} from './adventure/entryCourt';
 import {plazaObjects} from './gardenPlaza';
 import {props} from './gardenMap';
 import {benches} from './townMode';
@@ -17,6 +18,18 @@ function bench(id:string,x:number,y:number,width:number,bottom:number,height:num
 }
 export const entrySeats=bench('entry:camp',45,72,2,73,1.3,2,72.58);
 export const snowSeats=[...bench('peak:camp',21,94,1,95,1.5,1,94.57),...bench('peak:bell',29,44,1,45,1.38,1,44.57)];
+const landings=new Map<number,SeatSpot[]>();
+export function waystationSeats(floor:number):SeatSpot[] {
+ const c=entryCourt(floor);
+ if(!c)return [];
+ let result=landings.get(floor);
+ if(!result){
+  const {x,y}=c.bench;
+  result=bench('landing:'+floor,x,y,2,y+1,1.36,2,y+.57);
+  landings.set(floor,result);
+ }
+ return result;
+}
 const publicSeats=benches.flatMap(([x,y])=>bench(`public:${x}:${y}`,x,y,2,y+1,1.3,2,y+.58));
 const aquaSeats=[
  ...bench('aqua:north',10,8,1,8.87,.77,1,8.58),

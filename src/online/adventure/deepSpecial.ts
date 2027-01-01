@@ -68,8 +68,9 @@ export function deepShade(floor:number,x:number,originX:number,warning:Attack){
  if(floor>=21)return primarySide(floor,x,originX,warning)?theme.primary:theme.secondary;
  // Ordinary monsters keep their own element on either side of a two-element room.
  if(warning.kind==='hit'){
-  return (floor===15&&warning.source.startsWith('tempest_ram_')||
-    floor===20&&warning.source.startsWith('scales_guard_'))?theme.secondary:theme.primary;
+  const guard = warning.source.startsWith('wayguard_');
+  return (floor===15&&(guard||warning.source.startsWith('tempest_ram_'))||
+    floor===20&&(guard||warning.source.startsWith('scales_guard_')))?theme.secondary:theme.primary;
  }
  // The server splits the field along world X, even when the boss changes facing.
  return (floor===15||floor===20)&&(x>=originX)!==!!warning.reversed?theme.secondary:theme.primary;

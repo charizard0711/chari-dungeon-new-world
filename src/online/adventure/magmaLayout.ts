@@ -1,7 +1,10 @@
-import plan from './floor3-magma.json';
+import {withExpedition} from './expeditions';
+import {entryCourtBlocked} from './entryCourt';
+import original from './floor3-magma.json';
 import {fixedChestBlocks} from './chests';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
 
+const plan=withExpedition(original,3);
 export const MAGMA_FLOOR=plan;
 export interface MagmaSnapshot {
  magmaGateOpen?:boolean;
@@ -38,6 +41,7 @@ export function magmaBarrier(x:number,y:number,state?:MagmaSnapshot){
   !state?.magmaGateOpen&&plan.bridges.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h&&!state?.magmaValves?.[b.id]);
 }
 export function magmaBlocked(x:number,y:number,state?:MagmaSnapshot,opened?:readonly string[]){
+ if(entryCourtBlocked(3,x,y))return true;
  if(magmaTile(x,y)==='T'||magmaTile(x,y)==='M'||magmaBarrier(x,y,state))return true;
  const prop=magmaPropAt(x,y);
  if(!prop)return false;

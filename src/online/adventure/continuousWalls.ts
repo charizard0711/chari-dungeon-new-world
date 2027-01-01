@@ -1,3 +1,4 @@
+import {routeWallColor} from './routeMaterials';
 import type Phaser from 'phaser';
 import {stationAt} from './stations';
 import {streamTerrain,TERRAIN_CHUNK} from './terrainChunks';
@@ -46,14 +47,6 @@ export function drawContinuousWalls(scene: Phaser.Scene, area: WallArea) {
   paintWalls(scene,area,layout,area==='arena'?'rgba(85,60,84,.44)':undefined);
 }
 
-// Match the local stone to the stage while retaining the bevels and joins of 1F.
-const stoneColors = [
- '#665d9f','#613d74','#996071','#468885','#c6a160','#3879a9','#875d77',
- '#337a68','#bd8545','#40786b','#995f38','#4c7891','#537543','#ae577c',
- '#5992bd','#673997','#836599','#547988','#427cac','#355c9c','#ac4a34',
- '#998257','#38558b','#b07139','#518ece','#543283','#7a68ad',
-];
-
 export function terraceLayout(plan:{width:number;height:number;rows:readonly string[]}) {
   const {width,height,rows}=plan;
   // Keep railway, water, gates and switchable bridges in their own layers.
@@ -66,7 +59,7 @@ export function terraceLayout(plan:{width:number;height:number;rows:readonly str
 
 export function drawTerraceWalls(scene:Phaser.Scene,floor:number,plan:Parameters<typeof terraceLayout>[0]){
   const layout=planWalls(terraceLayout(plan));
-  paintWalls(scene,'terrace-'+floor,layout,stoneColors[floor-4]+'c0');
+  paintWalls(scene,'terrace-'+floor,layout,routeWallColor(floor)+'c0');
   return {wall:layout.wall,ground:layout.ground};
 }
 

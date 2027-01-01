@@ -43,7 +43,7 @@ for(const {floor,boss,guard,scout,element,secondary,prefix,minions} of specs){
       },
       spritesheet(key:string,path:string,{frameWidth:w,frameHeight:h}:{frameWidth:number;frameHeight:number}){
         assert.ok(!textures.has(key)&&/^assets\/online\/(deep-motion-v1|acting-v1)\//.test(path));
-        const raw=readFileSync('public/'+path);
+        const raw=readFileSync('public/'+path.split('?')[0]);
         const fingerprint=createHash('sha256').update(raw).digest('hex');
         assert.ok(!files.has(fingerprint),'duplicate '+path);
         files.add(fingerprint);

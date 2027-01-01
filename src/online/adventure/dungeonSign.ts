@@ -81,13 +81,31 @@ export function mountDungeonSign(scene: Phaser.Scene, x: number, y: number, name
  }
 
  draw(initialMessage ?? '');
+ // Phaser has translated the text by the time this event fires. Re-fit the
+ // brass plaque and station fare to the new glyph widths, including hidden signs.
+ const refit = () => {
+  const message = lastMessage ?? '';
+  lastMessage = undefined;
+  draw(message);
+ };
+ window.addEventListener('chari-language-changed', refit);
+ root.once('destroy', () => window.removeEventListener('chari-language-changed', refit));
  return {
   setVisible(visible: boolean) {
    root.setVisible(visible);
-   if (!visible || !station) return;
-   const view = scene.cameras.main.worldView;
-   const margin = halfWidth + 6;
-   if (view.width >= margin * 2) root.x = Math.max(view.left + margin, Math.min(x, view.right - margin));
+   if (!visible) return;
+   if (station) {
+    const view = scene.cameras.main.worldView;
+    const margin = halfWidth + 6;
+    if (view.width >= margin * 2) root.x = Math.max(view.left + margin, Math.min(x, view.right - margin));
+   }
+   // Clear the character and its name while crossing a sign in the new courts.
+   const {player,packet}=scene as Phaser.Scene & {player?:{x:number;y:number};packet?:{adventure?:{floor:number}}};
+   if (player && (packet?.adventure?.floor??0)>=3) {
+    const dy=(player.y+.5)*48-y;
+    const overlaps=Math.abs((player.x+.5)*48-root.x)<halfWidth+21&&dy>(station?-91:-50)&&dy<(station?42:66);
+    root.setAlpha(overlaps?.22:1);
+   }
   },
   setMessage: draw,
   destroy() {root.destroy();},

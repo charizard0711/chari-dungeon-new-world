@@ -1,10 +1,12 @@
+import {withExpedition} from './expeditions';
+import {entryCourtBlocked} from './entryCourt';
 import original from './floor4-storm.json';
 import {withVault} from './arcAnnex';
 import {fixedChestBlocks} from './chests';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
 import {buildAbyssWallCorners} from './abyssWallCorners';
 
-const plan=withVault(original,4);
+const plan=withExpedition(withVault(original,4),4);
 export const STORM_FLOOR = plan;
 export const STORM_SHOCK_PERIOD = 4400;
 export const STORM_SHOCK_DURATION = 1500;
@@ -54,10 +56,14 @@ export function stormGateClosed(state?: StormSnapshot) {
 /** Open sky blocks movement but allows sight across the gaps between terraces. */
 export function stormBarrier(x: number, y: number, state?: StormSnapshot) {
  const tile = stormTile(x, y);
- return tile === '#' || tile === 'R' && stormGateClosed(state);
+ // Personal railway thresholds are checked by deepRailGateBlocked in layout.ts.
+ // They share the boss gate's 'R' texture, but never inherit its lock.
+ return tile === '#' || tile === 'R' && stormGateClosed(state) &&
+  !plan.railway.stations.some(s=>y===s.gateY&&(x===s.gateX||x===s.gateX+1));
 }
 
 export function stormBlocked(x: number, y: number, state?: StormSnapshot, opened?:readonly string[]) {
+ if(entryCourtBlocked(4,x,y))return true;
  if (stormTile(x, y) === 'T' || stormTile(x, y) === 'M' || stormBarrier(x, y, state)) return true;
  const prop = stormPropAt(x, y);
  if (!prop) return false;

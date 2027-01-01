@@ -1,10 +1,12 @@
+import {withExpedition} from './expeditions';
+import {entryCourtBlocked} from './entryCourt';
 import original from './floor5-dark.json';
 import {withVault} from './arcAnnex';
 import {fixedChestBlocks} from './chests';
 import {WALL_SURFACE_NEIGHBORS} from './visibility';
 import {buildAbyssWallCorners} from './abyssWallCorners';
 
-const plan=withVault(original,5);
+const plan=withExpedition(withVault(original,5),5);
 export const DARK_FLOOR = plan;
 export const DARK_SHOCK_PERIOD = 5200;
 export const DARK_SHOCK_DURATION = 1500;
@@ -58,10 +60,14 @@ export function darkGateClosed(state?: DarkSnapshot) {
 /** Abyss tiles are visible through open sight lines and cannot be crossed. */
 export function darkBarrier(x: number, y: number, state?: DarkSnapshot) {
  const tile = darkTile(x, y);
- return tile === '#' || tile === 'R' && darkGateClosed(state);
+ // Personal railway thresholds are checked by deepRailGateBlocked in layout.ts.
+ // They share the boss gate's 'R' texture, but never inherit its lock.
+ return tile === '#' || tile === 'R' && darkGateClosed(state) &&
+  !plan.railway.stations.some(s=>y===s.gateY&&(x===s.gateX||x===s.gateX+1));
 }
 
 export function darkBlocked(x: number, y: number, state?: DarkSnapshot, opened?:readonly string[]) {
+ if(entryCourtBlocked(5,x,y))return true;
  if (darkTile(x, y) === 'T' || darkTile(x, y) === 'M' || darkBarrier(x, y, state)) return true;
  if (x === DARK_THRONE.x && y === DARK_THRONE.y && !state?.stairs) return true;
  const prop = darkPropAt(x, y);

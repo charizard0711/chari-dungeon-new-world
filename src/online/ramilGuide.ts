@@ -1,5 +1,6 @@
 import {GAME_W,GAME_H,MAP_X,MAP_Y,MAP_W,MAP_H} from '../layout';
 import {translate as tr} from '../i18n';
+import {mountDossierDrops} from './adventure/dossierDrops';
 import {createRamilCast} from './adventure/ramilCast';
 import {playGuide} from './prologue';
 import {aqua} from './aquabelle';
@@ -16,12 +17,12 @@ export function tourProgress(cid:string,n?:number){
  }catch{return null}
 }
 
-const snowSpecialties:Record<string,string>={snow_wolf:'靴',snow_raven:'弓',snow_hare:'手袋',snow_golem:'盾',snow_bear:'ハンマー'};
 export function mountDossier(gs:any){
  const panel=document.createElement('aside');
  panel.className='enemy-dossier';panel.hidden=true;
  panel.innerHTML='<button type="button">×</button><small></small><b></b><i><em></em></i><span></span><div></div>';
  Object.assign(panel.style,{left:pct(MAP_X+MAP_W-12,GAME_W),top:pct(MAP_Y+14,GAME_H)});
+ const showDrops=mountDossierDrops(panel);
  gs.game.canvas.parentElement.append(panel);
  let id:string|undefined,canSee=()=>true;
  function close(){id=undefined;panel.hidden=true}
@@ -35,6 +36,7 @@ export function mountDossier(gs:any){
    const n=gs.packet.adventure?.snapshot.bossEncounter?.nox;
    if(!n||n.done||!n.party[gs.packet.active.id]){close();return}
    panel.hidden=gs.busy||gs.hud?.overlayMode!=='none';
+   showDrops(0);
    put('small','◆ NOX　 Lv.？？？');put('b','？？？');put('span','HP  ？？？');
    panel.querySelector('em')!.style.width='100%';
    put('div','◈ '+tr('黒蝕の加護')+'\n'+tr('ダメージ・状態異常・強制移動を無効化'));
@@ -48,8 +50,10 @@ export function mountDossier(gs:any){
   put('b',tr(e.name));put('span','HP  '+e.hp+' / '+e.max);
   panel.querySelector('em')!.style.width=100*Math.min(1,e.hp/Math.max(1,e.max))+'%';
   const rate=(ms:number)=>ms>0?(1000/ms).toFixed(1)+'/s':'—';
-  put('div',tr('攻撃')+'  '+(e.atk??'—')+'　 '+tr('防御')+'  '+(e.def??'—')+(e.attackIntervalMs||e.moveIntervalMs?'\n'+tr('攻速')+'  '+rate(e.attackIntervalMs)+'　 '+tr('移動')+'  '+rate(e.moveIntervalMs):'')+
-   (snowSpecialties[e.key]?'\n'+tr('特産装備')+'　'+tr(snowSpecialties[e.key])+'  C / B\n'+tr('装備抽選時 95%') : ''));
+  put('div',tr('攻撃')+'  '+(e.atk??'—')+'　 '+tr('防御')+'  '+(e.def??'—')+(e.attackIntervalMs||e.moveIntervalMs?'\n'+tr('攻速')+'  '+rate(e.attackIntervalMs)+'　 '+tr('移動')+'  '+rate(e.moveIntervalMs):''));
+  const {floor,snapshot}=gs.packet.adventure;
+  const hideDrops=gs.lessonView||(e.boss&&snapshot.bossReplay);
+  showDrops(floor,hideDrops?undefined:e);
  }
  gs.events.on('postupdate',update);
  gs.events.once('shutdown',()=>{gs.events.off('postupdate',update);panel.remove()});

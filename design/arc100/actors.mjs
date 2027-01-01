@@ -8,11 +8,13 @@ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mut
 const url=f=>'data:image/'+f.split('.').pop()+';base64,'+fs.readFileSync(f).toString('base64')
 const stats={}
 const only=process.argv.slice(2)
+const polish=only.includes('--sovereigns')
+// Rebuild the corrected boss atlases with node design/arc100/actors.mjs --sovereigns.
 const jobs=Array.from({length:50},(_,i)=>['m'+(51+i),'b'+(51+i)]).flat()
 try {
 const p=await browser.newPage()
 for(const id of jobs){
- if(only.length&&!only.includes(id))continue
+ if(polish ? !id.startsWith('b') || only.length>1&&!only.includes(id) : only.length&&!only.includes(id))continue
  const f=Number(id.slice(1)),kind=id[0],boss=kind==='b',mob=kind==='m'||kind==='a'
  const base=51+6*Math.floor((f-51)/6)
  const art=dir+id+'.png',extra=dir+'c'+base+'.png',old=dir+'r'+base+'.png',step=dir+'d'+base+'.png'
@@ -20,12 +22,31 @@ for(const id of jobs){
  if(!only.length&&names.every(k=>fs.existsSync(out+k+'.webp')))continue
  if(!fs.existsSync(art)||boss&&![old,extra,step].every(k=>fs.existsSync(k))){console.warn('pending',id);continue}
  try{
- const data=await p.evaluate(async({id,kind,boss,mob,main,old,step,ceremony,f})=>{
+ const data=await p.evaluate(async({id,kind,boss,mob,main,old,step,ceremony,f,polish,base})=>{
   const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d',{willReadFrequently:true})}
   const load=async src=>{const a=new Image;a.src=src;await a.decode();return a}
-  function split(im,n,m){
+  function split(im,n,m,source=id){
    const W=im.width,H=im.height,g=canvas(W,H);g.drawImage(im,0,0)
-   const rgba=g.getImageData(0,0,W,H).data
+   const pixels=g.getImageData(0,0,W,H),rgba=pixels.data
+   // Some transparent exports retained a bright rectangular matte. Remove
+   // it before slicing, or low-alpha noise changes the detected gutters.
+   if(polish && /^(b(54|56|57|58|60|62|64|67|71|73|76|81|84|85|86|88|94|98|100)|c(51|69|99)|d(51|63|87)|r(75|81|87))$/.test(source)){
+    for(let pos=3;pos<rgba.length;pos+=4){
+     const lo=Math.min(rgba[pos-1],rgba[pos-2],rgba[pos-3])
+     const hi=Math.max(rgba[pos-1],rgba[pos-2],rgba[pos-3])
+     if(source==='b73'){
+      rgba[pos]=rgba[pos]<235?0:rgba[pos]
+      continue
+     }
+     const soft=!/^b(54|57|60|67|76|81|84)$/.test(source)
+     const material=soft
+      ? Math.min(1,Math.max(0,(hi-lo-10)/24,(205-lo)/42,(rgba[pos]-235)/15))
+      : Math.min(1,Math.max(0,(hi-lo-13)/23,(195-lo)/35,(rgba[pos]-239)/11))
+     const alpha=soft?(rgba[pos]-145)/86:(rgba[pos]-165)/70
+     rgba[pos]=Math.round(255*material*Math.min(1,Math.max(0,alpha)))
+    }
+    g.putImageData(pixels,0,0)
+   }
    const alpha=(x,y)=>rgba[(x+y*W)*4+3]
    function cuts(count,length,line){
     const inc=length/count,b=[0]
@@ -86,10 +107,10 @@ for(const id of jobs){
   const sheet=split(await load(main),mob?4:6,mob?8:6)
   if(boss){
    const row=(f-51)%6
-   const strip=async src=>split(await load(src),6,6).slice(row*6,row*6+6)
-   const r=await strip(old),d=await strip(step)
+   const strip=async (src,kind)=>split(await load(src),6,6,kind+base).slice(row*6,row*6+6)
+   const r=await strip(old,'r'),d=await strip(step,'d')
    for(const n of [0,2,4])sheet.push(r[n],d[n],d[n+1],r[n+1])
-   sheet.push(...split(await load(ceremony),6,6).slice(row*6,row*6+6))
+   sheet.push(...await strip(ceremony,'c'))
   }
   if(kind==='c')sheet.splice(0,18)
   const size=boss||kind==='c'?224:kind==='e'?192:128,columns=boss?9:mob?4:6
@@ -115,7 +136,7 @@ for(const id of jobs){
    files.push({data:ctx.canvas.toDataURL('image/webp',.94).split(',')[1],stats:sprites.map(({w,h,total,edge})=>[w,h,total,edge])})
   }
   return files
- },{id,f,boss,mob,kind,main:url(art),old:boss?url(old):null,step:boss?url(step):null,ceremony:boss?url(extra):null})
+ },{id,f,boss,mob,kind,base,polish,main:url(art),old:boss?url(old):null,step:boss?url(step):null,ceremony:boss?url(extra):null})
  for(const [i,key] of names.entries()){
   fs.writeFileSync(out+key+'.webp',Buffer.from(data[i].data,'base64'))
   stats[key]=data[i].stats
@@ -123,5 +144,5 @@ for(const id of jobs){
  console.log(id,names.join(' '))
  }catch(e){console.error('FAILED',id,e.message);process.exitCode=1}
 }
-fs.writeFileSync('tmp/arc100/report.json',JSON.stringify(stats))
+fs.writeFileSync(polish?'tmp/arc100/sovereigns.json':'tmp/arc100/report.json',JSON.stringify(stats))
 }finally{await browser.close()}

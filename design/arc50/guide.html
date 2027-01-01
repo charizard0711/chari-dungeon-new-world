@@ -6,8 +6,8 @@
 <nav></nav>
 <section id="main"><article><canvas id="art" width="1000" height="630"></canvas><div class="caption"><div class="row"><h3 id="enemy"></h3><button id="retry">技を再生</button></div><p id="species"></p><p id="feature"></p></div></article>
 <aside><small id="no"></small><h2 id="title"></h2><canvas id="map" width="680" height="810"></canvas>
-<div id="legend"><span><i style="color:#f2f3ed">•</i>宝箱</span><span><i style="color:#6be4c1">●</i>入口</span><span><i style="color:#ffcc66">◆</i>装置</span><span><i style="color:#86aefa">■</i>駅</span><span><i style="color:#ff737d">✦</i>ボス</span></div><p id="objective"></p></aside></section>
-<footer><span>図鑑用の演出見本です。実際の戦闘演出と判定はゲーム内で確認できます。</span><a id="play">ゲーム画面で技を試す　↗</a></footer></main>
+<div id="legend"><span><i style="color:#f2f3ed">•</i>宝箱</span><span><i style="color:#6be4c1">●</i>入口</span><span><i style="color:#ffcc66">◆</i>装置</span><span><i style="color:#86aefa">■</i>駅</span><span><i style="color:#ffa868">◆</i>寄り道</span><span><i style="color:#ff737d">✦</i>ボス</span></div><p id="objective"></p></aside></section>
+<footer><span>図鑑用の演出見本です。実際の戦闘演出と判定はゲーム内で確認できます。</span><a id="entrance">入口を歩く　↗</a><a id="side">寄り道を見る　↗</a><a id="play">ゲーム画面で技を試す　↗</a></footer></main>
 <script src="catalog.js"></script><script>
 const $=s=>document.querySelector(s),art=$('#art').getContext('2d'),map=$('#map').getContext('2d'),choice=$('#choice')
 const local=location.protocol==='file:',root=local?'../../public/assets/online/':'/assets/online/'
@@ -25,8 +25,10 @@ function show(f){
  $('#feature').textContent=current.skill?'固有技　'+current.skill:''
  $('#objective').textContent=current.hint
  $('#play').href=(local?'http://127.0.0.1:55673/design/arc50/':'')+'game.html?mute=1&noAudio=1&f='+f
+ $('#entrance').href=$('#play').href+'&mode=start'
+ $('#side').href=$('#play').href+'&mode=cache'
  drawMap(current)
- assets=['sky','boss','burst',...(f>30?['arena','scout','guard']:[])].map(k=>{const a=new Image;a.src=root+(f===3&&k==='boss'?'ignion-v2/signature.webp':(f>=6&&['boss','scout','guard'].includes(k)?'acting-v1/':'arc50/')+k+f+'.webp');return a})
+ assets=['sky','boss','burst',...(f>30?['arena','scout','guard']:[])].map(k=>{const a=new Image;a.src=root+((k==='boss'?'sovereigns-v1/':['scout','guard'].includes(k)?'acting-v1/':'arc50/')+k+f+'.webp');return a})
  start=performance.now()
 }
 function drawMap(p){
@@ -43,7 +45,7 @@ function drawMap(p){
   if(d){g.rotate(.785);g.rect(-n,-n,2*n,2*n)}else g.arc(0,0,n,0,Math.PI*2)
   g.fill();g.stroke();g.restore()
  }
- p.loot.forEach(o=>mark(o,'#ebeee8',6));p.devices.forEach(o=>mark(o,'#ffcc66',9,true))
+ p.loot.forEach(o=>o.id==='waycache_'+floor?mark(o,'#ffa868',8,true):mark(o,'#ebeee8',6));p.devices.forEach(o=>mark(o,'#ffcc66',9,true))
  mark(p.spawn,'#6be4c1',12);mark(p.boss,'#ff737d',15,true)
 }
 function draw(t){
@@ -54,7 +56,7 @@ function draw(t){
  g.drawImage(sky,0,0,1000,1000);if(arena)g.drawImage(arena,0,34,1000,586)
  const glow=g.createRadialGradient(500,310,25,500,310,601)
  glow.addColorStop(0,'#050a1655');glow.addColorStop(1,'#02040df9');g.fillStyle=glow;g.fillRect(0,0,1000,630)
- const n=floor>=6?224:floor===3?360:308,i=floor>=6?(ms<900?Math.floor(ms/150):ms<1850?18+Math.floor((ms-900)/317):ms<2860?21+Math.floor((ms-1850)/337):36):floor===3?(ms<1040?0:ms<1550?1:ms<1870?2:ms<2420?4:ms<2840?3:5):(ms<1020?0:ms<1280?1:ms<1850?2:ms<2420?3:ms<2800?1:0)
+ const n=416,i=ms<1080?0:ms<1830?1:ms<2460?2:ms<2800?1:0
  const y=97+Math.sin(ms*.004)*4+23*k
  g.fillStyle='#06081899';g.beginPath();g.ellipse(500,463,152,32,0,0,7);g.fill()
  g.drawImage(boss,i*n%boss.width,Math.floor(i*n/boss.width)*n,n,n,304,y,392,392)

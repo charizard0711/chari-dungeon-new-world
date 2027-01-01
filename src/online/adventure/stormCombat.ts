@@ -1,3 +1,4 @@
+import {showSovereign, showFinale} from './sovereignPoses';
 import {spellCue} from '../zeroAudio';
 import type Phaser from 'phaser';
 import {playSignature} from './arcBurst';
@@ -91,8 +92,12 @@ export function updateStormEnemy(unit:Unit,enemy:AdventureEnemy,warning:Warning|
   if(pose!==undefined&&unit.body.scene.textures.exists(ROC_ATTACK)){
    const attackDirection=warning?.dir??(warning?unit.dir:unit.swingDir??unit.dir);
    const row=CARDINAL_ROW[attackDirection as keyof typeof CARDINAL_ROW]??CARDINAL_ROW.down;
-   drawRocFrame(unit.body,ROC_ATTACK,row*4+pose);
-   unit.body.setFlipX(false);
+   const accent=showSovereign(unit.body,4,attackDirection,pose===3?undefined:pose===1?1:pose===2?2:0,
+    unit.size,unit.body.originY);
+   if(!accent){
+    drawRocFrame(unit.body,ROC_ATTACK,row*4+pose);
+    unit.body.setFlipX(false);
+   }
   }else drawRocWings(unit.body,facing,time);
   unit.body.setDisplaySize(unit.size,unit.size);
   if(time>unit.hitUntil){
@@ -273,7 +278,7 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
    const y=(STORM_FLOOR.boss.y+.94)*TILE-81*(1-landing)**2;
    const size=91+77*landing;
    if(t<.42)drawRocWings(ceremony,'left',scene.time.now);
-   else ceremony.setTexture(ROC_CEREMONY,[6,7,8,9,10,11,5,4,3,0,1,2][Math.min(11,Math.floor((t-.42)*21))]).setFlipX(false);
+   else if(t<.86||!showFinale(ceremony,4,'landing',size,ceremony.originY))ceremony.setTexture(ROC_CEREMONY,[6,7,8,9,10,11,5,4,3,0,1,2][Math.min(11,Math.floor((t-.42)*21))]).setFlipX(false);
    ceremony.setPosition(x,y)
     .setVisible(canSeeBody(STORM_FLOOR.boss.x,STORM_FLOOR.boss.y)).setAngle(-11*(1-landing)).setAlpha(clamp(.25+t*4));
    ceremony.setDisplaySize(size,size);
@@ -304,7 +309,10 @@ export function mountStormCombat(scene:Phaser.Scene&{player:Point;combatImpactUn
     if(disappearing&&defeatStart>=0){
      const t=clamp((age-540)/(DEFEAT_MS-540)),x=(boss.x+.5)*TILE,y=(boss.y+.95)*TILE;
      const height=132+8*t;
-     ceremony.setTexture(ROC_CEREMONY,12+Math.min(5,Math.floor(age/155))).setFlipX(false).setPosition(x,y-t*33)
+     if((age>=225&&age<775)||!showFinale(ceremony,4,age<225?'hurt':'defeat',height,ceremony.originY)){
+      ceremony.setTexture(ROC_CEREMONY,12+Math.min(5,Math.floor(age/155))).setFlipX(false);
+     }
+     ceremony.setPosition(x,y-t*33)
       .setVisible(canSeeBody(boss.x,boss.y)).setAngle(0).setAlpha(1-t);
      ceremony.setDisplaySize(height*ceremony.width/ceremony.height,height);
      for(let i=0;i<21;i++){

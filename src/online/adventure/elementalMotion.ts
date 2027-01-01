@@ -1,3 +1,4 @@
+import {showSovereign, sovereignPose, showFinale, showStride, strideSample, hasSovereignStride, bossMotionUrl, sovereignKey, chargeTween, recoveryTween} from './sovereignPoses';
 import {actionFrame, readyFrame, ceremonyFrame} from './actorFrames';
 import arc from './arcSpecs.json';
 import type Phaser from 'phaser';
@@ -142,7 +143,7 @@ export function preloadElementalMotion(scene: Phaser.Scene, floor: number) {
       if (!scene.textures.exists(texture)) {
         const role=boss?'boss':key===arc[id-31].scout?'scout':'guard';
         const cell=boss?224:128;
-        scene.load.spritesheet(texture,'assets/online/acting-v1/'+role+id+'.webp',{frameWidth:cell,frameHeight:cell});
+        scene.load.spritesheet(texture,boss?bossMotionUrl(id):'assets/online/acting-v1/'+role+id+'.webp',{frameWidth:cell,frameHeight:cell});
       }
       continue;
     }
@@ -176,9 +177,16 @@ function bossPose(body: Phaser.GameObjects.Image, size: number, key: string, ind
 }
 
 export function drawElementalIntroduction(body:Phaser.GameObjects.Image,size:number,key:string,age=0) {
+  const art = elementalEnemyArt(key);
+  if (art?.boss && age >= 1240 && age <= 2070 && showFinale(body,art.floor,'landing',size)) return true;
+  if (art?.boss && age > 2070 && showSovereign(body,art.floor,'down',age < 2420 ? 1 : 0,size)) return true;
   return bossPose(body,size,key,ceremonyFrame(age,false));
 }
 export function drawElementalDefeat(body:Phaser.GameObjects.Image,size:number,key:string,age=0) {
+  const art = elementalEnemyArt(key);
+  // The new stagger and fallen body bracket the original kneeling motion.
+  if (art?.boss && (age < 175 || age >= 720) &&
+    showFinale(body,art.floor,age < 175 ? 'hurt' : 'defeat',size)) return true;
   return bossPose(body,size,key,ceremonyFrame(age,true));
 }
 
@@ -221,14 +229,22 @@ export function drawElementalEnemy(unit: Unit, key: string, time: number, server
     : art.wingMs ? Math.floor(flight) % 2 : 0;
   let frame = (CARDINAL_ROW[facing] ?? 0) * 4 + pose;
   if (art.boss) {
-    if (casting) frame = actionFrame(facing, undefined, charge);
+    const detailed = (casting || striking) && unit.body.scene.textures.exists(sovereignKey(art.floor));
+    if (casting) frame = actionFrame(facing, undefined, detailed ? chargeTween(charge) : charge);
     else if (striking && (cue?.resolved || cue?.pattern !== undefined)) {
-      frame = actionFrame(facing, undefined, undefined, extension);
+      frame = actionFrame(facing, undefined, undefined, detailed ? recoveryTween(extension) : extension);
     } else if (moving) frame = actionFrame(facing, stride);
     else frame = readyFrame(facing, pose);
   }
-  if (!drawFrame(unit.body, art.texture, frame, unit.size)) return false;
-  if (art.boss && facing==='right') unit.body.setFlipX(true);
+  const extraStep = art.boss && moving && hasSovereignStride(art.floor) &&
+    showStride(unit.body,art.floor,facing,strideSample(stride),unit.size);
+  const accent = art.boss && showSovereign(unit.body, art.floor, facing,
+    sovereignPose(moving, casting ? charge : undefined, striking ? extension : undefined,
+      !cue?.resolved && cue?.pattern === undefined), unit.size);
+  if (!accent && !extraStep) {
+    if (!drawFrame(unit.body, art.texture, frame, unit.size)) return false;
+    if (art.boss && facing==='right') unit.body.setFlipX(true);
+  }
   // Do not cancel the separate hit tween.
   if (time < unit.hitUntil) return true;
 
