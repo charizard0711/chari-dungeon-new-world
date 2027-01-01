@@ -221,6 +221,10 @@ try{
  await force(0,0,.5)
  await kill(f,boss)
  assert.deepEqual(await claim(f),reserved)
+ // Simulate a removed copy with stale metadata before the grant. The new weapon needs its own ID.
+ const stale=randomUUID()
+ await q("update online_characters set instances=jsonb_set(instances,'{weapon}',(instances->'weapon')||$2::jsonb) where id=$1",
+   [cid,JSON.stringify({...original.weapon.at(-1),id:stale,plus:50,trophyFloor:66})])
  assert.deepEqual((await collect()).slice(0,reserved.length),reserved)
  const received=await instances()
  const before=original.weapon.length
@@ -229,6 +233,7 @@ try{
  assert.equal(granted.length,2)
  assert.equal(granted[0].trophyFloor,100)
  assert.equal(granted[1].trophyFloor,undefined)
+ assert(!received.weapon.some(w=>w.id===stale))
  const badgeId=granted[0].id
  const verifyBadge=async()=>{
   const current=await instances()

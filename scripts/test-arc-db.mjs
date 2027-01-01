@@ -17,10 +17,12 @@ try {
  await db.exec(await readFile('server/arc-zero.sql','utf8'))
  const q=async(s,args=[])=> (await db.query('select '+s+' as value',args)).rows[0].value
  const update=await readFile('server/expeditions.sql','utf8')
+ const specialties=await readFile('server/expedition-specialties.sql','utf8')
  const expedition=JSON.parse(await readFile('src/online/adventure/expeditions.json','utf8'))
  const orig=(await db.query("select data from online_adventure_config where id ~ '^floor[0-9]+$' and substring(id from 6)::int between 3 and 101 order by substring(id from 6)::int")).rows.map(r=>r.data)
  await db.exec(update)
  await db.exec(update)
+ await db.exec(specialties)
  for(const [i,v] of expedition.entries()){
   const f=i+3,kind=['magma','storm','dark','sakura'][i]??'element'
   const lookup=f<7?'online_'+kind+'_plan()':'online_element_plan('+f+')'

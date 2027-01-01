@@ -119,7 +119,11 @@ begin
  if strpos(src,'trophyFloor')=0 then
   needle:='for reward in select kind from jsonb_to_recordset(loot) as item(kind text) loop';
   if cardinality(string_to_array(src,needle))<>2 then raise exception 'Unknown reward loop';end if;
-  src:=replace(src,needle,$record$for reward in
+  src:=replace(src,needle,$record$if loot->0?'trophyFloor' then
+   -- Remove stale instances before appending, including any copy of the same weapon.
+   perform public.online_sync_instances(m.character_id);
+  end if;
+  for reward in
    select kind,category,"trophyFloor" as trophy from jsonb_to_recordset(loot) as item(kind text, category text, "trophyFloor" int)
   loop$record$);
   needle:=$endgive$left(reward.kind,5)='star_');$endgive$;
@@ -128,7 +132,8 @@ begin
    if reward.category='weapon' and reward.trophy=m.floor and m.floor between 4 and 101 then
     update online_characters set instances=jsonb_set(instances,'{weapon,-1,trophyFloor}',to_jsonb(m.floor))
      where id=m.character_id and instances#>>'{weapon,-1,key}'=reward.kind
-       and jsonb_array_length(instances->'weapon')>coalesce(jsonb_array_length(c.instances->'weapon'),0);
+       -- The equipment array is authoritative. A rebuild may have removed stale instances.
+       and jsonb_array_length(instances->'weapon')=coalesce(jsonb_array_length(c.equipment->'weapon'),0)+1;
     if not found then raise exception 'Missing newly granted boss weapon';end if;
    end if;$stamp$);
  end if;
